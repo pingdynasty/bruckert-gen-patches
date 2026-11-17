@@ -37,6 +37,8 @@ python3 scripts/test-prepare.py || fail=1
 python3 scripts/check_devices.py || fail=1
 python3 scripts/check-patches.py || fail=1
 python3 scripts/check-design.py || fail=1
+# the web page (DEL6): its files, the data of every model on every device, matching docs/mappings.md
+python3 scripts/check-web.py || fail=1
 
 # the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
 # one model through both routes, no timing; curvature-shaper is bit-exact between the routes
