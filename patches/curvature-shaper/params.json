@@ -1,0 +1,26 @@
+{
+  "model": "curvature-shaper",
+  "gen": "curvature_shaper",
+  "parameters": [
+    {
+      "name": "a",
+      "owl": "A"
+    },
+    {
+      "name": "b",
+      "owl": "B"
+    },
+    {
+      "name": "shape",
+      "owl": "C"
+    },
+    {
+      "name": "steepness",
+      "owl": "D"
+    },
+    {
+      "name": "clamp_in",
+      "owl": "E"
+    }
+  ]
+}

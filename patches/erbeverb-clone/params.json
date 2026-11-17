@@ -1,0 +1,38 @@
+{
+  "model": "erbeverb-clone",
+  "gen": "erbeverb_clone",
+  "parameters": [
+    {
+      "name": "size",
+      "owl": "A"
+    },
+    {
+      "name": "decay",
+      "owl": "B"
+    },
+    {
+      "name": "absorb",
+      "owl": "C"
+    },
+    {
+      "name": "tilt",
+      "owl": "D"
+    },
+    {
+      "name": "predelay",
+      "owl": "E"
+    },
+    {
+      "name": "speed",
+      "owl": "F"
+    },
+    {
+      "name": "depth",
+      "owl": "G"
+    },
+    {
+      "name": "mix_rev",
+      "owl": "H"
+    }
+  ]
+}
