@@ -85,7 +85,9 @@ def check(model):
                    if scale not in ("", "GEN_SCALE_LINEAR", "GEN_SCALE_LOG", "GEN_SCALE_INT"))
     if other:
         errors.append("gen: unknown GEN_SCALE on %s" % other)
-    names = re.findall(r'pi->name = "([^"]*)";', open(os.path.join(d, "gen", gen + ".cpp")).read())
+    # the float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not a knob)
+    names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;',
+                       open(os.path.join(d, "gen", gen + ".cpp")).read())
     if sorted(names) != sorted(want):
         errors.append("gen: export parameters %s differ from params.json" % names)
     return errors

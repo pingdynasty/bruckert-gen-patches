@@ -7,6 +7,7 @@ For each model, writes <dir>/<model>/ (default patches/<model>/):
   faust/<model>.dsp     the Faust port, with [OWL:<id>] (and [scale:log]) metadata added to each parameter's label
   faust/*.lib           the faust-gen-patches libraries it imports (genops.lib, ufo.lib, ...), with the
                         single-precision adaptations of LIB_FIXES (a float-safe keep() in genops.lib)
+  faust/faustflags      the model's own faust options for the OWL builds, when MODEL_FIXES gives some
   gen/<model_>.cpp, .h  the Max gen~ export, unchanged (dual-licensed by Cycling '74; used under GPLv3)
   gen/GenParameterMap.h the gen~ parameter name -> OWL parameter id map (read by OwlProgram's GenPatch), with
                         GEN_SCALE_LOG on the log-taper parameters and GEN_SCALE_INT, <steps> on the stepped ones
@@ -38,8 +39,9 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/10km-bruckert")),
                       "vendor", "faust-gen-patches")
-# OWL parameter ids GenPatch and owl.cpp both accept: A..H, then AA..AH, BA..BH
-ALL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "AB" for b in "ABCDEFGH"]
+# OWL parameter ids GenPatch (GenParameterMap.h) and owl.cpp both accept: A..H, then AA..AH, BA..BH, CA..CH,
+# DA..DH (40, the firmware's NOF_PARAMETERS; the Magus3 firmware has 20)
+ALL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "ABCD" for b in "ABCDEFGH"]
 # the order new input parameters take them: A..E, then AA, AB, ...; F, G, H are the output block (D3)
 OWL_IDS = [i for i in ALL_IDS if i not in ("F", "G", "H")]
 PID = {i: ("PARAMETER_" + i) for i in ALL_IDS}
@@ -56,6 +58,7 @@ LIB_FIXES = [("genops.lib", "keep(x) = max(x, -1e308);\n", KEEP_NOTE + "keep(x) 
 #   faust_note  the rest of the Faust header note after "(see ../README.md)" (replaces its final ".")
 #   gen_note    comment lines added to the GenParameterMap.h header
 #   faust       (the vendored text, the replacement) edits of the Faust port; each must match once
+#   faustflags  extra faust options for the OWL builds, written to faust/faustflags (read by tools/owl-build)
 MODEL_FIXES = {
     "curvature-shaper": {
         "faust_note": "; shape and steepness moved to A\n"
@@ -144,6 +147,19 @@ MODEL_FIXES["aether-drift"] = {
     "faust": [("DMAX = 2 * 192000;\n",
                "DMAX = 65534;   // owl-gen-patches (D31): 2 * 192000 in the port; at the OWL's 48 kHz the ring is\n"
                "                // npow2(dmaxd) = 131072 and 2 * DMAX + 2 = 131070 bounds it\n")],
+}
+# PH2 batch 5 (gen-menus-batch5, cycle 6). aether-particle (D31): the grain buffers' static bound BUFMAX =
+# 20 * 192000 (20 s at up to 192 kHz) makes each channel's Faust delay npow2(3840001) = 4194304 floats, 32 MB in
+# all. At the OWL's 48 kHz the buffer is dim = 960000 samples and a read k is at most dim - 1 back: BUFMAX =
+# 959999 bounds it. The Faust delays are still rounded up to a power of two (1048576 floats, 8 MB for the two,
+# all of OWL2/OWL3's RAM) unless faust sizes them exactly, -dlt (faust/faustflags, tools/owl-build).
+MODEL_FIXES["aether-particle"] = {
+    "faust_note": ". By hand: the grain buffers'\n"
+                  "// static bound BUFMAX sized for the OWL's 48 kHz (959999, not 20 * 192000), D31, README.",
+    "faust": [("BUFMAX = 20 * 192000;           // compile-time bound of dim\n",
+               "BUFMAX = 959999;                // compile-time bound of dim; owl-gen-patches (D31): 20 * 192000 in\n"
+               "                                // the port; at the OWL's 48 kHz dim = 960000 and k < dim\n")],
+    "faustflags": "-dlt 4096",
 }
 # PH2 batch 3 (prepare-batch3, cycle 4). waveguide-string: the port's MAXD = 192000 (for up to 96 kHz) makes
 # each string's Faust delay 2*MAXD+2 -> 524288 floats, 8.03 MB in all, over the 8M of OWL2/OWL3 external RAM.
@@ -315,7 +331,8 @@ def prepare(model, force, libs_only=False, out_root=None):
     names = [n for _, n in parameters(dsp)]
     params = assignment(model, dsp, names)
     export_cpp = open(exp + ".cpp").read()
-    gen_names = re.findall(r'pi->name = "([^"]*)";', export_cpp)
+    # the export's knobs: its float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not one)
+    gen_names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;', export_cpp)
     if sorted(gen_names) != sorted(names):
         sys.exit("prepare-patch: %s: Faust parameters %s differ from the export's %s" % (model, names, gen_names))
     # Faust route
@@ -325,6 +342,8 @@ def prepare(model, force, libs_only=False, out_root=None):
     write(os.path.join(out, "faust", model + ".dsp"), note + add_owl_metadata(dsp, params), force, root)
     for lib in libraries(dsp):
         write(os.path.join(out, "faust", lib), library_text(lib), force, root)
+    if "faustflags" in fixes:
+        write(os.path.join(out, "faust", "faustflags"), fixes["faustflags"] + "\n", force, root)
     # Gen route
     for ext in (".cpp", ".h"):
         dst = os.path.join(out, "gen", gen + ext)

@@ -8,6 +8,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 |---|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|---|---|---|
 | aether-drift | faust | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 51.9 | 0.25 | 3.32 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | aether-drift | gen | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 57.9 | 0.28 | 3.71 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| aether-particle | faust | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 122.0 | 0.59 | 7.81 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| aether-particle | gen | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 59.2 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | faust | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 6.5 | 0.03 | 0.42 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | gen | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 11.4 | 0.06 | 0.73 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | erbeverb-clone | faust | ok | -3.9 | -14.1 | none | 0.000522 | -51.3 | 0 | 51.1 | 0.24 | 3.27 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -43,4 +45,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 2b29781; owl-gen-patches e589239.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 2b29781; owl-gen-patches 6614451; owl-gen-patches e589239.

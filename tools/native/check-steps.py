@@ -27,7 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OWL = os.environ.get("OWLPROGRAM", os.path.join(os.path.dirname(ROOT), "OwlProgram"))
-IDS = [c for c in "ABCDEFGH"] + [a + b for a in "AB" for b in "ABCDEFGH"]
+IDS = [c for c in "ABCDEFGH"] + [a + b for a in "ABCD" for b in "ABCDEFGH"]
 
 
 def pid(owl_id):
