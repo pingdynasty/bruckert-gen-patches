@@ -13,37 +13,37 @@
     },
     {
       "name": "freq_min",
-      "owl": "C",
+      "owl": "AA",
       "scale": "log"
     },
     {
       "name": "freq_max",
-      "owl": "D",
+      "owl": "AB",
       "scale": "log"
     },
     {
       "name": "autofollow",
-      "owl": "E"
+      "owl": "C"
     },
     {
       "name": "mix",
-      "owl": "AA"
+      "owl": "E"
     },
     {
       "name": "gate",
-      "owl": "AB"
-    },
-    {
-      "name": "sag",
       "owl": "AC"
     },
     {
+      "name": "sag",
+      "owl": "D"
+    },
+    {
       "name": "tone",
-      "owl": "AD"
+      "owl": "AE"
     },
     {
       "name": "instability",
-      "owl": "AE"
+      "owl": "AD"
     },
     {
       "name": "compression",
@@ -59,11 +59,13 @@
     },
     {
       "name": "rise",
-      "owl": "BA"
+      "owl": "BA",
+      "scale": "log"
     },
     {
       "name": "fall",
-      "owl": "BB"
+      "owl": "BB",
+      "scale": "log"
     },
     {
       "name": "gate_gainin",

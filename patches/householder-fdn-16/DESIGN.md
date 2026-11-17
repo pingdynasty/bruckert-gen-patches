@@ -39,10 +39,15 @@ mod_rate spans 0.1..5 Hz, under two decades: linear (D4).
 
 ### Modular
 
-size, decay, damping and mix on knobs A-D with their CV: the reverb's room, tail, tone and blend, everything a
-patch needs from a reverb. mod_amt (3 samples) and mod_rate (0.7 Hz) stay at their defaults: a gentle chorus in
-the tail that is part of the sound, not lost. CV on size sweeps the delay lengths (a pitch-bending smear while
-it moves). Platform OWL1 (D1): the Gen build is 27668 bytes; the Faust build (61884) also fits, by 3.6K.
+Not offered on the Modular (D44, issue 10d9e002). Its patch fits OWL1's 64K (the Gen build is 27668 bytes, the
+Faust build 61884), but its heap does not fit the Modular's RAM: the chosen Gen route allocates sixteen delays
+of 16000 samples, each rounded up by genlib to 16384 floats (64 KB), 1049688 bytes in all, 1112 bytes over OWL1's
+1M of external RAM (the Faust route 2.1 MB). The firmware's other heap segments do not help: the 64K of CCM RAM
+and the rest of the 80K patch RAM are each smaller than one 64 KB delay with its allocation header, and the
+external RAM holds fifteen of them. A smaller OWL1 delay would change the room (the lines are read up to 16000
+samples back at size 2) and need the export edited, which cannot be made per platform without changing the
+OWL2/OWL3 builds; and at 51% of a Genius (480 MHz H743) the model is far over the Modular's 168 MHz F405 budget
+anyway (D44). Its rows in the Modular table are listed with their defaults and "not on the Modular".
 
 ### Genius
 
@@ -71,12 +76,12 @@ Buttons and gates unused.
 
 | Parameter | OWL id | Modular | Genius | Witch | Magus | Lich |
 |---|---|---|---|---|---|---|
-| size | A | Knob + CV A | Encoder 1 (at load) | Knob 1 + CV in 1 | Port 1 (encoder 1 at load) | Knob + CV A |
-| decay | B | Knob + CV B | Encoder 2 (at load), CV B in | Knob 2 + CV in 2 | Port 2 (encoder 1, select) | Knob + CV B |
-| damping | C | Knob + CV C | Encoder (select), CV A in | Knob 3 + CV in 3 | Port 3 (encoder 2 at load) | Knob + CV C |
-| mix | D | Knob + CV D | Encoder (select) | Knob 4 + CV in 4 | Port 4 (encoder 2, select) | Knob + CV D |
-| mod_amt | E | none (default 3) | Encoder (select) | Knob 5 | Port 5 (encoder 3 at load) | none (default 3) |
-| mod_rate | AA | none (default 0.7) | Encoder (select) | none (default 0.7) | Port 9 (encoder 1, select) | none (default 0.7) |
+| size | A | none (default 1; not on the Modular, D44) | Encoder 1 (at load) | Knob 1 + CV in 1 | Port 1 (encoder 1 at load) | Knob + CV A |
+| decay | B | none (default 4.5; not on the Modular, D44) | Encoder 2 (at load), CV B in | Knob 2 + CV in 2 | Port 2 (encoder 1, select) | Knob + CV B |
+| damping | C | none (default 0.35; not on the Modular, D44) | Encoder (select), CV A in | Knob 3 + CV in 3 | Port 3 (encoder 2 at load) | Knob + CV C |
+| mix | D | none (default 50; not on the Modular, D44) | Encoder (select) | Knob 4 + CV in 4 | Port 4 (encoder 2, select) | Knob + CV D |
+| mod_amt | E | none (default 3; not on the Modular, D44) | Encoder (select) | Knob 5 | Port 5 (encoder 3 at load) | none (default 3) |
+| mod_rate | AA | none (default 0.7; not on the Modular, D44) | Encoder (select) | none (default 0.7) | Port 9 (encoder 1, select) | none (default 0.7) |
 
 ## Adaptations
 

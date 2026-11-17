@@ -8,19 +8,19 @@
     },
     {
       "name": "gainout",
-      "owl": "B"
+      "owl": "AG"
     },
     {
       "name": "del_vol",
-      "owl": "C"
+      "owl": "AC"
     },
     {
       "name": "del_time",
-      "owl": "D"
+      "owl": "B"
     },
     {
       "name": "del_fb",
-      "owl": "E"
+      "owl": "C"
     },
     {
       "name": "del_damp",
@@ -32,11 +32,11 @@
     },
     {
       "name": "rev_vol",
-      "owl": "AC"
+      "owl": "AD"
     },
     {
       "name": "rev_size",
-      "owl": "AD"
+      "owl": "D"
     },
     {
       "name": "rev_diff",
@@ -48,7 +48,7 @@
     },
     {
       "name": "rev_mod",
-      "owl": "AG"
+      "owl": "E"
     }
   ]
 }

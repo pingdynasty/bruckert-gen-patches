@@ -1,6 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/aether-drift.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: the delay's static
-// bound DMAX sized for the OWL's 48 kHz (65534, not 2 * 192000), 1.2 MB instead of 4.4 MB (D31, README).
+// bound DMAX sized for the OWL's 48 kHz (65534, not 2 * 192000), 1.2 MB instead of 4.4 MB (D31, README);
+// del_time on B, del_fb on C, rev_size on D, rev_mod on E, del_damp, del_to_rev, del_vol, rev_vol,
+// rev_diff, rev_damp, gainout on AA..AG (owl-gen-patches docs/decisions.md D41).
 // AETHER-DRIFT: parallel cloud echo and 8-stage allpass reverb (gen~: gendsp/aether-drift.gendsp)
 //
 // High-diffusion spatial processor with parallel stereo delay and reverb
@@ -30,17 +32,17 @@ g = library("genops.lib");
 ma = library("maths.lib");
 
 mix = hslider("mix [OWL:A] [unit:%]", 50, 0, 100, 0.01);
-gainout = hslider("gainout [OWL:B] [unit:dB]", 0, -60, 12, 0.01);
-del_vol = hslider("del_vol [OWL:C] [unit:dB]", -6, -60, 6, 0.01);
-del_time = hslider("del_time [OWL:D] [unit:%]", 40, 0, 100, 0.01);
-del_fb = hslider("del_fb [OWL:E] [unit:%]", 60, 0, 100, 0.01);
+gainout = hslider("gainout [OWL:AG] [unit:dB]", 0, -60, 12, 0.01);
+del_vol = hslider("del_vol [OWL:AC] [unit:dB]", -6, -60, 6, 0.01);
+del_time = hslider("del_time [OWL:B] [unit:%]", 40, 0, 100, 0.01);
+del_fb = hslider("del_fb [OWL:C] [unit:%]", 60, 0, 100, 0.01);
 del_damp = hslider("del_damp [OWL:AA] [unit:%]", 30, 0, 100, 0.01);
 del_to_rev = hslider("del_to_rev [OWL:AB] [unit:%]", 50, 0, 100, 0.01);
-rev_vol = hslider("rev_vol [OWL:AC] [unit:dB]", -6, -60, 6, 0.01);
-rev_size = hslider("rev_size [OWL:AD] [unit:%]", 85, 0, 99, 0.01);
+rev_vol = hslider("rev_vol [OWL:AD] [unit:dB]", -6, -60, 6, 0.01);
+rev_size = hslider("rev_size [OWL:D] [unit:%]", 85, 0, 99, 0.01);
 rev_diff = hslider("rev_diff [OWL:AE] [unit:%]", 85, 0, 100, 0.01);
 rev_damp = hslider("rev_damp [OWL:AF] [unit:%]", 40, 0, 100, 0.01);
-rev_mod = hslider("rev_mod [OWL:AG] [unit:%]", 40, 0, 100, 0.01);
+rev_mod = hslider("rev_mod [OWL:E] [unit:%]", 40, 0, 100, 0.01);
 
 // slide(x, 1000, 1000), state starting at 0
 slide(x) = (\(s).(g.fixdenorm(s + (1.0 / 1000) * (x - s)))) ~ _;

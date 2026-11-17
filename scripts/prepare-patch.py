@@ -141,9 +141,14 @@ for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):
 # 192 kHz) gives each channel's Faust line 524288 floats (Faust bounds the read by the ring at 192 kHz), 4.4 MB
 # in all. At the OWL's 48 kHz the ring is npow2(2 * SR) = 131072 and the reads are clamped to dmaxd = 96000: a
 # static bound of 65534 (2 * 65534 + 2 = 131070) gives 131072-float lines, 1.2 MB in all, the same output.
+# design-batch4 (cycle 6): the ids by importance (docs/decisions.md D41).
 MODEL_FIXES["aether-drift"] = {
     "faust_note": ". By hand: the delay's static\n"
-                  "// bound DMAX sized for the OWL's 48 kHz (65534, not 2 * 192000), 1.2 MB instead of 4.4 MB (D31, README).",
+                  "// bound DMAX sized for the OWL's 48 kHz (65534, not 2 * 192000), 1.2 MB instead of 4.4 MB (D31, README);\n"
+                  "// del_time on B, del_fb on C, rev_size on D, rev_mod on E, del_damp, del_to_rev, del_vol, rev_vol,\n"
+                  "// rev_diff, rev_damp, gainout on AA..AG (owl-gen-patches docs/decisions.md D41).",
+    "gen_note": "// del_time on B, del_fb on C, rev_size on D, rev_mod on E, del_damp, del_to_rev, del_vol, rev_vol,\n"
+                "// rev_diff, rev_damp, gainout on AA..AG, by hand (docs/decisions.md D41).",
     "faust": [("DMAX = 2 * 192000;\n",
                "DMAX = 65534;   // owl-gen-patches (D31): 2 * 192000 in the port; at the OWL's 48 kHz the ring is\n"
                "                // npow2(dmaxd) = 131072 and 2 * DMAX + 2 = 131070 bounds it\n")],
@@ -160,6 +165,14 @@ MODEL_FIXES["aether-particle"] = {
                "BUFMAX = 959999;                // compile-time bound of dim; owl-gen-patches (D31): 20 * 192000 in\n"
                "                                // the port; at the OWL's 48 kHz dim = 960000 and k < dim\n")],
     "faustflags": "-dlt 4096",
+}
+# volt-syphon (design-batch4, cycle 6): the ids by importance and a log taper on rise and fall (D41).
+MODEL_FIXES["volt-syphon"] = {
+    "faust_note": ". By hand: autofollow on C, sag\n"
+                  "// on D, mix on E, freq_min, freq_max, gate, instability, tone, compression, selfmod, gainout on\n"
+                  "// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D41).",
+    "gen_note": "// autofollow on C, sag on D, mix on E, freq_min, freq_max, gate, instability, tone, compression,\n"
+                "// selfmod, gainout on AA..AH, GEN_SCALE_LOG on rise and fall, by hand (docs/decisions.md D41).",
 }
 # PH2 batch 3 (prepare-batch3, cycle 4). waveguide-string: the port's MAXD = 192000 (for up to 96 kHz) makes
 # each string's Faust delay 2*MAXD+2 -> 524288 floats, 8.03 MB in all, over the 8M of OWL2/OWL3 external RAM.

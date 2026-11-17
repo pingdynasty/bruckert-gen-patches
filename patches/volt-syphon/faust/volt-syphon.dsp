@@ -1,5 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/volt-syphon.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: autofollow on C, sag
+// on D, mix on E, freq_min, freq_max, gate, instability, tone, compression, selfmod, gainout on
+// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D41).
 // VOLT-SYPHON: "starving battery" dual-engine ring modulator (gen~: gendsp/volt-syphon.gendsp)
 //
 // A ring modulator simulating a dying battery. Two internal carriers: a fixed
@@ -26,19 +28,19 @@ g = library("genops.lib");
 
 freq_main = hslider("freq_main [OWL:A] [unit:Hz] [scale:log]", 800, 20, 5000, 0.01);
 freq_main_amp = hslider("freq_main_amp [OWL:B]", 0.05, 0, 1, 0.001);
-freq_min = hslider("freq_min [OWL:C] [unit:Hz] [scale:log]", 80, 20, 2000, 0.01);
-freq_max = hslider("freq_max [OWL:D] [unit:Hz] [scale:log]", 800, 20, 5000, 0.01);
-autofollow = hslider("autofollow [OWL:E] [unit:%]", 0, 0, 100, 0.01);
-mix = hslider("mix [OWL:AA] [unit:%]", 100, 0, 100, 0.01);
-gate = hslider("gate [OWL:AB] [unit:%]", 0, 0, 100, 0.01);
-sag = hslider("sag [OWL:AC] [unit:%]", 0, 0, 100, 0.01);
-tone = hslider("tone [OWL:AD] [unit:%]", 50, 0, 100, 0.01);
-instability = hslider("instability [OWL:AE] [unit:%]", 20, 0, 100, 0.01);
+freq_min = hslider("freq_min [OWL:AA] [unit:Hz] [scale:log]", 80, 20, 2000, 0.01);
+freq_max = hslider("freq_max [OWL:AB] [unit:Hz] [scale:log]", 800, 20, 5000, 0.01);
+autofollow = hslider("autofollow [OWL:C] [unit:%]", 0, 0, 100, 0.01);
+mix = hslider("mix [OWL:E] [unit:%]", 100, 0, 100, 0.01);
+gate = hslider("gate [OWL:AC] [unit:%]", 0, 0, 100, 0.01);
+sag = hslider("sag [OWL:D] [unit:%]", 0, 0, 100, 0.01);
+tone = hslider("tone [OWL:AE] [unit:%]", 50, 0, 100, 0.01);
+instability = hslider("instability [OWL:AD] [unit:%]", 20, 0, 100, 0.01);
 compression = hslider("compression [OWL:AF] [unit:%]", 50, 0, 100, 0.01);
 selfmod = hslider("selfmod [OWL:AG] [unit:%]", 0, 0, 100, 0.01);
 gainout = hslider("gainout [OWL:AH] [unit:dB]", 0, -60, 12, 0.01);
-rise = hslider("rise [OWL:BA] [unit:ms]", 2, 2, 2000, 0.01);
-fall = hslider("fall [OWL:BB] [unit:ms]", 500, 2, 2000, 0.01);
+rise = hslider("rise [OWL:BA] [unit:ms] [scale:log]", 2, 2, 2000, 0.01);
+fall = hslider("fall [OWL:BB] [unit:ms] [scale:log]", 500, 2, 2000, 0.01);
 gate_gainin = hslider("gate_gainin [OWL:BC]", 3, 0, 15, 0.01);
 
 TWOPI = 6.2831853071795862;
