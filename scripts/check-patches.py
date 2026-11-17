@@ -10,6 +10,10 @@ and the export's parameter names must be those of params.json. A parameter with 
 parameter has either. A stepped parameter ("scale": "int", "steps": N in params.json: a menu or switch the
 program compares with integers, issue 0b92aa72) has GEN_SCALE_INT, N in GenParameterMap.h and, on the Faust
 route, its widget passes through the hand quantizer menu<N> (docs/decisions.md D26), with no [scale:] of its own.
+A model adapted to 2 in / 2 out (G1: "outputs" in params.json, the routing of the port's outputs) has the
+same routing on both routes: the Faust owl_outputs stage after `process` (its output widgets, [OWL:<id>] on a
+bargraph) and the Gen route's gen_output_map, as scripts/prepare-patch.py writes them; a model whose export has
+more than 2 outputs must have one.
 """
 import json
 import os
@@ -22,6 +26,44 @@ OWL = re.compile(r'\[OWL:([^\]]+)\]')
 LOCAL_LIBS = ("genops.lib", "ufo.lib", "butterworth.lib")  # faust-gen-patches' own; the rest come with faust
 MAP = re.compile(r'\{"([^"]+)",\s*PARAMETER_([A-H]{1,2})\s*(?:,\s*(GEN_SCALE_\w+)\s*(?:,\s*(\d+)\s*)?)?\}')
 SCALE = re.compile(r'\[scale:(\w+)\]')
+
+
+BARGRAPH = re.compile(r'hbargraph\("([^"\[]*)\[OWL:([^\]]+)\]"')
+OUTMAP = re.compile(r'\{(NULL|"[^"]*"), (\d+), GEN_OUTPUT_(\w+), (\w+)(?:, "([^"]*)")?\}')
+
+
+def params_json(d):
+    return json.load(open(os.path.join(d, "params.json")))
+
+
+def check_outputs(d, model, gen, pj, dsp):
+    """G1: the routing of the outputs, the same on both routes."""
+    errors = []
+    export = open(os.path.join(d, "gen", gen + ".cpp")).read()
+    m = re.search(r"gen_kernel_numouts = (\d+);", export)
+    nout = int(m.group(1)) if m else 0
+    outs = pj.get("outputs")
+    gmap = open(os.path.join(d, "gen", "GenParameterMap.h")).read()
+    if not outs:
+        if nout > 2:
+            errors.append("the export has %d outputs and params.json no \"outputs\" (G1)" % nout)
+        if "gen_output_map" in gmap or "owl_outputs" in dsp:
+            errors.append("an output map without \"outputs\" in params.json")
+        return errors
+    if not re.search(r"^process\b[^\n]*: owl_outputs;$", dsp, re.M):
+        errors.append("faust: process does not end with owl_outputs")
+    want_f = sorted((o["to"], (o.get("name") or "gate%d>" % o["output"])) for o in outs
+                    if o["to"] not in ("left", "right"))
+    got_f = sorted((i, n) for n, i in BARGRAPH.findall(dsp))
+    if want_f != got_f:
+        errors.append("faust: output widgets %s, params.json has %s" % (got_f, want_f))
+    ids = {"0": "left", "1": "right", "PUSHBUTTON": "PUSH", "BUTTON_B": "B2"}
+    want_g = sorted((o["output"] - 1, o["to"], o.get("per")) for o in outs)
+    got_g = sorted((int(i), ids.get(t, t.replace("PARAMETER_", "")), per or None)
+                   for _, i, _, t, per in OUTMAP.findall(gmap))
+    if "#define GEN_OUTPUT_MAP" not in gmap or want_g != got_g:
+        errors.append("gen: gen_output_map %s, params.json has %s" % (got_g, want_g))
+    return errors
 
 
 def check(model):
@@ -85,6 +127,7 @@ def check(model):
                    if scale not in ("", "GEN_SCALE_LINEAR", "GEN_SCALE_LOG", "GEN_SCALE_INT"))
     if other:
         errors.append("gen: unknown GEN_SCALE on %s" % other)
+    errors += check_outputs(d, model, gen, params_json(d), dsp)
     # the float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not a knob)
     names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;',
                        open(os.path.join(d, "gen", gen + ".cpp")).read())

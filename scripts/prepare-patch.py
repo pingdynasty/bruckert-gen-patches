@@ -176,6 +176,54 @@ MODEL_FIXES["waveguide-string"] = {
                "MAXD = 65534;    // the string delays are read at most sr - 10 samples back; at the OWL's\n"
                "                 // 48 kHz the ring is 131072 samples and 2 * MAXD + 2 = 131070 bounds it\n")],
 }
+# PH4 batch 1 (adapted-batch1, cycle 7): the models with more than 2 outputs, adapted to 2 in / 2 out (G1).
+# "outputs" routes each of the port's outputs (1 for out1): to the audio channels "left" and "right" (summed if
+# several), to an output parameter ("F", "G": the CV outputs of Witch, Lich, Genius and Magus; "name" ends with
+# '>', "per" divides it by a parameter) or to a gate output ("PUSH": the push / trigger / gate out of every
+# device; "B2": BUTTON_B, Genius's trigger out B). An output may go to several places. The Faust route gets an
+# `owl_outputs` stage after `process`, the Gen route a gen_output_map in GenParameterMap.h (OwlProgram GenPatch,
+# GEN_OUTPUT_MAP): a parameter output is the block's mean on the Gen route and the block's last sample on the
+# Faust route (a bargraph); a gate output is high for the block on the Gen route when a pulse is in it, and on
+# the Faust route the pulse is held OWL_HOLD samples (owl_hold) so that a block's last sample sees it.
+# The stepped switches (trigmode, loop, reset: "scale": "int", "steps": 2 in params.json) go through menu2.
+MENU2 = ("// owl-gen-patches (D39, stepped parameters): the switch in two equal halves of the knob's travel, as\n"
+         "// GEN_SCALE_INT, 2 on the Gen route.\n"
+         "menu2(x) = min(1, floor(x * 2));\n")
+MODEL_FIXES["bernoulli-gate"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// pulse A on the left, pulse B on the right, the latched state on F, pulse A and B on the gate\n"
+                  "// outputs PUSH and B2 (see owl_outputs and ../README.md); trigmode in two halves (menu2).",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out3 on F, out1 on PUSHBUTTON and out2 on BUTTON_B;\n"
+                "// trigmode in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
+    "faust": [("trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1);\n",
+               MENU2 + "trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1) : menu2;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=3, to="F", name="state>"),
+                dict(output=1, to="PUSH"), dict(output=2, to="B2")],
+}
+MODEL_FIXES["poisson-cloud"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// the pulses on the left, the activity on the right, the counter / occurrences on F, the\n"
+                  "// activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two\n"
+                  "// halves (menu2); a log taper on interval.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;\n"
+                "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval, by hand.",
+    "faust": [("loop = hslider(\"loop\", 0, 0, 1, 1);\n",
+               MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=3, to="right"),
+                dict(output=2, to="F", name="count>", per="occurrences"), dict(output=3, to="G", name="active>"),
+                dict(output=1, to="PUSH")],
+}
+MODEL_FIXES["cswitch-tremolo"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// the audio on left and right, the envelope on F, the grain start on the gate output PUSH\n"
+                  "// (owl_outputs, ../README.md); reset in two halves (menu2).",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on F, out3 on PUSHBUTTON; reset in two halves,\n"
+                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
+    "faust": [("reset = hslider(\"reset\", 0, 0, 1, 1);\n",
+               MENU2 + "reset = hslider(\"reset\", 0, 0, 1, 1) : menu2;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="F", name="env>"),
+                dict(output=3, to="PUSH")],
+}
 # volt-drama: the main delays' ring is npow2(DMAX) = 65536 samples, read at most DMAX = 48000 back, but
 # genops.lib bounds the Faust delay at 2*DMAX+2 -> 131072 floats each, 1040 KB in all, over OWL1's 1M of
 # external RAM. DBUF = 32766 bounds it at 65534: 65536 floats each (528 KB in all), the same output.
@@ -201,6 +249,61 @@ MODEL_FIXES["frost-machine"] = {
     "gen_note": "// p_fuzz_db on C, p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz,\n"
                 "// p_pump_db, p_release_ms on AA..AF, by hand (docs/decisions.md D32).",
 }
+OUT_AUDIO = {"left": 0, "right": 1}
+OUT_PARAMS = ("F", "G", "H")
+OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B"}
+OWL_HOLD = 256  # samples a gate output's pulse is held on the Faust route: blocks up to 256 see it
+
+
+def check_outputs(model, outs, n):
+    for o in outs:
+        if not (isinstance(o.get("output"), int) and 1 <= o["output"] <= n):
+            sys.exit("prepare-patch: %s: output %r not one of the port's %d" % (model, o.get("output"), n))
+        to = o.get("to")
+        if to not in OUT_AUDIO and to not in OUT_PARAMS and to not in OUT_BUTTONS:
+            sys.exit("prepare-patch: %s: output %d to %r" % (model, o["output"], to))
+        if (to in OUT_PARAMS) != bool(o.get("name", "").endswith(">")):
+            sys.exit("prepare-patch: %s: a parameter output, and only it, has a name ending with '>'" % model)
+
+
+def faust_outputs(outs, n):
+    """The Faust stage that adapts the port's n outputs to 2 audio channels and OWL output widgets."""
+    args = ", ".join("o%d" % (i + 1) for i in range(n))
+    audio = {0: [], 1: []}
+    side = []
+    for o in outs:
+        x = "o%d" % o["output"]
+        if o["to"] in OUT_AUDIO:
+            audio[OUT_AUDIO[o["to"]]].append(x)
+        elif o["to"] in OUT_PARAMS:
+            v = "%s / %s" % (x, o["per"]) if o.get("per") else x
+            side.append('(%s : hbargraph("%s[OWL:%s]", 0, 1))' % (v, o["name"], o["to"]))
+        else:
+            side.append('(%s : owl_hold : hbargraph("%s>[OWL:%s]", 0, 1))' % (x, "gate%d" % o["output"], o["to"]))
+    left = " + ".join(audio[0]) or "0"
+    for e in side:
+        left = "attach(%s,\n      %s)" % (left, e)
+    return ("\n// owl-gen-patches (G1): the port's %d outputs adapted to the OWL's 2 audio channels, its output\n"
+            "// parameters and gate outputs (scripts/prepare-patch.py, params.json \"outputs\", ../README.md). A gate\n"
+            "// output's pulse is held %d samples, so that the bargraph's value at the end of a block sees it.\n"
+            "owl_hold(x) = (\\(c).(select2(x > 0.5, max(c - 1, 0), %d))) ~ _ : >(0);\n"
+            "owl_outputs(%s) = %s,\n    %s;\n" % (n, OWL_HOLD, OWL_HOLD, args, left, " + ".join(audio[1]) or "0"))
+
+
+def gen_outputs(outs):
+    lines = ["#define GEN_OUTPUT_MAP", "static const GenOutputMapping gen_output_map[] = {"]
+    for o in outs:
+        i = o["output"] - 1
+        if o["to"] in OUT_AUDIO:
+            lines.append("  {NULL, %d, GEN_OUTPUT_AUDIO, %d}," % (i, OUT_AUDIO[o["to"]]))
+        elif o["to"] in OUT_PARAMS:
+            per = ', "%s"' % o["per"] if o.get("per") else ""
+            lines.append('  {"%s", %d, GEN_OUTPUT_PARAMETER, PARAMETER_%s%s},' % (o["name"], i, o["to"], per))
+        else:
+            lines.append("  {NULL, %d, GEN_OUTPUT_BUTTON, %s}," % (i, OUT_BUTTONS[o["to"]]))
+    return lines + ["};"]
+
+
 WIDGET =re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
@@ -339,6 +442,14 @@ def prepare(model, force, libs_only=False, out_root=None):
     note = ("// OWL: faust-gen-patches 5600be9 dsp/%s.dsp, with [OWL:] parameter ids added by\n"
             "// owl-gen-patches scripts/prepare-patch.py (see ../README.md)%s\n"
             % (model, fixes.get("faust_note", ".")))
+    outs = fixes.get("outputs")
+    if outs:
+        nout = int(re.search(r"gen_kernel_numouts = (\d+);", export_cpp).group(1))
+        check_outputs(model, outs, nout)
+        m = re.search(r"^process\b[^\n]*?(;)\n", dsp, re.M)
+        if not m:
+            sys.exit("prepare-patch: %s: no one-line process to adapt" % model)
+        dsp = dsp[:m.start(1)] + " : owl_outputs" + dsp[m.start(1):] + faust_outputs(outs, nout)
     write(os.path.join(out, "faust", model + ".dsp"), note + add_owl_metadata(dsp, params), force, root)
     for lib in libraries(dsp):
         write(os.path.join(out, "faust", lib), library_text(lib), force, root)
@@ -361,10 +472,15 @@ def prepare(model, force, libs_only=False, out_root=None):
         if p.get("scale") == "int":
             scale += ", %d" % p["steps"]
         lines.append('  {"%s", %s%s},' % (p["name"], PID[p["owl"]], scale))
-    lines += ["};", ""]
+    lines += ["};"]
+    if outs:
+        lines += gen_outputs(outs)
+    lines += [""]
     write(os.path.join(out, "gen", "GenParameterMap.h"), "\n".join(lines), force, root)
-    write(os.path.join(out, "params.json"),
-          json.dumps({"model": model, "gen": gen, "parameters": params}, indent=2) + "\n", force, root)
+    pj = {"model": model, "gen": gen, "parameters": params}
+    if outs:
+        pj["outputs"] = outs
+    write(os.path.join(out, "params.json"), json.dumps(pj, indent=2) + "\n", force, root)
 
 
 def main(argv):

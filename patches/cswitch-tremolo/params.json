@@ -1,0 +1,74 @@
+{
+  "model": "cswitch-tremolo",
+  "gen": "cswitch_tremolo",
+  "parameters": [
+    {
+      "name": "rate",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "time_rand",
+      "owl": "B"
+    },
+    {
+      "name": "pwm",
+      "owl": "C"
+    },
+    {
+      "name": "slope",
+      "owl": "D"
+    },
+    {
+      "name": "depth",
+      "owl": "E"
+    },
+    {
+      "name": "rand_pan",
+      "owl": "AA"
+    },
+    {
+      "name": "filter_depth",
+      "owl": "AB"
+    },
+    {
+      "name": "min_freq",
+      "owl": "AC",
+      "scale": "log"
+    },
+    {
+      "name": "max_freq",
+      "owl": "AD",
+      "scale": "log"
+    },
+    {
+      "name": "q",
+      "owl": "AE"
+    },
+    {
+      "name": "reset",
+      "owl": "AF",
+      "scale": "int",
+      "steps": 2
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 2,
+      "to": "right"
+    },
+    {
+      "output": 4,
+      "to": "F",
+      "name": "env>"
+    },
+    {
+      "output": 3,
+      "to": "PUSH"
+    }
+  ]
+}
