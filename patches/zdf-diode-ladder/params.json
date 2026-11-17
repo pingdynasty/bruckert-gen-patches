@@ -1,0 +1,26 @@
+{
+  "model": "zdf-diode-ladder",
+  "gen": "zdf_diode_ladder",
+  "parameters": [
+    {
+      "name": "cutoff",
+      "owl": "A"
+    },
+    {
+      "name": "resonance",
+      "owl": "B"
+    },
+    {
+      "name": "drive",
+      "owl": "C"
+    },
+    {
+      "name": "env_mod",
+      "owl": "D"
+    },
+    {
+      "name": "accent",
+      "owl": "E"
+    }
+  ]
+}
