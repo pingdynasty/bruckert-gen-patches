@@ -30,6 +30,10 @@ bins="$(git ls-files -- '*.bin' '*.elf' '*.o' '*.a' '*.wasm' | grep -v -e '^tool
 python3 tools/results.py check || fail=1
 python3 scripts/test_tools.py || fail=1
 
+# the device inventory (DEL1) and the model ports (DEL2): structure and the same OWL ids on both routes
+python3 scripts/check_devices.py || fail=1
+python3 scripts/check-patches.py || fail=1
+
 # the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
 # one model through both routes, no timing; curvature-shaper is bit-exact between the routes
 py="${NATIVE_PYTHON:-${LOOP_ROOT:-$HOME/devel/10km-bruckert}/vendor/venv/bin/python}"

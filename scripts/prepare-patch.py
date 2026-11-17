@@ -6,7 +6,7 @@
 For each model, writes patches/<model>/:
   faust/<model>.dsp     the Faust port, with [OWL:<id>] metadata added to each parameter's label
   faust/*.lib           the faust-gen-patches libraries it imports (genops.lib, ufo.lib, ...)
-  gen/<model_>.cpp, .h  the Max gen~ export, unchanged (Cycling '74 export license or GPLv3)
+  gen/<model_>.cpp, .h  the Max gen~ export, unchanged (dual-licensed by Cycling '74; used under GPLv3)
   gen/GenParameterMap.h the gen~ parameter name -> OWL parameter id map (read by OwlProgram's GenPatch)
   params.json           the assignment: parameters in the order of the Faust port's declarations, ids A, B, ...
 

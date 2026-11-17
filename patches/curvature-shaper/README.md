@@ -2,8 +2,8 @@
 
 OWL sources of Max Bruckert's `curvature-shaper` gen~ model, from both routes.
 
-- `faust/curvature-shaper.dsp` (OwlProgram `FAUST=curvature-shaper`): Stéphane Letz's Faust port, faust-gen-patches commit `5600be9`, `dsp/curvature-shaper.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`). MIT.
-- `gen/curvature_shaper.cpp`, `.h` (OwlProgram `GEN=curvature_shaper`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, unchanged. **Cycling '74 License for Max-Generated Code for Export, or GPLv3** (see the header of the files): not MIT. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
+- `faust/curvature-shaper.dsp` (OwlProgram `FAUST=curvature-shaper`): Stéphane Letz's Faust port, faust-gen-patches commit `5600be9`, `dsp/curvature-shaper.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`). MIT, notice kept (`LICENSE-MIT`).
+- `gen/curvature_shaper.cpp`, `.h` (OwlProgram `GEN=curvature_shaper`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, unchanged. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for Export, or GPLv3; see the header of the files) and **used here under GPLv3**. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
 
 ## Parameters
 

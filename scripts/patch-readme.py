@@ -65,10 +65,11 @@ def readme(model, rows, date):
          "OWL sources of Max Bruckert's `%s` gen~ model, from both routes." % model, "",
          "- `faust/%s.dsp` (OwlProgram `FAUST=%s`): Stéphane Letz's Faust port, faust-gen-patches commit `5600be9`,"
          " `dsp/%s.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`)."
-         " MIT." % (model, model, model),
+         " MIT, notice kept (`LICENSE-MIT`)." % (model, model, model),
          "- `gen/%s.cpp`, `.h` (OwlProgram `GEN=%s`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches"
-         " `ref/export/`, unchanged. **Cycling '74 License for Max-Generated Code for Export, or GPLv3** (see the"
-         " header of the files): not MIT. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it"
+         " `ref/export/`, unchanged. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for"
+         " Export, or GPLv3; see the header of the files) and **used here under GPLv3**."
+         " `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it"
          " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`." % (gen, gen),
          "", "## Parameters", "",
          "The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`)."
