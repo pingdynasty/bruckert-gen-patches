@@ -14,41 +14,42 @@ ramp over one period). The output is bent again by `exp2`, scaled by `gain`, shi
 `shotnumbers` cycles from each trigger, then holds. For modulation: slow sweeps, stepped random, shaped
 envelopes from a trigger, or an audio-rate waveshaped oscillator up to 1000 Hz. Found while porting: in the
 source the frequency and the trigger are audio inputs, which an OWL cannot give an LFO, so both became
-parameters (D39); the four menus never reached their last entry on a device (issue 0b92aa72, D40).
+parameters (G1); the four menus never reached their last entry on a device (issue 0b92aa72) and are now
+stepped parameters on both routes (D39).
 
 ## Parameters
 
 | Parameter | OWL id | Range | Unit | Default | Taper | What it does |
 |---|---|---|---|---|---|---|
-| freq | A | 0.01 .. 1000 | Hz | 1 | log | the LFO's rate (audio in 1 in the source, D39) |
-| lfosel | B | 0 .. 5 | | 0 | linear | the waveform: cos, triangle, saw, square, random (S&H), random smooth; six equal segments of the knob (D40) |
+| freq | A | 0.01 .. 1000 | Hz | 1 | log | the LFO's rate (audio in 1 in the source, G1) |
+| lfosel | B | 0 .. 5 | | 0 | int | the waveform: cos, triangle, saw, square, random (S&H), random smooth; six equal segments of the knob (D39) |
 | exp1 | C | 0.1 .. 20 | | 1 | linear | the phase curve: under 1 bends the cycle early, over 1 late |
 | exp2 | D | 0.1 .. 20 | | 1 | linear | the output curve, on the waveform mapped to 0..1 |
 | gain | E | 0 .. 10 | | 1 | linear | the depth, before the clip to -1..1 (over 1 flattens the peaks) |
 | expc | AA | 0 .. 4 | | 1 | linear | cycles per period of the phase (2: two cycles) |
 | offset | AB | -100 .. 100 | % | 0 | linear | subtracted from the output, in percent of full scale |
-| oneshot | AC | 0 .. 1 | | 0 | linear | free running (off) or one-shot from each trigger (on); two halves of the knob (D40) |
+| oneshot | AC | 0 .. 1 | | 0 | int | free running (off) or one-shot from each trigger (on); two halves of the knob (D39) |
 | shotnumbers | AD | 0 .. 128 | | 1 | linear | the number of cycles a one-shot runs |
-| invert | AE | 0 .. 1 | | 0 | linear | inverts the output (on in the top half, D40) |
-| unipolar | AF | 0 .. 1 | | 0 | linear | maps the output to 0..1 (on in the top half, D40) |
-| trig | AG | 0 .. 1 | | 0 | linear | the trigger (audio in 2 in the source, D39): a rising edge above 0.5 restarts the cycle |
+| invert | AE | 0 .. 1 | | 0 | int | inverts the output (on in the top half, D39) |
+| unipolar | AF | 0 .. 1 | | 0 | int | maps the output to 0..1 (on in the top half, D39) |
+| trig | AG | 0 .. 1 | | 0 | linear | the trigger (audio in 2 in the source, G1): a rising edge above 0.5 restarts the cycle |
 
 freq has a log taper (D4): 1 Hz at 40% of the travel, 10 Hz at 60%, 100 Hz at 80%. On the Faust route the
 trigger is also the first button (`[OWL:B1]`: `BUTTON_A`, the pushbutton): the button and trig are ORed.
 
 ## Inputs and outputs
 
-- Audio in 1, 2: not used (D39). In the source in 1 is the frequency in Hz and in 2 the trigger; on an OWL they
+- Audio in 1, 2: not used (G1). In the source in 1 is the frequency in Hz and in 2 the trigger; on an OWL they
   carry audio near 0, so as ported the LFO ran at its floor, 0.0001 Hz. The frequency is now the parameter
   freq and the trigger the parameter trig, and on the Faust route also the first button: the Modular's
   pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1
   and gate in 1. The Magus has no button; its port 15 (trig) takes a gate as 0-10 V CV (above 5 V).
-- Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (D39): the source has one output, and a copy on
+- Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (G1): the source has one output, and a copy on
   out 2 gives the same modulation on either jack. Whether the OWL audio outputs pass DC (a slow LFO) is
   unconfirmed (devices.md); at audio rate they play it as an oscillator.
 - No CV or gate outputs. The LFO on a CV output (the Witch's and Lich's `PARAMETER_F`, the Genius's CV out A, a
   Magus port) would suit the model; it needs an output parameter on both routes and the web page's support for
-  one, and is left for later (D39).
+  one, and is left for later.
 
 ## Devices
 
@@ -109,16 +110,21 @@ Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 an
 ## Adaptations
 
 - The frequency and the trigger, audio inputs in the source, are the parameters freq (0.01..1000 Hz, default
-  1, log) and trig (0/1), on both routes; on the Faust route trig is ORed with the first button. The audio inputs
-  are not used, and out 2 repeats out 1 (D39). The Gen route's export is edited by hand for it (a MODEL_FIXES
-  "gen" entry in `scripts/prepare-patch.py`).
-- The menus: lfosel, oneshot, invert and unipolar are chosen by int(x + 1). On the Faust route they pass through
-  `menu6` and `menu2`, equal segments of the knob's travel (D40, as D26); the Gen route keeps int(x + 1), which
-  never reaches the last entry (D40).
+  1, log, D4) and trig (0/1), on both routes (G1: extra inputs become parameters); on the Faust route trig is
+  ORed with the first button. The audio inputs are not used, and out 2 repeats out 1. The Gen route's export is
+  edited by hand for it (a MODEL_FIXES "gen" entry in `scripts/prepare-patch.py`). No decision yet covers an
+  input made a parameter or a hand-edited export: proposed to the Curator in the task report (ufo-design,
+  cycle 7).
+- The menus: lfosel, oneshot, invert and unipolar are chosen by int(x + 1), which a 12-bit OWL parameter never
+  takes to the last entry. They are stepped parameters on both routes (D39, as D26): `menu6` and `menu2` on the
+  Faust route, `GEN_SCALE_INT` with 6 and 2 steps on the Gen route, equal segments of the knob's travel, the
+  same entry at every position (`tools/native/check-steps.py ufo`: every entry reached, 683 or 682 positions
+  each for lfosel, 2048 for the switches, the defaults exact).
 - The Gen export declares no range, so GenPatch mapped every knob to 0..1 there; its parameters now have the
-  Faust ranges (D40), so the same knob gives the same value on both routes.
-- Ids by importance, per D3 (D41): freq A, lfosel B, exp1 C, exp2 D, gain E, then expc, offset, oneshot,
-  shotnumbers, invert, unipolar, trig on AA..AG. freq log (D4). Defaults unchanged.
+  Faust ranges, so the same knob gives the same value on both routes (and GEN_SCALE_INT steps the menus over
+  0..5 and 0..1).
+- Ids by importance (D3): freq A, lfosel B, exp1 C, exp2 D, gain E, then expc, offset, oneshot, shotnumbers,
+  invert, unipolar, trig on AA..AG. Defaults unchanged.
 
 ## Route
 
