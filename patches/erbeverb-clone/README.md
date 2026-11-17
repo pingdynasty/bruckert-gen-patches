@@ -16,7 +16,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | C | absorb | 0 .. 100 | 40 | 0 .. 100 |
 | AC | tilt | -1 .. 1 | 0 | -1 .. 1 |
 | E | predelay | 0 .. 100 | 10 | 0 .. 100 |
-| AA | speed (log taper) | 0.1 .. 10 | 1 | 0.1 .. 10 |
+| AA | speed | 0.1 .. 10 (log) | 1 | 0.1 .. 10 (log) |
 | AB | depth | 0 .. 20 | 2 | 0 .. 20 |
 | D | mix_rev | 0 .. 100 | 50 | 0 .. 100 |
 
@@ -24,10 +24,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 `scripts/build-patches.sh -m erbeverb-clone` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes), 2026-11-17. Size in bytes of the target's output.
 
-| route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
-|---|---|---|---|---|---|
-| faust | 62548 | 60644 | 151240 | 150360 | 76648 |
-| gen | 26868 | 24380 | 151576 | 150664 | 69783 |
+| route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
+|---|---|---|---|---|---|---|
+| faust | 62548 | 62548 | 60644 | 151240 | 150360 | 76648 |
+| gen | 26868 | 26868 | 24380 | 151576 | 150664 | 69783 |
 
 ## Notes
 
@@ -37,6 +37,6 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 - Ids by importance, and none on F or G (the Witch's and Lich's CV outputs): mix_rev on D, predelay on E,
   speed, depth and tilt on AA, AB, AC; speed has a log taper (`[scale:log]`, `GEN_SCALE_LOG`; docs/decisions.md
   D3, D4, D9). Ranges and defaults unchanged: no native re-render needed.
-- Builds: the table above is from 2026-11-17 (cycle 3), with the log taper. OWL1 (the Modular, D1; the
-  OWL1 target is not in the table): Faust 62548, Gen 26868 bytes, both under the 64K limit.
+- Builds: the table above is from 2026-11-17 (cycle 3), with the log taper. OWL1 (the Modular, D1; in the
+  table since cycle 4): Faust 62548, Gen 26868 bytes, both under the 64K limit.
 <!-- /notes -->

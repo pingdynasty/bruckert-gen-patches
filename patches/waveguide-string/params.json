@@ -1,0 +1,47 @@
+{
+  "model": "waveguide-string",
+  "gen": "waveguide_string",
+  "parameters": [
+    {
+      "name": "freq",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "detune",
+      "owl": "B"
+    },
+    {
+      "name": "decay_time",
+      "owl": "C"
+    },
+    {
+      "name": "damping",
+      "owl": "D"
+    },
+    {
+      "name": "stiffness",
+      "owl": "E"
+    },
+    {
+      "name": "pick_pos",
+      "owl": "AA"
+    },
+    {
+      "name": "strike_res",
+      "owl": "AB"
+    },
+    {
+      "name": "nl_bridge",
+      "owl": "AC"
+    },
+    {
+      "name": "trig",
+      "owl": "AD"
+    },
+    {
+      "name": "mix_pct",
+      "owl": "AE"
+    }
+  ]
+}

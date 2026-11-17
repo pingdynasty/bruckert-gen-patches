@@ -23,10 +23,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 `scripts/build-patches.sh -m tape-hysteresis` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes), 2026-11-17. Size in bytes of the target's output.
 
-| route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
-|---|---|---|---|---|---|
-| faust | 52380 | 50148 | 151192 | 150296 | 61406 |
-| gen | 22564 | 20404 | 151432 | 134040 | 57271 |
+| route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
+|---|---|---|---|---|---|---|
+| faust | 52380 | 52380 | 50148 | 151192 | 150296 | 61406 |
+| gen | 22564 | 22564 | 20404 | 151432 | 134040 | 57271 |
 
 ## Notes
 
@@ -45,6 +45,6 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   magnetization is bounded at +-1.2 and the model has no output trim but gainout. Kept as the source has it;
   on the device the output saturates at full scale (OwlProgram `SampleBuffer.hpp`, `__SSAT` on ARM), and
   gainout, on knob D of every panel, trims it (-2 dB puts the peak under 0 dBFS).
-- Builds: the table above is from 2026-11-17 (cycle 3), after the id changes. OWL1 (the Modular, D1; the
-  OWL1 target is not in the table): Faust 52380, Gen 22564 bytes, both under the 64K limit.
+- Builds: the table above is from 2026-11-17 (cycle 3), after the id changes. OWL1 (the Modular, D1; in the
+  table since cycle 4): Faust 52380, Gen 22564 bytes, both under the 64K limit.
 <!-- /notes -->

@@ -11,7 +11,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | cutoff (log taper) | 20 .. 20000 | 1200 | 20 .. 20000 |
+| A | cutoff | 20 .. 20000 (log) | 1200 | 20 .. 20000 (log) |
 | B | resonance | 0 .. 1.2 | 0.75 | 0 .. 1.2 |
 | C | drive | 0 .. 100 | 20 | 0 .. 100 |
 | D | env_mod | -100 .. 100 | 0 | -100 .. 100 |
@@ -21,10 +21,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 `scripts/build-patches.sh -m zdf-diode-ladder` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes), 2026-11-17. Size in bytes of the target's output.
 
-| route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
-|---|---|---|---|---|---|
-| faust | 60100 | 56212 | 151224 | 150344 | 72847 |
-| gen | 23236 | 21068 | 151464 | 134056 | 58347 |
+| route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
+|---|---|---|---|---|---|---|
+| faust | 60100 | 60100 | 56212 | 151224 | 150344 | 72847 |
+| gen | 23236 | 23236 | 21068 | 151464 | 134056 | 58347 |
 
 ## Notes
 
@@ -41,5 +41,5 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   the Faust route was NaN from frame 0 (issue 28ffba43). With the fix the Faust route is finite and agrees with
   the Gen route to 1.2e-38 (`results/native.md`, 2026-11-17). keep() stays an identity for any x above -3.0e38.
 - Builds: the table above is from 2026-11-17 (cycle 3), with the log taper and the keep() fix. OWL1 (the
-  Modular, D1; the OWL1 target is not in the table): Faust 60100, Gen 23236 bytes, both under the 64K limit.
+  Modular, D1; in the table since cycle 4): Faust 60100, Gen 23236 bytes, both under the 64K limit.
 <!-- /notes -->

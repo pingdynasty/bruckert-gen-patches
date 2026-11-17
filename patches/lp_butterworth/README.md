@@ -11,17 +11,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | freq (log taper) | 10 .. 1000 | 80 | 10 .. 1000 |
+| A | freq | 10 .. 1000 (log) | 80 | 10 .. 1000 (log) |
 | B | smooth | 0 .. 1000 | 100 | 0 .. 1 |
 
 ## Builds
 
 `scripts/build-patches.sh -m lp_butterworth` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes), 2026-11-17. Size in bytes of the target's output.
 
-| route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
-|---|---|---|---|---|---|
-| faust | 50004 | 47396 | 151192 | 150296 | 67705 |
-| gen | 20684 | 19100 | 134904 | 134008 | 62129 |
+| route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
+|---|---|---|---|---|---|---|
+| faust | 50004 | 50004 | 47396 | 151192 | 150296 | 67705 |
+| gen | 20684 | 20684 | 19100 | 134904 | 134008 | 62129 |
 
 ## Notes
 
@@ -49,5 +49,5 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 - Agreement is the weakest of the batch (-44 dB): the coefficients are recomputed every sample from
   a gliding 80 Hz cutoff, likely where float32 rounding differs most between the routes (not investigated).
 - Builds: the table above is from 2026-11-17 (cycle 3), with the log taper and dual-mono. OWL1 (the Modular,
-  D1; the OWL1 target is not in the table): Faust 50004, Gen 20684 bytes, both under the 64K limit.
+  D1; in the table since cycle 4): Faust 50004, Gen 20684 bytes, both under the 64K limit.
 <!-- /notes -->

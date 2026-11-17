@@ -129,6 +129,31 @@ for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):
         "faust": [("process = bw.%s(freq, smooth);\ndet = process;\n" % _f,
                    "mono = bw.%s(freq, smooth);\nprocess = mono, mono;\ndet = mono;\n" % _f)],
     }
+# PH2 batch 3 (prepare-batch3, cycle 4). waveguide-string: the port's MAXD = 192000 (for up to 96 kHz) makes
+# each string's Faust delay 2*MAXD+2 -> 524288 floats, 8.03 MB in all, over the 8M of OWL2/OWL3 external RAM.
+# At the OWL's 48 kHz the ring is npow2(2*SR) = 131072 samples and the reads (d_samps <= SR - 10) are at most
+# 2*SR = 96000 back: MAXD = 65534 bounds them at 131070, and Faust allocates 131072 floats per string (2 MB in
+# all) for the same output.
+MODEL_FIXES["waveguide-string"] = {
+    "faust_note": ". By hand: MAXD sized for the\n"
+                  "// OWL's 48 kHz (65534 instead of 192000), 2 MB of string delays instead of 8 MB (see README).",
+    "faust": [("MAXD = 192000;   // the string delays are read at most sr - 10 samples back\n",
+               "MAXD = 65534;    // the string delays are read at most sr - 10 samples back; at the OWL's\n"
+               "                 // 48 kHz the ring is 131072 samples and 2 * MAXD + 2 = 131070 bounds it\n")],
+}
+# volt-drama: the main delays' ring is npow2(DMAX) = 65536 samples, read at most DMAX = 48000 back, but
+# genops.lib bounds the Faust delay at 2*DMAX+2 -> 131072 floats each, 1040 KB in all, over OWL1's 1M of
+# external RAM. DBUF = 32766 bounds it at 65534: 65536 floats each (528 KB in all), the same output.
+MODEL_FIXES["volt-drama"] = {
+    "faust_note": ". By hand: the main delays'\n"
+                  "// static bound DBUF (32766, not DMAX), 512 KB of delays instead of 1 MB (see README).",
+    "faust": [("DMAX = 48000;   // Delay delayL(48000), delayR(48000)\n",
+               "DMAX = 48000;   // Delay delayL(48000), delayR(48000)\n"
+               "DBUF = 32766;   // their Faust bound: the ring is npow2(DMAX) = 65536, 2 * DBUF + 2 = 65534 bounds it\n")]
+             + [("g.rd_linear_fb(DMAX, DMAX, %s" % rest, "g.rd_linear_fb(DBUF, DMAX, %s" % rest)
+                for rest in ("wLd, d_samps);", "wRd, d_samps + spr_samps);", "wLd, d_samps * 0.618);",
+                             "wRd, (d_samps + spr_samps) * 0.618);")],
+}
 WIDGET = re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')

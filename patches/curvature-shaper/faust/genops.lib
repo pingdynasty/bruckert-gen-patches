@@ -142,7 +142,12 @@ with {
 //   divsr(x): a true division by the sample rate (x finite, |x| < 1e300)
 //   keep(x):  an identity the normalizer does not see through (x finite)
 divsr(x) = x / max(ma.SR, abs(x) * 1e-300);
-keep(x) = max(x, -1e308);
+// owl-gen-patches (scripts/prepare-patch.py): keep() bounds with -3.0e38 instead of
+// -1e308. faust -single (2.88) prints -1e308 as INFINITY, sign lost, so max(x, -1e308)
+// became max(x, +inf) = +inf and every keep() user was NaN on the OWL Faust route.
+// -3.0e38 is finite in float (FLT_MAX is 3.4e38) and still below any value a port
+// passes through keep(), which stays an identity for x > -3.0e38 in both precisions.
+keep(x) = max(x, -3.0e38);
 
 //---------------------------------------------------------------- stateful operators
 
