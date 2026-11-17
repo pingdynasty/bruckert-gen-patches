@@ -7,6 +7,7 @@
   platform choice of tools/owl-bench follows D1 (Genius and Magus3 OWL3, Modular OWL1, Witch and Lich only with
   OWL_PLATFORM, anything else refused).
 - tools/owl/owlsend.py: a PARAM reply's id byte prints as the parameter's name (A..H, AA..), never raw.
+- scripts/check-heap.py --check: the committed results/heap.json passes; stale, missing or over rows fail.
 """
 import copy, json, os, subprocess, sys
 
@@ -103,6 +104,42 @@ for i, want in [(0x00, "A p_size"), (0x09, "AB p_fuzz_hz"), (0x0A, "AC pingpong"
 expect("\n" not in owlsend.format_body(0x01, b"\x0afrost-machine\x00") and
        owlsend.format_body(0x01, b"\x0afrost-machine\x00").startswith("10 frost-machine"),
        "owlsend PRESET index prints as a number")
+
+# check-heap --check: the committed heap.json passes; a stale hash, a missing row, a route over its RAM fail
+import contextlib, importlib.util, io, tempfile  # noqa: E401,E402
+spec = importlib.util.spec_from_file_location("check_heap", os.path.join(ROOT, "scripts", "check-heap.py"))
+check_heap = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_heap)
+with open(os.path.join(ROOT, "results", "heap.json")) as f:
+    heap = json.load(f)
+
+
+def heap_check(d):
+    saved = results.RESULTS
+    with tempfile.TemporaryDirectory() as tmp:
+        with open(os.path.join(tmp, "heap.json"), "w") as f:
+            json.dump(d, f)
+        results.RESULTS = tmp
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                return check_heap.check([])
+        finally:
+            results.RESULTS = saved
+
+
+expect(heap_check(heap) == 0, "check-heap --check passes on the committed results/heap.json")
+small = next(i for i, r in enumerate(heap["rows"]) if r["platforms"]["OWL1"] == "fits")
+for mutate, what in [
+    (lambda d: d["rows"][0].update(sources_sha256="0" * 64), "a stale sources hash"),
+    (lambda d: d["rows"].pop(0), "a missing row"),
+    (lambda d: d["rows"][small].update(heap_bytes=2 << 20, platforms=dict(d["rows"][small]["platforms"], OWL1="over")),
+     "a route over OWL1's RAM, not recorded as not offered"),
+    (lambda d: d["rows"][small].update(platforms=dict(d["rows"][small]["platforms"], OWL1="not-offered")),
+     "a platform status the README/DESIGN does not say"),
+]:
+    bad = copy.deepcopy(heap)
+    mutate(bad)
+    expect(heap_check(bad) == 1, f"check-heap --check rejects {what}")
 
 for f in fails:
     print("test_tools: FAIL:", f)
