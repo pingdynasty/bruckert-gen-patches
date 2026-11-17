@@ -11,7 +11,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | frequency (log taper) | 20 .. 20000 | 1000 | 20 .. 20000 |
+| A | frequency | 20 .. 20000 (log) | 1000 | 20 .. 20000 (log) |
 | B | mode | 0 .. 1 | 1 | 0 .. 1 |
 | C | mix | 0 .. 1 | 1 | 0 .. 1 |
 | D | gain | 0 .. 24 | 0 | 0 .. 24 |
@@ -24,10 +24,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 `scripts/build-patches.sh -m precision-svf-48db` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes), 2026-11-17. Size in bytes of the target's output.
 
-| route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
-|---|---|---|---|---|---|
-| faust | 67420 | 65772 | 151240 | 150376 | 79933 |
-| gen | 26532 | 24436 | 151512 | 150616 | 71645 |
+| route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
+|---|---|---|---|---|---|---|
+| faust | **fails** | 67420 | 65772 | 151240 | 150376 | 79933 |
+| gen | 26532 | 26532 | 24436 | 151512 | 150616 | 71645 |
 
 ## Notes
 
@@ -42,6 +42,6 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   (`tools/native-render`, `results/native.md`), Faust vs Gen error -90.5 dB re RMS, 2026-11-17.
 - `faust/genops.lib` has the float-safe `keep()` of `scripts/prepare-patch.py` (-3.0e38 for -1e308,
   which `faust -single` prints as `INFINITY`); this model does not call `keep()`.
-- OWL1 (the Modular, D1; the OWL1 target is not in the table), 2026-11-17: the Faust route fails to link,
+- OWL1 (the Modular, D1; in the table since cycle 4), 2026-11-17: the Faust route fails to link,
   `region 'PATCHRAM' overflowed by 3128 bytes` (its OWL2 `patch.bin` is 67420 bytes); the Gen route is 26532 bytes.
 <!-- /notes -->

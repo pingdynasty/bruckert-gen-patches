@@ -1,0 +1,51 @@
+{
+  "model": "volt-drama",
+  "gen": "volt_drama",
+  "parameters": [
+    {
+      "name": "drive",
+      "owl": "A"
+    },
+    {
+      "name": "shape",
+      "owl": "B"
+    },
+    {
+      "name": "feedback",
+      "owl": "C"
+    },
+    {
+      "name": "time",
+      "owl": "D"
+    },
+    {
+      "name": "spread",
+      "owl": "E"
+    },
+    {
+      "name": "cutoff",
+      "owl": "AA",
+      "scale": "log"
+    },
+    {
+      "name": "mix_global",
+      "owl": "AB"
+    },
+    {
+      "name": "gainout",
+      "owl": "AC"
+    },
+    {
+      "name": "uni_mix",
+      "owl": "AD"
+    },
+    {
+      "name": "uni_detune",
+      "owl": "AE"
+    },
+    {
+      "name": "uni_width",
+      "owl": "AF"
+    }
+  ]
+}
