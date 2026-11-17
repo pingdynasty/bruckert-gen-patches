@@ -1,0 +1,34 @@
+{
+  "model": "tape-hysteresis",
+  "gen": "tape_hysteresis",
+  "parameters": [
+    {
+      "name": "drive",
+      "owl": "A"
+    },
+    {
+      "name": "bias",
+      "owl": "B"
+    },
+    {
+      "name": "coercivity",
+      "owl": "C"
+    },
+    {
+      "name": "remanence",
+      "owl": "D"
+    },
+    {
+      "name": "speed_khz",
+      "owl": "E"
+    },
+    {
+      "name": "mix_pct",
+      "owl": "F"
+    },
+    {
+      "name": "gainout",
+      "owl": "G"
+    }
+  ]
+}

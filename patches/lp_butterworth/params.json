@@ -1,0 +1,14 @@
+{
+  "model": "lp_butterworth",
+  "gen": "lp_butterworth",
+  "parameters": [
+    {
+      "name": "freq",
+      "owl": "A"
+    },
+    {
+      "name": "smooth",
+      "owl": "B"
+    }
+  ]
+}

@@ -43,7 +43,7 @@ Options:
   --write              merge the rows into results/native.json and regenerate results/native.md
   --json               print the rows as JSON (default: a short summary)
 """
-import argparse, datetime, importlib.util, json, os, platform, re, shutil, subprocess, sys
+import argparse, datetime, glob, importlib.util, json, os, platform, re, shutil, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -132,8 +132,11 @@ class Builder:
         exe = os.path.join(self.out, f"faust-{tag}")
         arch = os.path.join(HERE, "faust_host.cpp")
         deps = [self.dsp, arch, os.path.join(HERE, "host_common.h")]
+        # the libraries next to the program (patches/<model>/faust/*.lib) are part of it
+        deps += sorted(glob.glob(os.path.join(self.faust_dir, "*.lib")))
         if not newer(exe, *deps):
-            cmd = [FAUST, "-lang", "cpp", "-single", "-a", arch, "-I", self.faust_dir, "-I", VENDOR + "/dsp"]
+            # faust searches the last -I first: the program's own libraries before the vendored ones
+            cmd = [FAUST, "-lang", "cpp", "-single", "-a", arch, "-I", VENDOR + "/dsp", "-I", self.faust_dir]
             if defn != "process":
                 cmd += ["-pn", defn]
             run(cmd + [self.dsp, "-o", cpp])

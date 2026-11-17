@@ -1,0 +1,38 @@
+{
+  "model": "precision-svf-48db",
+  "gen": "precision_svf_48db",
+  "parameters": [
+    {
+      "name": "frequency",
+      "owl": "A"
+    },
+    {
+      "name": "mode",
+      "owl": "B"
+    },
+    {
+      "name": "mix",
+      "owl": "C"
+    },
+    {
+      "name": "gain",
+      "owl": "D"
+    },
+    {
+      "name": "drive",
+      "owl": "E"
+    },
+    {
+      "name": "width",
+      "owl": "F"
+    },
+    {
+      "name": "agc",
+      "owl": "G"
+    },
+    {
+      "name": "smooth",
+      "owl": "H"
+    }
+  ]
+}
