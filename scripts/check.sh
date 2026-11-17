@@ -4,10 +4,49 @@
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
-for f in README.md LICENSE LICENSE-MIT ATTRIBUTIONS.md tools/owl-build tools/owl-bench; do
+for f in README.md LICENSE LICENSE-MIT ATTRIBUTIONS.md tools/owl-build tools/owl-bench tools/native-render \
+         tools/owl/idle/idle.dsp tools/owl/idle-OWL2.bin tools/owl/idle-OWL3.bin \
+         results/README.md results/schema/native.schema.json results/schema/device.schema.json; do
   [ -e "$f" ] || { echo "check: missing $f"; fail=1; }
 done
 bash -n tools/owl-build tools/owl-bench || fail=1
-for f in tools/owl/*.py scripts/*.py; do [ -e "$f" ] && { python3 -m py_compile "$f" || fail=1; }; done
+sh -n tools/native-render tools/owl/idle/build.sh || fail=1
+for f in tools/owl/*.py tools/*.py tools/native/*.py scripts/*.py; do
+  [ -e "$f" ] && { python3 -m py_compile "$f" || fail=1; }
+done
+for f in results/schema/*.json; do
+  python3 -m json.tool "$f" > /dev/null || { echo "check: $f is not JSON"; fail=1; }
+done
+
+# the idle patches of the CPU guard: small, and the only committed binaries besides the web assets
+for p in OWL2 OWL3; do
+  f="tools/owl/idle-$p.bin"
+  [ -f "$f" ] && [ "$(wc -c < "$f")" -lt 65536 ] || { echo "check: $f missing or not small"; fail=1; }
+done
+bins="$(git ls-files -- '*.bin' '*.elf' '*.o' '*.a' '*.wasm' | grep -v -e '^tools/owl/idle-OWL[23]\.bin$' -e '^web/' || true)"
+[ -z "$bins" ] || { echo "check: binaries committed outside web/: $bins"; fail=1; }
+
+# results: every JSON valid against its schema, every .md regenerated from its JSON; the tools' own tests
+python3 tools/results.py check || fail=1
+python3 scripts/test_tools.py || fail=1
+
+# the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
+# one model through both routes, no timing; curvature-shaper is bit-exact between the routes
+py="${NATIVE_PYTHON:-${LOOP_ROOT:-$HOME/devel/10km-bruckert}/vendor/venv/bin/python}"
+if command -v faust > /dev/null && command -v c++ > /dev/null && [ -x "$py" ] \
+   && "$py" -c 'import numpy' 2> /dev/null; then
+  mkdir -p build
+  if tools/native-render curvature-shaper --no-bench --json > build/check-native.json 2> build/check-native.log; then
+    "$py" -c '
+import json, sys
+rows = json.load(open("build/check-native.json"))
+ok = len(rows) == 2 and all(r["status"] == "ok" and r["agreement"]["max_abs_err"] == 0 for r in rows)
+sys.exit(0 if ok else 1)' || { echo "check: native-render curvature-shaper: not ok and bit-exact"; fail=1; }
+  else
+    echo "check: native-render failed:"; tail -20 build/check-native.log; fail=1
+  fi
+else
+  echo "check: native harness smoke test skipped (no faust, c++ or numpy)"
+fi
 [ $fail -eq 0 ] && echo "check: ok"
 exit $fail
