@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "owl-gen-patches/results/schema/heap.schema.json",
+  "title": "Heap estimates (results/heap.json): one row per model and route, checked against each platform's RAM",
+  "type": "object",
+  "required": ["schema", "generated_by", "sample_rate", "ram_bytes", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"enum": ["owl-gen-patches/heap/1"]},
+    "generated_by": {"type": "string"},
+    "sample_rate": {"type": "integer", "minimum": 1},
+    "ram_bytes": {
+      "type": "object",
+      "required": ["OWL1", "OWL2", "OWL3"],
+      "additionalProperties": false,
+      "properties": {
+        "OWL1": {"type": "integer", "minimum": 1},
+        "OWL2": {"type": "integer", "minimum": 1},
+        "OWL3": {"type": "integer", "minimum": 1}
+      }
+    },
+    "rows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["model", "route", "heap_bytes", "largest", "allocations", "static_bytes", "platforms",
+                     "genius_bytes", "genius_idle_bytes", "genius_ratio"],
+        "additionalProperties": false,
+        "properties": {
+          "model": {"type": "string"},
+          "route": {"enum": ["faust", "gen"]},
+          "heap_bytes": {"type": "integer", "minimum": 0},
+          "largest": {
+            "type": "object",
+            "required": ["name", "bytes"],
+            "additionalProperties": false,
+            "properties": {"name": {"type": "string"}, "bytes": {"type": "integer", "minimum": 0}}
+          },
+          "allocations": {"type": "integer", "minimum": 0},
+          "static_bytes": {"type": ["integer", "null"], "minimum": 0},
+          "platforms": {
+            "type": "object",
+            "required": ["OWL1", "OWL2", "OWL3"],
+            "additionalProperties": false,
+            "properties": {
+              "OWL1": {"enum": ["fits", "over", "not-offered"]},
+              "OWL2": {"enum": ["fits", "over", "not-offered"]},
+              "OWL3": {"enum": ["fits", "over", "not-offered"]}
+            }
+          },
+          "genius_bytes": {"type": ["integer", "null"], "minimum": 0},
+          "genius_idle_bytes": {"type": ["integer", "null"], "minimum": 0},
+          "genius_ratio": {"type": ["number", "null"], "minimum": 0}
+        }
+      }
+    }
+  }
+}

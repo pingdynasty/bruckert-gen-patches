@@ -3,6 +3,7 @@
 
     tools/results.py md results/native.json            rewrite results/native.md from the JSON
     tools/results.py md results/device-genius.json     rewrite results/device-genius.md
+    tools/results.py md results/heap.json              rewrite results/heap.md (scripts/check-heap.py --write)
     tools/results.py check                              every results/*.json valid, every .md up to date
 
 The JSON is the data; the .md is generated from it and never edited by hand. Formats: results/README.md,
@@ -12,7 +13,7 @@ import json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS = os.path.join(ROOT, "results")
-SCHEMAS = {"native": "native.schema.json", "device": "device.schema.json"}
+SCHEMAS = {"native": "native.schema.json", "device": "device.schema.json", "heap": "heap.schema.json"}
 
 
 # ------------------------------------------------------------------ validation (the JSON Schema subset the schemas use)
@@ -76,6 +77,8 @@ def kind_of(path):
     b = os.path.basename(path)
     if b == "native.json":
         return "native"
+    if b == "heap.json":
+        return "heap"
     if re.fullmatch(r"device-[a-z0-9]+\.json", b):
         return "device"
     return None
@@ -162,10 +165,35 @@ def md_device(d):
     return "\n".join(out) + "\n"
 
 
+def md_heap(d):
+    ram = d["ram_bytes"]
+    out = ["# Heap estimates", "",
+           "Generated from `results/heap.json` by `tools/results.py md`; do not edit. Written by "
+           f"`{d['generated_by']}` (see its header for the method). Formats: [README.md](README.md).", "",
+           "The memory each model's route allocates when it loads (delay lines, tables, the DSP object), at "
+           f"{d['sample_rate']} Hz, against the external RAM of each platform: OWL1 {ram['OWL1']} bytes (the "
+           f"Modular), OWL2 {ram['OWL2']}, OWL3 {ram['OWL3']}. *not offered*: the model's README or DESIGN.md "
+           "records that it is not built for that platform. *Genius* is the measured memory of the OWL3 build "
+           "(`results/device-genius.json`) and *Estimate / (Genius - idle)* the estimate over that memory less "
+           "the idle patch's.", "",
+           "| Model | Route | Heap (bytes) | Largest allocation (bytes) | Allocations | Static tables (bytes) "
+           "| OWL1 | OWL2 | OWL3 | Genius (bytes) | Estimate / (Genius - idle) |",
+           "|---|---|---:|---|---:|---:|---|---|---|---:|---:|"]
+    label = {"fits": "fits", "over": "**over**", "not-offered": "not offered"}
+    for r in sorted(d["rows"], key=lambda r: (r["model"], r["route"])):
+        out.append(" | ".join([
+            f"| {r['model']}", r["route"], str(r["heap_bytes"]), f"{r['largest']['name']} {r['largest']['bytes']}",
+            str(r["allocations"]), _f(r["static_bytes"], "{}"),
+            label[r["platforms"]["OWL1"]], label[r["platforms"]["OWL2"]], label[r["platforms"]["OWL3"]],
+            _f(r["genius_bytes"], "{}"), _f(r["genius_ratio"], "{:.4f}")]) + " |")
+    return "\n".join(out) + "\n"
+
+
 def render_md(path):
     with open(path) as f:
         d = json.load(f)
-    return md_native(d) if kind_of(path) == "native" else md_device(d)
+    k = kind_of(path)
+    return md_native(d) if k == "native" else md_heap(d) if k == "heap" else md_device(d)
 
 
 def write_md(path):
@@ -204,7 +232,7 @@ def check(results_dir=RESULTS):
             continue
         k = kind_of(p)
         if k is None:
-            errs.append(f"{b}: not a results file name (native.json, device-<device>.json)")
+            errs.append(f"{b}: not a results file name (native.json, device-<device>.json, heap.json)")
             continue
         try:
             with open(p) as f:
@@ -230,7 +258,7 @@ def main(argv):
         for p in argv[1:]:
             k = kind_of(p)
             if k is None:
-                raise SystemExit(f"results: {p}: not native.json or device-<device>.json")
+                raise SystemExit(f"results: {p}: not native.json, device-<device>.json or heap.json")
             with open(p) as f:
                 errs = validate(json.load(f), load_schema(k))
             if errs:

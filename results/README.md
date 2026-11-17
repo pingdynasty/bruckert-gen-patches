@@ -1,6 +1,6 @@
 # Results
 
-Two kinds of results, each as JSON (the data) and Markdown (a table generated from the JSON by
+Three kinds of results, each as JSON (the data) and Markdown (a table generated from the JSON by
 `tools/results.py md <file.json>`, never edited by hand). `make check` validates every JSON file against its
 schema in [schema/](schema/) and fails if a `.md` is not the one its JSON generates.
 
@@ -8,8 +8,21 @@ schema in [schema/](schema/) and fails if a `.md` is not the one its JSON genera
 |---|---|---|---|
 | `native.json`, `native.md` | one row per model and route: native render, Faust vs Gen agreement, host CPU cost | `tools/native-render --write` | [native.schema.json](schema/native.schema.json) |
 | `device-<device>.json`, `.md` | one file per device (`modular`, `genius`, `witch`, `magus`, `lich`), one row per model, route and block size | from `tools/owl-bench` runs | [device.schema.json](schema/device.schema.json) |
+| `heap.json`, `heap.md` | one row per model and route: the heap it allocates at load (estimated from the sources), against each platform's RAM, and the Genius's measured memory | `scripts/check-heap.py --write` | [heap.schema.json](schema/heap.schema.json) |
 
 Results from different devices are never mixed: a device file holds one device, named after it.
+
+## Heap estimates (`heap.json`)
+
+`scripts/check-heap.py` (its header has the method) estimates, per model and route, the memory a patch
+allocates when it loads: the Faust route's allocations as `faust -mem` lists them in `memoryInfo()`, the Gen
+route's State and the Delay and Data memory its `reset()` asks genlib for (rings rounded up to a power of two).
+Fields per row: `heap_bytes`, `largest` (`name`, `bytes`), `allocations`, `static_bytes` (Faust static tables,
+in patch RAM; null on Gen), `platforms` (`OWL1`, `OWL2`, `OWL3`: `fits`, `over`, or `not-offered` when the
+model's README or DESIGN.md says "not offered on OWL1" / "on the Modular"), `genius_bytes` and
+`genius_idle_bytes` (the measured memory of the model and of the idle patch, `device-genius.json`) and
+`genius_ratio` (the estimate over their difference). Top level: `sample_rate`, `ram_bytes` per platform
+(OwlProgram `Source/owl*.ld` EXTRAM: 1M, 8M, 8M). The script exits 1 when a row is `over`.
 
 ## Native results (`native.json`)
 

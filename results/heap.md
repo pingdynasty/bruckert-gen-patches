@@ -1,0 +1,40 @@
+# Heap estimates
+
+Generated from `results/heap.json` by `tools/results.py md`; do not edit. Written by `scripts/check-heap.py` (see its header for the method). Formats: [README.md](README.md).
+
+The memory each model's route allocates when it loads (delay lines, tables, the DSP object), at 48000 Hz, against the external RAM of each platform: OWL1 1048576 bytes (the Modular), OWL2 8388608, OWL3 8388608. *not offered*: the model's README or DESIGN.md records that it is not built for that platform. *Genius* is the measured memory of the OWL3 build (`results/device-genius.json`) and *Estimate / (Genius - idle)* the estimate over that memory less the idle patch's.
+
+| Model | Route | Heap (bytes) | Largest allocation (bytes) | Allocations | Static tables (bytes) | OWL1 | OWL2 | OWL3 | Genius (bytes) | Estimate / (Genius - idle) |
+|---|---|---:|---|---:|---:|---|---|---|---:|---:|
+| aether-drift | faust | 1227252 | fRec2 524288 | 33 | 0 | **over** | fits | fits | – | – |
+| aether-drift | gen | 1277436 | m_delay_R_25 524304 | 21 | – | **over** | fits | fits | – | – |
+| curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
+| curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
+| erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
+| erbeverb-clone | gen | 344872 | m_pre_dly_8 65552 | 9 | – | fits | fits | fits | 346424 | 0.9991 |
+| frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | – | – |
+| frost-machine | gen | 441460 | m_loopL2_10 131088 | 14 | – | fits | fits | fits | – | – |
+| householder-fdn-16 | faust | 2097628 | fRec16 131072 | 35 | 0 | **over** | fits | fits | 2099232 | 0.9998 |
+| householder-fdn-16 | gen | 1049688 | m_d0_7 65552 | 18 | – | **over** | fits | fits | 1051376 | 0.9996 |
+| hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
+| hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
+| lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
+| lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
+| precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
+| precision-svf-48db | gen | 608 | params 352 | 2 | – | fits | fits | fits | 2112 | 0.7037 |
+| pulsar-synth | faust | 140 | mydsp 100 | 6 | 0 | fits | fits | fits | 1672 | 0.3302 |
+| pulsar-synth | gen | 400 | params 308 | 2 | – | fits | fits | fits | 1880 | 0.6329 |
+| sature-delay | faust | 4325928 | fRec22 2097152 | 27 | 0 | **over** | fits | fits | 4327632 | 0.9999 |
+| sature-delay | gen | 1114940 | m_delayR_24 524304 | 8 | – | **over** | fits | fits | 1116584 | 0.9996 |
+| tape-hysteresis | faust | 188 | mydsp 124 | 9 | 0 | fits | fits | fits | 1728 | 0.3917 |
+| tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
+| ufo | faust | 256 | mydsp 160 | 13 | 0 | fits | fits | fits | – | – |
+| ufo | gen | 576 | params 440 | 2 | – | fits | fits | fits | – | – |
+| volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | – | – |
+| volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | – | – |
+| volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | – | – |
+| volt-syphon | gen | 876 | params 704 | 2 | – | fits | fits | fits | – | – |
+| waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | **over** | fits | fits | – | – |
+| waveguide-string | gen | 2114352 | m_str4_18 524304 | 7 | – | **over** | fits | fits | – | – |
+| zdf-diode-ladder | faust | 276 | mydsp 172 | 14 | 0 | fits | fits | fits | 1760 | 0.5391 |
+| zdf-diode-ladder | gen | 344 | params 220 | 2 | – | fits | fits | fits | 1752 | 0.6825 |

@@ -1,0 +1,620 @@
+{
+ "schema": "owl-gen-patches/heap/1",
+ "generated_by": "scripts/check-heap.py",
+ "sample_rate": 48000,
+ "ram_bytes": {
+  "OWL1": 1048576,
+  "OWL2": 8388608,
+  "OWL3": 8388608
+ },
+ "rows": [
+  {
+   "model": "aether-drift",
+   "route": "faust",
+   "heap_bytes": 1227252,
+   "largest": {
+    "name": "fRec2",
+    "bytes": 524288
+   },
+   "allocations": 33,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "aether-drift",
+   "route": "gen",
+   "heap_bytes": 1277436,
+   "largest": {
+    "name": "m_delay_R_25",
+    "bytes": 524304
+   },
+   "allocations": 21,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "curvature-shaper",
+   "route": "faust",
+   "heap_bytes": 40,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 40
+   },
+   "allocations": 1,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1432,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2174
+  },
+  {
+   "model": "curvature-shaper",
+   "route": "gen",
+   "heap_bytes": 292,
+   "largest": {
+    "name": "params",
+    "bytes": 220
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1656,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.7157
+  },
+  {
+   "model": "erbeverb-clone",
+   "route": "faust",
+   "heap_bytes": 688528,
+   "largest": {
+    "name": "fVec0",
+    "bytes": 131072
+   },
+   "allocations": 25,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 690112,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9995
+  },
+  {
+   "model": "erbeverb-clone",
+   "route": "gen",
+   "heap_bytes": 344872,
+   "largest": {
+    "name": "m_pre_dly_8",
+    "bytes": 65552
+   },
+   "allocations": 9,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 346424,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9991
+  },
+  {
+   "model": "frost-machine",
+   "route": "faust",
+   "heap_bytes": 835912,
+   "largest": {
+    "name": "fRec3",
+    "bytes": 262144
+   },
+   "allocations": 21,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "frost-machine",
+   "route": "gen",
+   "heap_bytes": 441460,
+   "largest": {
+    "name": "m_loopL2_10",
+    "bytes": 131088
+   },
+   "allocations": 14,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "householder-fdn-16",
+   "route": "faust",
+   "heap_bytes": 2097628,
+   "largest": {
+    "name": "fRec16",
+    "bytes": 131072
+   },
+   "allocations": 35,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 2099232,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9998
+  },
+  {
+   "model": "householder-fdn-16",
+   "route": "gen",
+   "heap_bytes": 1049688,
+   "largest": {
+    "name": "m_d0_7",
+    "bytes": 65552
+   },
+   "allocations": 18,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1051376,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9996
+  },
+  {
+   "model": "hp_butterworth",
+   "route": "faust",
+   "heap_bytes": 196,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 108
+   },
+   "allocations": 9,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1480,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.8448
+  },
+  {
+   "model": "hp_butterworth",
+   "route": "gen",
+   "heap_bytes": 184,
+   "largest": {
+    "name": "State",
+    "bytes": 96
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1472,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.8214
+  },
+  {
+   "model": "lp_butterworth",
+   "route": "faust",
+   "heap_bytes": 196,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 108
+   },
+   "allocations": 9,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1480,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.8448
+  },
+  {
+   "model": "lp_butterworth",
+   "route": "gen",
+   "heap_bytes": 184,
+   "largest": {
+    "name": "State",
+    "bytes": 96
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1472,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.8214
+  },
+  {
+   "model": "precision-svf-48db",
+   "route": "faust",
+   "heap_bytes": 696,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 384
+   },
+   "allocations": 40,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 2400,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6042
+  },
+  {
+   "model": "precision-svf-48db",
+   "route": "gen",
+   "heap_bytes": 608,
+   "largest": {
+    "name": "params",
+    "bytes": 352
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 2112,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.7037
+  },
+  {
+   "model": "pulsar-synth",
+   "route": "faust",
+   "heap_bytes": 140,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 100
+   },
+   "allocations": 6,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1672,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.3302
+  },
+  {
+   "model": "pulsar-synth",
+   "route": "gen",
+   "heap_bytes": 400,
+   "largest": {
+    "name": "params",
+    "bytes": 308
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1880,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6329
+  },
+  {
+   "model": "sature-delay",
+   "route": "faust",
+   "heap_bytes": 4325928,
+   "largest": {
+    "name": "fRec22",
+    "bytes": 2097152
+   },
+   "allocations": 27,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 4327632,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9999
+  },
+  {
+   "model": "sature-delay",
+   "route": "gen",
+   "heap_bytes": 1114940,
+   "largest": {
+    "name": "m_delayR_24",
+    "bytes": 524304
+   },
+   "allocations": 8,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1116584,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9996
+  },
+  {
+   "model": "tape-hysteresis",
+   "route": "faust",
+   "heap_bytes": 188,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 124
+   },
+   "allocations": 9,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1728,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.3917
+  },
+  {
+   "model": "tape-hysteresis",
+   "route": "gen",
+   "heap_bytes": 428,
+   "largest": {
+    "name": "params",
+    "bytes": 308
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1904,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6524
+  },
+  {
+   "model": "ufo",
+   "route": "faust",
+   "heap_bytes": 256,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 160
+   },
+   "allocations": 13,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "ufo",
+   "route": "gen",
+   "heap_bytes": 576,
+   "largest": {
+    "name": "params",
+    "bytes": 440
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-drama",
+   "route": "faust",
+   "heap_bytes": 541228,
+   "largest": {
+    "name": "fRec6",
+    "bytes": 262144
+   },
+   "allocations": 30,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-drama",
+   "route": "gen",
+   "heap_bytes": 590768,
+   "largest": {
+    "name": "m_delayR_6",
+    "bytes": 262160
+   },
+   "allocations": 8,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-syphon",
+   "route": "faust",
+   "heap_bytes": 336,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 216
+   },
+   "allocations": 16,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-syphon",
+   "route": "gen",
+   "heap_bytes": 876,
+   "largest": {
+    "name": "params",
+    "bytes": 704
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "waveguide-string",
+   "route": "faust",
+   "heap_bytes": 2130368,
+   "largest": {
+    "name": "fRec2",
+    "bytes": 524288
+   },
+   "allocations": 24,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "waveguide-string",
+   "route": "gen",
+   "heap_bytes": 2114352,
+   "largest": {
+    "name": "m_str4_18",
+    "bytes": 524304
+   },
+   "allocations": 7,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "zdf-diode-ladder",
+   "route": "faust",
+   "heap_bytes": 276,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 172
+   },
+   "allocations": 14,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1760,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.5391
+  },
+  {
+   "model": "zdf-diode-ladder",
+   "route": "gen",
+   "heap_bytes": 344,
+   "largest": {
+    "name": "params",
+    "bytes": 220
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": 1752,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6825
+  }
+ ]
+}
