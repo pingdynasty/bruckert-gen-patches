@@ -23,17 +23,18 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 57852 | 57852 | 54412 | 151224 | 150344 | 70736 |
-| gen | 24660 | 24660 | 23076 | 151768 | 150872 | 66875 |
+| faust | 58956 | 58956 | 55644 | 151224 | 150344 | 70879 |
+| gen | 24700 | 24700 | 23116 | 151768 | 150872 | 67474 |
 
 ## Notes
 
 <!-- notes -->
 Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; D62): out1 (the input through
 the comb plus the walk scaled by amp, folded to -1..1) on the left, the stepped (sample-and-hold) walk (out4) on the
-right, the trigger (out2) on the gate output PUSH. The spline walk (out3) is not routed: it is bipolar, and an
-output parameter (F, G) is 0..1; out1 carries it when mode is on (the default), so the default gives the spline
-walk on the left and the stepped one on the right. The two inputs stay audio inputs, as poisson-cloud's triggers
+right, the trigger (out2) on the gate output PUSH, the spline walk (out3) on the output parameter F as
+(x + 1) / 2: it is bipolar and an output parameter is 0..1, so it is sent as a bipolar output (`"bipolar": true`,
+D65; a CV out where the device has one, see DESIGN.md). out1 carries it too when mode is on (the default), so the
+default gives the spline walk on the left and the stepped one on the right. The two inputs stay audio inputs, as poisson-cloud's triggers
 (D51): the left is the signal through the comb, the right the external phase / clock that trigmode selects (a
 step of more than 0.5 is a trigger, and the phase is the spline's fraction). trigmode and mode, tested for
 nonzero, are stepped (D39, menu2 / GEN_SCALE_INT, 2): the lower half of the knob is off. The ids by importance:
@@ -53,5 +54,5 @@ checked, not written to the results: stepped (`mode=0 range=100 amp=1`, -103.9 d
 (`trigmode=1 range=80 amp=0.7`, -84.1 dB), frequency 300 Hz (-82.5 dB, the edited range). At 0.05 Hz the
 trigger does not fire within a signal (2.5 s at most), so PUSH is silent there, as expected. Steps
 (`tools/native/check-steps.py`): trigmode and mode in two equal halves, defaults exact. Heap
-(`scripts/check-heap.py`, results/heap.*): Faust 1276 bytes, Gen 892 bytes, fits every platform.
+(`scripts/check-heap.py`, results/heap.*): Faust 1280 bytes, Gen 892 bytes, fits every platform.
 <!-- /notes -->

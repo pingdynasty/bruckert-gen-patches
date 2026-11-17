@@ -345,6 +345,8 @@ def adapted(y, outs, block, per):
                 v = blocks.mean(axis=1)
                 if o.get("per"):
                     v = v / per[o["per"]] if per[o["per"]] else v * 0
+                if o.get("bipolar"):
+                    v = (v + 1) / 2
             else:
                 v = (blocks.max(axis=1) > 0.5).astype(np.float64)
         out.append((o["output"], to, v))

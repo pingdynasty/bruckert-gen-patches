@@ -38,6 +38,12 @@
       "to": "right"
     },
     {
+      "output": 3,
+      "to": "F",
+      "name": "spline>",
+      "bipolar": true
+    },
+    {
       "output": 2,
       "to": "PUSH"
     }

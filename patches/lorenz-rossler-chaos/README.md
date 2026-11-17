@@ -23,16 +23,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 49948 | 49948 | 46892 | 151192 | 150312 | 68834 |
-| gen | 20004 | 20004 | 20788 | 151608 | 134200 | 56417 |
+| faust | 51172 | 51172 | 48180 | 151192 | 150312 | 69119 |
+| gen | 20036 | 20036 | 20884 | 151608 | 134200 | 57143 |
 
 ## Notes
 
 <!-- notes -->
 Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; D61): x (out1) on the left,
-y (out2) on the right, the trigger on the upward zero crossing of x (out4) on the gate output PUSH. z (out3) is
-not routed: an output parameter (F, G) is 0..1 and z is bipolar (about -0.8..0.8 on the Lorenz attractor), so
-half of it would be lost; x and y carry the attractor as a stereo pair. The two inputs stay audio inputs: the
+y (out2) on the right, the trigger on the upward zero crossing of x (out4) on the gate output PUSH, z (out3) on
+the output parameter F as (z + 1) / 2: z is bipolar (-1..1, about -0.8..0.8 on the Lorenz attractor) and an
+output parameter is 0..1, so it is sent as a bipolar output (`"bipolar": true`, D65; a CV out where the device
+has one, see DESIGN.md); x and y carry the attractor as a stereo pair. The two inputs stay audio inputs: the
 left (in1) is the injection on x (scaled by inject), the right (in2) the speed CV (+200 per unit); with nothing
 patched they are silent and the knobs alone play the model. speed (0.01..1000, five decades) has a log taper, as
 D4 gives a frequency: linear, its default 150 sat at 15% of the knob's travel. system (< 0.5 Lorenz, else Rössler)
@@ -41,7 +42,7 @@ by importance: speed A, param_rho B, drive C, system D, inject E.
 
 The OWL routing (both routes, `params.json` `"outputs"`, `scripts/prepare-patch.py`): on the Faust route the
 `owl_outputs` stage after `process`, on the Gen route `gen_output_map` in `gen/GenParameterMap.h` (OwlProgram
-`GEN_OUTPUT_MAP`, commit `0c97c840`). The gate output differs by route as for the other adapted models (D49): one
+`GEN_OUTPUT_MAP`, commit `0c97c840`; the bipolar flag, commit `e9a9c94f`). The gate output differs by route as for the other adapted models (D49): one
 block on the Gen route, 256 samples plus up to one block on the Faust route.
 
 Native check (`tools/native-render lorenz-rossler-chaos --faust-dir patches/lorenz-rossler-chaos/faust`,
@@ -52,5 +53,5 @@ finite in single precision). Also bit-exact, not written to the results: Rössle
 The renders are built with `-O2 -ffp-contract=off`; the device builds use `-O3 -ffast-math`, under which a
 chaotic system's two routes are not expected to stay sample-equal (not measured; on both the outputs are
 clamped to -1..1). The Faust route costs about twice the Gen route on the host (every operation through
-`keep()`). Heap (`scripts/check-heap.py`, results/heap.*): Faust 144 bytes, Gen 308 bytes, fits every platform.
+`keep()`). Heap (`scripts/check-heap.py`, results/heap.*): Faust 148 bytes, Gen 308 bytes, fits every platform.
 <!-- /notes -->

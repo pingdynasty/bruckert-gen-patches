@@ -740,3 +740,13 @@ Proposed by task adapted-batch2 (cycle 8), numbered by the Curator. OwlProgram `
 `spline6_interp` (6-point, 5th-order B-spline) to `GenSource/genlib_ops.h`, copied from Max 9's genlib (MIT):
 Max 9 exports that use interp "spline6" (offset-spline-random) did not compile against OwlProgram's older
 genlib.
+
+## D65. Bipolar outputs on output parameters (2026-11-17)
+
+Task design-adapted2 (cycle 9); issue 41230a9f; amends D49, D61, D62. An output parameter (F, G, H: a CV out)
+is 0..1, so a -1..1 output routed to it lost its negative half. An entry of params.json `"outputs"` may say
+`"bipolar": true` (only on a parameter output): the value sent is (x + 1) / 2, after any `"per"` division, on
+both routes: the Faust bargraph reads `(x + 1) / 2`, the Gen route's `gen_output_map` entry ends with `true`
+(OwlProgram `e9a9c94f`, `GenOutputMapping.bipolar`, applied to the block mean), and `tools/native/render.py`
+renders it the same way; `scripts/check-patches.py` checks both routes against params.json. With it,
+lorenz-rossler-chaos's z (out3) and offset-spline-random's spline walk (out3) go to F as `z>` and `spline>`.

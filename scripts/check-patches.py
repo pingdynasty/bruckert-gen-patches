@@ -13,7 +13,7 @@ route, its widget passes through the hand quantizer menu<N> (docs/decisions.md D
 A model adapted to 2 in / 2 out (G1: "outputs" in params.json, the routing of the port's outputs) has the
 same routing on both routes: the Faust owl_outputs stage after `process` (its output widgets, [OWL:<id>] on a
 bargraph) and the Gen route's gen_output_map, as scripts/prepare-patch.py writes them; a model whose export has
-more than 2 outputs must have one.
+more than 2 outputs must have one. A "bipolar" parameter output (D65) is (x + 1) / 2 on both routes.
 """
 import json
 import os
@@ -29,7 +29,7 @@ SCALE = re.compile(r'\[scale:(\w+)\]')
 
 
 BARGRAPH = re.compile(r'hbargraph\("([^"\[]*)\[OWL:([^\]]+)\]"')
-OUTMAP = re.compile(r'\{(NULL|"[^"]*"), (\d+), GEN_OUTPUT_(\w+), (\w+)(?:, "([^"]*)")?\}')
+OUTMAP = re.compile(r'\{(NULL|"[^"]*"), (\d+), GEN_OUTPUT_(\w+), (\w+)(?:, (?:"([^"]*)"|NULL))?(?:, (true|false))?\}')
 
 
 def params_json(d):
@@ -58,9 +58,20 @@ def check_outputs(d, model, gen, pj, dsp):
     if want_f != got_f:
         errors.append("faust: output widgets %s, params.json has %s" % (got_f, want_f))
     ids = {"0": "left", "1": "right", "PUSHBUTTON": "PUSH", "BUTTON_B": "B2", "BUTTON_F": "B6"}
-    want_g = sorted((o["output"] - 1, o["to"], o.get("per")) for o in outs)
-    got_g = sorted((int(i), ids.get(t, t.replace("PARAMETER_", "")), per or None)
-                   for _, i, _, t, per in OUTMAP.findall(gmap))
+    bad = [o["output"] for o in outs if "bipolar" in o
+           and (o["to"] not in ("F", "G", "H") or not isinstance(o["bipolar"], bool))]
+    if bad:
+        errors.append("params.json: \"bipolar\" is true or false, on a parameter output only: %s" % bad)
+    for o in outs:
+        # a bipolar output (D65) reaches its bargraph as (x + 1) / 2, and only it
+        if o["to"] in ("F", "G", "H"):
+            x = "o%d / %s" % (o["output"], o["per"]) if o.get("per") else "o%d" % o["output"]
+            arg = "(%s + 1) / 2" % x if o.get("bipolar") else x
+            if '(%s : hbargraph("%s[OWL:%s]"' % (arg, o["name"], o["to"]) not in dsp:
+                errors.append("faust: %s is not %s" % (o["name"], arg))
+    want_g = sorted((o["output"] - 1, o["to"], o.get("per"), bool(o.get("bipolar"))) for o in outs)
+    got_g = sorted((int(i), ids.get(t, t.replace("PARAMETER_", "")), per or None, bip == "true")
+                   for _, i, _, t, per, bip in OUTMAP.findall(gmap))
     if "#define GEN_OUTPUT_MAP" not in gmap or want_g != got_g:
         errors.append("gen: gen_output_map %s, params.json has %s" % (got_g, want_g))
     return errors

@@ -158,6 +158,31 @@ expect(not check_steps.check_range("m", {"name": "occurrences", "owl": "A"}, goo
 expect(check_steps.faust_ranges("poisson-cloud").get("occurrences") == (1.0, 1000.0),
        "check-steps reads poisson-cloud's occurrences slider as 1..1000")
 
+# bipolar outputs (D65, issue 41230a9f): a -1..1 output on an output parameter is (x + 1) / 2 on both routes;
+# "bipolar" on an audio or gate output is refused
+spec = importlib.util.spec_from_file_location("prepare_patch", os.path.join(ROOT, "scripts", "prepare-patch.py"))
+prepare_patch = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(prepare_patch)
+bip = [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=3, to="F", name="z>", bipolar=True),
+       dict(output=3, to="G", name="zp>", per="speed", bipolar=True), dict(output=4, to="PUSH")]
+prepare_patch.check_outputs("m", bip, 4)
+fo = prepare_patch.faust_outputs(bip, 4)
+expect('((o3 + 1) / 2 : hbargraph("z>[OWL:F]", 0, 1))' in fo, "prepare-patch: a bipolar Faust output is (x + 1) / 2")
+expect('((o3 / speed + 1) / 2 : hbargraph("zp>[OWL:G]", 0, 1))' in fo,
+       "prepare-patch: a bipolar output with \"per\" is (x / per + 1) / 2")
+go = prepare_patch.gen_outputs(bip)
+expect('  {"z>", 2, GEN_OUTPUT_PARAMETER, PARAMETER_F, NULL, true},' in go
+       and '  {"zp>", 2, GEN_OUTPUT_PARAMETER, PARAMETER_G, "speed", true},' in go,
+       "prepare-patch: a bipolar Gen output map entry ends with true")
+for bad in (dict(output=4, to="PUSH", bipolar=True), dict(output=1, to="left", bipolar=True),
+            dict(output=3, to="F", name="z>", bipolar=1)):
+    try:
+        with contextlib.redirect_stderr(io.StringIO()):
+            prepare_patch.check_outputs("m", [bad], 4)
+        expect(False, f"prepare-patch refuses {bad}")
+    except SystemExit:
+        pass
+
 for f in fails:
     print("test_tools: FAIL:", f)
 print("test_tools:", "ok" if not fails else f"{len(fails)} failure(s)")
