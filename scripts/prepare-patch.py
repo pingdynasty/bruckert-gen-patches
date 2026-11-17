@@ -251,9 +251,10 @@ MODEL_FIXES["poisson-cloud"] = {
 MODEL_FIXES["cswitch-tremolo"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the audio on left and right, the envelope on F, the grain start on the gate output PUSH\n"
-                  "// (owl_outputs, ../README.md); reset in two halves (menu2).",
+                  "// (owl_outputs, ../README.md); reset in two halves (menu2); the ids by importance (D55).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on F, out3 on PUSHBUTTON; reset in two halves,\n"
-                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
+                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route); rate, depth, pwm, slope, filter_depth on A..E and\n"
+                "// the rest on AA..AF, by hand (docs/decisions.md D55).",
     "faust": [("reset = hslider(\"reset\", 0, 0, 1, 1);\n",
                MENU2 + "reset = hslider(\"reset\", 0, 0, 1, 1) : menu2;\n")],
     "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="F", name="env>"),

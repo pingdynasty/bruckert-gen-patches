@@ -143,10 +143,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "ce9d0015efe4a3bd2ec5b04ff168f49836c936d921237cdc2bd4755c81b49a35",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "74374d1927106c12516abfd339c9a91b38d9b8b743e6203bf4c971d3bf83b532",
+   "genius_bytes": 2128,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2682
   },
   {
    "model": "cswitch-tremolo",
@@ -163,10 +163,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "b9d686f2dd2ea8a0950549afa7534da832a8329c336f5d9bcdb359d2ca290c84",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "04db757e65eef9dc037407a4af0b1acdf7340a91e20b10bb9e64ce3c9e56f204",
+   "genius_bytes": 5416,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.1488
   },
   {
    "model": "curvature-shaper",

@@ -12,8 +12,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | aether-particle | gen | 8025940 | m_g_bufferR_56 3840016 | 11 | – | not offered | fits | fits | – | – |
 | bernoulli-gate | faust | 148 | mydsp 100 | 7 | 0 | fits | fits | fits | 1720 | 0.3136 |
 | bernoulli-gate | gen | 216 | params 132 | 2 | – | fits | fits | fits | 3688 | 0.0885 |
-| cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | – | – |
-| cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | – | – |
+| cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | 2128 | 0.2682 |
+| cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | 5416 | 0.1488 |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |

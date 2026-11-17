@@ -1,7 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/cswitch-tremolo.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // the audio on left and right, the envelope on F, the grain start on the gate output PUSH
-// (owl_outputs, ../README.md); reset in two halves (menu2).
+// (owl_outputs, ../README.md); reset in two halves (menu2); the ids by importance (D55).
 // CSWITCH-TREMOLO: harsh tremolo and granular chopper (gen~: gendsp/cswitch-tremolo.gendsp)
 //
 // Trapezoidal tremolo / granular chopper driven by an anti-lock phase
@@ -33,12 +33,12 @@ ma = library("maths.lib");
 g = library("genops.lib");
 
 rate = hslider("rate [OWL:A] [unit:Hz] [scale:log]", 10, 0.01, 500, 0.01);
-time_rand = hslider("time_rand [OWL:B]", 0, 0, 1, 0.001);
+time_rand = hslider("time_rand [OWL:AA]", 0, 0, 1, 0.001);
 pwm = hslider("pwm [OWL:C]", 0.5, 0.01, 0.99, 0.001);
 slope = hslider("slope [OWL:D] [unit:ms]", 2, 0, 100, 0.01);
-depth = hslider("depth [OWL:E]", 1, 0, 1, 0.001);
-rand_pan = hslider("rand_pan [OWL:AA]", 1, 0, 1, 0.001);
-filter_depth = hslider("filter_depth [OWL:AB]", 1, 0, 1, 0.001);
+depth = hslider("depth [OWL:B]", 1, 0, 1, 0.001);
+rand_pan = hslider("rand_pan [OWL:AB]", 1, 0, 1, 0.001);
+filter_depth = hslider("filter_depth [OWL:E]", 1, 0, 1, 0.001);
 min_freq = hslider("min_freq [OWL:AC] [unit:Hz] [scale:log]", 200, 20, 20000, 1);
 max_freq = hslider("max_freq [OWL:AD] [unit:Hz] [scale:log]", 4000, 20, 20000, 1);
 q = hslider("q [OWL:AE]", 10, 0.1, 50, 0.01);
