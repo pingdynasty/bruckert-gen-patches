@@ -35,7 +35,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-Adaptation (G1, 2 in / 4 out to 2 / 2, PROPOSED decision): the processed audio (out1, out2) on left and right;
+Adaptation (G1, 2 in / 4 out to 2 / 2, D52, routing D49): the processed audio (out1, out2) on left and right;
 the trapezoidal envelope (out4, 0..1) on output parameter F (`env>`), a CV; the grain start impulse (out3) on
 the gate output PUSH. reset (compared with 0: any value above 0 holds the phase) is stepped (D39, menu2 /
 GEN_SCALE_INT, 2), so the lower half of the knob is off. rate, min_freq and max_freq have the D4 log taper.

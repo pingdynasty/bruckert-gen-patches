@@ -27,7 +27,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-Adaptation (G1, 1 in / 3 out to 1 / 2, PROPOSED decision): the two outcomes are triggers, kept sample-exact
+Adaptation (G1, 1 in / 3 out to 1 / 2, D50, routing D49): the two outcomes are triggers, kept sample-exact
 on the audio outputs, pulse A (out1) on the left and pulse B (out2) on the right; the same pulses on the gate
 outputs, A on PUSH and B on B2 (BUTTON_B), for the trigger jacks; the latched state (out3, 0 = A, 1 = B) on
 output parameter F (`state>`), a CV. The trigger input is the left input (the export's one input). trigmode,

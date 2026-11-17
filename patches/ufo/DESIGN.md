@@ -112,9 +112,7 @@ Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 an
 - The frequency and the trigger, audio inputs in the source, are the parameters freq (0.01..1000 Hz, default
   1, log, D4) and trig (0/1), on both routes (G1: extra inputs become parameters); on the Faust route trig is
   ORed with the first button. The audio inputs are not used, and out 2 repeats out 1. The Gen route's export is
-  edited by hand for it (a MODEL_FIXES "gen" entry in `scripts/prepare-patch.py`). No decision yet covers an
-  input made a parameter or a hand-edited export: proposed to the Curator in the task report (ufo-design,
-  cycle 7).
+  edited by hand for it (a MODEL_FIXES "gen" entry in `scripts/prepare-patch.py`). The input made a parameter is D46, the hand-edited export D47.
 - The menus: lfosel, oneshot, invert and unipolar are chosen by int(x + 1), which a 12-bit OWL parameter never
   takes to the last entry. They are stepped parameters on both routes (D39, as D26): `menu6` and `menu2` on the
   Faust route, `GEN_SCALE_INT` with 6 and 2 steps on the Gen route, equal segments of the knob's travel, the
@@ -128,7 +126,7 @@ Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 an
 
 ## Route
 
-**Faust**, proposed to the Curator in the task report (ufo-design, cycle 7). With freq and trig as parameters
+**Faust** (D48). With freq and trig as parameters
 and the menus stepped, the routes are bit-exact in float32 (`results/native.md`: at the defaults, and checked
 at random smooth at 3.7 Hz; square, inverted, unipolar, gain 0.6, offset 10; random at 200 Hz with exp1 3 and
 exp2 0.5), and `tools/native/check-steps.py ufo` gives the same entry on both at every knob position. On the

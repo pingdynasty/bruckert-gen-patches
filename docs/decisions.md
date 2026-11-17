@@ -538,3 +538,62 @@ every platform, so there is no per-platform delay without OwlProgram support (as
 householder-fdn-16's lines are also read up to 16000 samples back at size 2 (a shorter line changes the room),
 and at 51% of a Genius it is expected over the Modular's CPU budget anyway. Revisit if the builds gain
 per-platform options.
+
+## D46. An audio input an OWL cannot feed becomes a parameter (2026-11-17)
+
+Curator, cycle 7, from task ufo-design; G1 (extra inputs become parameters). When a model reads a control signal
+(a frequency, a trigger) from an audio input, it becomes a parameter on both routes, with the taper its unit
+calls for (D4 for a frequency), and the input is ignored. ufo: freq (0.01..1000 Hz, log) and trig (0/1, also on
+button B1 on the Faust route) replace audio in 1 and 2, which an OWL would otherwise feed with audio (ufo then
+runs at about 0.0001 Hz); out 2 repeats out 1.
+
+## D47. A Gen export may be edited by hand through MODEL_FIXES "gen" (2026-11-17)
+
+Curator, cycle 7, from task ufo-design. Exceptions to D34 (exports used unchanged) are made only through a
+MODEL_FIXES `"gen"` list in `scripts/prepare-patch.py`: replace-once edits of the export, applied when the patch
+is prepared (so regenerated, never edited in `patches/`), and checked by `scripts/test-prepare.py`. An edit is
+made only when the model cannot be played otherwise. Today only ufo: its inputs as parameters (D46) and its
+parameters given the Faust port's ranges, so that a knob gives the same value on both routes.
+
+## D48. Route of ufo: Faust (2026-11-17)
+
+Curator, cycle 7, from task ufo-design (`patches/ufo/DESIGN.md`, Route). The routes are bit-exact natively
+(`results/native.md`), both fit every platform, and they cost about the same on the Genius (v22.4.0, OWL3, block
+128: Faust 7%, Gen 6%). What decides is the trigger: only the Faust route puts it on a button (`[OWL:B1]`);
+GenPatch maps a gen~ parameter to a button only by the names `Push`, `ButtonA` and so on.
+
+## D49. Adapted outputs: params.json "outputs" routes each output (2026-11-17)
+
+Curator, cycle 7, from task adapted-batch1; G1 (extra outputs mixed down or routed to CV outputs). A model with
+more than 2 outputs lists its routing in params.json `"outputs"`, and `scripts/prepare-patch.py` writes it for both
+routes: each export output goes to the left or right audio channel (summed), to an output parameter (F, G...: the
+CV outputs of the Witch and Lich, the Genius's CV A/B, any port of the Magus; the name ends with `>`; `"per"`
+divides it by a parameter), or to a gate output (PUSH, B2). Faust route: an `owl_outputs` stage after `process`
+(bargraphs `[OWL:F]`, `[OWL:PUSH]`...; a gate pulse held 256 samples by `owl_hold` so the block's last sample sees
+it). Gen route: `gen_output_map` in `gen/GenParameterMap.h` (OwlProgram `0c97c840`, `GEN_OUTPUT_MAP`; without it
+GenPatch puts out1, out2 on the audio and the rest on F, G... as block means). `scripts/check-patches.py` checks
+that both routes match params.json and that an export with more than 2 outputs has a routing. Known route
+difference: an output parameter is the block mean on Gen and the last sample on Faust; a gate is one block on Gen
+and 256 samples plus up to one block on Faust.
+
+## D50. bernoulli-gate's adaptation (1 in / 3 out) (2026-11-17)
+
+Curator, cycle 7, from task adapted-batch1, by D49. Pulse A (out1) on the left and on PUSH, pulse B (out2) on
+the right and on B2 (the Genius's trigger out B), the latched state (out3) on output parameter F. The trigger in
+is the left input. trigmode is stepped (D39, 2 steps). Why: the outcomes are triggers, kept sample-exact on the
+audio outputs for a module patched downstream, and on the gate outputs where a device has them.
+
+## D51. poisson-cloud's adaptation (2 in / 3 out) and its interval taper (2026-11-17)
+
+Curator, cycle 7, from task adapted-batch1, by D49. The pulses (out1) on the left and on PUSH, the activity (out3)
+on the right and on G, the counter (out2) on F as count / occurrences (the burst's progress, 0..1). The start and
+stop triggers stay the left and right inputs. loop is stepped (D39, 2 steps). interval (1..30000 ms) gets a log
+taper, as D4 does for frequencies: linear, its 250 ms default sat at 0.8% of the knob's travel. Open: on the Gen
+route occurrences is always 1 (the export clamps it to [1, 1]; issue 98e8d8b8).
+
+## D52. cswitch-tremolo's adaptation (2 in / 4 out) (2026-11-17)
+
+Curator, cycle 7, from task adapted-batch1, by D49. The processed audio (out1, out2) on left and right, the
+envelope (out4) on F, the grain start impulse (out3) on PUSH. reset is stepped (D39, 2 steps). The gen~
+resonator's gain is kept: the sweep peaks at +8.5 dBFS and the codec clips it, as D43 keeps the levels of
+batch 4.
