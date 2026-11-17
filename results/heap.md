@@ -10,10 +10,10 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | aether-drift | gen | 1277436 | m_delay_R_25 524304 | 21 | – | not offered | fits | fits | 1279392 | 0.9994 |
 | aether-particle | faust | 8041780 | fVec2 3840000 | 74 | 0 | not offered | fits | fits | – | – |
 | aether-particle | gen | 8025940 | m_g_bufferR_56 3840016 | 11 | – | not offered | fits | fits | – | – |
-| bernoulli-gate | faust | 144 | mydsp 96 | 7 | 0 | fits | fits | fits | – | – |
-| bernoulli-gate | gen | 216 | params 132 | 2 | – | fits | fits | fits | – | – |
-| cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | – | – |
-| cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | – | – |
+| bernoulli-gate | faust | 148 | mydsp 100 | 7 | 0 | fits | fits | fits | 1744 | 0.2984 |
+| bernoulli-gate | gen | 216 | params 132 | 2 | – | fits | fits | fits | 3696 | 0.0882 |
+| cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | 2128 | 0.2682 |
+| cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | 5416 | 0.1488 |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
@@ -26,8 +26,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
 | lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
-| poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | – | – |
-| poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | – | – |
+| poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | 1824 | 0.2639 |
+| poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | 3856 | 0.1196 |
 | precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
 | precision-svf-48db | gen | 608 | params 352 | 2 | – | fits | fits | fits | 2112 | 0.7037 |
 | pulsar-synth | faust | 140 | mydsp 100 | 6 | 0 | fits | fits | fits | 1672 | 0.3302 |

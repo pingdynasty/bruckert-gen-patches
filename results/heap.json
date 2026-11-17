@@ -91,10 +91,10 @@
   {
    "model": "bernoulli-gate",
    "route": "faust",
-   "heap_bytes": 144,
+   "heap_bytes": 148,
    "largest": {
     "name": "mydsp",
-    "bytes": 96
+    "bytes": 100
    },
    "allocations": 7,
    "static_bytes": 0,
@@ -103,10 +103,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "4b4a13bad004307e24acfb1501e60bf84a8d92c8f3f19a6fdce5eba262034227",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "1a7b9c686dc63ad06a92ff88e2c5902c53879c22189b2ae2a1b41965d52a476f",
+   "genius_bytes": 1744,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2984
   },
   {
    "model": "bernoulli-gate",
@@ -123,10 +123,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "ad00eef39c2cfc159fd4cba91b3da80d37ca00452c36e33ca1dfefcee300ee1b",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "2c596a8d3815ac3ad57740b8ee5387b4ed7c700bc20600cff826919eba63adba",
+   "genius_bytes": 3696,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.0882
   },
   {
    "model": "cswitch-tremolo",
@@ -143,10 +143,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "ce9d0015efe4a3bd2ec5b04ff168f49836c936d921237cdc2bd4755c81b49a35",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "f121f3a3db88cd5e6845f2122f58535154b22098bfc51de78b3ee1a4bbe6cc30",
+   "genius_bytes": 2128,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2682
   },
   {
    "model": "cswitch-tremolo",
@@ -163,10 +163,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "b9d686f2dd2ea8a0950549afa7534da832a8329c336f5d9bcdb359d2ca290c84",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "edef8ef3299249cf0234ef0050f6cc992792f67822e92b2211006c8b8fa7aafc",
+   "genius_bytes": 5416,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.1488
   },
   {
    "model": "curvature-shaper",
@@ -423,10 +423,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "e39f6650188768226cae1ee6f738a569da3d3506aec13efb0171eed37ce614e3",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "8db9d26f272d4787d2dbd272e24daa997b8c442e6a4b3e94f2f20b618acde83d",
+   "genius_bytes": 1824,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2639
   },
   {
    "model": "poisson-cloud",
@@ -443,10 +443,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "cb4b7db270f8b6176f7f2bb26ddf28b10ab11cc4659109eac5b56d71eecad033",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "145306becd8a618135393cff031b3e1e1fb27796790889e9831e47e9813318df",
+   "genius_bytes": 3856,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.1196
   },
   {
    "model": "precision-svf-48db",

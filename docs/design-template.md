@@ -19,7 +19,8 @@ What goes in each section:
   on every parameter, a screen), and how it plays. Use the controls and ids of
   [devices.md](devices.md) and the platform rules of D1.
 - **Mapping**: one table, a row per parameter, a column per device, naming the control (`Knob 1 + CV in 1`,
-  `Encoder 1 (at load)`, `none (default 50)`). It summarises the model's rows of
+  `Encoder 1 (at load)`, `none (default 50)`); for an adapted model also a row per routed output (D54: its name
+  ending with `>`, its params.json `"to"` as the id, the jack on each device, `CV out 1`, `Trigger out A`). It summarises the model's rows of
   [mappings.md](mappings.md), which carries the OwlProgram ids; the two must agree.
 - **Adaptations**: every change from the source model and port for OWL, with the decision that settles it
   (`D<n>`): ranges, tapers, id order, mix-downs, inputs made parameters. "None" if there are none.

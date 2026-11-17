@@ -8,6 +8,11 @@
   DESIGN.md: its OwlProgram id (PARAMETER_<id of params.json>), and the control of the DESIGN.md's Mapping table.
   A parameter on a control must use an id that device reads (docs/devices.md, summary by OwlProgram id); on the
   Genius, CV A in and CV B in go to the first two parameters in alphabetical order (D11).
+- The routed outputs of an adapted model (params.json "outputs" other than left and right: output parameters
+  F, G, H and gate outputs PUSH, B2, B6; D49, D54) have a row each in its Mapping table (the name ending with
+  '>', the "to" as OWL id) and in docs/mappings.md on every device (OwlProgram id PARAMETER_F ..., PUSHBUTTON,
+  BUTTON_B, BUTTON_F), with the same jack; a jack must be one the device writes (docs/devices.md), and on the
+  Genius the first two output parameters take CV A out and CV B out, in the order params.json lists them.
 - docs/decisions.md numbers its decisions D1, D2, ... without gaps, each dated; every D<n> the design docs cite
   exists.
 """
@@ -36,6 +41,23 @@ READS = {
     "Lich": ids("PARAMETER_", "ABCD"),
 }
 ALL_IDS = ids("PARAMETER_", _AH) | ids("PARAMETER_", "ABCD", _AH)
+# The outputs (D49, D54): the OwlProgram id of each params.json "to", and the ids each device writes to a jack
+# or LED (docs/devices.md, "Parameters a patch writes" and "Buttons a patch writes").
+OUT_IDS = {"F": "PARAMETER_F", "G": "PARAMETER_G", "H": "PARAMETER_H", "PUSH": "PUSHBUTTON", "B2": "BUTTON_B",
+           "B6": "BUTTON_F"}
+WRITES = {
+    "Modular": {"PUSHBUTTON"},
+    "Genius": {"PUSHBUTTON", "BUTTON_B"} | ALL_IDS,
+    "Witch": {"PARAMETER_F", "PARAMETER_G", "PUSHBUTTON", "BUTTON_B", "BUTTON_F"},
+    "Magus": READS["Magus"],
+    "Lich": {"PARAMETER_F", "PARAMETER_G", "PUSHBUTTON", "BUTTON_B"},
+}
+
+
+def routed_outputs(pj):
+    """[(name, to)] of params.json's outputs that are not audio: the Faust bargraph's name (gate<n>> by default)."""
+    return [(o.get("name") or "gate%d>" % o["output"], o["to"]) for o in pj.get("outputs", [])
+            if o["to"] not in ("left", "right")]
 DECISION = re.compile(r"^## D(\d+)\. .+ \((\d{4}-\d{2}-\d{2})\)$")
 CITE = re.compile(r"\bD(\d+)\b")
 
@@ -80,7 +102,7 @@ def template():
     return h2, h3
 
 
-def check_design(model, params, h2, h3):
+def check_design(model, params, h2, h3, outs=()):
     errors = []
     text = read(os.path.join(ROOT, "patches", model, "DESIGN.md"))
     if "LICENSE-MIT" not in text:
@@ -109,22 +131,48 @@ def check_design(model, params, h2, h3):
             if r[5] != scale:
                 errors.append("Parameters: %s taper %s, params.json scale %s" % (r[0], r[5], scale))
     mapping = {}
+    owant = dict(outs)
     for r in table(secs.get("Mapping", "")):
         if len(r) != 2 + len(DEVICES):
             errors.append("Mapping: row %s does not have a column per device" % r)
             continue
-        if want.get(r[0]) != r[1]:
-            errors.append("Mapping: %s on %s, params.json has %s" % (r[0], r[1], want.get(r[0])))
+        if dict(want, **owant).get(r[0]) != r[1]:
+            errors.append("Mapping: %s on %s, params.json has %s" % (r[0], r[1], dict(want, **owant).get(r[0])))
         if any(not c for c in r[2:]):
             errors.append("Mapping: %s has an empty control" % r[0])
         mapping[r[0]] = dict(zip(DEVICES, r[2:]))
-    if sorted(mapping) != sorted(want):
-        errors.append("Mapping table parameters %s differ from params.json" % sorted(mapping))
+    if sorted(mapping) != sorted(list(want) + list(owant)):
+        errors.append("Mapping table rows %s differ from params.json's parameters and routed outputs"
+                      % sorted(mapping))
     return errors, mapping, text
 
 
+def check_outputs(dev, model, outs, mapping, seen):
+    errors = []
+    cv = [n for n, to in outs if OUT_IDS[to].startswith("PARAMETER_")][:2]
+    for name, to in outs:
+        if (model, name) not in seen:
+            errors.append("mappings.md: %s: no row for %s output %s" % (dev, model, name))
+            continue
+        pid, control = seen[(model, name)]
+        if pid != OUT_IDS[to]:
+            errors.append("mappings.md: %s: %s output %s is %s, params.json routes it to %s (%s)"
+                          % (dev, model, name, pid, to, OUT_IDS[to]))
+        if not control.startswith("none") and pid not in WRITES[dev]:
+            errors.append("mappings.md: %s: %s output %s: the %s does not write %s" % (dev, model, name, dev, pid))
+        if mapping.get(name, {}).get(dev) != control:
+            errors.append("mappings.md: %s: %s output %s jack %r, DESIGN.md has %r"
+                          % (dev, model, name, control, mapping.get(name, {}).get(dev)))
+        if dev == "Genius":
+            for i, c in enumerate(("CV A out", "CV B out")):
+                if (c in control) != (cv[i:i + 1] == [name]):
+                    errors.append("mappings.md: Genius: %s %s: %s goes to the output parameter registered %s, %s"
+                                  % (model, name, c, ("first", "second")[i], cv[i:i + 1]))
+    return errors
+
+
 def check_mappings(designs):
-    """designs: {model: (params, mapping of the DESIGN.md)}"""
+    """designs: {model: (params, mapping of the DESIGN.md, routed outputs)}"""
     errors = []
     text = read(os.path.join(ROOT, "docs", "mappings.md"))
     secs = sections(text, 2)
@@ -145,7 +193,8 @@ def check_mappings(designs):
             if (model, name) in seen:
                 errors.append("mappings.md: %s: %s %s listed twice" % (dev, model, name))
             seen[(model, name)] = (pid, control)
-        for model, (params, mapping) in sorted(designs.items()):
+        for model, (params, mapping, outs) in sorted(designs.items()):
+            errors += check_outputs(dev, model, outs, mapping, seen)
             names = sorted(p["name"] for p in params)
             if dev == "Genius":
                 cv = dict(zip(names[:2], ("CV A in", "CV B in")))
@@ -216,13 +265,16 @@ def main():
         if not os.path.isfile(os.path.join(pdir, model, "DESIGN.md")):
             continue
         try:
-            params = json.load(open(os.path.join(pdir, model, "params.json")))["parameters"]
+            pj = json.load(open(os.path.join(pdir, model, "params.json")))
+            params, outs = pj["parameters"], routed_outputs(pj)
+            if any(to not in OUT_IDS for _, to in outs):
+                raise ValueError("an output to %s" % [to for _, to in outs if to not in OUT_IDS])
         except (OSError, ValueError, KeyError) as e:
             errors.append("%s: params.json: %s" % (model, e))
             continue
-        errs, mapping, text = check_design(model, params, h2, h3)
+        errs, mapping, text = check_design(model, params, h2, h3, outs)
         errors += ["%s: DESIGN.md: %s" % (model, e) for e in errs]
-        designs[model] = (params, mapping)
+        designs[model] = (params, mapping, outs)
         cited |= {("patches/%s/DESIGN.md" % model, int(n)) for n in CITE.findall(text)}
     for doc in ("mappings.md", "design-template.md"):
         cited |= {("docs/" + doc, int(n)) for n in CITE.findall(read(os.path.join(ROOT, "docs", doc)))}

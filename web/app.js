@@ -7,7 +7,7 @@ import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  data: null, model: null, device: "Genius", route: null, values: {}, buttons: 0,
+  data: null, model: null, device: "Genius", route: null, values: {}, buttons: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
 };
@@ -120,7 +120,44 @@ function draw() {
   for (const tr of tb.children) {
     if (uq.some((p) => p.pid === +tr.dataset.pid)) { tr.classList.add("unquantized"); tr.title = `${tr.title} (not quantized on this route)`.trim(); }
   }
+  drawOutputs();
   update();
+}
+
+// an adapted model's routed outputs (data: `outputs`, `audio`; docs/decisions.md D49, D54, D56): the jack each
+// drives on this device and its live value from the build; they are not mixed into the audio, as on a device
+function drawOutputs() {
+  const m = state.model, outs = m.outputs || [];
+  $("outputsBox").hidden = !outs.length;
+  const tb = $("outputs");
+  tb.textContent = "";
+  for (const o of outs) {
+    const jack = o.devices[state.device];
+    const tr = document.createElement("tr");
+    if (jack.startsWith("none")) tr.className = "none";
+    for (const s of [o.name, o.id, jack, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    tr.title = `the port's out ${o.output}${o.button ? " as a gate" : ", 0..1"}`;
+    tb.appendChild(tr);
+  }
+  const a = m.audio || {};
+  const list = (k) => (a[k] || []).map((n) => `out ${n}`).join(" + ") || "nothing";
+  $("audioNote").textContent = outs.length
+    ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}. The outputs above are not in the audio: they drive the device's CV and gate jacks (none on the page), and their values show here.`
+    : "";
+  updateOutputs();
+}
+
+function updateOutputs() {
+  const outs = state.model.outputs || [];
+  const rows = $("outputs").children;
+  outs.forEach((o, i) => {
+    const td = rows[i] && rows[i].lastChild;
+    if (!td) return;
+    const on = o.button !== undefined ? (state.buttons & (1 << o.button)) !== 0 : null;
+    td.textContent = on === null ? (state.outValues[o.pid] ?? 0).toFixed(2) : on ? "on" : "off";
+    td.classList.toggle("lit", on === true || (on === null && (state.outValues[o.pid] ?? 0) > 0.5));
+  });
 }
 
 function update() {
@@ -199,6 +236,8 @@ function message(m) {
       $(`meter${c}`).style.width = `${w}%`;
     }
     if (m.buttons !== state.buttons) { state.buttons = m.buttons; update(); }
+    if (m.values) state.outValues = m.values;
+    updateOutputs();
   }
 }
 

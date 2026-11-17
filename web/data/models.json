@@ -637,6 +637,874 @@
    }
   },
   {
+   "model": "bernoulli-gate",
+   "description": "A probabilistic clock and gate router. On each trigger, from audio in 1 (external mode) or from an internal clock at frequency (internal mode), a Bernoulli trial against probability sends a one-sample pulse to outcome A or outcome B, and a latched state remembers the last outcome (0 = A, 1 = B). For a modular rig: a coin toss on every clock, splitting one rhythm into two complementary ones, or a random gate that is high when B came up last. The source has one input and three outputs; on OWL the two pulse streams are the audio outputs and the gate outputs, and the state a CV output (G1, D50). Found while porting: in external mode the port triggers on an upward zero crossing and also on every sample where the input falls, so it wants a clean trigger, not audio.",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/bernoulli-gate.faust.js",
+    "gen": "patches/bernoulli-gate.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "probability",
+     "id": "A",
+     "pid": 0,
+     "min": 0,
+     "max": 1,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the chance of outcome B on each trigger (0: always A, 1: always B)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      }
+     }
+    },
+    {
+     "name": "trigmode",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "the trigger: external (audio in 1, lower half of the knob) or the internal clock (upper half), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "frequency",
+     "id": "C",
+     "pid": 2,
+     "min": 0.1,
+     "max": 100,
+     "init": 1,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the internal clock's rate (internal mode only)",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 100,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 100,
+       "init": 1
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "probability": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "trigmode": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "frequency": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     }
+    },
+    "Genius": {
+     "probability": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "B",
+      "text": "Encoder 1 (at load), CV B in"
+     },
+     "trigmode": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "frequency": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     }
+    },
+    "Witch": {
+     "probability": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "trigmode": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "frequency": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     }
+    },
+    "Magus": {
+     "probability": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "trigmode": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "frequency": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     }
+    },
+    "Lich": {
+     "probability": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "trigmode": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "frequency": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     }
+    }
+   },
+   "audio": {
+    "left": [
+     1
+    ],
+    "right": [
+     2
+    ]
+   },
+   "outputs": [
+    {
+     "name": "state>",
+     "to": "F",
+     "output": 3,
+     "id": "PARAMETER_F",
+     "pid": 5,
+     "devices": {
+      "Modular": "none (no CV out)",
+      "Genius": "CV A out",
+      "Witch": "CV out 1",
+      "Magus": "Port 6 (output)",
+      "Lich": "CV out 1"
+     }
+    },
+    {
+     "name": "gate1>",
+     "to": "PUSH",
+     "output": 1,
+     "id": "PUSHBUTTON",
+     "button": 1,
+     "devices": {
+      "Modular": "Push gate out + LED",
+      "Genius": "Trigger out A",
+      "Witch": "Gate out 1",
+      "Magus": "none (no gate out; pulse A on audio out L)",
+      "Lich": "Gate out"
+     }
+    },
+    {
+     "name": "gate2>",
+     "to": "B2",
+     "output": 2,
+     "id": "BUTTON_B",
+     "button": 5,
+     "devices": {
+      "Modular": "none (pulse B on audio out R)",
+      "Genius": "Trigger out B",
+      "Witch": "Button 2 LED",
+      "Magus": "none (no gate out; pulse B on audio out R)",
+      "Lich": "Button 2 LED"
+     }
+    },
+    {
+     "name": "gate2f>",
+     "to": "B6",
+     "output": 2,
+     "id": "BUTTON_F",
+     "button": 9,
+     "devices": {
+      "Modular": "none (pulse B on audio out R)",
+      "Genius": "none (on trigger out B)",
+      "Witch": "Gate out 2",
+      "Magus": "none (no gate out; pulse B on audio out R)",
+      "Lich": "none (on the button 2 LED)"
+     }
+    }
+   ]
+  },
+  {
+   "model": "cswitch-tremolo",
+   "description": "A trapezoidal tremolo and granular chopper on a stereo input. A phase accumulator at rate cuts the audio into grains, each shaped by a trapezoid (pwm the duty cycle, slope its fades in ms) and applied at depth. At every grain start three noises are held: a jitter of the next grains' rate, an equal-power pan position, and the centre of a resonant band-pass between min_freq and max_freq, mixed in by filter_depth. Slow, it is a tremolo with random pans; fast, a stuttering chopper with every grain a different colour. reset holds the phase. The source has four outputs; on OWL the audio is the two audio outputs, the envelope a CV and the grain start a trigger (G1, D52). Found while porting: the gen~ band-pass's gain is not normalized (+25.6 dB at 200 Hz, q 10), so with the filter on the output peaks at +8.5 dBFS, which the codec clips; kept (D52).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/cswitch-tremolo.faust.js",
+    "gen": "patches/cswitch-tremolo.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "rate",
+     "id": "A",
+     "pid": 0,
+     "min": 0.01,
+     "max": 500,
+     "init": 10,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the grain rate",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 500,
+       "init": 10
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 500,
+       "init": 10
+      }
+     }
+    },
+    {
+     "name": "time_rand",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the random jitter of the grain rate, by 2^noise",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "pwm",
+     "id": "C",
+     "pid": 2,
+     "min": 0.01,
+     "max": 0.99,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the duty cycle of each grain",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 0.99,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 0.99,
+       "init": 0.5
+      }
+     }
+    },
+    {
+     "name": "slope",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 2,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the fade in and out of each grain (0: hard cuts)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 2
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 2
+      }
+     }
+    },
+    {
+     "name": "depth",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "how far the envelope cuts the audio (0: no tremolo)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "rand_pan",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the random pan of each grain",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "filter_depth",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the band-pass's share of the output (0: no filter)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "min_freq",
+     "id": "AC",
+     "pid": 10,
+     "min": 20,
+     "max": 20000,
+     "init": 200,
+     "step": 1,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the lowest band-pass centre",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 20000,
+       "init": 200
+      },
+      "gen": {
+       "min": 20,
+       "max": 20000,
+       "init": 200
+      }
+     }
+    },
+    {
+     "name": "max_freq",
+     "id": "AD",
+     "pid": 11,
+     "min": 20,
+     "max": 20000,
+     "init": 4000,
+     "step": 1,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the highest band-pass centre",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 20000,
+       "init": 4000
+      },
+      "gen": {
+       "min": 20,
+       "max": 20000,
+       "init": 4000
+      }
+     }
+    },
+    {
+     "name": "q",
+     "id": "AE",
+     "pid": 12,
+     "min": 0.1,
+     "max": 50,
+     "init": 10,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the band-pass's resonance",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 50,
+       "init": 10
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 50,
+       "init": 10
+      }
+     }
+    },
+    {
+     "name": "reset",
+     "id": "AF",
+     "pid": 13,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "holds the phase at its first step (upper half of the knob), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "rate": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "depth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "pwm": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "filter_depth": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "slope": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "time_rand": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rand_pan": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "min_freq": {
+      "kind": "none",
+      "text": "none (default 200)"
+     },
+     "max_freq": {
+      "kind": "none",
+      "text": "none (default 4000)"
+     },
+     "q": {
+      "kind": "none",
+      "text": "none (default 10)"
+     },
+     "reset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "rate": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "depth": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "A",
+      "text": "Encoder 2 (at load), CV A in"
+     },
+     "pwm": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "filter_depth": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "slope": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "time_rand": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rand_pan": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "min_freq": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "max_freq": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "q": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "reset": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "rate": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "depth": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "pwm": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "filter_depth": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "slope": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "time_rand": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rand_pan": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "min_freq": {
+      "kind": "none",
+      "text": "none (default 200)"
+     },
+     "max_freq": {
+      "kind": "none",
+      "text": "none (default 4000)"
+     },
+     "q": {
+      "kind": "none",
+      "text": "none (default 10)"
+     },
+     "reset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "rate": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "depth": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "pwm": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "filter_depth": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "slope": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "time_rand": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "rand_pan": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "min_freq": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "max_freq": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     },
+     "q": {
+      "kind": "port",
+      "port": 13,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 13 (encoder 3, select)"
+     },
+     "reset": {
+      "kind": "port",
+      "port": 14,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 14 (encoder 3, select)"
+     }
+    },
+    "Lich": {
+     "rate": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "depth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "pwm": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "filter_depth": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "slope": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "time_rand": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rand_pan": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "min_freq": {
+      "kind": "none",
+      "text": "none (default 200)"
+     },
+     "max_freq": {
+      "kind": "none",
+      "text": "none (default 4000)"
+     },
+     "q": {
+      "kind": "none",
+      "text": "none (default 10)"
+     },
+     "reset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   },
+   "audio": {
+    "left": [
+     1
+    ],
+    "right": [
+     2
+    ]
+   },
+   "outputs": [
+    {
+     "name": "env>",
+     "to": "F",
+     "output": 4,
+     "id": "PARAMETER_F",
+     "pid": 5,
+     "devices": {
+      "Modular": "none (no CV out)",
+      "Genius": "CV A out",
+      "Witch": "CV out 1",
+      "Magus": "Port 6 (output)",
+      "Lich": "CV out 1"
+     }
+    },
+    {
+     "name": "gate3>",
+     "to": "PUSH",
+     "output": 3,
+     "id": "PUSHBUTTON",
+     "button": 1,
+     "devices": {
+      "Modular": "Push gate out + LED",
+      "Genius": "Trigger out A",
+      "Witch": "Gate out 1",
+      "Magus": "none (no gate out)",
+      "Lich": "Gate out"
+     }
+    }
+   ]
+  },
+  {
    "model": "curvature-shaper",
    "description": "A symmetric S-curve and its exact inverse, as a signal processor. Input 1 is a phase, 0 to 1; the model bends it along a dual-power curve: shape above 0 eases in on the first half and out on the second (an S-curve), 0 is a straight line, below 0 is the exact inverse of the S-curve (steep in the middle, flat at the ends). The exponent is 2^(shape x steepness), so steepness sets how far the extreme settings go. Input 2 adds to shape at audio rate. Output 2 is the curve, 0 to 1; output 1 is the same curve scaled from a to b.",
    "route": "faust",
@@ -2529,6 +3397,345 @@
      }
     }
    }
+  },
+  {
+   "model": "poisson-cloud",
+   "description": "A stochastic pulse-burst generator, Poisson or Geiger style. A start trigger launches a burst of occurrences pulses; each inter-pulse interval lasts interval ms, scaled towards an exponential (Poisson) inter-arrival time by jitter, and each pulse is high for the first width of its interval. At the end of the burst it stops, or starts again when loop is on; a stop trigger ends it at once. Regular at jitter 0, a Geiger counter's crackle at 1: for clocking, ratchets, and clouds of triggers. The source has two inputs (start, stop) and three outputs (the pulses, a counter, the activity); on OWL the pulses and the activity are the audio outputs, and all three also gate or CV outputs (G1, D51). Found while porting: the gen~ export clamped occurrences to [1, 1] (it declares a minimum and no maximum), so on the OWL Gen route every burst was one pulse; the export is edited to the Faust port's 1..1000 (D53, issue 98e8d8b8).",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/poisson-cloud.faust.js",
+    "gen": "patches/poisson-cloud.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "occurrences",
+     "id": "C",
+     "pid": 2,
+     "min": 1,
+     "max": 1000,
+     "init": 16,
+     "step": 1,
+     "unit": "",
+     "scale": "log",
+     "does": "the pulses in a burst",
+     "routes": {
+      "faust": {
+       "min": 1,
+       "max": 1000,
+       "init": 16
+      },
+      "gen": {
+       "min": 1,
+       "max": 1000,
+       "init": 16
+      }
+     }
+    },
+    {
+     "name": "interval",
+     "id": "A",
+     "pid": 0,
+     "min": 1,
+     "max": 30000,
+     "init": 250,
+     "step": 1,
+     "unit": "ms",
+     "scale": "log",
+     "does": "the mean time between pulses",
+     "routes": {
+      "faust": {
+       "min": 1,
+       "max": 30000,
+       "init": 250
+      },
+      "gen": {
+       "min": 1,
+       "max": 30000,
+       "init": 250
+      }
+     }
+    },
+    {
+     "name": "width",
+     "id": "E",
+     "pid": 4,
+     "min": 0.01,
+     "max": 0.99,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the duty cycle of each pulse, a share of its interval",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 0.99,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 0.99,
+       "init": 0.5
+      }
+     }
+    },
+    {
+     "name": "loop",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "at the end of a burst, stop (lower half) or start again (upper half), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "jitter",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "regular (0) to Poisson (1): each interval scaled by mix(1, -log(r), jitter)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "interval": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "jitter": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "occurrences": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "loop": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "width": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     }
+    },
+    "Genius": {
+     "interval": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "A",
+      "text": "Encoder 1 (at load), CV A in"
+     },
+     "jitter": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "B",
+      "text": "Encoder 2 (at load), CV B in"
+     },
+     "occurrences": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "loop": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "width": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "interval": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "jitter": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "occurrences": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "loop": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "width": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     }
+    },
+    "Magus": {
+     "interval": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "jitter": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "occurrences": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "loop": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "width": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     }
+    },
+    "Lich": {
+     "interval": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "jitter": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "occurrences": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "loop": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "width": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     }
+    }
+   },
+   "audio": {
+    "left": [
+     1
+    ],
+    "right": [
+     3
+    ]
+   },
+   "outputs": [
+    {
+     "name": "count>",
+     "to": "F",
+     "output": 2,
+     "id": "PARAMETER_F",
+     "pid": 5,
+     "devices": {
+      "Modular": "none (no CV out)",
+      "Genius": "CV A out",
+      "Witch": "CV out 1",
+      "Magus": "Port 6 (output)",
+      "Lich": "CV out 1"
+     }
+    },
+    {
+     "name": "active>",
+     "to": "G",
+     "output": 3,
+     "id": "PARAMETER_G",
+     "pid": 6,
+     "devices": {
+      "Modular": "none (no CV out; activity on audio out R)",
+      "Genius": "CV B out",
+      "Witch": "CV out 2",
+      "Magus": "Port 7 (output)",
+      "Lich": "CV out 2"
+     }
+    },
+    {
+     "name": "gate1>",
+     "to": "PUSH",
+     "output": 1,
+     "id": "PUSHBUTTON",
+     "button": 1,
+     "devices": {
+      "Modular": "Push gate out + LED",
+      "Genius": "Trigger out A",
+      "Witch": "Gate out 1",
+      "Magus": "none (no gate out; pulses on audio out L)",
+      "Lich": "Gate out"
+     }
+    }
+   ]
   },
   {
    "model": "precision-svf-48db",

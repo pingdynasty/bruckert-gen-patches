@@ -9,7 +9,7 @@
     },
     {
       "name": "time_rand",
-      "owl": "B"
+      "owl": "AA"
     },
     {
       "name": "pwm",
@@ -17,19 +17,19 @@
     },
     {
       "name": "slope",
-      "owl": "D"
-    },
-    {
-      "name": "depth",
       "owl": "E"
     },
     {
+      "name": "depth",
+      "owl": "B"
+    },
+    {
       "name": "rand_pan",
-      "owl": "AA"
+      "owl": "AB"
     },
     {
       "name": "filter_depth",
-      "owl": "AB"
+      "owl": "D"
     },
     {
       "name": "min_freq",

@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `bernoulli-gate` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -21,15 +21,15 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 51140 | 51140 | 49300 | 151192 | 150296 | 58754 |
-| gen | 18388 | 18388 | 19428 | 151448 | 134056 | 54349 |
+| faust | 52116 | 52116 | 50340 | 151192 | 150296 | 58860 |
+| gen | 18460 | 18460 | 19436 | 151448 | 134056 | 54383 |
 
 ## Notes
 
 <!-- notes -->
 Adaptation (G1, 1 in / 3 out to 1 / 2, D50, routing D49): the two outcomes are triggers, kept sample-exact
 on the audio outputs, pulse A (out1) on the left and pulse B (out2) on the right; the same pulses on the gate
-outputs, A on PUSH and B on B2 (BUTTON_B), for the trigger jacks; the latched state (out3, 0 = A, 1 = B) on
+outputs, A on PUSH and B on B2 (BUTTON_B) and B6 (BUTTON_F, the Witch's gate out 2, D54), for the trigger jacks; the latched state (out3, 0 = A, 1 = B) on
 output parameter F (`state>`), a CV. The trigger input is the left input (the export's one input). trigmode,
 a menu the port compares with 0.5, is stepped (D39): two halves of the knob, menu2 / GEN_SCALE_INT, 2.
 frequency (0.1..100 Hz) has the D4 log taper.
@@ -44,9 +44,9 @@ the Faust route the pulse is held 256 samples (`owl_hold`) so that a block's las
 256..256+block samples, about 5.3 ms at 48 kHz, where the Gen route gives one block). Device outputs:
 `docs/devices.md` (F, G: CV out 1, 2 on Witch and Lich, the first two output parameters on Genius's CV A/B
 out, any port on Magus; PUSH: the push gate / trigger / gate out of every device; B2: Genius's trigger out B, a
-button LED elsewhere).
+button LED elsewhere; B6: the Witch's gate out 2, D54). Each device's jack per output: DESIGN.md, `docs/mappings.md`.
 
 Native check (`tools/native-render bernoulli-gate --faust-dir patches/bernoulli-gate/faust`, results/native.*): every routed output
 and the adapted Faust `process`'s two audio outputs are finite and not silent over the three signals; heap
-(`scripts/check-heap.py`, not committed this cycle): Faust 144 bytes, Gen 216 bytes.
+(`scripts/check-heap.py`, `results/heap.md`): Faust 148 bytes, Gen 216 bytes. Route: Faust (DESIGN.md, D55).
 <!-- /notes -->

@@ -15,7 +15,9 @@ delete web/patches/*.js). Nothing about a model is written by hand: for each one
   patches/<model>/DESIGN.md              the description (## Model), what each parameter does, the route chosen
   docs/mappings.md                       the control of each parameter on each device
 
-and copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
+An adapted model also gets its routed outputs (params.json "outputs" and the output rows of docs/mappings.md,
+D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right). It
+copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
 web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
 an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
 scripts/check-web.py checks the result against docs/mappings.md without rebuilding. Needs faust; standard
@@ -39,8 +41,23 @@ def pid(owl):
     return 8 * (ord(m.group(1)) - ord("A") + 1) + ord(m.group(2)) - ord("A")
 
 
-def parse_mappings(path):
-    """{device: [(model, parameter, id, control)]}, the rows of docs/mappings.md's per-device tables."""
+# the routed outputs of an adapted model (params.json "outputs", D49, D54): the OwlProgram id of each "to", and
+# the button number of a gate output (OpenWareMidiControl.h: PUSHBUTTON 1, BUTTON_A..H 4..11)
+OUT_IDS = {"F": "PARAMETER_F", "G": "PARAMETER_G", "H": "PARAMETER_H", "PUSH": "PUSHBUTTON", "B2": "BUTTON_B",
+           "B6": "BUTTON_F"}
+BUTTON_NUMBERS = {"PUSHBUTTON": 1, "BUTTON_B": 5, "BUTTON_F": 9}
+
+
+def routed_outputs(pj):
+    """[(name, to, output)] of params.json's outputs that are not audio (name: gate<n>> by default)."""
+    return [(o.get("name") or "gate%d>" % o["output"], o["to"], o["output"]) for o in pj.get("outputs", [])
+            if o["to"] not in ("left", "right")]
+
+
+def parse_mappings(path, outputs=False):
+    """{device: [(model, parameter, id, control)]}, the rows of docs/mappings.md's per-device tables. A row whose
+    name ends with '>' is a routed output (its id PARAMETER_F ..., PUSHBUTTON, BUTTON_B or BUTTON_F, its control
+    the jack): with outputs=True only those, as (model, output, OwlProgram id, jack); otherwise only the rest."""
     tables, device = {}, None
     for line in open(path, encoding="utf-8"):
         h = re.match(r"^## (\S+)\s*$", line)
@@ -50,6 +67,14 @@ def parse_mappings(path):
         if device and line.startswith("|"):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
             if len(cells) != 4 or cells[0] in ("Model", "") or set(cells[0]) <= set("-: "):
+                continue
+            if cells[1].endswith(">"):
+                if outputs:
+                    if cells[2].strip("`") not in OUT_IDS.values():
+                        raise ValueError(f"mappings.md {device}: bad output id {cells[2]!r}")
+                    tables.setdefault(device, []).append((cells[0], cells[1], cells[2].strip("`"), cells[3]))
+                continue
+            if outputs:
                 continue
             m = re.fullmatch(r"`PARAMETER_([A-D]?[A-H])`", cells[2])
             if not m:
@@ -118,7 +143,7 @@ def faust_params(model):
         for i in items:
             if "items" in i:
                 walk(i["items"])
-            elif "min" in i:
+            elif "min" in i and "init" in i:  # an input widget (an output bargraph has no init: D49)
                 meta = {k: v for d in i.get("meta", []) for k, v in d.items()}
                 out[i["label"]] = {"min": i["min"], "max": i["max"], "init": i["init"], "step": i.get("step"),
                                    "unit": meta.get("unit", ""), "scale": meta.get("scale", "linear"),
@@ -207,6 +232,33 @@ def design_info(model):
     return desc, does, (m.group(1).lower() if m else None)
 
 
+def model_outputs(model, pj, jacks):
+    """The routed outputs of a model for the page: name, params.json "to", the port's output number, the
+    OwlProgram id, the parameter (pid) or button number the page reads, and the jack on each device."""
+    outs = []
+    for name, to, k in routed_outputs(pj):
+        oid = OUT_IDS.get(to)
+        if not oid:
+            raise SystemExit(f"web-data: {model}: output {name} to {to!r}")
+        o = {"name": name, "to": to, "output": k, "id": oid}
+        if oid.startswith("PARAMETER_"):
+            o["pid"] = pid(oid[len("PARAMETER_"):])
+        else:
+            o["button"] = BUTTON_NUMBERS[oid]
+        o["devices"] = {}
+        for d in DEVICES:
+            rows = [r for r in jacks.get(d, []) if r[0] == model and r[1] == name]
+            if len(rows) != 1 or rows[0][2] != oid:
+                raise SystemExit(f"web-data: {model} on {d}: mappings.md has {rows} for output {name} ({oid})")
+            o["devices"][d] = rows[0][3]
+        outs.append(o)
+    for d in DEVICES:
+        extra = sorted({r[1] for r in jacks.get(d, []) if r[0] == model} - {o["name"] for o in outs})
+        if extra:
+            raise SystemExit(f"web-data: {model} on {d}: mappings.md has outputs {extra} that params.json does not route")
+    return outs
+
+
 def web_build(model, route):
     return os.path.join(ROOT, "build", "patches", model, route, "web", "web", "patch.js")
 
@@ -217,6 +269,7 @@ def main():
     a = ap.parse_args()
 
     tables = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"))
+    jacks = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), outputs=True)
     mapped = None
     for d in DEVICES:
         ms = {row[0] for row in tables.get(d, [])}
@@ -249,7 +302,8 @@ def main():
         raise SystemExit(f"web-data: {why}: nothing written (run scripts/web-data.py --build)")
     os.makedirs(os.path.join(WEB, "patches"), exist_ok=True)
     for m in ready:
-        params = json.load(open(os.path.join(ROOT, "patches", m, "params.json"), encoding="utf-8"))["parameters"]
+        pj = json.load(open(os.path.join(ROOT, "patches", m, "params.json"), encoding="utf-8"))
+        params = pj["parameters"]
         fp, gp, uq = faust_params(m), gen_params(m), unquantized(m)
         desc, does, route = design_info(m)
         plist = []
@@ -281,13 +335,18 @@ def main():
                     raise SystemExit(f"web-data: {m} on {d}: {name} is {owl} in mappings.md, {names[name]['id']} in params.json")
                 ctl[name] = dict(parse_control(d, text), text=text)
             devices[d] = ctl
+        outs = model_outputs(m, pj, jacks)
         files = {}
         for r in ROUTES:
             rel = f"patches/{m}.{r}.js"
             shutil.copyfile(web_build(m, r), os.path.join(WEB, rel))
             files[r] = rel
-        out_models.append({"model": m, "description": desc, "route": route or "faust", "route_chosen": bool(route),
-                           "files": files, "parameters": plist, "devices": devices})
+        entry = {"model": m, "description": desc, "route": route or "faust", "route_chosen": bool(route),
+                 "files": files, "parameters": plist, "devices": devices}
+        if pj.get("outputs"):
+            entry["audio"] = {side: [o["output"] for o in pj["outputs"] if o["to"] == side] for side in ("left", "right")}
+            entry["outputs"] = outs
+        out_models.append(entry)
 
     keep = {os.path.basename(f) for mm in out_models for f in mm["files"].values()}
     for f in os.listdir(os.path.join(WEB, "patches")):

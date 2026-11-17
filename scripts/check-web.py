@@ -12,6 +12,9 @@
   parameter's per-route range and default match the Faust data and the gen~ export, and its `unquantized`
   routes the hand-quantized menus of the Faust program that the Gen route does not quantize (web-data.py
   unquantized; a route the data marks but the sources now quantize is a note until web-data.py --build);
+- an adapted model's routed outputs (params.json "outputs", D49) are in the data with their jack on every
+  device, as docs/mappings.md's output rows give them (scripts/web-data.py model_outputs), and its audio
+  routing (which port outputs the page plays on left and right);
 - web/patches/ holds no file the data does not use.
 
 A model that docs/mappings.md maps on every device but that is not on the page yet is reported; with --strict
@@ -61,6 +64,7 @@ def main():
             errs.append(f"web/devices.js has no drawing of the {d}")
 
     tables = wd.parse_mappings(os.path.join(ROOT, "docs", "mappings.md"))
+    jacks = wd.parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), outputs=True)
     used = set()
     page = set()
     for m in data.get("models", []):
@@ -71,7 +75,19 @@ def main():
         if not os.path.isfile(pj_path):
             errs.append(f"{where}: no patches/{name}/params.json")
             continue
-        pj = {p["name"]: p for p in json.load(open(pj_path, encoding="utf-8"))["parameters"]}
+        pjall = json.load(open(pj_path, encoding="utf-8"))
+        pj = {p["name"]: p for p in pjall["parameters"]}
+        try:
+            want_outs = wd.model_outputs(name, pjall, jacks) if pjall.get("outputs") else None
+        except SystemExit as e:
+            errs.append(f"{where}: {e}")
+            want_outs = m.get("outputs")
+        if m.get("outputs") != want_outs:
+            errs.append(f"{where}: outputs {m.get('outputs')}, params.json and docs/mappings.md give {want_outs}")
+        if pjall.get("outputs"):
+            audio = {side: [o["output"] for o in pjall["outputs"] if o["to"] == side] for side in ("left", "right")}
+            if m.get("audio") != audio:
+                errs.append(f"{where}: audio {m.get('audio')}, params.json routes {audio}")
         params = {p["name"]: p for p in m.get("parameters", [])}
         try:
             gp = wd.gen_params(name)

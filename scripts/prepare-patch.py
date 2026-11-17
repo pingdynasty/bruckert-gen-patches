@@ -194,7 +194,8 @@ MODEL_FIXES["waveguide-string"] = {
 # "outputs" routes each of the port's outputs (1 for out1): to the audio channels "left" and "right" (summed if
 # several), to an output parameter ("F", "G": the CV outputs of Witch, Lich, Genius and Magus; "name" ends with
 # '>', "per" divides it by a parameter) or to a gate output ("PUSH": the push / trigger / gate out of every
-# device; "B2": BUTTON_B, Genius's trigger out B). An output may go to several places. The Faust route gets an
+# device; "B2": BUTTON_B, Genius's trigger out B; "B6": BUTTON_F, the Witch's gate out 2; a gate output may have a
+# "name" ending with '>' for its Faust bargraph, default gate<n>>, D54). An output may go to several places. The Faust route gets an
 # `owl_outputs` stage after `process`, the Gen route a gen_output_map in GenParameterMap.h (OwlProgram GenPatch,
 # GEN_OUTPUT_MAP): a parameter output is the block's mean on the Gen route and the block's last sample on the
 # Faust route (a bargraph); a gate output is high for the block on the Gen route when a pulse is in it, and on
@@ -206,23 +207,44 @@ MENU2 = ("// owl-gen-patches (D39, stepped parameters): the switch in two equal 
 MODEL_FIXES["bernoulli-gate"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// pulse A on the left, pulse B on the right, the latched state on F, pulse A and B on the gate\n"
-                  "// outputs PUSH and B2 (see owl_outputs and ../README.md); trigmode in two halves (menu2).",
-    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out3 on F, out1 on PUSHBUTTON and out2 on BUTTON_B;\n"
+                  "// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2).",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out3 on F, out1 on PUSHBUTTON and out2 on BUTTON_B and\n"
+                "// BUTTON_F (the Witch's gate out 2, D54);\n"
                 "// trigmode in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
     "faust": [("trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1);\n",
                MENU2 + "trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1) : menu2;\n")],
     "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=3, to="F", name="state>"),
-                dict(output=1, to="PUSH"), dict(output=2, to="B2")],
+                dict(output=1, to="PUSH"), dict(output=2, to="B2"), dict(output=2, to="B6", name="gate2f>")],
 }
 MODEL_FIXES["poisson-cloud"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the pulses on the left, the activity on the right, the counter / occurrences on F, the\n"
                   "// activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two\n"
-                  "// halves (menu2); a log taper on interval.",
+                  "// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;\n"
-                "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval, by hand.",
+                "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval and\n"
+                "// occurrences, by hand. poisson_cloud.cpp is edited by hand: occurrences 1..1000 as on the Faust\n"
+                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8). interval,\n"
+                "// jitter, occurrences, loop, width on A..E (D55).",
     "faust": [("loop = hslider(\"loop\", 0, 0, 1, 1);\n",
                MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n")],
+    # the export declares occurrences min=1 without a max and clamps it to [1, 1]; GenPatch sets it every block,
+    # so the Gen route's bursts were always one pulse. The Faust port's range, 1..1000 (D47, D53).
+    "gen": [
+        ("#include \"poisson_cloud.h\"\n",
+         "#include \"poisson_cloud.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, D53):\n"
+         "// occurrences is clamped to 1 .. 1000, the range of the Faust port, instead of [1, 1] (the gen~ patch\n"
+         "// declares min=1 without a max).\n"),
+        ("\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1 ? 1 : _value));\n",
+         "\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1000 ? 1000 : _value));\n"),
+        ("\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+         "\tpi->defaultvalue = self->m_occurrences_5;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+         "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n\tpi->outputmin = 1;\n\tpi->outputmax = 1;\n",
+         "\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+         "\tpi->defaultvalue = self->m_occurrences_5;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+         "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n\tpi->outputmin = 1;\n\tpi->outputmax = 1000;\n"),
+    ],
     "outputs": [dict(output=1, to="left"), dict(output=3, to="right"),
                 dict(output=2, to="F", name="count>", per="occurrences"), dict(output=3, to="G", name="active>"),
                 dict(output=1, to="PUSH")],
@@ -230,9 +252,10 @@ MODEL_FIXES["poisson-cloud"] = {
 MODEL_FIXES["cswitch-tremolo"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the audio on left and right, the envelope on F, the grain start on the gate output PUSH\n"
-                  "// (owl_outputs, ../README.md); reset in two halves (menu2).",
+                  "// (owl_outputs, ../README.md); reset in two halves (menu2); the ids by importance (D55).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on F, out3 on PUSHBUTTON; reset in two halves,\n"
-                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
+                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route); rate, depth, pwm, filter_depth, slope on A..E and\n"
+                "// the rest on AA..AF, by hand (docs/decisions.md D55).",
     "faust": [("reset = hslider(\"reset\", 0, 0, 1, 1);\n",
                MENU2 + "reset = hslider(\"reset\", 0, 0, 1, 1) : menu2;\n")],
     "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="F", name="env>"),
@@ -265,7 +288,7 @@ MODEL_FIXES["frost-machine"] = {
 }
 OUT_AUDIO = {"left": 0, "right": 1}
 OUT_PARAMS = ("F", "G", "H")
-OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B"}
+OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B", "B6": "BUTTON_F"}
 OWL_HOLD = 256  # samples a gate output's pulse is held on the Faust route: blocks up to 256 see it
 
 
@@ -276,8 +299,18 @@ def check_outputs(model, outs, n):
         to = o.get("to")
         if to not in OUT_AUDIO and to not in OUT_PARAMS and to not in OUT_BUTTONS:
             sys.exit("prepare-patch: %s: output %d to %r" % (model, o["output"], to))
-        if (to in OUT_PARAMS) != bool(o.get("name", "").endswith(">")):
-            sys.exit("prepare-patch: %s: a parameter output, and only it, has a name ending with '>'" % model)
+        if to in OUT_PARAMS and not o.get("name", "").endswith(">"):
+            sys.exit("prepare-patch: %s: a parameter output needs a name ending with '>'" % model)
+        if to in OUT_AUDIO and "name" in o or to in OUT_BUTTONS and not o.get("name", ">").endswith(">"):
+            sys.exit("prepare-patch: %s: an audio output has no name, a gate output's ends with '>'" % model)
+    names = [gate_name(o) for o in outs if o["to"] not in OUT_AUDIO]
+    if len(set(names)) != len(names):
+        sys.exit("prepare-patch: %s: two outputs named alike %s (give a gate output a \"name\")" % (model, names))
+
+
+def gate_name(o):
+    """The Faust bargraph name of a routed output: its "name", or gate<n>> for a gate output."""
+    return o.get("name") or "gate%d>" % o["output"]
 
 
 def faust_outputs(outs, n):
@@ -293,7 +326,7 @@ def faust_outputs(outs, n):
             v = "%s / %s" % (x, o["per"]) if o.get("per") else x
             side.append('(%s : hbargraph("%s[OWL:%s]", 0, 1))' % (v, o["name"], o["to"]))
         else:
-            side.append('(%s : owl_hold : hbargraph("%s>[OWL:%s]", 0, 1))' % (x, "gate%d" % o["output"], o["to"]))
+            side.append('(%s : owl_hold : hbargraph("%s[OWL:%s]", 0, 1))' % (x, gate_name(o), o["to"]))
     left = " + ".join(audio[0]) or "0"
     for e in side:
         left = "attach(%s,\n      %s)" % (left, e)

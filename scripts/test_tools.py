@@ -8,6 +8,7 @@
   OWL_PLATFORM, anything else refused).
 - tools/owl/owlsend.py: a PARAM reply's id byte prints as the parameter's name (A..H, AA..), never raw.
 - scripts/check-heap.py --check: the committed results/heap.json passes; stale, missing or over rows fail.
+- tools/native/check-steps.py --ranges: a sweep off the Faust slider's range or taper fails.
 """
 import copy, json, os, subprocess, sys
 
@@ -140,6 +141,22 @@ for mutate, what in [
     bad = copy.deepcopy(heap)
     mutate(bad)
     expect(heap_check(bad) == 1, f"check-heap --check rejects {what}")
+
+# check-steps --ranges: a Gen sweep that follows the Faust slider's taper passes; one clamped at the minimum
+# (poisson-cloud's occurrences before D53, issue 98e8d8b8) or with the wrong taper fails
+spec = importlib.util.spec_from_file_location("check_steps", os.path.join(ROOT, "tools", "native", "check-steps.py"))
+check_steps = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(check_steps)
+logp = {"name": "occurrences", "owl": "A", "scale": "log"}
+faust = {"occurrences": (1.0, 1000.0)}
+good = [1000.0 ** (n / 4096.0) for n in range(4096)]
+expect(check_steps.check_range("m", logp, good, faust)["ok"], "check-steps --ranges passes a log sweep of 1..1000")
+expect(not check_steps.check_range("m", logp, [1.0] * 4096, faust)["ok"],
+       "check-steps --ranges rejects a parameter clamped to [1, 1]")
+expect(not check_steps.check_range("m", {"name": "occurrences", "owl": "A"}, good, faust)["ok"],
+       "check-steps --ranges rejects a log sweep where the taper is linear")
+expect(check_steps.faust_ranges("poisson-cloud").get("occurrences") == (1.0, 1000.0),
+       "check-steps reads poisson-cloud's occurrences slider as 1..1000")
 
 for f in fails:
     print("test_tools: FAIL:", f)

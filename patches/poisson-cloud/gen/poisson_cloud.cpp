@@ -1,5 +1,9 @@
 #include "poisson_cloud.h"
 
+// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, D53):
+// occurrences is clamped to 1 .. 1000, the range of the Faust port, instead of [1, 1] (the gen~ patch
+// declares min=1 without a max).
+
 namespace poisson_cloud {
 
 /****************************************************************************************
@@ -206,7 +210,7 @@ typedef struct State {
 		m_interval_4 = (_value < 1 ? 1 : (_value > 30000 ? 30000 : _value));
 	};
 	inline void set_occurrences(t_param _value) {
-		m_occurrences_5 = (_value < 1 ? 1 : (_value > 1 ? 1 : _value));
+		m_occurrences_5 = (_value < 1 ? 1 : (_value > 1000 ? 1000 : _value));
 	};
 	
 } State;
@@ -404,7 +408,7 @@ void *create(t_param sr, long vs) {
 	pi->inputmax = 1;
 	pi->hasminmax = true;
 	pi->outputmin = 1;
-	pi->outputmax = 1;
+	pi->outputmax = 1000;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 4 ("m_width_3")
