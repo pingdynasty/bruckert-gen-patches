@@ -865,8 +865,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 3,
-   "memory_bytes": 1720,
-   "binary_bytes": 49300,
+   "memory_bytes": 1744,
+   "binary_bytes": 50340,
    "params": [
     "probability",
     "trigmode",
@@ -876,7 +876,7 @@
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too"
+   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54)"
   },
   {
    "model": "bernoulli-gate",
@@ -887,8 +887,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 2,
-   "memory_bytes": 3688,
-   "binary_bytes": 19428,
+   "memory_bytes": 3696,
+   "binary_bytes": 19436,
    "params": [
     "probability",
     "trigmode",
@@ -898,7 +898,7 @@
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too"
+   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54)"
   },
   {
    "model": "poisson-cloud",
