@@ -102,3 +102,72 @@ its parameters sorted), so CV A and B go to the first two names alphabetically, 
 accepted, not worked around: the user can reassign the CV inputs on the device's assign page, and renaming
 parameters would break the link with the sources. Each model's mapping records where the CVs land (for
 zdf-diode-ladder: accent and cutoff).
+
+## D12. Butterworths: smooth in ms, the Faust route (2026-11-17)
+
+lp_butterworth and hp_butterworth keep `smooth` 0..1000 ms (default 100), the Faust port's range, and take the
+**Faust** route. The Gen route is not fixed by its mapping, because it cannot be: the gen~ export declares
+`smooth` 0..1 (`pi->outputmax = 1`) with a default of 100, and its `set_smooth` clamps every value to 0..1, so
+whatever `GenParameterMap.h` or `GenPatch` send, the Gen route's glide is at most 1 ms (48 samples), and its
+default (100 on a 0..1 scale, `Set parameter B: 409500`) is out of range. Widening it would mean editing the
+export, which is used unchanged, or narrowing the Faust route to a glide too short to hear. Why the Faust route:
+it is the only one where the knob does what the model's `smooth` is for (the gendsp's own default, 100, is in
+ms), the routes otherwise agree (-44.1 dB lp, -54.0 dB hp) and cost about the same on the host, and its build
+fits the Modular (OWL1 50004 bytes against 64K). The Gen route keeps the export's range, recorded in the
+READMEs. Closes the backlog item "Butterworth findings" (smooth).
+
+## D13. Butterworths: dual-mono on a stereo device (2026-11-17)
+
+On the Faust route lp_butterworth and hp_butterworth are dual-mono: `process = mono, mono`, the port's filter on
+each channel with the same freq and smooth (each channel has its own filter state; the glide is shared). `det`
+stays the port's mono program, the one the native harness compares with the export. Why: every device has two
+audio inputs and outputs, and with the source's 1 in / 1 out a stereo signal came out filtered on the left and
+dry on the right, and a mono source on in 1 gave nothing filtered at out 2; the second filter costs a few ns per
+sample. Left only was rejected: it leaves a dry channel that a player would take for a bug. The Gen route (not
+chosen) stays 1 in / 1 out as the export is (`GenPatch` maps channels by index: right passes dry), as making it
+dual-mono needs a second gen~ state in OwlProgram. The native rows (vendored, mono port) are unaffected.
+
+## D14. Log tapers of PH2 batch 1 (2026-11-17)
+
+Per D4, on both routes (`[scale:log]`, `GEN_SCALE_LOG`, `"scale": "log"` in params.json): lp_butterworth and
+hp_butterworth `freq` (10..1000 Hz, two decades; 80 Hz at 45% of the travel) and precision-svf-48db `frequency`
+(20..20000 Hz; 1000 Hz at 57%). No other batch 1 parameter spans two decades: smooth starts at 0 (a log taper
+needs min > 0), tape-hysteresis speed_khz is 4..20 kHz. Ranges and defaults unchanged.
+
+## D15. precision-svf-48db: ids and the Gen route (2026-11-17)
+
+Ids per D3: frequency `A`, mode `B`, mix `C`, gain `D`, drive `E` (the declaration order, already by importance),
+width `AA`, agc `AB`, smooth `AC` (prepare-patch gave them `F`, `G`, `H`, the Witch's and Lich's CV outputs).
+Route **Gen**: the routes agree to -90.5 dB, and the Faust route does not fit the Modular (its OWL1 build fails
+to link, `PATCHRAM` overflowed by 3128 bytes; OWL2 `patch.bin` 67420 bytes), while the Gen route is 26532 bytes
+on OWL1 and cheaper on the host (68.4 against 86.0 ns/sample). Closes the backlog item "Butterworth findings"
+(precision-svf-48db against 64K).
+
+## D16. tape-hysteresis: ids by importance (2026-11-17)
+
+drive `A`, bias `B`, coercivity `C`, gainout `D`, mix_pct `E`, remanence `AA`, speed_khz `AB` (the port declared
+remanence, speed_khz, mix_pct, gainout as D..G). Why: with the output level at the defaults over full scale
+(D17), the four-knob Modular and Lich need the output gain on a knob; drive, bias and coercivity are the
+character of the model. mix_pct gets the Witch's knob 5; remanence (a subtle feedback) and speed_khz (the head
+tone) can stay at their defaults. F and G stay free per D3.
+
+## D17. tape-hysteresis: the level at the defaults is kept (2026-11-17)
+
+The output peaks at +1.5 dBFS (1.19) at the defaults on both routes and on every native test signal, the
+-6 dBFS sweep included: the magnetization is bounded at +-1.2 and the wet path has no trim but gainout (default
+0 dB). Accepted, not changed: changing gainout's default would need the export's initial value edited for the
+Gen route to agree, and the source's default is the source's sound. On the OWL the output saturates at full
+scale (OwlProgram `Source/SampleBuffer.hpp`, `__SSAT` on ARM), a hard clip of peaks that are already
+tanh-shaped, not a wrap. gainout is on knob D of every panel (D16) and on an encoder on the Genius and Magus:
+-2 dB brings the peak under 0 dBFS. Native rows unchanged. Closes the backlog item "Butterworth findings"
+(tape-hysteresis level).
+
+## D18. Routes of PH2 batch 1 (2026-11-17)
+
+By D10's order (agreement, then the platform limits, then CPU):
+
+- lp_butterworth, hp_butterworth: **Faust** (D12): the only route with the model's smooth range.
+- precision-svf-48db: **Gen** (D15): the Faust build does not fit OWL1's 64K.
+- tape-hysteresis: **Faust, provisional**. Agreement -68.0 dB; both fit OWL1 (Faust 52380 bytes, Gen 22564);
+  Faust is slightly cheaper on the host (33.6 against 36.1 ns/sample). The Genius rows of both routes settle it:
+  choose Gen if it is cheaper on the device.

@@ -23,8 +23,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|
-| faust | 59060 | 55300 | 151192 | 150296 | 70967 |
-| gen | 22532 | 20428 | 151448 | 134040 | 57102 |
+| faust | 60100 | 56212 | 151224 | 150344 | 72847 |
+| gen | 23236 | 21068 | 151464 | 134056 | 58347 |
 
 ## Notes
 
@@ -34,11 +34,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 - cutoff has a log taper on both routes: `[scale:log]` on the Faust widget, `GEN_SCALE_LOG` in
   `gen/GenParameterMap.h`, which need OwlProgram's support for them (commit "Exponential knob response"); the
   default 1200 Hz is at 59% of the travel instead of 6% (docs/decisions.md D4, D8). Range and default unchanged:
-  no native re-render needed. The build sizes below predate it.
+  no native re-render needed.
 - Adaptation (cycle 2): `faust/genops.lib`'s `keep(x)` bounds with -3.0e38 instead of -1e308, written by
   `scripts/prepare-patch.py` (the comment in the file says why). `faust -single` (2.88, the precision of
   OwlProgram `FAUST=` builds) prints -1e308 as `INFINITY`, sign lost, so every `keep()` was `max(x, +inf)` and
   the Faust route was NaN from frame 0 (issue 28ffba43). With the fix the Faust route is finite and agrees with
   the Gen route to 1.2e-38 (`results/native.md`, 2026-11-17). keep() stays an identity for any x above -3.0e38.
-  The Builds table above predates the fix (the Faust OWL3 build is now 54340 bytes).
+- Builds: the table above is from 2026-11-17 (cycle 3), with the log taper and the keep() fix. OWL1 (the
+  Modular, D1; the OWL1 target is not in the table): Faust 60100, Gen 23236 bytes, both under the 64K limit.
 <!-- /notes -->

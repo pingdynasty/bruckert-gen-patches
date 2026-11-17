@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/precision-svf-48db.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: width, agc, smooth
+// on AA, AB, AC (D3) and a log taper on frequency (D14), docs/decisions.md D15.
 // PRECISION-SVF-48DB: stereo 48 dB/octave state-variable filter
 // (gen~: gendsp/precision-svf-48db.gendsp)
 //
@@ -27,14 +28,14 @@ declare license "MIT";
 ma = library("maths.lib");
 g = library("genops.lib");
 
-frequency = hslider("frequency [OWL:A] [unit:Hz]", 1000, 20, 20000, 0.01);
+frequency = hslider("frequency [OWL:A] [unit:Hz] [scale:log]", 1000, 20, 20000, 0.01);
 mode = hslider("mode [OWL:B]", 1, 0, 1, 0.001);
 mix = hslider("mix [OWL:C]", 1, 0, 1, 0.001);
 gain = hslider("gain [OWL:D] [unit:dB]", 0, 0, 24, 0.01);
 drive = hslider("drive [OWL:E] [unit:dB]", 0, 0, 24, 0.01);
-width = hslider("width [OWL:F]", 0, 0, 1, 0.001);
-agc = hslider("agc [OWL:G]", 0.5, 0, 1, 0.001);
-smooth = hslider("smooth [OWL:H] [unit:ms]", 50, 0, 1000, 0.1);
+width = hslider("width [OWL:AA]", 0, 0, 1, 0.001);
+agc = hslider("agc [OWL:AB]", 0.5, 0, 1, 0.001);
+smooth = hslider("smooth [OWL:AC] [unit:ms]", 50, 0, 1000, 0.1);
 
 damp = 1.41421356;
 

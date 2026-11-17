@@ -16,19 +16,19 @@
     },
     {
       "name": "remanence",
-      "owl": "D"
+      "owl": "AA"
     },
     {
       "name": "speed_khz",
-      "owl": "E"
+      "owl": "AB"
     },
     {
       "name": "mix_pct",
-      "owl": "F"
+      "owl": "E"
     },
     {
       "name": "gainout",
-      "owl": "G"
+      "owl": "D"
     }
   ]
 }

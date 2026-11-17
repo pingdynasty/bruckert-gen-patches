@@ -4,7 +4,8 @@
   "parameters": [
     {
       "name": "frequency",
-      "owl": "A"
+      "owl": "A",
+      "scale": "log"
     },
     {
       "name": "mode",
@@ -24,15 +25,15 @@
     },
     {
       "name": "width",
-      "owl": "F"
+      "owl": "AA"
     },
     {
       "name": "agc",
-      "owl": "G"
+      "owl": "AB"
     },
     {
       "name": "smooth",
-      "owl": "H"
+      "owl": "AC"
     }
   ]
 }
