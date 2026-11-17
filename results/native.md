@@ -12,8 +12,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | aether-particle | gen | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 59.2 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | bernoulli-gate | faust | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 5.3 | 0.03 | 0.34 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | bernoulli-gate | gen | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 8.1 | 0.04 | 0.52 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| cswitch-tremolo | faust | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 17.1 | 0.08 | 1.09 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| cswitch-tremolo | gen | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 22.4 | 0.11 | 1.44 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| cswitch-tremolo | faust | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 16.9 | 0.08 | 1.08 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| cswitch-tremolo | gen | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 22.5 | 0.11 | 1.44 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | faust | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 6.5 | 0.03 | 0.42 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | gen | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 11.4 | 0.06 | 0.73 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | erbeverb-clone | faust | ok | -3.9 | -14.1 | none | 0.000522 | -51.3 | 0 | 51.1 | 0.24 | 3.27 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -51,4 +51,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 16f9348; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6614451; owl-gen-patches 6a34a01; owl-gen-patches b5d8ea3; owl-gen-patches d1ee679.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6614451; owl-gen-patches 6a34a01; owl-gen-patches b5d8ea3; owl-gen-patches bc3e7c7; owl-gen-patches d1ee679.

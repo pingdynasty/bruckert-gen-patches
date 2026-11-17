@@ -948,7 +948,7 @@
    "source": {
     "path": "patches/cswitch-tremolo/faust/cswitch-tremolo.dsp",
     "repo": "owl-gen-patches",
-    "commit": "16f9348"
+    "commit": "bc3e7c7"
    },
    "sr": 48000,
    "precision": "float32",
@@ -1082,11 +1082,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 17.09,
-    "rt_pct": 0.082,
-    "us_per_block": 1.094,
+    "ns_per_sample": 16.91,
+    "rt_pct": 0.081,
+    "us_per_block": 1.082,
     "block_budget_us": 1333.333,
-    "block_pct": 0.082
+    "block_pct": 0.081
    },
    "status": "ok",
    "outputs": [
@@ -1280,9 +1280,9 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 22.45,
+    "ns_per_sample": 22.52,
     "rt_pct": 0.108,
-    "us_per_block": 1.436,
+    "us_per_block": 1.441,
     "block_budget_us": 1333.333,
     "block_pct": 0.108
    },

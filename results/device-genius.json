@@ -963,13 +963,13 @@
    "binary_bytes": 53956,
    "params": [
     "rate",
-    "time_rand",
+    "depth",
     "pwm",
     "slope",
-    "depth",
-    "env>",
-    "rand_pan",
     "filter_depth",
+    "env>",
+    "time_rand",
+    "rand_pan",
     "min_freq",
     "max_freq",
     "q",
@@ -978,7 +978,7 @@
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too"
+   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with the D55 ids"
   },
   {
    "model": "cswitch-tremolo",
@@ -993,13 +993,13 @@
    "binary_bytes": 24852,
    "params": [
     "rate",
-    "time_rand",
+    "depth",
     "pwm",
     "slope",
-    "depth",
-    "env>",
-    "rand_pan",
     "filter_depth",
+    "env>",
+    "time_rand",
+    "rand_pan",
     "min_freq",
     "max_freq",
     "q",
@@ -1008,7 +1008,7 @@
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too"
+   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with the D55 ids"
   }
  ]
 }
