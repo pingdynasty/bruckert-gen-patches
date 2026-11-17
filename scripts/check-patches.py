@@ -7,7 +7,9 @@ Every patches/<model>/ must have:
   gen/<model_>.cpp and .h (the export), and gen/GenParameterMap.h with the same name -> id assignment;
 and the export's parameter names must be those of params.json. A parameter with "scale": "log" in params.json
 (an exponential knob) has [scale:log] on the Faust route and GEN_SCALE_LOG in GenParameterMap.h, and no other
-parameter has either.
+parameter has either. A stepped parameter ("scale": "int", "steps": N in params.json: a menu or switch the
+program compares with integers, issue 0b92aa72) has GEN_SCALE_INT, N in GenParameterMap.h and, on the Faust
+route, its widget passes through the hand quantizer menu<N> (docs/decisions.md D26), with no [scale:] of its own.
 """
 import json
 import os
@@ -18,7 +20,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIDGET = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
 OWL = re.compile(r'\[OWL:([^\]]+)\]')
 LOCAL_LIBS = ("genops.lib", "ufo.lib", "butterworth.lib")  # faust-gen-patches' own; the rest come with faust
-MAP = re.compile(r'\{"([^"]+)",\s*PARAMETER_([A-H]{1,2})\s*(?:,\s*(GEN_SCALE_\w+)\s*)?\}')
+MAP = re.compile(r'\{"([^"]+)",\s*PARAMETER_([A-H]{1,2})\s*(?:,\s*(GEN_SCALE_\w+)\s*(?:,\s*(\d+)\s*)?)?\}')
 SCALE = re.compile(r'\[scale:(\w+)\]')
 
 
@@ -35,9 +37,14 @@ def check(model):
         params = json.load(open(os.path.join(d, "params.json")))["parameters"]
         want = {p["name"]: p["owl"] for p in params}
         logs = sorted(p["name"] for p in params if p.get("scale", "linear") == "log")
-        bad = [p["name"] for p in params if p.get("scale", "linear") not in ("linear", "log")]
+        bad = [p["name"] for p in params if p.get("scale", "linear") not in ("linear", "log", "int")]
         if bad:
-            errors.append("params.json: scale not linear or log: %s" % bad)
+            errors.append("params.json: scale not linear, log or int: %s" % bad)
+        steps = {p["name"]: p.get("steps") for p in params if p.get("scale") == "int" or "steps" in p}
+        bad = sorted(n for n, k in steps.items() if not isinstance(k, int) or not 2 <= k <= 255
+                     or next(p for p in params if p["name"] == n).get("scale") != "int")
+        if bad:
+            errors.append("params.json: \"scale\": \"int\" needs \"steps\" 2..255, and only it: %s" % bad)
     except (ValueError, KeyError, TypeError) as e:
         return ["params.json: %s" % e]
     if len(set(want.values())) != len(want):
@@ -58,15 +65,26 @@ def check(model):
     for lib in re.findall(r'(?:library|import)\("([^"]+)"\)', dsp):
         if lib in LOCAL_LIBS and not os.path.isfile(os.path.join(d, "faust", lib)):
             errors.append("faust: missing %s" % lib)
+    for name, k in sorted(steps.items()):
+        if not re.search(r'\b(?:hslider|vslider|nentry)\(\s*"%s\s*\[[^"]*"[^;]*\)\s*:\s*menu%s\s*;'
+                         % (re.escape(name), k), dsp):
+            errors.append("faust: stepped parameter %s does not pass through menu%s (D26)" % (name, k))
     if sorted(faust_logs) != logs:
         errors.append("faust: [scale:log] on %s, params.json has log scale on %s" % (sorted(faust_logs), logs))
     entries = MAP.findall(open(os.path.join(d, "gen", "GenParameterMap.h")).read())
-    gmap = {name: pid for name, pid, _ in entries}
+    gmap = {name: pid for name, pid, _, _ in entries}
     if gmap != want:
         errors.append("gen: GenParameterMap.h %s differs from params.json %s" % (gmap, want))
-    gen_logs = sorted(name for name, _, scale in entries if scale == "GEN_SCALE_LOG")
+    gen_logs = sorted(name for name, _, scale, _ in entries if scale == "GEN_SCALE_LOG")
     if gen_logs != logs:
         errors.append("gen: GEN_SCALE_LOG on %s, params.json has log scale on %s" % (gen_logs, logs))
+    gen_steps = {name: int(k) if k else None for name, _, scale, k in entries if scale == "GEN_SCALE_INT"}
+    if gen_steps != steps:
+        errors.append("gen: GEN_SCALE_INT steps %s, params.json has %s" % (gen_steps, steps))
+    other = sorted(name for name, _, scale, _ in entries
+                   if scale not in ("", "GEN_SCALE_LINEAR", "GEN_SCALE_LOG", "GEN_SCALE_INT"))
+    if other:
+        errors.append("gen: unknown GEN_SCALE on %s" % other)
     names = re.findall(r'pi->name = "([^"]*)";', open(os.path.join(d, "gen", gen + ".cpp")).read())
     if sorted(names) != sorted(want):
         errors.append("gen: export parameters %s differ from params.json" % names)

@@ -14,8 +14,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | A | f0 | 0.1 .. 500 (log) | 25 | 0.1 .. 500 (log) |
 | B | formant_f | 20 .. 8000 (log) | 650 | 20 .. 8000 (log) |
 | C | duty_ratio | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
-| E | wave_shape | 0 .. 3 | 0 | 0 .. 3 |
-| AA | win_type | 0 .. 3 | 1 | 0 .. 3 |
+| E | wave_shape | 0 .. 3 (4 steps) | 0 | 0 .. 3 (4 steps) |
+| AA | win_type | 0 .. 3 (4 steps) | 1 | 0 .. 3 (4 steps) |
 | D | masking | 0 .. 1 | 0 | 0 .. 1 |
 | AB | pan_spread | 0 .. 1 | 0.5 | 0 .. 1 |
 
@@ -26,7 +26,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
 | faust | 54476 | 54476 | 52444 | 151256 | 150392 | 69643 |
-| gen | 26764 | 26764 | 24668 | 151448 | 134040 | 64671 |
+| gen | 27420 | 27420 | 25388 | 151448 | 134040 | 65560 |
 
 ## Notes
 
@@ -36,8 +36,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   (`scripts/prepare-patch.py` had given wave_shape, win_type, masking `D`, `E`, `AA` in declaration order).
 - Menus (D26): the program compares `wave_shape` and `win_type` with 0, 1 and 2, and an OWL parameter
   (n/4096) never gives an exact 1 or 2, so the default Hann window loaded as exponential decay. The Faust
-  route maps each in four equal segments of the knob (`menu4`, by hand); the Gen route keeps the export's
-  comparisons (fixing it needs OwlProgram).
+  route maps each in four equal segments of the knob (`menu4`, by hand); the Gen route does the same with
+  OwlProgram's stepped Gen parameter (`GEN_SCALE_INT, 4`, `"scale": "int"` in `params.json`, issue 0b92aa72):
+  `tools/native/check-steps.py pulsar-synth` finds each entry on 1024 of the 4096 positions, the same as
+  `menu4`, and the defaults (sine, Hann at 1365) exact, 2026-11-17.
 - Log taper (D4, by `prepare-patch.py`): `f0` (0.1 .. 500 Hz) and `formant_f` (20 .. 8000 Hz) span more
   than two decades: `[scale:log]` on the Faust route, `GEN_SCALE_LOG` on the Gen route. The defaults are
   unchanged, so the native renders are not affected.
@@ -46,6 +48,6 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 - Single precision (backlog: Precision): both routes render finite and not silent in float32
   (`tools/native-render`, `results/native.md`), deterministic noise, peak -0.9 dBFS, Faust vs Gen error
   -43.9 dB re RMS (max abs error 1.1e-3), 2026-11-17.
-- OWL1 (Modular, 64K, D1): the Faust build is 54476 bytes, the Gen build 26764.
+- OWL1 (Modular, 64K, D1): the Faust build is 54476 bytes, the Gen build 27420 (26764 before GEN_SCALE_INT).
 - `faust/genops.lib` has the float-safe `keep()` of `scripts/prepare-patch.py`; this model does not call it.
 <!-- /notes -->

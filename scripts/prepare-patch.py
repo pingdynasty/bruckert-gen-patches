@@ -9,14 +9,17 @@ For each model, writes <dir>/<model>/ (default patches/<model>/):
                         single-precision adaptations of LIB_FIXES (a float-safe keep() in genops.lib)
   gen/<model_>.cpp, .h  the Max gen~ export, unchanged (dual-licensed by Cycling '74; used under GPLv3)
   gen/GenParameterMap.h the gen~ parameter name -> OWL parameter id map (read by OwlProgram's GenPatch), with
-                        GEN_SCALE_LOG on the log-taper parameters
+                        GEN_SCALE_LOG on the log-taper parameters and GEN_SCALE_INT, <steps> on the stepped ones
   params.json           the assignment: parameters in the order of the Faust port's declarations, their OWL id
-                        and, for an exponential knob, "scale": "log"
+                        and, for an exponential knob, "scale": "log"; for a stepped parameter (a menu or a
+                        switch the program compares with integers, issue 0b92aa72), "scale": "int" and "steps": N
 
-The hand choices are kept: when patches/<model>/params.json exists, each parameter keeps its OWL id and scale
-from it (a parameter it does not list gets the first free id). Otherwise the ids are assigned in declaration
+The hand choices are kept: when patches/<model>/params.json exists, each parameter keeps its OWL id, scale
+and steps from it (a parameter it does not list gets the first free id). Otherwise the ids are assigned in declaration
 order A..E, then AA, AB, ... (never F, G or H: docs/decisions.md D3), and a Hz parameter whose range spans two
-decades or more gets a log taper (D4). The per-model edits of a source (MODEL_FIXES: a narrowed range, the
+decades or more gets a log taper (D4). A stepped parameter is always a hand choice: "scale": "int" quantizes
+the Gen route only (OwlProgram GenPatch, GEN_SCALE_INT); the Faust route needs its own quantizer in MODEL_FIXES
+(menu<N>, docs/decisions.md D26), which scripts/check-patches.py checks. The per-model edits of a source (MODEL_FIXES: a narrowed range, the
 header notes of a hand choice) are applied on every run. Re-running on a prepared model writes the committed
 files again (scripts/test-prepare.py checks this for every model under patches/).
 
@@ -40,7 +43,7 @@ ALL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "AB" for b in "ABCDEFGH"]
 # the order new input parameters take them: A..E, then AA, AB, ...; F, G, H are the output block (D3)
 OWL_IDS = [i for i in ALL_IDS if i not in ("F", "G", "H")]
 PID = {i: ("PARAMETER_" + i) for i in ALL_IDS}
-SCALES = ("linear", "log")
+SCALES = ("linear", "log", "int")
 # Adaptations of the faust-gen-patches libraries for single precision (OwlProgram FAUST= builds use
 # faust -single): (library, the vendored text, the replacement). Each must match, or prepare-patch stops.
 KEEP_NOTE = ("// owl-gen-patches (scripts/prepare-patch.py): keep() bounds with -3.0e38 instead of\n"
@@ -100,7 +103,9 @@ MODEL_FIXES = {
                       "// wave_shape on E, win_type on AA (docs/decisions.md D25), and the two menus in equal\n"
                       "// segments of the knob (menu4, D26).",
         "gen_note": "// masking on D, wave_shape on E, win_type on AA, by hand (docs/decisions.md D25). The export\n"
-                    "// compares wave_shape and win_type to integers, which a knob rarely gives (D26).",
+                    "// compares wave_shape and win_type to integers, which a knob rarely gives (D26): GEN_SCALE_INT\n"
+                    "// with 4 steps gives each of 0, 1, 2, 3 a quarter of the knob, as menu4 on the Faust route\n"
+                    "// (issue 0b92aa72).",
         "faust": [
             ("wave_shape = hslider(\"wave_shape [style:menu{'sine':0;'triangle':1;'chirp':2;'harmonics':3}]\", 0, 0, 3, 1);\n"
              "win_type = hslider(\"win_type [style:menu{'rectangle':0;'hann':1;'gauss':2;'expdecay':3}]\", 1, 0, 3, 1);\n",
@@ -225,6 +230,10 @@ def assignment(model, dsp, names):
             p = dict(old[n])
             if p.get("scale", "linear") not in SCALES:
                 sys.exit("prepare-patch: %s: %s: scale must be one of %s" % (model, n, SCALES))
+            steps = p.get("steps")
+            if (p.get("scale") == "int") != (steps is not None) or \
+                    (steps is not None and not (isinstance(steps, int) and 2 <= steps <= 255)):
+                sys.exit("prepare-patch: %s: %s: \"scale\": \"int\" needs \"steps\" 2..255, and only it" % (model, n))
         else:
             p = {"name": n, "owl": free.pop(0)}
             if not old and default_scale(dsp, n) == "log":
@@ -241,7 +250,7 @@ def add_owl_metadata(dsp, params):
         if "[OWL:" in meta:
             return m.group(0)
         p = by[name]
-        if p.get("scale", "linear") != "linear" and "[scale:" not in meta:
+        if p.get("scale", "linear") == "log" and "[scale:" not in meta:
             meta = (meta + " " if meta else "") + "[scale:%s]" % p["scale"]
         label = name + " [OWL:" + p["owl"] + "]" + ((" " + meta) if meta else "")
         return '%s("%s"' % (kind, label)
@@ -330,6 +339,8 @@ def prepare(model, force, libs_only=False, out_root=None):
               "static const GenParameterMapping gen_parameter_map[] = {"]
     for p in params:
         scale = ", GEN_SCALE_%s" % p["scale"].upper() if p.get("scale", "linear") != "linear" else ""
+        if p.get("scale") == "int":
+            scale += ", %d" % p["steps"]
         lines.append('  {"%s", %s%s},' % (p["name"], PID[p["owl"]], scale))
     lines += ["};", ""]
     write(os.path.join(out, "gen", "GenParameterMap.h"), "\n".join(lines), force, root)

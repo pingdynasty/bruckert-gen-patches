@@ -10,7 +10,8 @@
 - the data matches docs/mappings.md (the same parameters, OwlProgram ids and control text per device, and the
   structured control that scripts/web-data.py derives from the text) and patches/<model>/params.json, and each
   parameter's per-route range and default match the Faust data and the gen~ export, and its `unquantized`
-  routes the hand-quantized menus of the Faust program (web-data.py unquantized);
+  routes the hand-quantized menus of the Faust program that the Gen route does not quantize (web-data.py
+  unquantized; a route the data marks but the sources now quantize is a note until web-data.py --build);
 - web/patches/ holds no file the data does not use.
 
 A model that docs/mappings.md maps on every device but that is not on the page yet is reported; with --strict
@@ -84,7 +85,13 @@ def main():
             uq = {}
         for pn, p in params.items():
             if p.get("unquantized") != uq.get(pn):
-                errs.append(f"{where}: {pn} unquantized {p.get('unquantized')}, the Faust program gives {uq.get(pn)}")
+                if set(uq.get(pn) or []) < set(p.get("unquantized") or []):
+                    # the sources now quantize a route the data still marks: its patch file was built before,
+                    # and is as unquantized as the data says until web-data.py --build rebuilds it
+                    notes.append(f"{where}: {pn} unquantized {p.get('unquantized')}, the sources quantize it "
+                                 f"({uq.get(pn)}): rerun scripts/web-data.py --build")
+                else:
+                    errs.append(f"{where}: {pn} unquantized {p.get('unquantized')}, the sources give {uq.get(pn)}")
             routes = p.get("routes") or {}
             own = {k: p.get(k) for k in ("min", "max", "init")}
             if routes.get("faust") != own:

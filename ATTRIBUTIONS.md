@@ -25,7 +25,9 @@ under other GPL-compatible licenses, which keeps its own notices:
 - **OWL**: [OwlProgram](https://github.com/RebelTechnology/OwlProgram) and
   [OpenWare](https://github.com/RebelTechnology/OpenWare), Rebel Technology, GPLv3. Every OWL and web build links
   OwlProgram. OwlProgram's `GenSource/genlib` is MIT (Cycling '74, 2012). Its Faust architecture file
-  (`FaustSource/owl.cpp`) is GPLv3 with an exception for larger works.
+  (`FaustSource/owl.cpp`) is GPLv3 with an exception for larger works. `tools/native/steps/PatchRun.cpp` (the
+  stepped-parameter probe of `tools/native/check-steps.py`) follows OwlProgram's `TestPatches/PatchRun.cpp` and
+  is GPLv3; the check copies OwlProgram's `TestPatches/DummyPatch.hpp` and `fileio.h` into `build/` only.
 - **The web page** (`web/`, DEL6):
   - `web/index.html`, `web/style.css`, `web/app.js`, `web/devices.js`, `web/owl-worklet.js`, `web/README.md`:
     the project's own code, GPLv3. They are written for this project, in the spirit of faust-gen-patches' web

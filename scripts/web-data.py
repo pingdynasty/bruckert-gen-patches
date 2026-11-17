@@ -169,13 +169,18 @@ def gen_params(model):
 
 
 def unquantized(model):
-    """{parameter: [route]}: the menus the Faust program quantizes by hand (`hslider(...) : menu4`, D26) because
-    neither OwlProgram route quantizes a stepped parameter. The Gen route runs the gen~ export unchanged, so
-    there the menu is not quantized (issue 0b92aa72) and the page says so."""
+    """{parameter: [route]}: the menus the Faust program quantizes by hand (`hslider(...) : menu<N>`, D26), as
+    FaustSource does not quantize a stepped parameter, and that the Gen route leaves unquantized: there GenPatch
+    maps the knob linearly (issue 0b92aa72) unless params.json makes the parameter stepped ("scale": "int",
+    "steps": N, GEN_SCALE_INT in GenParameterMap.h, OwlProgram's GenPatch), with the same N. The page marks
+    what is left."""
     src = open(os.path.join(ROOT, "patches", model, "faust", model + ".dsp"), encoding="utf-8").read()
+    params = json.load(open(os.path.join(ROOT, "patches", model, "params.json"), encoding="utf-8"))["parameters"]
+    steps = {p["name"]: p.get("steps") for p in params if p.get("scale") == "int"}
     out = {}
-    for m in re.finditer(r'hslider\(\s*"(\w+)[^"]*\[style:menu[^"]*"[^)]*\)\s*:\s*menu\d+\b', src):
-        out[m.group(1)] = ["gen"]
+    for m in re.finditer(r'hslider\(\s*"(\w+)[^"]*\[style:menu[^"]*"[^)]*\)\s*:\s*menu(\d+)\b', src):
+        if steps.get(m.group(1)) != int(m.group(2)):
+            out[m.group(1)] = ["gen"]
     return out
 
 

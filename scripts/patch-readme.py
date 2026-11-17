@@ -81,7 +81,8 @@ def readme(model, rows, date):
     for q in p["parameters"]:
         f = faust.get(q["name"], ("?", "?", "?"))
         g = genp.get(q["name"])
-        log = " (log)" if q.get("scale") == "log" else ""  # D4: the same taper on both routes
+        # D4: the same taper on both routes; a stepped parameter (GEN_SCALE_INT, the Faust route's menu<N>, D26)
+        log = " (log)" if q.get("scale") == "log" else " (%d steps)" % q["steps"] if q.get("scale") == "int" else ""
         L.append("| %s | %s | %s .. %s%s | %s | %s |" % (q["owl"], q["name"], f[0], f[1], log, f[2],
                                                         (("%s .. %s" % g) + log) if g else "0 .. 1 (no range)"))
     L += ["", "## Builds", "",
