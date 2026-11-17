@@ -510,10 +510,10 @@ By D10's order (agreement, then the platform limits, then CPU):
   diverges from 2.27 s (a float32 difference flips the fractional read of a modulated tank delay, and the tank
   keeps it; with rev_mod 0 the sweep agrees at -103 dB): single precision in a modulated feedback loop, as for
   sature-delay's glide (D28), not a port difference. Both fit OWL2 and OWL3 (heap 1.2 and 1.3 MB against 8M),
-  neither the Modular (D45). The Faust route is cheaper on the host (51.9 against 57.9 ns/sample).
+  neither the Modular (D45). The Faust route is cheaper on the host (55.6 against 57.9 ns/sample).
 - volt-syphon: **Faust**. Agreement -42.2 dB re RMS at the defaults. Both fit every platform (OWL1: Faust 55268
-  bytes at -O3, Gen 27164; heap a few hundred bytes), and the Faust route is cheaper on the host (59.1 against
-  66.2 ns/sample), as for frost-machine (D37).
+  bytes at -O3, Gen 27164; heap a few hundred bytes), and the Faust route is cheaper on the host (58.7 against
+  65.3 ns/sample), as for frost-machine (D37).
 
 The Genius rows of batch 4 can confirm them, or reopen one if its Gen route is much cheaper on the device.
 

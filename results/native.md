@@ -6,8 +6,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 
 | Model | Route | Status | Peak dBFS | RMS dBFS | Noise | Max abs error | Error dB re RMS | Lag | ns/sample | % RT | µs/block (block) | Params | Date | Host | Note |
 |---|---|---|---:|---:|---|---:|---:|---:|---:|---:|---:|---|---|---|---|
-| aether-drift | faust | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 51.9 | 0.25 | 3.32 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| aether-drift | gen | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 57.9 | 0.28 | 3.71 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| aether-drift | faust | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 55.6 | 0.27 | 3.56 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| aether-drift | gen | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 57.9 | 0.28 | 3.70 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | aether-particle | faust | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 122.0 | 0.59 | 7.81 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | aether-particle | gen | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 59.2 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | faust | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 6.5 | 0.03 | 0.42 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -34,8 +34,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | ufo | gen | ok | 0.0 | -0.0 | deterministic | 0 (bit-exact) | – | 0 | 17.4 | 0.08 | 1.11 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | faust | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 68.9 | 0.33 | 4.41 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | gen | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 61.9 | 0.30 | 3.96 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| volt-syphon | faust | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 59.1 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| volt-syphon | gen | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 66.2 | 0.32 | 4.24 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| volt-syphon | faust | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 58.7 | 0.28 | 3.76 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| volt-syphon | gen | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 65.3 | 0.31 | 4.18 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | waveguide-string | faust | ok | -5.6 | -15.9 | deterministic | 0.000405 | -15.7 | 0 | 104.2 | 0.50 | 6.67 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | waveguide-string | gen | ok | -5.6 | -15.9 | deterministic | 0.000405 | -15.7 | 0 | 75.2 | 0.36 | 4.81 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | zdf-diode-ladder | faust | ok | -7.2 | -18.6 | none | 1.18e-38 | -693.4 | 0 | 78.9 | 0.38 | 5.05 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -45,4 +45,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 2b29781; owl-gen-patches 6614451; owl-gen-patches e589239.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 2b29781; owl-gen-patches 6614451.
