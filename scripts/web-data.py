@@ -106,7 +106,8 @@ def faust_params(model):
     """{label: {min, max, init, step, unit, scale}} from faust -json of the model's Faust program."""
     src = os.path.join(ROOT, "patches", model, "faust", model + ".dsp")
     with tempfile.TemporaryDirectory() as tmp:
-        r = subprocess.run(["faust", "-json", "-O", tmp, "-o", "x.cpp", src],
+        # -t 0: no compile timeout (faust 2.88 stops at 120 s by default; ufo takes longer, as in tools/owl-build)
+        r = subprocess.run(["faust", "-t", "0", "-json", "-O", tmp, "-o", "x.cpp", src],
                            capture_output=True, text=True)
         if r.returncode:
             raise RuntimeError(f"faust -json {src}: {r.stderr.strip()}")
