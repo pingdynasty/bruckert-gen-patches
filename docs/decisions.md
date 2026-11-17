@@ -506,16 +506,18 @@ Not changed: the overshoot is the model's saturated output, a gen~ default or ra
 
 By D10's order (agreement, then the platform limits, then CPU):
 
-- aether-drift: **Faust**. The routes agree to -106 dB re RMS on the impulse and burst renders; the sweep
+- aether-drift: **Gen**. The routes agree to -106 dB re RMS on the impulse and burst renders; the sweep
   diverges from 2.27 s (a float32 difference flips the fractional read of a modulated tank delay, and the tank
   keeps it; with rev_mod 0 the sweep agrees at -103 dB): single precision in a modulated feedback loop, as for
   sature-delay's glide (D28), not a port difference. Both fit OWL2 and OWL3 (heap 1.2 and 1.3 MB against 8M),
-  neither the Modular (D45). The Faust route is cheaper on the host (55.6 against 57.9 ns/sample).
+  neither the Modular (D45). CPU decides, on the device: the Genius rows (v22.4.0, OWL3, block 128, cycle 7)
+  give Gen 18% against Faust 23%, though Faust is a little cheaper on the host (55.6 against 57.9 ns/sample).
 - volt-syphon: **Faust**. Agreement -42.2 dB re RMS at the defaults. Both fit every platform (OWL1: Faust 55268
   bytes at -O3, Gen 27164; heap a few hundred bytes), and the Faust route is cheaper on the host (58.7 against
   65.3 ns/sample), as for frost-machine (D37).
 
-The Genius rows of batch 4 can confirm them, or reopen one if its Gen route is much cheaper on the device.
+volt-syphon's Genius rows (same firmware and block) give Faust 16% against Gen 15%: not much cheaper, so its
+route stays Faust, as frost-machine's did (D37).
 
 ## D45. householder-fdn-16, sature-delay and aether-drift are not built for the Modular (2026-11-17)
 

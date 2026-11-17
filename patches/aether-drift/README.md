@@ -54,7 +54,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   does not call `keep()`. Faust vs Gen agreement: impulse -106 dB, burst -107 dB re RMS, but the sweep
   diverges at 2.27 s (+5.4 dB re RMS from there): with `rev_mod` 0 the sweep agrees at -103 dB, so it is the
   modulated reverb delays, where a float32 difference flips a fractional read index by one sample and the
-  reverb keeps the difference. Not a port error; the design keeps it and chooses the Faust route (D44).
+  reverb keeps the difference. Not a port error; the design keeps it (D44).
 - Level: at `gainout` +12, `del_vol` and `rev_vol` +6, `del_fb` 100, `del_damp` 0, `rev_size` 0 both routes
   peak at +4.4 dBFS (agreeing at -97 dB): kept (D43).
 <!-- /notes -->

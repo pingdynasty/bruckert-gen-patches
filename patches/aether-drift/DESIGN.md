@@ -110,12 +110,13 @@ unused.
 
 ## Route
 
-**Faust** (D44). The routes agree to -106 dB re RMS on the impulse and burst renders (`results/native.md`). The
+**Gen** (D44). The routes agree to -106 dB re RMS on the impulse and burst renders (`results/native.md`). The
 sweep diverges from 2.27 s (+5.4 dB re RMS from there, both routes at the same peak and RMS): a float32
 difference flips the fractional read index of a modulated tank delay by one sample and the tank keeps the
 difference; with rev_mod 0 the sweep agrees at -103 dB, and at the levels and feedback extremes with rev_size 0
 at -97 dB. That does not matter (D44): it is single precision in a modulated feedback loop, as sature-delay's
 glide is (D28), not a port difference, and it changes the fine structure of a diffuse tail, not its level or
-colour. With agreement equal, the Faust route is cheaper on the host (55.6 against 57.9 ns/sample) and both fit
-OWL2 and OWL3 (Faust 62500 and 61100 bytes, Gen 26700 and 25884; heap 1.2 and 1.3 MB against 8M). The Genius rows
-of batch 4 (task genius-web) can confirm it, or reopen it if the Gen route is much cheaper on the device.
+colour. With agreement equal, both fit OWL2 and OWL3 (Faust 62500 and 61100 bytes, Gen 26700 and 25884; heap 1.2
+and 1.3 MB against 8M) and neither the Modular (D45), so CPU decides, on the device as measured (D10): the Genius
+rows (v22.4.0, OWL3, block 128, cycle 7) give Gen 18% against Faust 23%, though the Faust route is a little
+cheaper on the host (55.6 against 57.9 ns/sample). The Gen route is also the export itself.

@@ -24,9 +24,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "31b8cff21bc28f25571a3e3ebea54ec65b72d7848b6f72fd6f4393c824588d1e",
-   "genius_bytes": 1229088,
+   "genius_bytes": 1229200,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.9995
+   "genius_ratio": 0.9994
   },
   {
    "model": "aether-drift",
@@ -584,9 +584,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "e9d5f1dd0fc3aa856fd4e1a42093ef25fd4e9d52189540e618553b00badd5d4e",
-   "genius_bytes": 2264,
+   "genius_bytes": 2376,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.3307
+   "genius_ratio": 0.2979
   },
   {
    "model": "volt-syphon",
