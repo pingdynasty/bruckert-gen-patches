@@ -1,0 +1,44 @@
+{
+  "model": "bernoulli-gate",
+  "gen": "bernoulli_gate",
+  "parameters": [
+    {
+      "name": "probability",
+      "owl": "A"
+    },
+    {
+      "name": "trigmode",
+      "owl": "B",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "frequency",
+      "owl": "C",
+      "scale": "log"
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 2,
+      "to": "right"
+    },
+    {
+      "output": 3,
+      "to": "F",
+      "name": "state>"
+    },
+    {
+      "output": 1,
+      "to": "PUSH"
+    },
+    {
+      "output": 2,
+      "to": "B2"
+    }
+  ]
+}

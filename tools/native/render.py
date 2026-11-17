@@ -25,6 +25,16 @@ its inputs do not match the export's noise sites, the harness falls back to a st
 route renders its playable program with its own noise, and the agreement is the RMS ratio of each output in dB
 (max_abs_err is then null). The mode is recorded in each row (`noise`: none, deterministic, statistical).
 
+Adapted models (G1). A model whose patches/<model>/params.json has "outputs" (the routing of a port with more
+than 2 outputs to the OWL's 2 audio channels, output parameters and gate outputs; scripts/prepare-patch.py) is
+also rendered as the OWL program runs it: each route's outputs through that routing, as OwlProgram's GenPatch
+does it (an audio channel: the sum of its outputs; an output parameter: each block's mean, divided by the "per"
+parameter's value; a gate: high for a block whose maximum is over 0.5), and on the Faust route its adapted
+`process` itself (its 2 audio outputs). Each row's `outputs` lists every routed output, and the program's
+audio outputs ("process:left", "process:right") on the Faust row, with its peak over the signals and whether
+it is silent on all of them; a silent one makes the row's status "silent". --faust-dir patches/<model>/faust
+gives the Faust route the adapted program.
+
 Compilation. Renders: -O2 -ffp-contract=off (reproducible, no fused multiply-add). Timing: -O3 -ffast-math, the
 OwlProgram flags. Both: float, FAUSTFLOAT float, genlib with GENLIB_USE_FLOAT32 (t_sample float, as on ARM).
 
@@ -315,6 +325,46 @@ def git_commit(path):
     return r.stdout.strip() or None
 
 
+def routing(name):
+    p = os.path.join(ROOT, "patches", name, "params.json")
+    return json.load(open(p)).get("outputs") if os.path.exists(p) else None
+
+
+def adapted(y, outs, block, per):
+    """Each routed output as the OWL program gives it: [(to, signal)] (a parameter or gate: one value per block)."""
+    nb = len(y) // block
+    out = []
+    for o in outs:
+        x = np.where(np.isfinite(y[:, o["output"] - 1]), y[:, o["output"] - 1], 0.0)
+        to = o["to"]
+        if to in ("left", "right"):
+            v = x
+        else:
+            blocks = x[:nb * block].reshape(nb, block)
+            if to in ("F", "G", "H"):
+                v = blocks.mean(axis=1)
+                if o.get("per"):
+                    v = v / per[o["per"]] if per[o["per"]] else v * 0
+            else:
+                v = (blocks.max(axis=1) > 0.5).astype(np.float64)
+        out.append((o["output"], to, v))
+    return out
+
+
+def output_levels(per_signal):
+    """[(output, to, signal)] per signal -> the rows' `outputs`: peak over the signals, silent on all."""
+    rows = {}
+    for sig in per_signal:
+        for o, to, v in sig:
+            pk = float(np.max(np.abs(v))) if len(v) else 0.0
+            r = rows.setdefault((o, to), dict(output=o, to=to, peak=0.0))
+            r["peak"] = max(r["peak"], pk)
+    for r in rows.values():
+        r["silent"] = r["peak"] <= 10 ** (SILENT_DB / 20)
+        r["peak"] = round(r["peak"], 9)
+    return [rows[k] for k in sorted(rows, key=lambda k: (k[0], k[1]))]
+
+
 def run_model(name, args):
     m = load_model(name)
     b = Builder(m, args.faust_dir, args.gen_dir)
@@ -361,6 +411,25 @@ def run_model(name, args):
                 y = render(exes[r], x, frames, args.block, sets, extra=extra, noise=noise, tag=f"{r}-{s}")
             renders[r][s] = y
             per[r].append(dict(name=s, frames=frames, **levels(y)))
+
+    # G1: the routed outputs, and the Faust route's adapted process
+    outs = routing(name)
+    routed = {}
+    if outs:
+        lists = [host_list(exes[r]) for r in routes]
+        defaults = {q["name"]: q["default"] for lst in lists for q in lst["params"]}
+        divisors = {o["per"]: sets.get(o["per"], defaults[o["per"]]) for o in outs if o.get("per")}
+        for r in routes:
+            routed[r] = output_levels([adapted(renders[r][s], outs, args.block, divisors) for s in sigs])
+        if "faust" in routes:
+            exe = b.faust("process", RENDER_FLAGS, "render-process")
+            ys = [render(exe, make_signal(s, nin), len(make_signal(s, nin)), args.block, sets, tag=f"process-{s}")
+                  for s in sigs]
+            routed["faust"] += output_levels([[(i + 1, "process:" + ("left", "right")[i], y[:, i])
+                                               for i in range(min(2, y.shape[1]))] for y in ys])
+            for y, s in zip(ys, sigs):
+                if not np.isfinite(y).all():
+                    raise RuntimeError(f"{name}: the adapted Faust process is not finite on {s}")
 
     agreement = None
     if len(routes) == 2:
@@ -411,6 +480,13 @@ def run_model(name, args):
             peak_db=db(max(max(p["peak"]) for p in per[r])), rms_db=db(max(max(p["rms"]) for p in per[r])),
             agreement=agreement, cpu=cpu.get(r),
             status="ok" if finite and not silent else ("not-finite" if not finite else "silent")))
+        if r in routed:
+            rows[-1]["outputs"] = routed[r]
+            quiet = [f"{o['to']} (out{o['output']})" for o in routed[r] if o["silent"]]
+            if quiet:
+                notes.append("silent routed outputs: " + ", ".join(quiet))
+                if rows[-1]["status"] == "ok":
+                    rows[-1]["status"] = "silent"
         if notes:
             rows[-1]["note"] = "; ".join(notes)
     return rows

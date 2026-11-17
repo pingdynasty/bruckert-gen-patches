@@ -1,0 +1,54 @@
+{
+  "model": "poisson-cloud",
+  "gen": "poisson_cloud",
+  "parameters": [
+    {
+      "name": "occurrences",
+      "owl": "A"
+    },
+    {
+      "name": "interval",
+      "owl": "B",
+      "scale": "log"
+    },
+    {
+      "name": "width",
+      "owl": "C"
+    },
+    {
+      "name": "loop",
+      "owl": "D",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "jitter",
+      "owl": "E"
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 3,
+      "to": "right"
+    },
+    {
+      "output": 2,
+      "to": "F",
+      "name": "count>",
+      "per": "occurrences"
+    },
+    {
+      "output": 3,
+      "to": "G",
+      "name": "active>"
+    },
+    {
+      "output": 1,
+      "to": "PUSH"
+    }
+  ]
+}
