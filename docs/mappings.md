@@ -18,6 +18,14 @@ How to read the Control column:
   at load or by select (encoder k can select only its own block of ids, devices.md).
 - `none (default x)`: no control on that device; the parameter stays at its default (D2).
 
+An adapted model's routed outputs (D49, D54) have rows too, named with a final `>` as their Faust bargraph
+(`state>`, `gate1>`), with the OwlProgram id the patch writes (`PARAMETER_F`, `PARAMETER_G`: an output
+parameter; `PUSHBUTTON`, `BUTTON_B`, `BUTTON_F`: a gate output) and, in the Control column, the jack or LED it
+drives: `CV out 1`, `CV out 2` (Witch, Lich), `CV A out`, `CV B out` (Genius: its first two output parameters),
+`Port n (output)` (Magus: the port becomes a 0-10 V output), `Push gate out + LED` (Modular), `Trigger out A`,
+`Trigger out B` (Genius), `Gate out 1`, `Gate out 2` (Witch), `Gate out` (Lich), `Button 2 LED` (Witch, Lich);
+`none (...)` where the device has no such jack, saying where the signal still is (an audio output).
+
 Platforms (D1): Modular OWL1; Genius OWL3; Witch, Magus and Lich OWL2 or OWL3 as the unit runs, with the
 OWL2 panels' ids. The Witch3 firmware has no panel code, so on an OWL3 Witch these mappings do not hold; that is
 recorded (devices.md), not designed for.
@@ -43,6 +51,26 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85; not on the Modular, D45) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40; not on the Modular, D45) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0; not on the Modular, D45) |
+| bernoulli-gate | probability | `PARAMETER_A` | Knob + CV A |
+| bernoulli-gate | trigmode | `PARAMETER_B` | Knob + CV B |
+| bernoulli-gate | frequency | `PARAMETER_C` | Knob + CV C |
+| bernoulli-gate | state> | `PARAMETER_F` | none (no CV out) |
+| bernoulli-gate | gate1> | `PUSHBUTTON` | Push gate out + LED |
+| bernoulli-gate | gate2> | `BUTTON_B` | none (pulse B on audio out R) |
+| bernoulli-gate | gate2f> | `BUTTON_F` | none (pulse B on audio out R) |
+| cswitch-tremolo | rate | `PARAMETER_A` | Knob + CV A |
+| cswitch-tremolo | depth | `PARAMETER_B` | Knob + CV B |
+| cswitch-tremolo | pwm | `PARAMETER_C` | Knob + CV C |
+| cswitch-tremolo | filter_depth | `PARAMETER_D` | Knob + CV D |
+| cswitch-tremolo | slope | `PARAMETER_E` | none (default 2) |
+| cswitch-tremolo | time_rand | `PARAMETER_AA` | none (default 0) |
+| cswitch-tremolo | rand_pan | `PARAMETER_AB` | none (default 1) |
+| cswitch-tremolo | min_freq | `PARAMETER_AC` | none (default 200) |
+| cswitch-tremolo | max_freq | `PARAMETER_AD` | none (default 4000) |
+| cswitch-tremolo | q | `PARAMETER_AE` | none (default 10) |
+| cswitch-tremolo | reset | `PARAMETER_AF` | none (default 0) |
+| cswitch-tremolo | env> | `PARAMETER_F` | none (no CV out) |
+| cswitch-tremolo | gate3> | `PUSHBUTTON` | Push gate out + LED |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -77,6 +105,14 @@ listed with their defaults and "not on the Modular", and no control.
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| poisson-cloud | interval | `PARAMETER_A` | Knob + CV A |
+| poisson-cloud | jitter | `PARAMETER_B` | Knob + CV B |
+| poisson-cloud | occurrences | `PARAMETER_C` | Knob + CV C |
+| poisson-cloud | loop | `PARAMETER_D` | Knob + CV D |
+| poisson-cloud | width | `PARAMETER_E` | none (default 0.5) |
+| poisson-cloud | count> | `PARAMETER_F` | none (no CV out) |
+| poisson-cloud | active> | `PARAMETER_G` | none (no CV out; activity on audio out R) |
+| poisson-cloud | gate1> | `PUSHBUTTON` | Push gate out + LED |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |
@@ -179,6 +215,26 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | Encoder (select) |
 | aether-drift | rev_damp | `PARAMETER_AF` | Encoder (select) |
 | aether-drift | gainout | `PARAMETER_AG` | Encoder (select) |
+| bernoulli-gate | probability | `PARAMETER_A` | Encoder 1 (at load), CV B in |
+| bernoulli-gate | trigmode | `PARAMETER_B` | Encoder 2 (at load) |
+| bernoulli-gate | frequency | `PARAMETER_C` | Encoder (select), CV A in |
+| bernoulli-gate | state> | `PARAMETER_F` | CV A out |
+| bernoulli-gate | gate1> | `PUSHBUTTON` | Trigger out A |
+| bernoulli-gate | gate2> | `BUTTON_B` | Trigger out B |
+| bernoulli-gate | gate2f> | `BUTTON_F` | none (on trigger out B) |
+| cswitch-tremolo | rate | `PARAMETER_A` | Encoder 1 (at load) |
+| cswitch-tremolo | depth | `PARAMETER_B` | Encoder 2 (at load), CV A in |
+| cswitch-tremolo | pwm | `PARAMETER_C` | Encoder (select) |
+| cswitch-tremolo | filter_depth | `PARAMETER_D` | Encoder (select), CV B in |
+| cswitch-tremolo | slope | `PARAMETER_E` | Encoder (select) |
+| cswitch-tremolo | time_rand | `PARAMETER_AA` | Encoder (select) |
+| cswitch-tremolo | rand_pan | `PARAMETER_AB` | Encoder (select) |
+| cswitch-tremolo | min_freq | `PARAMETER_AC` | Encoder (select) |
+| cswitch-tremolo | max_freq | `PARAMETER_AD` | Encoder (select) |
+| cswitch-tremolo | q | `PARAMETER_AE` | Encoder (select) |
+| cswitch-tremolo | reset | `PARAMETER_AF` | Encoder (select) |
+| cswitch-tremolo | env> | `PARAMETER_F` | CV A out |
+| cswitch-tremolo | gate3> | `PUSHBUTTON` | Trigger out A |
 | curvature-shaper | shape | `PARAMETER_A` | Encoder 1 (at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Encoder 2 (at load) |
 | curvature-shaper | a | `PARAMETER_C` | Encoder (select), CV A in |
@@ -213,6 +269,14 @@ listed with their defaults and "not on the Modular", and no control.
 | hp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
 | lp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
 | lp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| poisson-cloud | interval | `PARAMETER_A` | Encoder 1 (at load), CV A in |
+| poisson-cloud | jitter | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| poisson-cloud | occurrences | `PARAMETER_C` | Encoder (select) |
+| poisson-cloud | loop | `PARAMETER_D` | Encoder (select) |
+| poisson-cloud | width | `PARAMETER_E` | Encoder (select) |
+| poisson-cloud | count> | `PARAMETER_F` | CV A out |
+| poisson-cloud | active> | `PARAMETER_G` | CV B out |
+| poisson-cloud | gate1> | `PUSHBUTTON` | Trigger out A |
 | precision-svf-48db | frequency | `PARAMETER_A` | Encoder 1 (at load) |
 | precision-svf-48db | mode | `PARAMETER_B` | Encoder 2 (at load) |
 | precision-svf-48db | mix | `PARAMETER_C` | Encoder (select) |
@@ -315,6 +379,26 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
+| bernoulli-gate | probability | `PARAMETER_A` | Knob 1 + CV in 1 |
+| bernoulli-gate | trigmode | `PARAMETER_B` | Knob 2 + CV in 2 |
+| bernoulli-gate | frequency | `PARAMETER_C` | Knob 3 + CV in 3 |
+| bernoulli-gate | state> | `PARAMETER_F` | CV out 1 |
+| bernoulli-gate | gate1> | `PUSHBUTTON` | Gate out 1 |
+| bernoulli-gate | gate2> | `BUTTON_B` | Button 2 LED |
+| bernoulli-gate | gate2f> | `BUTTON_F` | Gate out 2 |
+| cswitch-tremolo | rate | `PARAMETER_A` | Knob 1 + CV in 1 |
+| cswitch-tremolo | depth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| cswitch-tremolo | pwm | `PARAMETER_C` | Knob 3 + CV in 3 |
+| cswitch-tremolo | filter_depth | `PARAMETER_D` | Knob 4 + CV in 4 |
+| cswitch-tremolo | slope | `PARAMETER_E` | Knob 5 |
+| cswitch-tremolo | time_rand | `PARAMETER_AA` | none (default 0) |
+| cswitch-tremolo | rand_pan | `PARAMETER_AB` | none (default 1) |
+| cswitch-tremolo | min_freq | `PARAMETER_AC` | none (default 200) |
+| cswitch-tremolo | max_freq | `PARAMETER_AD` | none (default 4000) |
+| cswitch-tremolo | q | `PARAMETER_AE` | none (default 10) |
+| cswitch-tremolo | reset | `PARAMETER_AF` | none (default 0) |
+| cswitch-tremolo | env> | `PARAMETER_F` | CV out 1 |
+| cswitch-tremolo | gate3> | `PUSHBUTTON` | Gate out 1 |
 | curvature-shaper | shape | `PARAMETER_A` | Knob 1 + CV in 1 |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob 2 + CV in 2 |
 | curvature-shaper | a | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -349,6 +433,14 @@ listed with their defaults and "not on the Modular", and no control.
 | hp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
 | lp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| poisson-cloud | interval | `PARAMETER_A` | Knob 1 + CV in 1 |
+| poisson-cloud | jitter | `PARAMETER_B` | Knob 2 + CV in 2 |
+| poisson-cloud | occurrences | `PARAMETER_C` | Knob 3 + CV in 3 |
+| poisson-cloud | loop | `PARAMETER_D` | Knob 4 + CV in 4 |
+| poisson-cloud | width | `PARAMETER_E` | Knob 5 |
+| poisson-cloud | count> | `PARAMETER_F` | CV out 1 |
+| poisson-cloud | active> | `PARAMETER_G` | CV out 2 |
+| poisson-cloud | gate1> | `PUSHBUTTON` | Gate out 1 |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob 1 + CV in 1 |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob 2 + CV in 2 |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -451,6 +543,26 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | aether-drift | rev_damp | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | aether-drift | gainout | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| bernoulli-gate | probability | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| bernoulli-gate | trigmode | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| bernoulli-gate | frequency | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| bernoulli-gate | state> | `PARAMETER_F` | Port 6 (output) |
+| bernoulli-gate | gate1> | `PUSHBUTTON` | none (no gate out; pulse A on audio out L) |
+| bernoulli-gate | gate2> | `BUTTON_B` | none (no gate out; pulse B on audio out R) |
+| bernoulli-gate | gate2f> | `BUTTON_F` | none (no gate out; pulse B on audio out R) |
+| cswitch-tremolo | rate | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| cswitch-tremolo | depth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| cswitch-tremolo | pwm | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| cswitch-tremolo | filter_depth | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| cswitch-tremolo | slope | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| cswitch-tremolo | time_rand | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| cswitch-tremolo | rand_pan | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| cswitch-tremolo | min_freq | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| cswitch-tremolo | max_freq | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| cswitch-tremolo | q | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| cswitch-tremolo | reset | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| cswitch-tremolo | env> | `PARAMETER_F` | Port 6 (output) |
+| cswitch-tremolo | gate3> | `PUSHBUTTON` | none (no gate out) |
 | curvature-shaper | shape | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | curvature-shaper | a | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -485,6 +597,14 @@ listed with their defaults and "not on the Modular", and no control.
 | hp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | lp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | lp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| poisson-cloud | interval | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| poisson-cloud | jitter | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| poisson-cloud | occurrences | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| poisson-cloud | loop | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| poisson-cloud | width | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| poisson-cloud | count> | `PARAMETER_F` | Port 6 (output) |
+| poisson-cloud | active> | `PARAMETER_G` | Port 7 (output) |
+| poisson-cloud | gate1> | `PUSHBUTTON` | none (no gate out; pulses on audio out L) |
 | precision-svf-48db | frequency | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | precision-svf-48db | mode | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | precision-svf-48db | mix | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -587,6 +707,26 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
+| bernoulli-gate | probability | `PARAMETER_A` | Knob + CV A |
+| bernoulli-gate | trigmode | `PARAMETER_B` | Knob + CV B |
+| bernoulli-gate | frequency | `PARAMETER_C` | Knob + CV C |
+| bernoulli-gate | state> | `PARAMETER_F` | CV out 1 |
+| bernoulli-gate | gate1> | `PUSHBUTTON` | Gate out |
+| bernoulli-gate | gate2> | `BUTTON_B` | Button 2 LED |
+| bernoulli-gate | gate2f> | `BUTTON_F` | none (on the button 2 LED) |
+| cswitch-tremolo | rate | `PARAMETER_A` | Knob + CV A |
+| cswitch-tremolo | depth | `PARAMETER_B` | Knob + CV B |
+| cswitch-tremolo | pwm | `PARAMETER_C` | Knob + CV C |
+| cswitch-tremolo | filter_depth | `PARAMETER_D` | Knob + CV D |
+| cswitch-tremolo | slope | `PARAMETER_E` | none (default 2) |
+| cswitch-tremolo | time_rand | `PARAMETER_AA` | none (default 0) |
+| cswitch-tremolo | rand_pan | `PARAMETER_AB` | none (default 1) |
+| cswitch-tremolo | min_freq | `PARAMETER_AC` | none (default 200) |
+| cswitch-tremolo | max_freq | `PARAMETER_AD` | none (default 4000) |
+| cswitch-tremolo | q | `PARAMETER_AE` | none (default 10) |
+| cswitch-tremolo | reset | `PARAMETER_AF` | none (default 0) |
+| cswitch-tremolo | env> | `PARAMETER_F` | CV out 1 |
+| cswitch-tremolo | gate3> | `PUSHBUTTON` | Gate out |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -621,6 +761,14 @@ listed with their defaults and "not on the Modular", and no control.
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| poisson-cloud | interval | `PARAMETER_A` | Knob + CV A |
+| poisson-cloud | jitter | `PARAMETER_B` | Knob + CV B |
+| poisson-cloud | occurrences | `PARAMETER_C` | Knob + CV C |
+| poisson-cloud | loop | `PARAMETER_D` | Knob + CV D |
+| poisson-cloud | width | `PARAMETER_E` | none (default 0.5) |
+| poisson-cloud | count> | `PARAMETER_F` | CV out 1 |
+| poisson-cloud | active> | `PARAMETER_G` | CV out 2 |
+| poisson-cloud | gate1> | `PUSHBUTTON` | Gate out |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |

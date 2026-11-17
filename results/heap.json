@@ -104,9 +104,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "1a7b9c686dc63ad06a92ff88e2c5902c53879c22189b2ae2a1b41965d52a476f",
-   "genius_bytes": 1720,
+   "genius_bytes": 1744,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.3136
+   "genius_ratio": 0.2984
   },
   {
    "model": "bernoulli-gate",
@@ -124,9 +124,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "2c596a8d3815ac3ad57740b8ee5387b4ed7c700bc20600cff826919eba63adba",
-   "genius_bytes": 3688,
+   "genius_bytes": 3696,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.0885
+   "genius_ratio": 0.0882
   },
   {
    "model": "cswitch-tremolo",

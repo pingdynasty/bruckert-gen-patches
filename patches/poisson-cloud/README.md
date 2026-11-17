@@ -3,19 +3,19 @@
 OWL sources of Max Bruckert's `poisson-cloud` gen~ model, from both routes.
 
 - `faust/poisson-cloud.dsp` (OwlProgram `FAUST=poisson-cloud`): Stéphane Letz's Faust port, faust-gen-patches commit `5600be9`, `dsp/poisson-cloud.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`). MIT, notice kept (`LICENSE-MIT`).
-- `gen/poisson_cloud.cpp`, `.h` (OwlProgram `GEN=poisson_cloud`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, unchanged. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for Export, or GPLv3; see the header of the files) and **used here under GPLv3**. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
+- `gen/poisson_cloud.cpp`, `.h` (OwlProgram `GEN=poisson_cloud`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, edited by hand for OWL (`scripts/prepare-patch.py` MODEL_FIXES, docs/decisions.md D47; the changes are listed at the top of the .cpp). Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for Export, or GPLv3; see the header of the files) and **used here under GPLv3**. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | occurrences | 1 .. 1000 | 16 | 1 .. 1 |
-| B | interval | 1 .. 30000 (log) | 250 | 1 .. 30000 (log) |
-| C | width | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
+| C | occurrences | 1 .. 1000 (log) | 16 | 1 .. 1000 (log) |
+| A | interval | 1 .. 30000 (log) | 250 | 1 .. 30000 (log) |
+| E | width | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
 | D | loop | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
-| E | jitter | 0 .. 1 | 0 | 0 .. 1 |
+| B | jitter | 0 .. 1 | 0 | 0 .. 1 |
 
 ## Builds
 
@@ -23,8 +23,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 57244 | 57244 | 55276 | 151192 | 150296 | 59844 |
-| gen | 19196 | 19196 | 20172 | 151432 | 134024 | 56015 |
+| faust | 55964 | 55964 | 54188 | 151192 | 150296 | 59735 |
+| gen | 19324 | 19324 | 20236 | 151432 | 134024 | 56031 |
 
 ## Notes
 
@@ -36,11 +36,11 @@ burst's progress, 0..1). The start and stop triggers stay the left and right inp
 0.5) is stepped (D39, menu2 / GEN_SCALE_INT, 2); interval (1..30000 ms) gets a log taper by hand (D51: D4
 covers Hz parameters only; linear, the default 250 ms would sit at 0.8 % of the knob).
 
-Known difference: the export declares occurrences `min=1` without a max and clamps it to [1, 1]
-(setparameter). OwlProgram's GenPatch sets every mapped parameter each block, so on the Gen route occurrences
-is always 1 (bursts of one pulse) whatever knob A says; the native rows compare the defaults (16, never set).
-The Faust route has 1..1000. Left open for the Planner (unmap occurrences on the Gen route, which keeps the
-export's 16, or another fix).
+occurrences: the export declares it `min=1` without a max and clamps it to [1, 1] (setparameter), so on the
+Gen route every burst was one pulse; `gen/poisson_cloud.cpp` is edited by hand (MODEL_FIXES "gen", D47) to
+1..1000, the Faust port's range, with a log taper on both routes (D53, issue 98e8d8b8; checked by
+`tools/native/check-steps.py poisson-cloud --ranges`). Ids by importance (D55): interval A, jitter B,
+occurrences C, loop D, width E.
 
 The OWL routing (both routes, `params.json` `"outputs"`, written by `scripts/prepare-patch.py`): on the Faust
 route the `owl_outputs` stage after `process` (bargraphs with `[OWL:<id>]`), on the Gen route `gen_output_map` in
@@ -52,9 +52,9 @@ the Faust route the pulse is held 256 samples (`owl_hold`) so that a block's las
 256..256+block samples, about 5.3 ms at 48 kHz, where the Gen route gives one block). Device outputs:
 `docs/devices.md` (F, G: CV out 1, 2 on Witch and Lich, the first two output parameters on Genius's CV A/B
 out, any port on Magus; PUSH: the push gate / trigger / gate out of every device; B2: Genius's trigger out B, a
-button LED elsewhere).
+button LED elsewhere; B6: the Witch's gate out 2, D54). Each device's jack per output: DESIGN.md, `docs/mappings.md`.
 
-Native check (`tools/native-render poisson-cloud --faust-dir patches/poisson-cloud/faust`, results/native.*): every routed output
+Native check (`tools/native-render poisson-cloud --faust-dir patches/poisson-cloud/faust --gen-dir patches/poisson-cloud/gen`, results/native.*): every routed output
 and the adapted Faust `process`'s two audio outputs are finite and not silent over the three signals; heap
-(`scripts/check-heap.py`, not committed this cycle): Faust 152 bytes, Gen 312 bytes.
+(`scripts/check-heap.py`, `results/heap.md`): Faust 152 bytes, Gen 312 bytes. Route: Gen (DESIGN.md, D55).
 <!-- /notes -->

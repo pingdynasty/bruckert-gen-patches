@@ -597,3 +597,70 @@ Curator, cycle 7, from task adapted-batch1, by D49. The processed audio (out1, o
 envelope (out4) on F, the grain start impulse (out3) on PUSH. reset is stepped (D39, 2 steps). The gen~
 resonator's gain is kept: the sweep peaks at +8.5 dBFS and the codec clips it, as D43 keeps the levels of
 batch 4.
+
+## D53. poisson-cloud: occurrences 1..1000 on the Gen route, with a log taper (2026-11-17)
+
+Task design-adapted1, cycle 8; issue 98e8d8b8 (D51's open point). The gen~ patch declares `occurrences` with
+`min=1` and no maximum, and the Max export clamps it to [1, 1] (`set_occurrences`, `outputmax = 1`). OwlProgram's
+GenPatch sets every mapped parameter each block, so on the OWL Gen route every burst was one pulse. The export
+is edited by hand through MODEL_FIXES "gen" (D47): the setter clamps to 1..1000 and the parameter's range is
+1..1000, the Faust port's, so the knob gives the same value on both routes (the export's default 16 is kept).
+`tools/native/check-steps.py --ranges` sweeps every continuous parameter of a model through GenPatch and checks
+it against the Faust slider's range and taper (it fails on the unedited export); the native rows are rendered
+on both patched sources (bit-exact). occurrences also gets a log taper on both routes, as interval (D51): over
+three decades, linear put the default 16 at 1.5% of the knob's travel; log puts it at 40%.
+
+## D54. The routed outputs in the mappings, and the Witch's second gate (2026-11-17)
+
+Task design-adapted1, cycle 8, by D49. A routed output of an adapted model (params.json `"outputs"` other than
+left and right) is mapped like a parameter: a row in the model's DESIGN.md Mapping table and in each device
+table of [mappings.md](mappings.md), named as its Faust bargraph (`state>`, `count>`, `gate1>`, ending with `>`),
+with its OwlProgram id (`PARAMETER_F`, `PARAMETER_G`, `PUSHBUTTON`, `BUTTON_B`, `BUTTON_F`) and the jack it
+drives on that device (`CV out 1`, `CV A out`, `Trigger out A`, `Port 6 (output)`...), or `none (...)` where the
+device has none. `scripts/check-design.py` checks the rows against params.json, that the device writes that id
+(docs/devices.md), and that on the Genius the first two output parameters take CV A out and CV B out in
+params.json's order. A new gate target, `"B6"` (`BUTTON_F`), is the Witch's gate out 2 (`Witch/Src/Witch.cpp`
+setGateValue; the other devices ignore `BUTTON_F`), so a model with two trigger outputs has a gate jack for each
+on the Witch, as on the Genius (B2, trigger out B); a gate output may then need a `"name"` of its own
+(bernoulli-gate's pulse B on B6 is `gate2f>`). Why: G1 puts extra outputs on CV and gate outputs where a device
+has them, and G2 records every control of a model on every device; the jacks a player patches are controls too.
+
+## D55. PH4 batch 1: ids by importance and the routes (2026-11-17)
+
+Task design-adapted1, cycle 8. Ids by importance (D3), so the four-knob devices play what matters:
+
+- bernoulli-gate: the port's order is kept (probability A, trigmode B, frequency C).
+- poisson-cloud: interval A, jitter B, occurrences C, loop D, width E (the port's order was occurrences,
+  interval, width, loop, jitter): the rate and the Poisson character first; loop on a knob, since without it a
+  burst ends and the model waits for the next start trigger; width (the pulses' duty) is the one left at its
+  default on the Modular and Lich.
+- cswitch-tremolo: rate, depth, pwm, filter_depth, slope on A..E, then time_rand, rand_pan, min_freq, max_freq,
+  q, reset on AA..AF (the port's order had time_rand on B and filter_depth on AB): the band-pass is on by
+  default and the loudest part of the sound, so its depth gets a knob everywhere.
+
+Routes, by D10's order (agreement, the platform limits, CPU), and then by the gate outputs, the one place the
+routes differ on a device (D49): the Gen route's gate is high for each block that holds a pulse, the Faust
+route's holds a pulse 256 samples (5.3 ms).
+
+- bernoulli-gate: **Faust**. Bit-exact; both fit every platform (OWL1: Faust 52116 bytes, Gen 18460); Genius
+  3% against 2%. Its pulses are one sample long: the Gen route's gate is one block, 0.67 ms on the 32-sample
+  devices (Modular, Magus, Lich), the Faust route's 5.3 ms on every device.
+- poisson-cloud: **Gen**. Bit-exact with D53; OWL1 Gen 19324, Faust 55964 bytes; Genius 2% against 3%, and half
+  the host cost. Its pulses have a width, which the Gen route's gate follows to the block; the Faust hold adds
+  5.3 ms to each pulse and merges pulses less than about 11 ms apart.
+- cswitch-tremolo: **Faust**. Agreement -54.2 dB re RMS (single precision); OWL1 Faust 57652, Gen 24516 bytes;
+  Genius 7% on both, the host 17.0 against 23.2 ns/sample. Its grain start is a one-sample impulse, as
+  bernoulli-gate's pulses.
+
+Genius rows of both routes with these ids: v22.4.0, OWL3, block 128 (`results/device-genius.md`).
+
+## D56. The web page shows an adapted model's routed outputs (2026-11-17)
+
+Task design-adapted1, cycle 8, by D38 and D49. The page plays what the device's audio outputs play: the port
+outputs params.json routes to left and right (summed), from the OwlProgram web build, as on a device; it does not
+mix the CV and gate outputs into the audio. It shows them instead: under the mapping table, an outputs table
+lists each routed output, its OwlProgram id, the jack it drives on the chosen device (docs/mappings.md, D54), and
+its live value from the build (an output parameter's 0..1, a gate on or off), and says which port outputs the
+left and right audio carry. `scripts/web-data.py` writes them (`outputs`, `audio` in data/models.json) and
+`scripts/check-web.py` checks them against params.json and mappings.md. Why: a trigger or a slow CV mixed into
+the audio would be heard as clicks and offsets the device does not make; shown, the player sees the jacks work.
