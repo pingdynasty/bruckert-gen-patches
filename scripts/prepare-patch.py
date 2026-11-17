@@ -90,6 +90,34 @@ MODEL_FIXES = {
                       "// mix_pct on E, remanence and speed_khz on AA, AB (docs/decisions.md D16).",
         "gen_note": "// gainout on D, mix_pct on E, remanence and speed_khz on AA, AB, by hand (docs/decisions.md D16).",
     },
+    "householder-fdn-16": {
+        "faust_note": ". By hand: mix on D, mod_amt\n"
+                      "// on E, mod_rate on AA (docs/decisions.md D24).",
+        "gen_note": "// mix on D, mod_amt on E, mod_rate on AA, by hand (docs/decisions.md D24).",
+    },
+    "pulsar-synth": {
+        "faust_note": ". By hand: masking on D,\n"
+                      "// wave_shape on E, win_type on AA (docs/decisions.md D25), and the two menus in equal\n"
+                      "// segments of the knob (menu4, D26).",
+        "gen_note": "// masking on D, wave_shape on E, win_type on AA, by hand (docs/decisions.md D25). The export\n"
+                    "// compares wave_shape and win_type to integers, which a knob rarely gives (D26).",
+        "faust": [
+            ("wave_shape = hslider(\"wave_shape [style:menu{'sine':0;'triangle':1;'chirp':2;'harmonics':3}]\", 0, 0, 3, 1);\n"
+             "win_type = hslider(\"win_type [style:menu{'rectangle':0;'hann':1;'gauss':2;'expdecay':3}]\", 1, 0, 3, 1);\n",
+             "// owl-gen-patches (docs/decisions.md D26): the menus on a continuous OWL parameter, in four equal\n"
+             "// segments of its travel (0..3 to 0, 1, 2, 3; an integer stays itself). An OWL parameter is 12-bit\n"
+             "// (n/4096), so it never gives an exact 1 or 2, and the default 1 of win_type came back as 0.99976.\n"
+             "menu4(x) = min(3, floor(x * 4 / 3));\n"
+             "wave_shape = hslider(\"wave_shape [style:menu{'sine':0;'triangle':1;'chirp':2;'harmonics':3}]\", 0, 0, 3, 1) : menu4;\n"
+             "win_type = hslider(\"win_type [style:menu{'rectangle':0;'hann':1;'gauss':2;'expdecay':3}]\", 1, 0, 3, 1) : menu4;\n"),
+        ],
+    },
+    "sature-delay": {
+        "faust_note": ". By hand: crush on C, mix_bal\n"
+                      "// on D, tilt on E, mode, freq, diff, pingpong on AA..AD (docs/decisions.md D27).",
+        "gen_note": "// crush on C, mix_bal on D, tilt on E, mode, freq, diff, pingpong on AA..AD, by hand\n"
+                    "// (docs/decisions.md D27).",
+    },
 }
 # the butterworths (D13, D14): a log taper on freq, and a dual-mono `process` on the Faust route
 for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):

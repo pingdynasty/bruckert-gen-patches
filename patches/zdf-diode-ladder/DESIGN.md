@@ -85,8 +85,8 @@ gates unused.
 
 ## Route
 
-**Gen, provisional** (D10). The Faust route is not finite in single precision (genops.lib's `keep()`, issue
-28ffba43, fixed by the cycle 2 task keep-batch1), so there is no agreement or Faust CPU figure to compare yet.
-The Gen route renders finite and not silent at 54.5 ns/sample on the host, and its OWL2 build is 22.5K against
-the Faust route's 59K, the safer fit for the Modular's 64K. Revisit when the Faust row is re-run: if it agrees
-with Gen and costs much less on the device, choose Faust.
+**Gen** (D10, settled by D22). With the float-safe `keep()` (issue 28ffba43) the Faust route is finite and the
+routes agree to the last bit in effect (max abs error 1.2e-38, `results/native.md`), so agreement does not
+decide. Both fit the Modular (OWL1: Gen 23236 bytes, Faust 60100, 5K under 64K), and the Gen route is the cheaper
+one on the device (Genius v22.4.0, OWL3, block 128, `results/device-genius.md`: 13% against 15%) and on the host
+(71.7 against 78.9 ns/sample). Not provisional.

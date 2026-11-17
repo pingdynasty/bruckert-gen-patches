@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/sature-delay.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: crush on C, mix_bal
+// on D, tilt on E, mode, freq, diff, pingpong on AA..AD (docs/decisions.md D27).
 // SATURE-DELAY: master character lo-fi and dying-battery analog delay
 // (gen~: gendsp/sature-delay.gendsp)
 //
@@ -52,13 +53,13 @@ si = library("signals.lib");
 
 time = hslider("time [OWL:A] [unit:ms]", 250, 1, 2000, 0.01);
 fb = hslider("fb [OWL:B]", 0.5, 0, 1.2, 0.001);
-tilt = hslider("tilt [OWL:C]", 0, -1, 1, 0.001);
-freq = hslider("freq [OWL:D] [unit:Hz] [scale:log]", 1000, 40, 15000, 1);
-diff = hslider("diff [OWL:E]", 0, 0, 1, 0.001);
-crush = hslider("crush [OWL:AA]", 0, 0, 1, 0.001);
-mode = hslider("mode [OWL:AB] [style:menu{'digital':0;'battery':1}]", 0, 0, 1, 1);
-pingpong = hslider("pingpong [OWL:AC]", 0, 0, 1, 0.001);
-mix_bal = hslider("mix_bal [OWL:AD]", 0.5, 0, 1, 0.001);
+tilt = hslider("tilt [OWL:E]", 0, -1, 1, 0.001);
+freq = hslider("freq [OWL:AB] [unit:Hz] [scale:log]", 1000, 40, 15000, 1);
+diff = hslider("diff [OWL:AC]", 0, 0, 1, 0.001);
+crush = hslider("crush [OWL:C]", 0, 0, 1, 0.001);
+mode = hslider("mode [OWL:AA] [style:menu{'digital':0;'battery':1}]", 0, 0, 1, 1);
+pingpong = hslider("pingpong [OWL:AD]", 0, 0, 1, 0.001);
+mix_bal = hslider("mix_bal [OWL:D]", 0.5, 0, 1, 0.001);
 
 // ---------------------------------------------------------------- engines
 

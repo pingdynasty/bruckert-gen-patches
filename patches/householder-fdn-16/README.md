@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `householder-fdn-16` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -30,8 +30,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, then AA; never F, G): `mix` is on
-  `AA`, which only the Magus reaches (encoders). The device design (DESIGN.md) is next cycle and may move it.
+- Route: **Gen** (DESIGN.md, docs/decisions.md D29): smaller on OWL1 and cheaper on the host; the routes
+  differ by single precision only (D28).
+- Ids by importance (docs/decisions.md D24), by hand: mix on `D`, mod_amt on `E`, mod_rate on `AA`
+  (`scripts/prepare-patch.py` had given mod_amt, mod_rate, mix `D`, `E`, `AA` in declaration order).
 - Both routes register the parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines are identical on the two routes).
 - Single precision (backlog: Precision): both routes render finite and not silent in float32

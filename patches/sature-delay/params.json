@@ -12,32 +12,32 @@
     },
     {
       "name": "tilt",
-      "owl": "C"
+      "owl": "E"
     },
     {
       "name": "freq",
-      "owl": "D",
+      "owl": "AB",
       "scale": "log"
     },
     {
       "name": "diff",
-      "owl": "E"
-    },
-    {
-      "name": "crush",
-      "owl": "AA"
-    },
-    {
-      "name": "mode",
-      "owl": "AB"
-    },
-    {
-      "name": "pingpong",
       "owl": "AC"
     },
     {
-      "name": "mix_bal",
+      "name": "crush",
+      "owl": "C"
+    },
+    {
+      "name": "mode",
+      "owl": "AA"
+    },
+    {
+      "name": "pingpong",
       "owl": "AD"
+    },
+    {
+      "name": "mix_bal",
+      "owl": "D"
     }
   ]
 }

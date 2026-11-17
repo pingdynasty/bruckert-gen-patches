@@ -10,6 +10,10 @@
 #             OWL1 64K, OWL2 144K, OWL3 512K (PLATFORM=OWL3 links into the H7's 512K D1 RAM, Source/owl3.ld).
 #   target: patch (default), native, test, run, web; several are allowed
 # Output goes to <out-dir> (OwlProgram BUILD): patch.bin, patch.elf, Test/patch, web/patch.js.
+# OWL1 at -Os (docs/decisions.md D23): an OWL1 patch that does not fit 64K at OwlProgram's flags (-O3) is built
+# again with CPPFLAGS="-Os -ffast-math -DNDEBUG" in <out-dir>/Os, its patch.bin and patch.elf copied to
+# <out-dir>, and <out-dir>/patch.opt says "-Os" (it is removed when the -O3 build fits). Only for OWL1, only on
+# that overflow, and not when CPPFLAGS is set by the caller.
 # OwlProgram is $OWLPROGRAM, else the OwlProgram worktree next to this repo (each session has its own).
 # OwlProgram's prebuilt libraries are untracked, so they are copied in from $LOOP_ROOT/vendor/owl-libs.
 set -eu
@@ -34,14 +38,38 @@ case "$kind" in
   *) echo "owl-build: kind must be faust or gen" >&2; exit 1 ;;
 esac
 cd "$owl"
+os_flags="-Os -ffast-math -DNDEBUG"
+fits() { [ -f "$1/patch.bin" ] && [ "$(wc -c < "$1/patch.bin" | tr -d ' ')" -le "$limit" ]; }
 for t in $targets; do
   # each target in its own make: OwlProgram's sub-makes share BUILD
-  make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t"
-  if [ "$t" = patch ]; then
-    size="$(wc -c < "$out/patch.bin" | tr -d ' ')"
-    if [ "$size" -gt "$limit" ]; then
-      echo "owl-build: $out/patch.bin is $size bytes, over the $platform limit of $limit" >&2
-      rm -f "$out/patch.bin"; exit 1
+  if [ "$t" = patch ] && [ "$platform" = OWL1 ] && [ -z "${CPPFLAGS+set}" ]; then
+    rm -f "$out/patch.opt"
+    log="$out/patch-O3.log"
+    status=0
+    make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t" > "$log" 2>&1 || status=$?
+    cat "$log"
+    if [ "$status" -eq 0 ] && fits "$out"; then
+      rm -rf "$out/Os"
+      continue
     fi
+    if [ "$status" -ne 0 ] && ! grep -q "region .PATCHRAM. overflowed" "$log"; then
+      echo "owl-build: the OWL1 build failed (not an overflow of the 64K PATCHRAM): see above" >&2; exit 1
+    fi
+    echo "owl-build: the OWL1 build does not fit 64K at OwlProgram's -O3; building it again at -Os (D23)"
+    rm -f "$out/patch.bin" "$out/patch.elf"
+    rm -rf "$out/Os"; mkdir -p "$out/Os"
+    CPPFLAGS="$os_flags" make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out/Os" "$var=$name" "$t"
+    if ! fits "$out/Os"; then
+      echo "owl-build: the OWL1 build does not fit 64K at -Os either" >&2; exit 1
+    fi
+    cp "$out/Os/patch.bin" "$out/Os/patch.elf" "$out/"
+    echo "-Os" > "$out/patch.opt"
+    echo "owl-build: $out/patch.bin built at -Os, $(wc -c < "$out/patch.bin" | tr -d ' ') bytes (patch.opt)"
+    continue
+  fi
+  make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t"
+  if [ "$t" = patch ] && ! fits "$out"; then
+    echo "owl-build: $out/patch.bin is $(wc -c < "$out/patch.bin" | tr -d ' ') bytes, over the $platform limit of $limit" >&2
+    rm -f "$out/patch.bin"; exit 1
   fi
 done

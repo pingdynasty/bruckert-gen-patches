@@ -188,3 +188,100 @@ buttons and block processing; it is the only option that plays the Gen route too
 chosen route and Gen-only models play; and DEL2 already builds it for every route (55 to 77 KB of JavaScript per
 route, no separate wasm file). The cost: OwlProgram's web build is asm.js (`WASM=0` in `web.mk`), slower than
 wasm, and runs in an AudioWorklet with its own Module scope and shims (`web/owl-worklet.js`).
+
+## D21. tape-hysteresis: the Faust route, settled (2026-11-17)
+
+Settles D18's provisional choice (issue ea767994, part 2). The Genius rows (v22.4.0, OWL3, block 128,
+`results/device-genius.md`) give 7% CPU on both routes, so D18's condition (choose Gen if it is cheaper on the
+device) does not hold, and the Modular is not crowded (Faust OWL1 52380 bytes against 64K). tape-hysteresis
+stays **Faust**, no longer provisional: the routes agree (-68.0 dB), both fit, and the host CPU, the only figure
+that tells them apart, favours Faust (33.6 against 36.1 ns/sample). The web page is unchanged (it already plays
+the Faust route).
+
+## D22. zdf-diode-ladder: the Gen route, settled (2026-11-17)
+
+Supersedes D10's provisional choice for zdf-diode-ladder (issue ea767994, part 2). With the float-safe `keep()`
+(issue 28ffba43) the Faust route is finite and the routes are bit-exact in effect (max abs error 1.2e-38,
+`results/native.md`), so agreement does not decide. Both fit the Modular (OWL1: Faust 60100, Gen 23236 bytes),
+but the Faust route leaves 5K of the 64K; and the Gen route is the cheaper one on the device (Genius v22.4.0,
+OWL3, block 128: Gen 13% against Faust 15%) and on the host (71.7 against 78.9 ns/sample). zdf-diode-ladder stays
+**Gen**, no longer provisional. The web page is unchanged (it already plays the Gen route).
+
+## D23. OWL1 builds over 64K at -O3 are built again at -Os (2026-11-17)
+
+Issue c3faff16. When an OWL1 (Modular) patch does not fit the 64K `PATCHRAM` at OwlProgram's flags (`-O3
+-ffast-math -DNDEBUG`, `compile.mk`), `tools/owl-build` builds it again with `CPPFLAGS="-Os -ffast-math
+-DNDEBUG"` in `<out>/Os`, copies its `patch.bin` and `patch.elf` to `<out>`, writes `<out>/patch.opt` ("-Os"),
+and says so in its output (the build log). Only for OWL1, only on that overflow (a link error `region
+'PATCHRAM' overflowed`, or a `patch.bin` over 64K), and never when the caller sets `CPPFLAGS`; OWL2 and OWL3 keep
+OwlProgram's flags. Why: an OwlProgram build at -O3 can be more than twice the size of the same program at -Os
+(sature-delay Faust: over 64K by 3024 bytes at -O3, 26100 bytes at -Os), so the Modular can run a route that
+would otherwise not build, and DEL2's "both routes build for OWL1" holds. A route that fits only at -Os is still
+a weaker fit under D10's platform criterion than one that fits at -O3, because -Os code is usually slower; its
+Modular benchmark is of the -Os build, which a device result records. Using the Gen route on the Modular instead
+was rejected as a rule: the route is chosen per model (D10), not per device.
+
+## D24. householder-fdn-16: ids by importance (2026-11-17)
+
+size `A`, decay `B`, damping `C`, mix `D`, mod_amt `E`, mod_rate `AA` (`scripts/prepare-patch.py` gave mod_amt,
+mod_rate, mix `D`, `E`, `AA` in declaration order). Why: as for erbeverb-clone (D9), a reverb without its mix on
+the four-knob Modular and Lich is not usable in a patch; mod_amt, the chorus in the tail, gets the Witch's knob 5,
+and mod_rate can stay at its default. On both routes. mod_rate (0.1..5 Hz) is under two decades: linear (D4).
+
+## D25. pulsar-synth: ids by importance (2026-11-17)
+
+f0 `A`, formant_f `B`, duty_ratio `C`, masking `D`, wave_shape `E`, win_type `AA`, pan_spread `AB` (the
+declaration order gave wave_shape, win_type, masking `D`, `E`, `AA`). Why: on the four-knob Modular and Lich the
+four continuous controls that play the model and take CV well (rate or pitch, formant, duty, the stochastic
+masking) beat the waveform and window menus, which suit set-and-forget; wave_shape gets the Witch's knob 5.
+On both routes.
+
+## D26. pulsar-synth: the menus in four equal segments (2026-11-17)
+
+On the Faust route, wave_shape and win_type (0..3, step 1) pass through `menu4(x) = min(3, floor(x * 4 / 3))`:
+four equal segments of the knob's travel give 0, 1, 2, 3, and an integer stays itself. Why: the program compares
+each with 0, 1 and 2 (`==`, and the last entry otherwise), and neither OwlProgram route quantizes a stepped
+parameter (`FaustSource/owl.cpp` ignores the widget's step; `GenPatch` maps 0..1 linearly). An OWL parameter is
+n/4096 of the range, so it never gives an exact 1 or 2: without menu4, every knob position but the bottom chose
+the last entry, and the default Hann window loaded as exponential decay (`Set parameter AA: 1365`,
+1365/4096 x 3 = 0.99976). The native renders are unchanged (they set exact integers). The Gen route, which runs
+the export unchanged, keeps the bug; fixing it needs an OwlProgram change (a stepped `GenParameterMapping`) and
+is recorded, not done, as the Faust route is chosen (D29). sature-delay's `mode` needs no change: it is compared
+with 0.5.
+
+## D27. sature-delay: ids by importance (2026-11-17)
+
+time `A`, fb `B`, crush `C`, mix_bal `D`, tilt `E`, mode `AA`, freq `AB`, diff `AC`, pingpong `AD` (the
+declaration order gave tilt, freq, diff `C`, `D`, `E` and crush, mode, pingpong, mix_bal `AA`..`AD`). Why: a
+delay without its mix is not usable on the four-knob Modular and Lich, and crush is the degradation the model is
+named for; tilt, the tone of the repeats, gets the Witch's knob 5. The battery engine (mode), the tilt hinge,
+diffusion and ping-pong stay at their defaults there. On both routes.
+
+## D28. sature-delay: the routes differ by single precision, not by the port (2026-11-17)
+
+The routes agree to only -10.2 dB re RMS in float32 (`results/native.md`), against -221 dB in double
+(faust-gen-patches). The cause is the time glide, `sl += (target - sl) / 15000` in float32: it stops once the
+step falls under half a float step at the delay length, 7.3 samples (0.15 ms) short of 250 ms and 59 samples
+(1.2 ms) short of 2 s, at a point that differs slightly between the routes; the error is largest at high
+frequencies, as a delay offset gives. A double-precision render of the Faust program differs from each float32
+route by more (max abs 0.47, at the top of the sweep) than the two float32 routes differ from each other (0.0097),
+so neither route is the faithful one: both are the model in single precision, a repeat 0.06% early. Accepted, not
+fixed (it would mean editing the export). The same check on householder-fdn-16 (-38.1 dB: double against float32
+max 3.5e-3, float32 routes 1.3e-4) and on pulsar-synth's hard-edged menu settings (rectangle window +10 dB:
+double against float32 max 0.86, as large as between the routes) finds single precision there too.
+
+## D29. Routes of PH2 batch 2 (2026-11-17)
+
+By D10's order (agreement, then the platform limits, then CPU), with agreement equal on all three (D28):
+
+- householder-fdn-16: **Gen**. Smaller (OWL1 27668 bytes against Faust 61884, 3.6K under 64K) and cheaper on the
+  host (104.3 against 124.1 ns/sample).
+- pulsar-synth: **Faust**. The only route whose menus work on a device (D26), as D12 chose the only route where a
+  knob does what it is for. It fits every platform (OWL1 54476 bytes), though Gen is smaller (26764) and cheaper
+  on the host (9.3 against 15.1 ns/sample: Faust computes every waveform and window). Revisit if the Faust
+  route is too dear on the device, or if OwlProgram's Gen route gets stepped parameters.
+- sature-delay: **Gen**. It fits the Modular at OwlProgram's flags (OWL1 30020 bytes); the Faust route only at
+  -Os (D23). The host CPU is the same (55.3 against 57.6 ns/sample).
+
+None is provisional: the Genius rows of batch 2 (task genius-web, cycle 4) can confirm them, or reopen one whose
+other route is much cheaper on the device.
