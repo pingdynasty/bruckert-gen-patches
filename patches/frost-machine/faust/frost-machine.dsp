@@ -1,5 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/frost-machine.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: p_fuzz_db on C,
+// p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz, p_pump_db,
+// p_release_ms on AA..AF (owl-gen-patches docs/decisions.md D32).
 // FROST-MACHINE: industrial lush / dark ambient sound processor
 // (gen~: gendsp/frost-machine.gendsp)
 //
@@ -42,15 +44,15 @@ si = library("signals.lib");
 
 p_size = hslider("p_size [OWL:A]", 0.6, 0, 1, 0.001);
 p_decay_pct = hslider("p_decay_pct [OWL:B] [unit:%]", 94, 0, 100, 0.01);
-p_damp_hz = hslider("p_damp_hz [OWL:C] [unit:Hz] [scale:log]", 3000, 100, 16000, 1);
-p_mod_ms = hslider("p_mod_ms [OWL:D] [unit:ms]", 6.0, 0, 20, 0.01);
-p_mod_hz = hslider("p_mod_hz [OWL:E] [unit:Hz]", 0.2, 0, 5, 0.001);
-p_fuzz_db = hslider("p_fuzz_db [OWL:AA] [unit:dB]", 35, 0, 60, 0.01);
-p_fuzz_hz = hslider("p_fuzz_hz [OWL:AB] [unit:Hz]", 800, 100, 8000, 1);
-p_pump_db = hslider("p_pump_db [OWL:AC] [unit:dB]", -30, -60, 0, 0.01);
-p_release_ms = hslider("p_release_ms [OWL:AD] [unit:ms]", 2000, 10, 5000, 1);
-p_gain_wet_db = hslider("p_gain_wet_db [OWL:AE] [unit:dB]", 0, -60, 24, 0.01);
-p_mix_pct = hslider("p_mix_pct [OWL:AF] [unit:%]", 50, 0, 100, 0.01);
+p_damp_hz = hslider("p_damp_hz [OWL:AC] [unit:Hz] [scale:log]", 3000, 100, 16000, 1);
+p_mod_ms = hslider("p_mod_ms [OWL:AA] [unit:ms]", 6.0, 0, 20, 0.01);
+p_mod_hz = hslider("p_mod_hz [OWL:AB] [unit:Hz]", 0.2, 0, 5, 0.001);
+p_fuzz_db = hslider("p_fuzz_db [OWL:C] [unit:dB]", 35, 0, 60, 0.01);
+p_fuzz_hz = hslider("p_fuzz_hz [OWL:AD] [unit:Hz]", 800, 100, 8000, 1);
+p_pump_db = hslider("p_pump_db [OWL:AE] [unit:dB]", -30, -60, 0, 0.01);
+p_release_ms = hslider("p_release_ms [OWL:AF] [unit:ms]", 2000, 10, 5000, 1);
+p_gain_wet_db = hslider("p_gain_wet_db [OWL:E] [unit:dB]", 0, -60, 24, 0.01);
+p_mix_pct = hslider("p_mix_pct [OWL:D] [unit:%]", 50, 0, 100, 0.01);
 
 TWOPI_NEG = 0 - 6.2831853071795862;
 

@@ -1,6 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/waveguide-string.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: MAXD sized for the
-// OWL's 48 kHz (65534 instead of 192000), 2 MB of string delays instead of 8 MB (see README).
+// OWL's 48 kHz (65534 instead of 192000), 2 MB of string delays instead of 8 MB (see README),
+// and [scale:log] on decay_time (owl-gen-patches docs/decisions.md D33).
 // WAVEGUIDE-STRING: 4-voice waveguide string (extended Karplus-Strong)
 // (gen~: gendsp/waveguide-string.gendsp)
 //
@@ -33,7 +34,7 @@ g = library("genops.lib");
 
 freq = hslider("freq [OWL:A] [unit:Hz] [scale:log]", 110, 20, 2000, 0.01);
 detune = hslider("detune [OWL:B] [unit:%]", 5, 0, 100, 0.01);
-decay_time = hslider("decay_time [OWL:C] [unit:s]", 3.5, 0.1, 20, 0.01);
+decay_time = hslider("decay_time [OWL:C] [unit:s] [scale:log]", 3.5, 0.1, 20, 0.01);
 damping = hslider("damping [OWL:D]", 0.3, 0, 1, 0.001);
 stiffness = hslider("stiffness [OWL:E]", 0.15, 0, 1, 0.001);
 pick_pos = hslider("pick_pos [OWL:AA]", 0.22, 0.01, 0.99, 0.001);

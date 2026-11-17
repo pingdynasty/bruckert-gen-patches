@@ -308,3 +308,118 @@ more than the device RAM (waveguide-string 8.03 MB against 8M on OWL2/OWL3; volt
 OWL1). Applied to waveguide-string (MAXD 65534, 2 MB) and volt-drama (DBUF 32766, 528 KB). A generic fix in
 `genops.lib` and a heap check against device RAM are backlog item 10d9e002. Whether waveguide-string, still about
 2 MB on both routes, is built for the Modular is a design choice for its DESIGN.md.
+
+## D32. Ids of PH2 batch 3 by importance (2026-11-17)
+
+Per D3, on both routes (`params.json`, `[OWL:]`, `gen/GenParameterMap.h`; MODEL_FIXES notes in
+`scripts/prepare-patch.py`):
+
+- waveguide-string: unchanged, the declaration order is already by importance: freq `A`, detune `B`,
+  decay_time `C`, damping `D`, stiffness `E`, pick_pos `AA`, strike_res `AB`, nl_bridge `AC`, trig `AD`, mix_pct
+  `AE`. The four knobs of the Modular and Lich play the string (pitch, the four voices' spread, the decay, the
+  brightness); the excitation comes from audio in 1, so trig and the pick refinements can stay at their defaults.
+- frost-machine: p_size `A`, p_decay_pct `B`, p_fuzz_db `C`, p_mix_pct `D`, p_gain_wet_db `E`, then p_mod_ms,
+  p_mod_hz, p_damp_hz, p_fuzz_hz, p_pump_db, p_release_ms on `AA`..`AF` (the declaration order had p_damp_hz,
+  p_mod_ms, p_mod_hz on C, D, E and the fuzz, the mix and the wet gain on AA..AF). Why: as for the reverbs
+  (D9, D24), the mix belongs on a four-knob panel, and the fuzz is the model's character; p_gain_wet_db, the
+  model's output trim (D34), gets the Witch's knob 5. On the Magus each encoder gets a block: encoder 1 the
+  reverb (size, decay, modulation depth and rate), encoder 2 the fuzz (amount, mix, the input damping and the fuzz
+  tone), encoder 3 the level and "la vague" (wet gain, pump threshold, release).
+- volt-drama: drive `A`, cutoff `B`, feedback `C`, time `D`, mix_global `E`, then shape, gainout, spread,
+  uni_mix, uni_detune, uni_width on `AA`..`AF` (the declaration order had shape on B, time on D, spread on E,
+  cutoff, mix_global, gainout on AA, AB, AC). Why: the grit, the ladder filter and the delay (feedback, time) are
+  the four controls that make the sound; at mix_global's default (50 %) the blend is usable on a four-knob panel,
+  and the Witch's knob 5 takes it. On the Magus: encoder 1 drive, cutoff, shape and gainout (the tone and level),
+  encoder 2 feedback, time, spread and uni_mix, encoder 3 mix_global, uni_detune and uni_width.
+
+Ranges and defaults are unchanged; the native renders (set by name) are unaffected.
+
+## D33. waveguide-string: a log taper on decay_time (2026-11-17)
+
+decay_time (T60, 0.1..20 s, default 3.5) has a log taper on both routes (`[scale:log]`, `GEN_SCALE_LOG`,
+`"scale": "log"`): 3.5 s at 67% of the travel, 1 s at 43%, 0.5 s at 30%. Linear, the default sat at 17% and every
+plucked decay under 1 s in the first 5% of a knob. It is a time, not a frequency, so D4 does not cover it, and
+D19 keeps delay times linear; this is the exception D19 asks for: a decay time is heard on a log scale (each
+step multiplies the ring time), and the range spans more than two decades with min > 0. Range and default are
+unchanged (the native renders are unaffected). frost-machine's p_release_ms (10..5000 ms) and p_mod_ms, and
+volt-drama's time and spread, stay linear (D19).
+
+## D34. frost-machine: the level is kept, p_gain_wet_db is the trim (2026-11-17)
+
+The defaults and ranges are kept on both routes. At the defaults the output peaks at +0.2 dBFS on the impulse
+render (+0.8 dBFS at most with p_fuzz_db 60, p_size 1, p_decay_pct 100) and at +6.3 dBFS with p_mix_pct 100
+(+6.8 with the fuzz at 60): the fuzz clamps the reverb to -1.1..+0.8 and the export doubles the wet signal (x 2
+before p_gain_wet_db), so the wet path alone reaches 2.2 by design; p_gain_wet_db +24 gives +30.8 dBFS.
+`tools/native-render`, both routes alike. Not changed: a new default or range on the Gen route would need the
+export edited (`GenPatch` takes both from it), and an output trim on one route only would break the routes'
+agreement. On the OWL the output saturates at full scale (OwlProgram `Source/SampleBuffer.hpp`, `__SSAT`): a
+hard clip of a signal already hard-clipped by the fuzz, which makes the asymmetric rails symmetric at high mix.
+The trim is the model's own p_gain_wet_db, on `E` (D32): -6 dB keeps every setting under +0.9 dBFS
+(p_mix_pct 100, fuzz 60: +0.84). It is on the Witch's knob 5 and on an encoder on the Genius and Magus; the
+Modular and Lich have no trim, and with p_mix_pct (knob D) up to about 50 % the peaks stay within 1 dB of full
+scale. The native rows are unchanged.
+
+## D35. volt-drama: the level is kept (2026-11-17)
+
+The defaults and ranges are kept on both routes. The output is a tanh after gainout, then a DC blocker, so it
+passes 0 dBFS only when gainout drives the tanh into saturation: at the defaults it peaks at -5.6 dBFS, and with
+gainout at 0 dB it stays under full scale at every setting checked (the highest, -0.1 dBFS, at mix_global 100,
+feedback 1, drive 1, shape 0, uni_mix 0; -3.5 dBFS with time 1 ms instead of shape and uni_mix). With gainout
++6 dB the extremes peak at -1.1 dBFS, and with gainout +12 dB at +0.8 (other parameters at their defaults) to
++3.0 dBFS (feedback 1, drive 1, time 1 ms): the DC blocker's overshoot on a saturated, square-like signal
+(`tools/native-render`, both routes alike). The top of gainout's range is a deliberate output drive, and the
+OWL's saturation at full scale (`__SSAT`) clips only the overshoot of a tanh. Not changed, for the reasons of D34
+(a Gen default or range needs the export edited). gainout is on `AB` (D32): on the Modular, Witch and Lich it
+stays at 0 dB and the output under full scale at every knob setting; on the Genius and Magus an encoder
+reaches it. At the extremes the routes diverge (error +6.1 dB re RMS), as a saturated feedback loop amplifies
+float32 differences; that is the model's chaos, not a port difference. The native rows are unchanged.
+
+## D36. waveguide-string is not built for the Modular (2026-11-17)
+
+Issue 10d9e002 (b). waveguide-string is not offered on the Modular (OWL1): the Modular table of
+[mappings.md](mappings.md) lists its parameters as not on the Modular, and its OWL1 builds are not loaded there.
+Why:
+
+- The chosen route (Gen, D37) allocates four `samplerate * 2` string delays at load, 131072 floats each after
+  genlib's power-of-two rounding (about 2 MB), whatever the settings, against the Modular's 1M of external RAM.
+  A smaller ring means editing the export, which is used unchanged, and could not be made per platform without
+  OwlProgram support; the OWL2/OWL3 builds would change with it.
+- The ring is far larger than the model reads: every string frequency is clamped to 10 Hz or more (both routes),
+  so a string delay is read at most SR/10 - 2 = 4798 samples back. A Faust bound of `MAXD = 2399` (D31) gives the
+  same output (renders bit-identical to `MAXD = 65534` at the defaults and at freq 20 Hz with detune 100 %, the
+  longest strings, checked on this design) and about 160 KB of heap, and the Faust route fits OWL1's 64K at -Os
+  (23156 bytes, D23). It is not done: the route is chosen per model (D23), and the Faust route is the dearer
+  one (104 against 75 ns/sample on the host). From the Genius rows of comparable models (host ns/sample against
+  Genius %: 0.30 to 0.43), the Faust route would take 30 to 45% of a Genius and the Gen route 23 to 32%, and the Modular's STM32F405 at 168 MHz has a fraction of the
+  H743's 480 MHz throughput, so either route is expected over the Modular's CPU budget.
+
+This is an estimate, not a measurement. Revisit it if a Modular is connected: build the Faust route for OWL1 with
+`MAXD = 2399` (a MODEL_FIXES entry) and measure it with `tools/owl-bench` only if the Genius rows put it well
+under the limit.
+
+## D37. Routes of PH2 batch 3 (2026-11-17)
+
+By D10's order (agreement, then the platform limits, then CPU):
+
+- waveguide-string: **Gen**. The routes agree to -15.7 dB re RMS (max abs error) on the impulse render
+  (`results/native.md`), but that is one transient at sample 430, the first round trip of the 110 Hz loop (436
+  samples): the max abs error is 4.1e-4 against a peak of 0.52 (-62 dB), the impulse render's RMS error is
+  -50 dB re its RMS, and the burst and sweep renders agree to -63.6 and -70.8 dB. A float32 difference of the
+  fractional delay at the first reflection, not a difference of the port: it does not matter. With agreement
+  equal, Gen is smaller (OWL2 30044 bytes against 64644, OWL3 27436 against 62420) and cheaper on the host (75.2
+  against 104.2 ns/sample). Neither route runs on the Modular (D36).
+- frost-machine: **Faust**. Agreement -47.3 dB. Both fit the Modular: Faust OWL1 57484 bytes (6.5K under 64K)
+  and about 816 KB of heap, Gen 24940 bytes and about 430 KB, both under 1M; the Faust route is cheaper on the
+  host (22.6 against 30.8 ns/sample), which decides it, as the platform limits do not.
+- volt-drama: **Gen**. Agreement -46.0 dB. The Faust build sits at the Modular's limit (OWL1 62332 bytes, 3.2K
+  under 64K), as erbeverb-clone's did (D10); Gen is 29548 bytes and cheaper on the host (61.9 against 68.9
+  ns/sample). Heap: Faust 528 KB, Gen about 576 KB, both under 1M.
+
+Menus (issue 0b92aa72): none of the three has a parameter compared to integers. waveguide-string's trig (0..1,
+step 1) is compared with `> 0` on both routes, a threshold: any knob position above the bottom holds the burst
+(retriggered every sample), so trig is left at its default (0) on every device but the Genius and Magus, where it
+is reached by encoder (D2). frost-machine's and volt-drama's parameters are all continuous (volt-drama's shape is
+a crossfade). No hand fix is needed.
+
+None is provisional: the Genius rows of batch 3 (task genius-web, cycle 5) can confirm them, or reopen
+frost-machine if the Gen route is much cheaper on the device.

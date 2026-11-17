@@ -1,6 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/volt-drama.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: the main delays'
-// static bound DBUF (32766, not DMAX), 512 KB of delays instead of 1 MB (see README).
+// static bound DBUF (32766, not DMAX), 512 KB of delays instead of 1 MB (see README); cutoff
+// on B, time on D, mix_global on E, shape, gainout, spread on AA, AB, AC (docs/decisions.md D32).
 // VOLT-DRAMA: high-grit distortion, Moog-style ladder and evolving drone delay
 // (gen~: gendsp/volt-drama.gendsp)
 //
@@ -27,13 +28,13 @@ ma = library("maths.lib");
 g = library("genops.lib");
 
 drive = hslider("drive [OWL:A]", 0.3, 0, 1, 0.001);
-shape = hslider("shape [OWL:B]", 0.5, 0, 1, 0.001);
+shape = hslider("shape [OWL:AA]", 0.5, 0, 1, 0.001);
 feedback = hslider("feedback [OWL:C]", 0.4, 0, 1, 0.001);
 time = hslider("time [OWL:D] [unit:ms]", 250, 1, 1000, 0.01);
-spread = hslider("spread [OWL:E] [unit:ms]", 10, 0, 50, 0.01);
-cutoff = hslider("cutoff [OWL:AA] [unit:Hz] [scale:log]", 20000, 50, 20000, 0.1);
-mix_global = hslider("mix_global [OWL:AB] [unit:%]", 50, 0, 100, 0.01);
-gainout = hslider("gainout [OWL:AC] [unit:dB]", 0, -60, 12, 0.01);
+spread = hslider("spread [OWL:AC] [unit:ms]", 10, 0, 50, 0.01);
+cutoff = hslider("cutoff [OWL:B] [unit:Hz] [scale:log]", 20000, 50, 20000, 0.1);
+mix_global = hslider("mix_global [OWL:E] [unit:%]", 50, 0, 100, 0.01);
+gainout = hslider("gainout [OWL:AB] [unit:dB]", 0, -60, 12, 0.01);
 uni_mix = hslider("uni_mix [OWL:AD] [unit:%]", 50, 0, 100, 0.01);
 uni_detune = hslider("uni_detune [OWL:AE] [unit:%]", 30, 0, 100, 0.01);
 uni_width = hslider("uni_width [OWL:AF] [unit:%]", 100, 0, 100, 0.01);

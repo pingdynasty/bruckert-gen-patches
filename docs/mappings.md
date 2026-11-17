@@ -24,6 +24,10 @@ recorded (devices.md), not designed for.
 
 ## Modular
 
+waveguide-string is not built for the Modular (D36: about 2 MB of string delays on its Gen route against the
+Modular's 1M, and over the OWL1 CPU budget by estimate): its rows are listed with their defaults and "not on the
+Modular", and no control.
+
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
@@ -39,6 +43,17 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| frost-machine | p_size | `PARAMETER_A` | Knob + CV A |
+| frost-machine | p_decay_pct | `PARAMETER_B` | Knob + CV B |
+| frost-machine | p_fuzz_db | `PARAMETER_C` | Knob + CV C |
+| frost-machine | p_mix_pct | `PARAMETER_D` | Knob + CV D |
+| frost-machine | p_gain_wet_db | `PARAMETER_E` | none (default 0) |
+| frost-machine | p_mod_ms | `PARAMETER_AA` | none (default 6) |
+| frost-machine | p_mod_hz | `PARAMETER_AB` | none (default 0.2) |
+| frost-machine | p_damp_hz | `PARAMETER_AC` | none (default 3000) |
+| frost-machine | p_fuzz_hz | `PARAMETER_AD` | none (default 800) |
+| frost-machine | p_pump_db | `PARAMETER_AE` | none (default -30) |
+| frost-machine | p_release_ms | `PARAMETER_AF` | none (default 2000) |
 | householder-fdn-16 | size | `PARAMETER_A` | Knob + CV A |
 | householder-fdn-16 | decay | `PARAMETER_B` | Knob + CV B |
 | householder-fdn-16 | damping | `PARAMETER_C` | Knob + CV C |
@@ -80,6 +95,27 @@ recorded (devices.md), not designed for.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| volt-drama | drive | `PARAMETER_A` | Knob + CV A |
+| volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
+| volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
+| volt-drama | time | `PARAMETER_D` | Knob + CV D |
+| volt-drama | mix_global | `PARAMETER_E` | none (default 50) |
+| volt-drama | shape | `PARAMETER_AA` | none (default 0.5) |
+| volt-drama | gainout | `PARAMETER_AB` | none (default 0) |
+| volt-drama | spread | `PARAMETER_AC` | none (default 10) |
+| volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
+| volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
+| volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| waveguide-string | freq | `PARAMETER_A` | none (default 110; not on the Modular, D36) |
+| waveguide-string | detune | `PARAMETER_B` | none (default 5; not on the Modular, D36) |
+| waveguide-string | decay_time | `PARAMETER_C` | none (default 3.5; not on the Modular, D36) |
+| waveguide-string | damping | `PARAMETER_D` | none (default 0.3; not on the Modular, D36) |
+| waveguide-string | stiffness | `PARAMETER_E` | none (default 0.15; not on the Modular, D36) |
+| waveguide-string | pick_pos | `PARAMETER_AA` | none (default 0.22; not on the Modular, D36) |
+| waveguide-string | strike_res | `PARAMETER_AB` | none (default 0.5; not on the Modular, D36) |
+| waveguide-string | nl_bridge | `PARAMETER_AC` | none (default 0.25; not on the Modular, D36) |
+| waveguide-string | trig | `PARAMETER_AD` | none (default 0; not on the Modular, D36) |
+| waveguide-string | mix_pct | `PARAMETER_AE` | none (default 100; not on the Modular, D36) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |
@@ -103,6 +139,17 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Encoder (select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Encoder (select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Encoder (select) |
+| frost-machine | p_size | `PARAMETER_A` | Encoder 1 (at load) |
+| frost-machine | p_decay_pct | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| frost-machine | p_fuzz_db | `PARAMETER_C` | Encoder (select) |
+| frost-machine | p_mix_pct | `PARAMETER_D` | Encoder (select) |
+| frost-machine | p_gain_wet_db | `PARAMETER_E` | Encoder (select) |
+| frost-machine | p_mod_ms | `PARAMETER_AA` | Encoder (select) |
+| frost-machine | p_mod_hz | `PARAMETER_AB` | Encoder (select) |
+| frost-machine | p_damp_hz | `PARAMETER_AC` | Encoder (select), CV A in |
+| frost-machine | p_fuzz_hz | `PARAMETER_AD` | Encoder (select) |
+| frost-machine | p_pump_db | `PARAMETER_AE` | Encoder (select) |
+| frost-machine | p_release_ms | `PARAMETER_AF` | Encoder (select) |
 | householder-fdn-16 | size | `PARAMETER_A` | Encoder 1 (at load) |
 | householder-fdn-16 | decay | `PARAMETER_B` | Encoder 2 (at load), CV B in |
 | householder-fdn-16 | damping | `PARAMETER_C` | Encoder (select), CV A in |
@@ -144,6 +191,27 @@ recorded (devices.md), not designed for.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Encoder (select) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | Encoder (select) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | Encoder (select) |
+| volt-drama | drive | `PARAMETER_A` | Encoder 1 (at load), CV B in |
+| volt-drama | cutoff | `PARAMETER_B` | Encoder 2 (at load), CV A in |
+| volt-drama | feedback | `PARAMETER_C` | Encoder (select) |
+| volt-drama | time | `PARAMETER_D` | Encoder (select) |
+| volt-drama | mix_global | `PARAMETER_E` | Encoder (select) |
+| volt-drama | shape | `PARAMETER_AA` | Encoder (select) |
+| volt-drama | gainout | `PARAMETER_AB` | Encoder (select) |
+| volt-drama | spread | `PARAMETER_AC` | Encoder (select) |
+| volt-drama | uni_mix | `PARAMETER_AD` | Encoder (select) |
+| volt-drama | uni_detune | `PARAMETER_AE` | Encoder (select) |
+| volt-drama | uni_width | `PARAMETER_AF` | Encoder (select) |
+| waveguide-string | freq | `PARAMETER_A` | Encoder 1 (at load) |
+| waveguide-string | detune | `PARAMETER_B` | Encoder 2 (at load) |
+| waveguide-string | decay_time | `PARAMETER_C` | Encoder (select), CV B in |
+| waveguide-string | damping | `PARAMETER_D` | Encoder (select), CV A in |
+| waveguide-string | stiffness | `PARAMETER_E` | Encoder (select) |
+| waveguide-string | pick_pos | `PARAMETER_AA` | Encoder (select) |
+| waveguide-string | strike_res | `PARAMETER_AB` | Encoder (select) |
+| waveguide-string | nl_bridge | `PARAMETER_AC` | Encoder (select) |
+| waveguide-string | trig | `PARAMETER_AD` | Encoder (select) |
+| waveguide-string | mix_pct | `PARAMETER_AE` | Encoder (select) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Encoder 1 (at load), CV B in |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Encoder 2 (at load) |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Encoder (select) |
@@ -167,6 +235,17 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob 4 + CV in 4 |
+| frost-machine | p_size | `PARAMETER_A` | Knob 1 + CV in 1 |
+| frost-machine | p_decay_pct | `PARAMETER_B` | Knob 2 + CV in 2 |
+| frost-machine | p_fuzz_db | `PARAMETER_C` | Knob 3 + CV in 3 |
+| frost-machine | p_mix_pct | `PARAMETER_D` | Knob 4 + CV in 4 |
+| frost-machine | p_gain_wet_db | `PARAMETER_E` | Knob 5 |
+| frost-machine | p_mod_ms | `PARAMETER_AA` | none (default 6) |
+| frost-machine | p_mod_hz | `PARAMETER_AB` | none (default 0.2) |
+| frost-machine | p_damp_hz | `PARAMETER_AC` | none (default 3000) |
+| frost-machine | p_fuzz_hz | `PARAMETER_AD` | none (default 800) |
+| frost-machine | p_pump_db | `PARAMETER_AE` | none (default -30) |
+| frost-machine | p_release_ms | `PARAMETER_AF` | none (default 2000) |
 | householder-fdn-16 | size | `PARAMETER_A` | Knob 1 + CV in 1 |
 | householder-fdn-16 | decay | `PARAMETER_B` | Knob 2 + CV in 2 |
 | householder-fdn-16 | damping | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -208,6 +287,27 @@ recorded (devices.md), not designed for.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Knob 5 |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| volt-drama | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
+| volt-drama | cutoff | `PARAMETER_B` | Knob 2 + CV in 2 |
+| volt-drama | feedback | `PARAMETER_C` | Knob 3 + CV in 3 |
+| volt-drama | time | `PARAMETER_D` | Knob 4 + CV in 4 |
+| volt-drama | mix_global | `PARAMETER_E` | Knob 5 |
+| volt-drama | shape | `PARAMETER_AA` | none (default 0.5) |
+| volt-drama | gainout | `PARAMETER_AB` | none (default 0) |
+| volt-drama | spread | `PARAMETER_AC` | none (default 10) |
+| volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
+| volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
+| volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| waveguide-string | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| waveguide-string | detune | `PARAMETER_B` | Knob 2 + CV in 2 |
+| waveguide-string | decay_time | `PARAMETER_C` | Knob 3 + CV in 3 |
+| waveguide-string | damping | `PARAMETER_D` | Knob 4 + CV in 4 |
+| waveguide-string | stiffness | `PARAMETER_E` | Knob 5 |
+| waveguide-string | pick_pos | `PARAMETER_AA` | none (default 0.22) |
+| waveguide-string | strike_res | `PARAMETER_AB` | none (default 0.5) |
+| waveguide-string | nl_bridge | `PARAMETER_AC` | none (default 0.25) |
+| waveguide-string | trig | `PARAMETER_AD` | none (default 0) |
+| waveguide-string | mix_pct | `PARAMETER_AE` | none (default 100) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob 1 + CV in 1 |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob 2 + CV in 2 |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -231,6 +331,17 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Port 10 (encoder 1, select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| frost-machine | p_size | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| frost-machine | p_decay_pct | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| frost-machine | p_fuzz_db | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| frost-machine | p_mix_pct | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| frost-machine | p_gain_wet_db | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| frost-machine | p_mod_ms | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| frost-machine | p_mod_hz | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| frost-machine | p_damp_hz | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| frost-machine | p_fuzz_hz | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| frost-machine | p_pump_db | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| frost-machine | p_release_ms | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | householder-fdn-16 | size | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | householder-fdn-16 | decay | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | householder-fdn-16 | damping | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -272,6 +383,27 @@ recorded (devices.md), not designed for.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Port 5 (encoder 3 at load) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| volt-drama | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| volt-drama | cutoff | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| volt-drama | feedback | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| volt-drama | time | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| volt-drama | mix_global | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| volt-drama | shape | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| volt-drama | gainout | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| volt-drama | spread | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| volt-drama | uni_mix | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| volt-drama | uni_detune | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| volt-drama | uni_width | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| waveguide-string | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| waveguide-string | detune | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| waveguide-string | decay_time | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| waveguide-string | damping | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| waveguide-string | stiffness | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| waveguide-string | pick_pos | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| waveguide-string | strike_res | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| waveguide-string | nl_bridge | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| waveguide-string | trig | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| waveguide-string | mix_pct | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -295,6 +427,17 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| frost-machine | p_size | `PARAMETER_A` | Knob + CV A |
+| frost-machine | p_decay_pct | `PARAMETER_B` | Knob + CV B |
+| frost-machine | p_fuzz_db | `PARAMETER_C` | Knob + CV C |
+| frost-machine | p_mix_pct | `PARAMETER_D` | Knob + CV D |
+| frost-machine | p_gain_wet_db | `PARAMETER_E` | none (default 0) |
+| frost-machine | p_mod_ms | `PARAMETER_AA` | none (default 6) |
+| frost-machine | p_mod_hz | `PARAMETER_AB` | none (default 0.2) |
+| frost-machine | p_damp_hz | `PARAMETER_AC` | none (default 3000) |
+| frost-machine | p_fuzz_hz | `PARAMETER_AD` | none (default 800) |
+| frost-machine | p_pump_db | `PARAMETER_AE` | none (default -30) |
+| frost-machine | p_release_ms | `PARAMETER_AF` | none (default 2000) |
 | householder-fdn-16 | size | `PARAMETER_A` | Knob + CV A |
 | householder-fdn-16 | decay | `PARAMETER_B` | Knob + CV B |
 | householder-fdn-16 | damping | `PARAMETER_C` | Knob + CV C |
@@ -336,6 +479,27 @@ recorded (devices.md), not designed for.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| volt-drama | drive | `PARAMETER_A` | Knob + CV A |
+| volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
+| volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
+| volt-drama | time | `PARAMETER_D` | Knob + CV D |
+| volt-drama | mix_global | `PARAMETER_E` | none (default 50) |
+| volt-drama | shape | `PARAMETER_AA` | none (default 0.5) |
+| volt-drama | gainout | `PARAMETER_AB` | none (default 0) |
+| volt-drama | spread | `PARAMETER_AC` | none (default 10) |
+| volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
+| volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
+| volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| waveguide-string | freq | `PARAMETER_A` | Knob + CV A |
+| waveguide-string | detune | `PARAMETER_B` | Knob + CV B |
+| waveguide-string | decay_time | `PARAMETER_C` | Knob + CV C |
+| waveguide-string | damping | `PARAMETER_D` | Knob + CV D |
+| waveguide-string | stiffness | `PARAMETER_E` | none (default 0.15) |
+| waveguide-string | pick_pos | `PARAMETER_AA` | none (default 0.22) |
+| waveguide-string | strike_res | `PARAMETER_AB` | none (default 0.5) |
+| waveguide-string | nl_bridge | `PARAMETER_AC` | none (default 0.25) |
+| waveguide-string | trig | `PARAMETER_AD` | none (default 0) |
+| waveguide-string | mix_pct | `PARAMETER_AE` | none (default 100) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |

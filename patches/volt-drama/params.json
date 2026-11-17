@@ -8,7 +8,7 @@
     },
     {
       "name": "shape",
-      "owl": "B"
+      "owl": "AA"
     },
     {
       "name": "feedback",
@@ -20,20 +20,20 @@
     },
     {
       "name": "spread",
-      "owl": "E"
+      "owl": "AC"
     },
     {
       "name": "cutoff",
-      "owl": "AA",
+      "owl": "B",
       "scale": "log"
     },
     {
       "name": "mix_global",
-      "owl": "AB"
+      "owl": "E"
     },
     {
       "name": "gainout",
-      "owl": "AC"
+      "owl": "AB"
     },
     {
       "name": "uni_mix",

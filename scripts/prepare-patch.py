@@ -134,9 +134,12 @@ for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):
 # At the OWL's 48 kHz the ring is npow2(2*SR) = 131072 samples and the reads (d_samps <= SR - 10) are at most
 # 2*SR = 96000 back: MAXD = 65534 bounds them at 131070, and Faust allocates 131072 floats per string (2 MB in
 # all) for the same output.
+# design-batch3 (cycle 5): a log taper on decay_time (docs/decisions.md D33); the ids stay those of prepare-batch3.
 MODEL_FIXES["waveguide-string"] = {
     "faust_note": ". By hand: MAXD sized for the\n"
-                  "// OWL's 48 kHz (65534 instead of 192000), 2 MB of string delays instead of 8 MB (see README).",
+                  "// OWL's 48 kHz (65534 instead of 192000), 2 MB of string delays instead of 8 MB (see README),\n"
+                  "// and [scale:log] on decay_time (owl-gen-patches docs/decisions.md D33).",
+    "gen_note": "// GEN_SCALE_LOG on decay_time added by hand, as [scale:log] on the Faust route (docs/decisions.md D33).",
     "faust": [("MAXD = 192000;   // the string delays are read at most sr - 10 samples back\n",
                "MAXD = 65534;    // the string delays are read at most sr - 10 samples back; at the OWL's\n"
                "                 // 48 kHz the ring is 131072 samples and 2 * MAXD + 2 = 131070 bounds it\n")],
@@ -144,9 +147,13 @@ MODEL_FIXES["waveguide-string"] = {
 # volt-drama: the main delays' ring is npow2(DMAX) = 65536 samples, read at most DMAX = 48000 back, but
 # genops.lib bounds the Faust delay at 2*DMAX+2 -> 131072 floats each, 1040 KB in all, over OWL1's 1M of
 # external RAM. DBUF = 32766 bounds it at 65534: 65536 floats each (528 KB in all), the same output.
+# design-batch3 (cycle 5): the ids by importance (docs/decisions.md D32).
 MODEL_FIXES["volt-drama"] = {
     "faust_note": ". By hand: the main delays'\n"
-                  "// static bound DBUF (32766, not DMAX), 512 KB of delays instead of 1 MB (see README).",
+                  "// static bound DBUF (32766, not DMAX), 512 KB of delays instead of 1 MB (see README); cutoff\n"
+                  "// on B, time on D, mix_global on E, shape, gainout, spread on AA, AB, AC (docs/decisions.md D32).",
+    "gen_note": "// cutoff on B, time on D, mix_global on E, shape, gainout, spread on AA, AB, AC, by hand\n"
+                "// (docs/decisions.md D32).",
     "faust": [("DMAX = 48000;   // Delay delayL(48000), delayR(48000)\n",
                "DMAX = 48000;   // Delay delayL(48000), delayR(48000)\n"
                "DBUF = 32766;   // their Faust bound: the ring is npow2(DMAX) = 65536, 2 * DBUF + 2 = 65534 bounds it\n")]
@@ -154,7 +161,15 @@ MODEL_FIXES["volt-drama"] = {
                 for rest in ("wLd, d_samps);", "wRd, d_samps + spr_samps);", "wLd, d_samps * 0.618);",
                              "wRd, (d_samps + spr_samps) * 0.618);")],
 }
-WIDGET = re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
+# frost-machine (design-batch3, cycle 5): the ids by importance (docs/decisions.md D32).
+MODEL_FIXES["frost-machine"] = {
+    "faust_note": ". By hand: p_fuzz_db on C,\n"
+                  "// p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz, p_pump_db,\n"
+                  "// p_release_ms on AA..AF (owl-gen-patches docs/decisions.md D32).",
+    "gen_note": "// p_fuzz_db on C, p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz,\n"
+                "// p_pump_db, p_release_ms on AA..AF, by hand (docs/decisions.md D32).",
+}
+WIDGET =re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 
