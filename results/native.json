@@ -292,7 +292,7 @@
    "source": {
     "path": "patches/aether-particle/faust/aether-particle.dsp",
     "repo": "owl-gen-patches",
-    "commit": "6614451"
+    "commit": "eabdbb2"
    },
    "sr": 48000,
    "precision": "float32",
@@ -402,11 +402,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 121.99,
-    "rt_pct": 0.586,
-    "us_per_block": 7.807,
+    "ns_per_sample": 117.38,
+    "rt_pct": 0.563,
+    "us_per_block": 7.512,
     "block_budget_us": 1333.333,
-    "block_pct": 0.586
+    "block_pct": 0.563
    },
    "status": "ok"
   },
@@ -428,7 +428,7 @@
    "source": {
     "path": "patches/aether-particle/gen/aether_particle.cpp",
     "repo": "owl-gen-patches",
-    "commit": "6614451"
+    "commit": "eabdbb2"
    },
    "sr": 48000,
    "precision": "float32",
@@ -538,9 +538,9 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 59.18,
+    "ns_per_sample": 59.27,
     "rt_pct": 0.284,
-    "us_per_block": 3.787,
+    "us_per_block": 3.793,
     "block_budget_us": 1333.333,
     "block_pct": 0.284
    },

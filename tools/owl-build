@@ -24,7 +24,27 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
 owl="${OWLPROGRAM:-$(cd "$here/../../OwlProgram" 2>/dev/null && pwd)}"
 [ -f "$owl/Makefile" ] || { echo "owl-build: OwlProgram not found ($owl); set OWLPROGRAM" >&2; exit 1; }
-for a in "$root"/vendor/owl-libs/*.a; do [ -f "$owl/Libraries/$(basename "$a")" ] || cp "$a" "$owl/Libraries/"; done
+for a in "$root"/vendor/owl-libs/*.a; do
+  [ "$(basename "$a")" = libowlweb.a ] && continue  # built from the worktree's sources (weblib, below)
+  [ -f "$owl/Libraries/$(basename "$a")" ] || cp "$a" "$owl/Libraries/"
+done
+# The web target links Libraries/libowlweb.a, which holds OwlProgram's WebSource/web.cpp and LibSource: built from
+# this OwlProgram's sources (CONFIG=Release, as the prebuilt one), again whenever their last commit changes
+# (a stamp in its git dir), so that an OwlProgram fix there reaches the web builds (the prebuilt
+# vendor/owl-libs one predates "web: fill the fast pow/log lookup tables", issue 524a5a0e).
+weblib() {
+  local sf; sf="$(git -C "$owl" rev-parse --path-format=absolute --git-path owl-gen-patches-libowlweb.stamp)"
+  local stamp; stamp="$(git -C "$owl" log -1 --format=%H -- WebSource LibSource Source web.mk sources.mk daisysp.mk 2>/dev/null)"
+  [ -f "$owl/Libraries/libowlweb.a" ] && [ -n "$stamp" ] && [ "$(cat "$sf" 2>/dev/null)" = "$stamp" ] && return 0
+  local tmp; tmp="$(mktemp -d "${TMPDIR:-/tmp}/owl-weblib.XXXXXX")"
+  mkdir -p "$tmp/web" "$tmp/Source" "$tmp/empty"
+  rm -f "$owl/Libraries/libowlweb.a" "$sf"
+  echo "owl-build: building Libraries/libowlweb.a from $owl"
+  (cd "$owl" && make -s -f web.mk CONFIG=Release BUILDROOT="$owl" BUILD="$tmp" PATCHSOURCE="$tmp/empty" EMCC=emcc EMAR=emar \
+     Libraries/libowlweb.a > "$tmp/build.log" 2>&1) || { cat "$tmp/build.log" >&2; rm -rf "$tmp"; echo "owl-build: libowlweb.a failed" >&2; exit 1; }
+  rm -rf "$tmp"
+  echo "$stamp" > "$sf"
+}
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
 case "$platform" in
   OWL1) limit=65536 ;;
@@ -49,6 +69,7 @@ os_flags="-Os -ffast-math -DNDEBUG"
 fits() { [ -f "$1/patch.bin" ] && [ "$(wc -c < "$1/patch.bin" | tr -d ' ')" -le "$limit" ]; }
 for t in $targets; do
   # each target in its own make: OwlProgram's sub-makes share BUILD
+  [ "$t" = web ] && weblib
   if [ "$t" = patch ] && [ "$platform" = OWL1 ] && [ -z "${CPPFLAGS+set}" ]; then
     rm -f "$out/patch.opt"
     log="$out/patch-O3.log"
