@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/householder-fdn-16.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: mix on D, mod_amt
+// on E, mod_rate on AA (docs/decisions.md D24).
 // HOUSEHOLDER-FDN-16: 16x16 Householder matrix spatial FDN reverb
 // (gen~: gendsp/householder-fdn-16.gendsp)
 //
@@ -34,9 +35,9 @@ si = library("signals.lib");
 size = hslider("size [OWL:A]", 1.0, 0.1, 2.0, 0.001);
 decay = hslider("decay [OWL:B]", 4.5, 0.1, 30, 0.01);
 damping = hslider("damping [OWL:C]", 0.35, 0, 1, 0.001);
-mod_amt = hslider("mod_amt [OWL:D]", 3.0, 0, 20, 0.01);
-mod_rate = hslider("mod_rate [OWL:E] [unit:Hz]", 0.7, 0.1, 5, 0.01);
-mix = hslider("mix [OWL:AA] [unit:%]", 50, 0, 100, 0.01);
+mod_amt = hslider("mod_amt [OWL:E]", 3.0, 0, 20, 0.01);
+mod_rate = hslider("mod_rate [OWL:AA] [unit:Hz]", 0.7, 0.1, 5, 0.01);
+mix = hslider("mix [OWL:D] [unit:%]", 50, 0, 100, 0.01);
 
 // LFO phase: h_lfo_ph = wrap(h_lfo_ph + mod_rate/SR, 0, 1), the new phase read
 h_lfo_ph = (+(mod_rate / ma.SR) : g.wrap(0, 1)) ~ _;

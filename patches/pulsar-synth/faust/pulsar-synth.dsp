@@ -1,5 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/pulsar-synth.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: masking on D,
+// wave_shape on E, win_type on AA (docs/decisions.md D25), and the two menus in equal
+// segments of the knob (menu4, D26).
 // PULSAR-SYNTH: continuous pulsar synthesis (Curtis Roads)
 // (gen~: gendsp/pulsar-synth.gendsp)
 //
@@ -27,9 +29,13 @@ g = library("genops.lib");
 f0 = hslider("f0 [OWL:A] [unit:Hz] [scale:log]", 25, 0.1, 500, 0.01);
 formant_f = hslider("formant_f [OWL:B] [unit:Hz] [scale:log]", 650, 20, 8000, 0.01);
 duty_ratio = hslider("duty_ratio [OWL:C]", 0.3, 0.01, 1, 0.001);
-wave_shape = hslider("wave_shape [OWL:D] [style:menu{'sine':0;'triangle':1;'chirp':2;'harmonics':3}]", 0, 0, 3, 1);
-win_type = hslider("win_type [OWL:E] [style:menu{'rectangle':0;'hann':1;'gauss':2;'expdecay':3}]", 1, 0, 3, 1);
-masking = hslider("masking [OWL:AA]", 0, 0, 1, 0.001);
+// owl-gen-patches (docs/decisions.md D26): the menus on a continuous OWL parameter, in four equal
+// segments of its travel (0..3 to 0, 1, 2, 3; an integer stays itself). An OWL parameter is 12-bit
+// (n/4096), so it never gives an exact 1 or 2, and the default 1 of win_type came back as 0.99976.
+menu4(x) = min(3, floor(x * 4 / 3));
+wave_shape = hslider("wave_shape [OWL:E] [style:menu{'sine':0;'triangle':1;'chirp':2;'harmonics':3}]", 0, 0, 3, 1) : menu4;
+win_type = hslider("win_type [OWL:AA] [style:menu{'rectangle':0;'hann':1;'gauss':2;'expdecay':3}]", 1, 0, 3, 1) : menu4;
+masking = hslider("masking [OWL:D]", 0, 0, 1, 0.001);
 pan_spread = hslider("pan_spread [OWL:AB]", 0.5, 0, 1, 0.001);
 
 TWOPI = 6.2831853071795862;

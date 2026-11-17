@@ -18,15 +18,15 @@
     },
     {
       "name": "wave_shape",
-      "owl": "D"
-    },
-    {
-      "name": "win_type",
       "owl": "E"
     },
     {
-      "name": "masking",
+      "name": "win_type",
       "owl": "AA"
+    },
+    {
+      "name": "masking",
+      "owl": "D"
     },
     {
       "name": "pan_spread",

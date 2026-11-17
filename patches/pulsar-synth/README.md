@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `pulsar-synth` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -31,9 +31,13 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, then AA, AB; never F, G):
-  `masking` and `pan_spread` are on `AA`, `AB`, which only the Magus reaches (encoders). `wave_shape` and
-  `win_type` (D, E) are 4-way menus on a continuous knob. The device design (DESIGN.md) is next cycle.
+- Route: **Faust** (DESIGN.md, docs/decisions.md D29): the only route whose menus work on a device (D26).
+- Ids by importance (docs/decisions.md D25), by hand: masking on `D`, wave_shape on `E`, win_type on `AA`
+  (`scripts/prepare-patch.py` had given wave_shape, win_type, masking `D`, `E`, `AA` in declaration order).
+- Menus (D26): the program compares `wave_shape` and `win_type` with 0, 1 and 2, and an OWL parameter
+  (n/4096) never gives an exact 1 or 2, so the default Hann window loaded as exponential decay. The Faust
+  route maps each in four equal segments of the knob (`menu4`, by hand); the Gen route keeps the export's
+  comparisons (fixing it needs OwlProgram).
 - Log taper (D4, by `prepare-patch.py`): `f0` (0.1 .. 500 Hz) and `formant_f` (20 .. 8000 Hz) span more
   than two decades: `[scale:log]` on the Faust route, `GEN_SCALE_LOG` on the Gen route. The defaults are
   unchanged, so the native renders are not affected.

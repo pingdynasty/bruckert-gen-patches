@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `sature-delay` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -33,15 +33,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, then AA..AD; never F, G): `crush`,
-  `mode`, `pingpong` and `mix_bal` are on `AA`..`AD`, which only the Magus reaches (encoders); `mode` is a
-  2-way menu on a continuous knob. The device design (DESIGN.md) is next cycle.
-- Log taper (D4, by `prepare-patch.py`): `freq` (40 .. 15000 Hz). `time` (1 .. 2000 ms) also spans three
-  decades but is a delay time, not a frequency or rate, so it stays linear: a choice for the design.
-- **The Faust route does not build for OWL1** (Modular): at OwlProgram's `-O3` the patch overflows the 64K
-  `PATCHRAM` by 3024 bytes (`ld: region 'PATCHRAM' overflowed`). Built with `CPPFLAGS="-Os -ffast-math
-  -DNDEBUG"` (`tools/owl-build` passes it to OwlProgram's `compile.mk`) it is 26100 bytes, so it would fit;
-  `tools/owl-build` does not do that by default. The Gen route builds for OWL1 (30020 bytes).
+- Route: **Gen** (DESIGN.md, docs/decisions.md D29): it fits the Modular at OwlProgram's flags; the routes
+  differ by single precision only (D28).
+- Ids by importance (docs/decisions.md D27), by hand: crush on `C`, mix_bal on `D`, tilt on `E`, then mode,
+  freq, diff, pingpong on `AA`..`AD` (`scripts/prepare-patch.py` had given them in declaration order).
+  `mode` is a 2-way switch compared with 0.5, so any knob position works.
+- Log taper (D4, by `prepare-patch.py`): `freq` (40 .. 15000 Hz). `time` (1 .. 2000 ms) stays linear (D19).
+- **The Faust route's OWL1 build is at -Os** (Modular): at OwlProgram's `-O3` the patch overflows the 64K
+  `PATCHRAM` by 3024 bytes (`ld: region 'PATCHRAM' overflowed`). Since D23 `tools/owl-build` then builds it
+  again with `CPPFLAGS="-Os -ffast-math -DNDEBUG"`: 26100 bytes, recorded in `patch.opt` next to `patch.bin`
+  and in the build log (the Builds table's OWL1 cell predates it). The Gen route builds for OWL1 at -O3
+  (30020 bytes).
 - Both routes register the parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines are identical on the two routes).
 - Single precision (backlog: Precision): both routes render finite and not silent in float32
@@ -49,8 +51,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   Gen agreement is weak, -10.2 dB re RMS (max abs error 9.7e-3): the dry path is bit-exact (`mix_bal=0`),
   the error is in the wet path, largest at the start of the impulse render and growing with frequency on the
   sweep (2.8e-5 at 20 Hz to 1.9e-2 near 20 kHz), as a small difference in the fractional delay read
-  position would. faust-gen-patches reports the routes agree at -221 dB in double precision, so this is
-  likely float32 rounding of the delay position (12000 samples at 250 ms, where a float's step is 1e-3
-  samples) computed differently by the two routes; not investigated further.
+  position would. faust-gen-patches reports the routes agree at -221 dB in double precision. The cause
+  (docs/decisions.md D28): the float32 time glide stops 7.3 samples short of 250 ms, slightly differently
+  on each route; a double-precision render differs from both float32 routes by more than they differ from
+  each other, so neither is the faithful one.
 - `faust/genops.lib` has the float-safe `keep()` of `scripts/prepare-patch.py`; this model does not call it.
 <!-- /notes -->

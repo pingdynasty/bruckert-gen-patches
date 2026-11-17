@@ -16,15 +16,15 @@
     },
     {
       "name": "mod_amt",
-      "owl": "D"
-    },
-    {
-      "name": "mod_rate",
       "owl": "E"
     },
     {
-      "name": "mix",
+      "name": "mod_rate",
       "owl": "AA"
+    },
+    {
+      "name": "mix",
+      "owl": "D"
     }
   ]
 }

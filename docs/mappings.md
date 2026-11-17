@@ -39,6 +39,12 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| householder-fdn-16 | size | `PARAMETER_A` | Knob + CV A |
+| householder-fdn-16 | decay | `PARAMETER_B` | Knob + CV B |
+| householder-fdn-16 | damping | `PARAMETER_C` | Knob + CV C |
+| householder-fdn-16 | mix | `PARAMETER_D` | Knob + CV D |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
@@ -51,6 +57,22 @@ recorded (devices.md), not designed for.
 | precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
 | precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
 | precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| pulsar-synth | f0 | `PARAMETER_A` | Knob + CV A |
+| pulsar-synth | formant_f | `PARAMETER_B` | Knob + CV B |
+| pulsar-synth | duty_ratio | `PARAMETER_C` | Knob + CV C |
+| pulsar-synth | masking | `PARAMETER_D` | Knob + CV D |
+| pulsar-synth | wave_shape | `PARAMETER_E` | none (default 0) |
+| pulsar-synth | win_type | `PARAMETER_AA` | none (default 1) |
+| pulsar-synth | pan_spread | `PARAMETER_AB` | none (default 0.5) |
+| sature-delay | time | `PARAMETER_A` | Knob + CV A |
+| sature-delay | fb | `PARAMETER_B` | Knob + CV B |
+| sature-delay | crush | `PARAMETER_C` | Knob + CV C |
+| sature-delay | mix_bal | `PARAMETER_D` | Knob + CV D |
+| sature-delay | tilt | `PARAMETER_E` | none (default 0) |
+| sature-delay | mode | `PARAMETER_AA` | none (default 0) |
+| sature-delay | freq | `PARAMETER_AB` | none (default 1000) |
+| sature-delay | diff | `PARAMETER_AC` | none (default 0) |
+| sature-delay | pingpong | `PARAMETER_AD` | none (default 0) |
 | tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
 | tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |
@@ -81,6 +103,12 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Encoder (select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Encoder (select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Encoder (select) |
+| householder-fdn-16 | size | `PARAMETER_A` | Encoder 1 (at load) |
+| householder-fdn-16 | decay | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| householder-fdn-16 | damping | `PARAMETER_C` | Encoder (select), CV A in |
+| householder-fdn-16 | mix | `PARAMETER_D` | Encoder (select) |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | Encoder (select) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | Encoder (select) |
 | hp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
 | hp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
 | lp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
@@ -93,6 +121,22 @@ recorded (devices.md), not designed for.
 | precision-svf-48db | width | `PARAMETER_AA` | Encoder (select) |
 | precision-svf-48db | agc | `PARAMETER_AB` | Encoder (select), CV A in |
 | precision-svf-48db | smooth | `PARAMETER_AC` | Encoder (select) |
+| pulsar-synth | f0 | `PARAMETER_A` | Encoder 1 (at load), CV B in |
+| pulsar-synth | formant_f | `PARAMETER_B` | Encoder 2 (at load) |
+| pulsar-synth | duty_ratio | `PARAMETER_C` | Encoder (select), CV A in |
+| pulsar-synth | masking | `PARAMETER_D` | Encoder (select) |
+| pulsar-synth | wave_shape | `PARAMETER_E` | Encoder (select) |
+| pulsar-synth | win_type | `PARAMETER_AA` | Encoder (select) |
+| pulsar-synth | pan_spread | `PARAMETER_AB` | Encoder (select) |
+| sature-delay | time | `PARAMETER_A` | Encoder 1 (at load) |
+| sature-delay | fb | `PARAMETER_B` | Encoder 2 (at load) |
+| sature-delay | crush | `PARAMETER_C` | Encoder (select), CV A in |
+| sature-delay | mix_bal | `PARAMETER_D` | Encoder (select) |
+| sature-delay | tilt | `PARAMETER_E` | Encoder (select) |
+| sature-delay | mode | `PARAMETER_AA` | Encoder (select) |
+| sature-delay | freq | `PARAMETER_AB` | Encoder (select) |
+| sature-delay | diff | `PARAMETER_AC` | Encoder (select), CV B in |
+| sature-delay | pingpong | `PARAMETER_AD` | Encoder (select) |
 | tape-hysteresis | drive | `PARAMETER_A` | Encoder 1 (at load) |
 | tape-hysteresis | bias | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Encoder (select), CV B in |
@@ -123,6 +167,12 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob 4 + CV in 4 |
+| householder-fdn-16 | size | `PARAMETER_A` | Knob 1 + CV in 1 |
+| householder-fdn-16 | decay | `PARAMETER_B` | Knob 2 + CV in 2 |
+| householder-fdn-16 | damping | `PARAMETER_C` | Knob 3 + CV in 3 |
+| householder-fdn-16 | mix | `PARAMETER_D` | Knob 4 + CV in 4 |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | Knob 5 |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
 | lp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
@@ -135,6 +185,22 @@ recorded (devices.md), not designed for.
 | precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
 | precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
 | precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| pulsar-synth | f0 | `PARAMETER_A` | Knob 1 + CV in 1 |
+| pulsar-synth | formant_f | `PARAMETER_B` | Knob 2 + CV in 2 |
+| pulsar-synth | duty_ratio | `PARAMETER_C` | Knob 3 + CV in 3 |
+| pulsar-synth | masking | `PARAMETER_D` | Knob 4 + CV in 4 |
+| pulsar-synth | wave_shape | `PARAMETER_E` | Knob 5 |
+| pulsar-synth | win_type | `PARAMETER_AA` | none (default 1) |
+| pulsar-synth | pan_spread | `PARAMETER_AB` | none (default 0.5) |
+| sature-delay | time | `PARAMETER_A` | Knob 1 + CV in 1 |
+| sature-delay | fb | `PARAMETER_B` | Knob 2 + CV in 2 |
+| sature-delay | crush | `PARAMETER_C` | Knob 3 + CV in 3 |
+| sature-delay | mix_bal | `PARAMETER_D` | Knob 4 + CV in 4 |
+| sature-delay | tilt | `PARAMETER_E` | Knob 5 |
+| sature-delay | mode | `PARAMETER_AA` | none (default 0) |
+| sature-delay | freq | `PARAMETER_AB` | none (default 1000) |
+| sature-delay | diff | `PARAMETER_AC` | none (default 0) |
+| sature-delay | pingpong | `PARAMETER_AD` | none (default 0) |
 | tape-hysteresis | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
 | tape-hysteresis | bias | `PARAMETER_B` | Knob 2 + CV in 2 |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -165,6 +231,12 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Port 10 (encoder 1, select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| householder-fdn-16 | size | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| householder-fdn-16 | decay | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| householder-fdn-16 | damping | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| householder-fdn-16 | mix | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | hp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | hp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | lp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
@@ -177,6 +249,22 @@ recorded (devices.md), not designed for.
 | precision-svf-48db | width | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | precision-svf-48db | agc | `PARAMETER_AB` | Port 10 (encoder 1, select) |
 | precision-svf-48db | smooth | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| pulsar-synth | f0 | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| pulsar-synth | formant_f | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| pulsar-synth | duty_ratio | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| pulsar-synth | masking | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| pulsar-synth | wave_shape | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| pulsar-synth | win_type | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| pulsar-synth | pan_spread | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| sature-delay | time | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| sature-delay | fb | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| sature-delay | crush | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| sature-delay | mix_bal | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| sature-delay | tilt | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| sature-delay | mode | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| sature-delay | freq | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| sature-delay | diff | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| sature-delay | pingpong | `PARAMETER_AD` | Port 12 (encoder 2, select) |
 | tape-hysteresis | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | tape-hysteresis | bias | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -207,6 +295,12 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| householder-fdn-16 | size | `PARAMETER_A` | Knob + CV A |
+| householder-fdn-16 | decay | `PARAMETER_B` | Knob + CV B |
+| householder-fdn-16 | damping | `PARAMETER_C` | Knob + CV C |
+| householder-fdn-16 | mix | `PARAMETER_D` | Knob + CV D |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
@@ -219,6 +313,22 @@ recorded (devices.md), not designed for.
 | precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
 | precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
 | precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| pulsar-synth | f0 | `PARAMETER_A` | Knob + CV A |
+| pulsar-synth | formant_f | `PARAMETER_B` | Knob + CV B |
+| pulsar-synth | duty_ratio | `PARAMETER_C` | Knob + CV C |
+| pulsar-synth | masking | `PARAMETER_D` | Knob + CV D |
+| pulsar-synth | wave_shape | `PARAMETER_E` | none (default 0) |
+| pulsar-synth | win_type | `PARAMETER_AA` | none (default 1) |
+| pulsar-synth | pan_spread | `PARAMETER_AB` | none (default 0.5) |
+| sature-delay | time | `PARAMETER_A` | Knob + CV A |
+| sature-delay | fb | `PARAMETER_B` | Knob + CV B |
+| sature-delay | crush | `PARAMETER_C` | Knob + CV C |
+| sature-delay | mix_bal | `PARAMETER_D` | Knob + CV D |
+| sature-delay | tilt | `PARAMETER_E` | none (default 0) |
+| sature-delay | mode | `PARAMETER_AA` | none (default 0) |
+| sature-delay | freq | `PARAMETER_AB` | none (default 1000) |
+| sature-delay | diff | `PARAMETER_AC` | none (default 0) |
+| sature-delay | pingpong | `PARAMETER_AD` | none (default 0) |
 | tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
 | tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |

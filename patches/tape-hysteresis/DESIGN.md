@@ -89,8 +89,7 @@ at their defaults. Buttons and gates unused.
 
 ## Route
 
-**Faust, provisional** (D18). The routes agree to -68.0 dB re RMS (`results/native.md`) and both fit every
-platform (OWL1: Faust 52380 bytes, Gen 22564, against 64K), so by D10's order CPU decides: on the host the Faust
-route is slightly cheaper (33.6 ns/sample against 36.1). The difference is small, so the choice is provisional:
-the Genius rows of both routes (task genius-web, `results/device-genius.md`) settle it; if Gen is cheaper on the
-device, or the Faust build crowds the Modular, choose Gen.
+**Faust** (D18, settled by D21). The routes agree to -68.0 dB re RMS (`results/native.md`) and both fit every
+platform (OWL1: Faust 52380 bytes, Gen 22564, against 64K), so by D10's order CPU decides. On the Genius
+(v22.4.0, OWL3, block 128, `results/device-genius.md`) both routes run at 7%, so Gen is not cheaper on the
+device; on the host the Faust route is slightly cheaper (33.6 ns/sample against 36.1). Not provisional.
