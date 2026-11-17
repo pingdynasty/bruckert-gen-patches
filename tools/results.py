@@ -139,18 +139,26 @@ def md_native(d):
     return "\n".join(out) + "\n"
 
 
+def _params(r):
+    """The Params cell: how many registered, and whether that is all of the model's."""
+    reg, names = r.get("params_registered"), r.get("params")
+    if reg is None:
+        return f"{len(names)}" if names else "–"
+    return f"{'all' if reg else 'missing'} ({len(names or [])})"
+
+
 def md_device(d):
     out = [f"# Device results: {d['device']} ({d['platform']})", "",
            f"Generated from `results/device-{d['device'].lower()}.json` by `tools/results.py md`; do not edit. "
            "Measured with `tools/owl-bench` (RAM only, one run at a time). Formats: [README.md](README.md).", "",
            "| Model | Route | Status | CPU % | Memory (bytes) | Block size | Sample rate | Firmware | Binary (bytes) "
-           "| Date | Note |",
-           "|---|---|---|---:|---:|---:|---:|---|---:|---|---|"]
+           "| Params | Date | Note |",
+           "|---|---|---|---:|---:|---:|---:|---|---:|---|---|---|"]
     for r in sorted(d["rows"], key=lambda r: (r["model"], r["route"], r["block_size"] or 0, r["date"])):
         out.append(" | ".join([
             f"| {r['model']}", r["route"], r["status"], _f(r["cpu_pct"], "{}"), _f(r["memory_bytes"], "{}"),
             _f(r["block_size"], "{}"), _f(r.get("sample_rate"), "{}"), r["firmware"],
-            _f(r.get("binary_bytes"), "{}"), r["date"], r.get("note", "")]) + " |")
+            _f(r.get("binary_bytes"), "{}"), _params(r), r["date"], r.get("note", "")]) + " |")
     return "\n".join(out) + "\n"
 
 

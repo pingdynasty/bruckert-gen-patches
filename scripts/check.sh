@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")/.."
 fail=0
 for f in README.md LICENSE LICENSE-MIT ATTRIBUTIONS.md tools/owl-build tools/owl-bench tools/native-render \
-         tools/owl/idle/idle.dsp tools/owl/idle-OWL2.bin tools/owl/idle-OWL3.bin \
+         tools/owl/idle/idle.dsp tools/owl/idle-OWL1.bin tools/owl/idle-OWL2.bin tools/owl/idle-OWL3.bin \
          results/README.md results/schema/native.schema.json results/schema/device.schema.json; do
   [ -e "$f" ] || { echo "check: missing $f"; fail=1; }
 done
@@ -19,11 +19,11 @@ for f in results/schema/*.json; do
 done
 
 # the idle patches of the CPU guard: small, and the only committed binaries besides the web assets
-for p in OWL2 OWL3; do
+for p in OWL1 OWL2 OWL3; do
   f="tools/owl/idle-$p.bin"
   [ -f "$f" ] && [ "$(wc -c < "$f")" -lt 65536 ] || { echo "check: $f missing or not small"; fail=1; }
 done
-bins="$(git ls-files -- '*.bin' '*.elf' '*.o' '*.a' '*.wasm' | grep -v -e '^tools/owl/idle-OWL[23]\.bin$' -e '^web/' || true)"
+bins="$(git ls-files -- '*.bin' '*.elf' '*.o' '*.a' '*.wasm' | grep -v -e '^tools/owl/idle-OWL[123]\.bin$' -e '^web/' || true)"
 [ -z "$bins" ] || { echo "check: binaries committed outside web/: $bins"; fail=1; }
 
 # results: every JSON valid against its schema, every .md regenerated from its JSON; the tools' own tests

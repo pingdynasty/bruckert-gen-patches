@@ -8,7 +8,7 @@
   "properties": {
     "schema": {"enum": ["owl-gen-patches/device/1"]},
     "device": {"enum": ["Modular", "Genius", "Witch", "Magus", "Lich"]},
-    "platform": {"enum": ["OWL2", "OWL3"]},
+    "platform": {"enum": ["OWL1", "OWL2", "OWL3"]},
     "rows": {
       "type": "array",
       "items": {
@@ -26,6 +26,8 @@
           "cpu_pct": {"type": ["integer", "null"], "minimum": 0},
           "memory_bytes": {"type": ["integer", "null"], "minimum": 0},
           "binary_bytes": {"type": ["integer", "null"], "minimum": 0},
+          "params": {"type": "array", "items": {"type": "string"}},
+          "params_registered": {"type": ["boolean", "null"]},
           "seconds": {"type": ["number", "null"], "minimum": 0},
           "session": {"type": "string"},
           "note": {"type": "string"}

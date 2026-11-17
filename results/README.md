@@ -77,7 +77,8 @@ of each output. Timing always uses the playable programs (Faust `process`, the e
 {"schema": "owl-gen-patches/device/1", "device": "Genius", "platform": "OWL3", "rows": [ROW, ...]}
 ```
 
-`device` is one of `Modular`, `Genius`, `Witch`, `Magus`, `Lich`; `platform` `OWL2` (Modular) or `OWL3`. Each ROW:
+`device` is one of `Modular`, `Genius`, `Witch`, `Magus`, `Lich`; `platform` the one the device runs per D1 (docs/decisions.md): `OWL1` (Modular), `OWL3` (Genius, Magus3), `OWL2` or
+`OWL3` (Witch, Lich, Magus: read from the device, or `OWL_PLATFORM`). Each ROW:
 
 | Field | Meaning |
 |---|---|
@@ -87,6 +88,7 @@ of each output. Timing always uses the playable programs (Faust `process`, the e
 | `date` | `YYYY-MM-DD` |
 | `status` | `ok`, `cpu-guard` (over the limit, unloaded: `owl-bench` exit 3), `failed` (upload or hardware failure), `too-big` (does not fit), `not-run` |
 | `cpu_pct`, `memory_bytes` | the patch's `PROGRAM_STATS` (`cpu=`, `memory=`), null if none |
+| `params`, `params_registered` | optional: the parameter names the patch registered (`owl-bench`'s `params:` lines), and whether they are every parameter of the model's `params.json` (null if not run) |
 | `binary_bytes`, `seconds`, `session`, `note` | optional: the size of `patch.bin`, the run length, the loop session, what happened |
 
 Write the JSON, then `tools/results.py md results/device-<device>.json`.
