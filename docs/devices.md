@@ -94,9 +94,14 @@ OWL2 144K, OWL3 80K (or 512K when built with `PLATFORM=OWL3`). The OWL1 and OWL2
 patch at the same address (`OwlProgram/Source/owl1.ld:11`, `owl2.ld:11`), so per the README an OWL2 build up to
 64K also runs on OWL1, with 1M of external RAM instead of 8M (`owl1.ld:12`, `owl2.ld:12`).
 
-**Uncertain:** the loop's plan builds the Modular for OWL2 and the Witch, Magus and Lich for OWL3. The sources say
-the Modular is OWL1, and the Witch, Magus and Lich have both an OWL2 project (the one `make all` builds) and an
-OWL3 project. Which one a unit runs has to come from the device. `HARDWARE_VERSION` is `"Magus3"` on Magus3
+**Decided (D1, `docs/decisions.md`):** the Modular is built with `PLATFORM=OWL1` and must fit 64K; the Witch, Magus
+and Lich, which have both an OWL2 project (the one `make all` builds) and an OWL3 project, are built for both, and
+the platform a unit runs is read from the device. `tools/owl-build` takes OWL1, OWL2 or OWL3 and fails a
+`patch.bin` over 64K, 144K or 512K; `tools/owl-bench` chooses the platform with `tools/owl/owlplatform.py`
+(`choose`). The prebuilt `libowlprg.a` and `libdaisysp.a` (`$LOOP_ROOT/vendor/owl-libs`) are Cortex-M4 with
+fpv4-sp-d16 (`arm-none-eabi-readelf -A`: `Tag_CPU_name: "7E-M"`, `Tag_FP_arch: VFPv4-D16`), the same flags as
+OWL1 and OWL2 in `compile.mk`, so they link for OWL1 unchanged. OWL1 has 1M of external RAM (`owl1.ld:12`), so a
+patch's heap (delay lines) must fit 1M there. `HARDWARE_VERSION` is `"Magus3"` on Magus3
 (`Magus3/Inc/hardware.h:6`) but `"Witch"` and `"Lich"` on both platforms (`Witch3/Core/Inc/hardware.h:6`,
 `Lich3/Core/Inc/hardware.h:6`), so the version string alone won't tell OWL2 and OWL3 apart for those two.
 Hardware ids (`Source/hardware_ids.h`): Magus 0x19, Lich 0x1e, Witch 0x1f, Genius 0x20, OWL Modular 0x22.

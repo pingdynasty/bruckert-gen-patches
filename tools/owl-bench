@@ -10,11 +10,14 @@
 #  - Probes the device before and after. If it doesn't answer, exits 2: a hardware failure, which blocks the
 #    task, not the loop. Report it and move on.
 #  - CPU guard: if the patch reports more than OWL_CPU_MAX percent (default 85), it is replaced at once by the
-#    empty patch of the device's platform (tools/owl/idle-OWL2.bin or idle-OWL3.bin, from tools/owl/idle/) and
-#    the run exits 3. An overloaded patch can trip the firmware watchdog and leave the device in its bootloader.
-#    The platform comes from the firmware version the device reports (tools/owl/owlplatform.py), or from
-#    OWL_PLATFORM (OWL2 or OWL3) if set: the Witch and Lich report the same name on OWL2 and OWL3 firmware, so
-#    they need it. Without a known platform and its idle patch, nothing is uploaded.
+#    empty patch of the device's platform (tools/owl/idle-OWL1.bin, idle-OWL2.bin or idle-OWL3.bin, from
+#    tools/owl/idle/) and the run exits 3. An overloaded patch can trip the firmware watchdog and leave the
+#    device in its bootloader.
+#  - Platform per D1 (docs/decisions.md), from the firmware version the device reports (tools/owl/owlplatform.py
+#    choose): Genius and Magus3 OWL3, Modular OWL1, Magus OWL2; the Witch and Lich report the same name on OWL2
+#    and OWL3 firmware, so they need OWL_PLATFORM=OWL2|OWL3 from the operator. An unknown device, a Witch or
+#    Lich without OWL_PLATFORM, or an OWL_PLATFORM that contradicts the device: nothing is uploaded (exit 1).
+#    The patch must be built for that platform (tools/owl-build); a patch.bin over its limit is refused.
 # Output: lines `status: ...`, `firmware: ...`, `device: ...`, `platform: ...`, `blocksize: N`, `samplerate: N`,
 # `stats: CPU: N% Memory: M`, `params: ...`, then `cpu=N memory=M`.
 # Exit: 0 ok, 1 usage or upload error, 2 hardware failure (no device, or no answer), 3 CPU guard.
@@ -47,11 +50,17 @@ if ! dev="$("$py" "$here/owl/owlprobe.py" --info 2>&1)"; then
   echo "owl-bench: HARDWARE FAILURE before upload: $dev" >&2; exit 2
 fi
 echo "$dev" | sed -e '1s/^/status: /'
-platform="${OWL_PLATFORM:-$(echo "$dev" | sed -n 's/^platform: //p')}"
+fw="$(echo "$dev" | sed -n 's/^firmware: //p')"
+platform="$(OWL_PLATFORM="${OWL_PLATFORM:-}" "$py" "$here/owl/owlplatform.py" "$fw")" || {
+  echo "owl-bench: no platform for this device, nothing uploaded" >&2; exit 1; }
+echo "platform: $platform (chosen)"
 case "$platform" in
-  OWL2|OWL3) ;;
-  *) echo "owl-bench: unknown platform (${platform:-none}) for this device: set OWL_PLATFORM=OWL2|OWL3" >&2; exit 1 ;;
+  OWL1) limit=65536 ;;
+  OWL2) limit=147456 ;;
+  OWL3) limit=524288 ;;
 esac
+size="$(wc -c < "$bin" | tr -d ' ')"
+[ "$size" -le "$limit" ] || { echo "owl-bench: $bin is $size bytes, over the $platform limit of $limit: not uploaded" >&2; exit 1; }
 idle="$here/owl/idle-$platform.bin"
 [ -f "$idle" ] || { echo "owl-bench: no idle patch $idle for the CPU guard (tools/owl/idle/build.sh)" >&2; exit 1; }
 

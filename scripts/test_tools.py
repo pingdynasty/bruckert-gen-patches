@@ -3,9 +3,11 @@
 
 - tools/results.py: the schemas accept the committed results and reject broken rows; the Markdown is a pure
   function of the JSON.
-- tools/owl/owlplatform.py: firmware version strings give the right platform, unknown names give none.
+- tools/owl/owlplatform.py: firmware version strings give the right platform, unknown names give none; the
+  platform choice of tools/owl-bench follows D1 (Genius and Magus3 OWL3, Modular OWL1, Witch and Lich only with
+  OWL_PLATFORM, anything else refused).
 """
-import copy, json, os, sys
+import copy, json, os, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -49,17 +51,46 @@ expect(results.validate(device, dschema) == [], "a device file is valid")
 bad = copy.deepcopy(device)
 bad["device"] = "Pedal"
 expect(results.validate(bad, dschema) != [], "the device schema rejects an unknown device")
+ok1 = copy.deepcopy(device)
+ok1.update(device="Modular", platform="OWL1")
+ok1["rows"][0].update(params=["a", "b"], params_registered=True)
+expect(results.validate(ok1, dschema) == [], "a Modular OWL1 file with registered params is valid")
+expect("| all (2) |" in results.md_device(ok1), "device Markdown shows the registered params")
+bad = copy.deepcopy(ok1)
+bad["rows"][0]["params"] = "a b"
+expect(results.validate(bad, dschema) != [], "the device schema rejects params that are not a list")
 md1 = results.md_device(device)
 expect(md1 == results.md_device(copy.deepcopy(device)) and "| idle | idle | ok | 1 |" in md1, "device Markdown")
 expect(results.md_native(d) == results.md_native(copy.deepcopy(d)), "native Markdown is deterministic")
 
 # owlplatform
 for s, plat in [("Genius v22.5.0", "OWL3"), ("Witch v22.4.1", None), ("Magus3 v22.5.0", "OWL3"),
-                ("Magus v22.5.0", "OWL2"), ("Lich v22.5.0", None), ("OWL Modular v21.0", "OWL2"),
+                ("Magus v22.5.0", "OWL2"), ("Lich v22.5.0", None), ("OWL Modular v21.0", "OWL1"),
                 ("Wizard v22.5.0", None), ("OWL Pedal mkII v22.5.0", None), ("", None)]:
     expect(owlplatform.device_of(s)[1] == plat, f"owlplatform {s!r} -> {plat}")
 expect(owlplatform.device_of("Witch v22.4.1")[0] == "Witch", "an ambiguous name still names the device")
 expect(owlplatform.parse_version("Genius v22.5.0") == ("Genius", "v22.5.0"), "parse_version")
+
+# the platform choice (D1): (version, OWL_PLATFORM) -> platform, or None (refused)
+for s, env, plat in [
+    ("Genius v22.4.0", None, "OWL3"), ("Genius v22.4.0", "OWL3", "OWL3"), ("Genius v22.4.0", "OWL2", None),
+    ("Magus3 v22.5.0", None, "OWL3"), ("Magus3 v22.5.0", "OWL2", None), ("Magus v22.5.0", None, "OWL2"),
+    ("OWL Modular v21.0", None, "OWL1"), ("OWL Modular v21.0", "OWL2", None),
+    ("Witch v22.5.0", None, None), ("Witch v22.5.0", "OWL2", "OWL2"), ("Witch v22.5.0", "OWL3", "OWL3"),
+    ("Witch v22.5.0", "OWL1", None), ("Witch v22.5.0", "OWL4", None), ("Lich v22.5.0", "", None),
+    ("Lich v22.5.0", "OWL3", "OWL3"), ("Wizard v22.5.0", "OWL2", None), ("", None, None), ("no response", None, None),
+]:
+    got, why = owlplatform.choose(s, env)
+    expect(got == plat, f"choose({s!r}, OWL_PLATFORM={env!r}) -> {plat}, got {got}")
+    expect((why is None) == (plat is not None), f"choose({s!r}, {env!r}) gives a reason exactly when it refuses")
+expect("OWL_PLATFORM" in owlplatform.choose("Witch v22.5.0")[1], "the Witch refusal says to set OWL_PLATFORM")
+# the command line owl-bench calls: platform on stdout, exit 0; refused: exit 1, nothing on stdout
+cli = os.path.join(ROOT, "tools", "owl", "owlplatform.py")
+for s, env, out, rc in [("Genius v22.4.0", "", "OWL3", 0), ("OWL Modular v21.0", "", "OWL1", 0),
+                        ("Lich v22.5.0", "", "", 1), ("Lich v22.5.0", "OWL2", "OWL2", 0), ("Genius v22.4.0", "OWL1", "", 1)]:
+    r = subprocess.run([sys.executable, cli, s], capture_output=True, text=True,
+                       env={**os.environ, "OWL_PLATFORM": env})
+    expect((r.returncode, r.stdout.strip()) == (rc, out), f"owlplatform.py {s!r} OWL_PLATFORM={env!r} -> {out or 'refused'}")
 
 for f in fails:
     print("test_tools: FAIL:", f)

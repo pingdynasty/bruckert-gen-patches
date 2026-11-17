@@ -2,7 +2,7 @@
 
 The first line is the status (PROGRAM_STATS, or the error). With --info, read-only requests follow (CC 67:
 REQUEST_SETTINGS, OpenWare Source/MidiHandler.cpp): the firmware version (0x20) and the configuration (0x03),
-printed as `firmware: <hardware> <version>`, `device: <device>`, `platform: <OWL2|OWL3|unknown>` (from
+printed as `firmware: <hardware> <version>`, `device: <device>`, `platform: <OWL1|OWL2|OWL3|unknown>` (from
 tools/owl/owlplatform.py), `blocksize: N`, `samplerate: N` (the "BS" and "FS" settings, when sent)."""
 import os, sys, time, rtmidi
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

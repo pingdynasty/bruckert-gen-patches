@@ -4,7 +4,10 @@
 # Build one patch with OwlProgram, out of tree.
 #   faust: <source-dir>/<name>.dsp (plus its .lib files), OwlProgram FAUST=<name>
 #   gen:   <source-dir>/<name>.cpp and .h (a Max gen~ export), OwlProgram GEN=<name>
-#   platform: OWL2 (Modular, Pedal; Cortex-M4) or OWL3 (Genius, Witch, Magus, Lich; Cortex-M7)
+#   platform: OWL1 (Modular; STM32F405), OWL2 (Witch, Magus, Lich on their OWL2 firmware; STM32F427) or OWL3
+#             (Genius; Witch, Magus, Lich on their OWL3 firmware; STM32H743). See docs/decisions.md D1.
+#             A patch.bin over the platform's limit fails the build (OwlProgram README.md, Target Platform):
+#             OWL1 64K, OWL2 144K, OWL3 512K (PLATFORM=OWL3 links into the H7's 512K D1 RAM, Source/owl3.ld).
 #   target: patch (default), native, test, run, web; several are allowed
 # Output goes to <out-dir> (OwlProgram BUILD): patch.bin, patch.elf, Test/patch, web/patch.js.
 # OwlProgram is $OWLPROGRAM, else the OwlProgram worktree next to this repo (each session has its own).
@@ -19,6 +22,12 @@ owl="${OWLPROGRAM:-$(cd "$here/../../OwlProgram" 2>/dev/null && pwd)}"
 [ -f "$owl/Makefile" ] || { echo "owl-build: OwlProgram not found ($owl); set OWLPROGRAM" >&2; exit 1; }
 for a in "$root"/vendor/owl-libs/*.a; do [ -f "$owl/Libraries/$(basename "$a")" ] || cp "$a" "$owl/Libraries/"; done
 mkdir -p "$out"; out="$(cd "$out" && pwd)"
+case "$platform" in
+  OWL1) limit=65536 ;;
+  OWL2) limit=147456 ;;
+  OWL3) limit=524288 ;;
+  *) echo "owl-build: platform must be OWL1, OWL2 or OWL3" >&2; exit 1 ;;
+esac
 case "$kind" in
   faust) var=FAUST ;;
   gen)   var=GEN ;;
@@ -28,4 +37,11 @@ cd "$owl"
 for t in $targets; do
   # each target in its own make: OwlProgram's sub-makes share BUILD
   make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t"
+  if [ "$t" = patch ]; then
+    size="$(wc -c < "$out/patch.bin" | tr -d ' ')"
+    if [ "$size" -gt "$limit" ]; then
+      echo "owl-build: $out/patch.bin is $size bytes, over the $platform limit of $limit" >&2
+      rm -f "$out/patch.bin"; exit 1
+    fi
+  fi
 done

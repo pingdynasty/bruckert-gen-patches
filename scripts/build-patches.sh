@@ -3,7 +3,7 @@
 #
 # Build patches/<model>/ with tools/owl-build, for each model, route and target given (default: every model
 # under patches/, both routes, every target). Targets:
-#   OWL2, OWL3   the device patch (patch.bin) for that platform
+#   OWL1, OWL2, OWL3   the device patch (patch.bin) for that platform (owl-build fails one over its limit)
 #   native       the native build (OwlProgram `native`, OWL3 settings)
 #   test         the native test program (OwlProgram `test`, Test/test: runs the patch once)
 #   web          the web build (OwlProgram `web`, web/patch.js)
@@ -23,7 +23,7 @@ while getopts m:r:t: opt; do
 done
 [ -n "$models" ] || models="$(ls patches)"
 [ -n "$routes" ] || routes="faust gen"
-[ -n "$targets" ] || targets="OWL2 OWL3 native test web"
+[ -n "$targets" ] || targets="OWL1 OWL2 OWL3 native test web"
 out=build/patches
 mkdir -p "$out"
 summary="$out/summary.tsv"
@@ -39,7 +39,7 @@ for m in $models; do
     esac
     for t in $targets; do
       case "$t" in
-        OWL2|OWL3) platform="$t"; mk=patch; main=patch.bin ;;
+        OWL1|OWL2|OWL3) platform="$t"; mk=patch; main=patch.bin ;;
         native) platform=OWL3; mk=native; main=Test/patch ;;
         test) platform=OWL3; mk=test; main=Test/test ;;
         web) platform=OWL3; mk=web; main=web/patch.js ;;
