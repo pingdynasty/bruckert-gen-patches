@@ -15,7 +15,8 @@
 # <out-dir>, and <out-dir>/patch.opt says "-Os" (it is removed when the -O3 build fits). Only for OWL1, only on
 # that overflow, and not when CPPFLAGS is set by the caller.
 # OwlProgram is $OWLPROGRAM, else the OwlProgram worktree next to this repo (each session has its own).
-# OwlProgram's prebuilt libraries are untracked, so they are copied in from $LOOP_ROOT/vendor/owl-libs.
+# OwlProgram's prebuilt libraries are untracked, so they are copied in from $LOOP_ROOT/vendor/owl-libs when
+# that exists and OwlProgram has none; elsewhere, run OwlProgram's `make libs` once (its README).
 set -eu
 kind="${1:?usage: owl-build <faust|gen> <source-dir> <name> <platform> <out-dir> [target...]}"
 src="$(cd "${2:?}" && pwd)"; name="${3:?}"; platform="${4:?}"; out="${5:?}"; shift 5
@@ -25,6 +26,7 @@ root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
 owl="${OWLPROGRAM:-$(cd "$here/../../OwlProgram" 2>/dev/null && pwd)}"
 [ -f "$owl/Makefile" ] || { echo "owl-build: OwlProgram not found ($owl); set OWLPROGRAM" >&2; exit 1; }
 for a in "$root"/vendor/owl-libs/*.a; do
+  [ -f "$a" ] || continue  # no vendored libraries (outside the loop): OwlProgram's own `make libs` ones
   [ "$(basename "$a")" = libowlweb.a ] && continue  # built from the worktree's sources (weblib, below)
   [ -f "$owl/Libraries/$(basename "$a")" ] || cp "$a" "$owl/Libraries/"
 done
