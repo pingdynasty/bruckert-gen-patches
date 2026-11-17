@@ -79,7 +79,28 @@ MODEL_FIXES = {
                       "// added by hand (owl-gen-patches docs/decisions.md D8).",
         "gen_note": "// GEN_SCALE_LOG on cutoff added by hand, as [scale:log] on the Faust route (docs/decisions.md D8).",
     },
+    "precision-svf-48db": {
+        "faust_note": ". By hand: width, agc, smooth\n"
+                      "// on AA, AB, AC (D3) and a log taper on frequency (D14), docs/decisions.md D15.",
+        "gen_note": "// width, agc, smooth on AA, AB, AC (D3) and GEN_SCALE_LOG on frequency (D14), by hand\n"
+                    "// (docs/decisions.md D15).",
+    },
+    "tape-hysteresis": {
+        "faust_note": ". By hand: gainout on D,\n"
+                      "// mix_pct on E, remanence and speed_khz on AA, AB (docs/decisions.md D16).",
+        "gen_note": "// gainout on D, mix_pct on E, remanence and speed_khz on AA, AB, by hand (docs/decisions.md D16).",
+    },
 }
+# the butterworths (D13, D14): a log taper on freq, and a dual-mono `process` on the Faust route
+for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):
+    MODEL_FIXES[_m] = {
+        "faust_note": ". By hand (docs/decisions.md D13,\n"
+                      "// D14): a log taper on freq, and `process` dual-mono (the same filter on both channels; `det`\n"
+                      "// stays the port's mono program, the one the export is compared with).",
+        "gen_note": "// GEN_SCALE_LOG on freq added by hand, as [scale:log] on the Faust route (docs/decisions.md D14).",
+        "faust": [("process = bw.%s(freq, smooth);\ndet = process;\n" % _f,
+                   "mono = bw.%s(freq, smooth);\nprocess = mono, mono;\ndet = mono;\n" % _f)],
+    }
 WIDGET = re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
