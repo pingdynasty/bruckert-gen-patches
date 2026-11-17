@@ -4,19 +4,19 @@
   "parameters": [
     {
       "name": "a",
-      "owl": "A"
-    },
-    {
-      "name": "b",
-      "owl": "B"
-    },
-    {
-      "name": "shape",
       "owl": "C"
     },
     {
-      "name": "steepness",
+      "name": "b",
       "owl": "D"
+    },
+    {
+      "name": "shape",
+      "owl": "A"
+    },
+    {
+      "name": "steepness",
+      "owl": "B"
     },
     {
       "name": "clamp_in",

@@ -16,7 +16,7 @@
     },
     {
       "name": "tilt",
-      "owl": "D"
+      "owl": "AC"
     },
     {
       "name": "predelay",
@@ -24,15 +24,16 @@
     },
     {
       "name": "speed",
-      "owl": "F"
+      "owl": "AA",
+      "scale": "log"
     },
     {
       "name": "depth",
-      "owl": "G"
+      "owl": "AB"
     },
     {
       "name": "mix_rev",
-      "owl": "H"
+      "owl": "D"
     }
   ]
 }

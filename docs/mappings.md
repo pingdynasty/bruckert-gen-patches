@@ -1,0 +1,138 @@
+# Control mappings
+
+DEL5 (decisions and mappings), G2: every model's parameters on every device, one table per device (Modular,
+Genius, Witch, Magus, Lich), a row per (model, parameter). The OwlProgram id is the parameter's id on both routes
+(`patches/<model>/params.json`, `[OWL:]` in the Faust program, `gen/GenParameterMap.h`); the controls and the ids
+they drive are those of [devices.md](devices.md). Each model's `DESIGN.md` explains its choices; its Mapping table
+gives the same controls (`scripts/check-design.py` checks that they agree).
+
+How to read the Control column:
+
+- `Knob + CV A`: the panel knob and its CV jack, summed (Modular, Lich). `Knob 1 + CV in 1`: the Witch's knob and
+  its attenuverted CV input.
+- `Encoder 1 (at load)`, `Encoder 2 (at load)`: the Genius encoder that selects this parameter when the patch
+  loads. `Encoder (select)`: reached by pushing an encoder and choosing it. `CV A in`, `CV B in`: the Genius CV
+  input assigned to it at load (the first two parameters in alphabetical order, D11; reassignable on the
+  device).
+- `Port n (encoder k ...)`: the Magus port (0-10 V CV in, LED) of the parameter, and the encoder that adjusts it,
+  at load or by select (encoder k can select only its own block of ids, devices.md).
+- `none (default x)`: no control on that device; the parameter stays at its default (D2).
+
+Platforms (D1): Modular OWL1; Genius OWL3; Witch, Magus and Lich OWL2 or OWL3 as the unit runs, with the
+OWL2 panels' ids. The Witch3 firmware has no panel code, so on an OWL3 Witch these mappings do not hold; that is
+recorded (devices.md), not designed for.
+
+## Modular
+
+| Model | Parameter | OwlProgram id | Control |
+|---|---|---|---|
+| curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
+| curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
+| curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
+| curvature-shaper | b | `PARAMETER_D` | Knob + CV D |
+| curvature-shaper | clamp_in | `PARAMETER_E` | none (default 1) |
+| erbeverb-clone | size | `PARAMETER_A` | Knob + CV A |
+| erbeverb-clone | decay | `PARAMETER_B` | Knob + CV B |
+| erbeverb-clone | absorb | `PARAMETER_C` | Knob + CV C |
+| erbeverb-clone | tilt | `PARAMETER_AC` | none (default 0) |
+| erbeverb-clone | predelay | `PARAMETER_E` | none (default 10) |
+| erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
+| erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
+| erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
+| zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
+| zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |
+| zdf-diode-ladder | env_mod | `PARAMETER_D` | Knob + CV D |
+| zdf-diode-ladder | accent | `PARAMETER_E` | none (default 0) |
+
+## Genius
+
+| Model | Parameter | OwlProgram id | Control |
+|---|---|---|---|
+| curvature-shaper | shape | `PARAMETER_A` | Encoder 1 (at load) |
+| curvature-shaper | steepness | `PARAMETER_B` | Encoder 2 (at load) |
+| curvature-shaper | a | `PARAMETER_C` | Encoder (select), CV A in |
+| curvature-shaper | b | `PARAMETER_D` | Encoder (select), CV B in |
+| curvature-shaper | clamp_in | `PARAMETER_E` | Encoder (select) |
+| erbeverb-clone | size | `PARAMETER_A` | Encoder 1 (at load) |
+| erbeverb-clone | decay | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| erbeverb-clone | absorb | `PARAMETER_C` | Encoder (select), CV A in |
+| erbeverb-clone | tilt | `PARAMETER_AC` | Encoder (select) |
+| erbeverb-clone | predelay | `PARAMETER_E` | Encoder (select) |
+| erbeverb-clone | speed | `PARAMETER_AA` | Encoder (select) |
+| erbeverb-clone | depth | `PARAMETER_AB` | Encoder (select) |
+| erbeverb-clone | mix_rev | `PARAMETER_D` | Encoder (select) |
+| zdf-diode-ladder | cutoff | `PARAMETER_A` | Encoder 1 (at load), CV B in |
+| zdf-diode-ladder | resonance | `PARAMETER_B` | Encoder 2 (at load) |
+| zdf-diode-ladder | drive | `PARAMETER_C` | Encoder (select) |
+| zdf-diode-ladder | env_mod | `PARAMETER_D` | Encoder (select) |
+| zdf-diode-ladder | accent | `PARAMETER_E` | Encoder (select), CV A in |
+
+## Witch
+
+| Model | Parameter | OwlProgram id | Control |
+|---|---|---|---|
+| curvature-shaper | shape | `PARAMETER_A` | Knob 1 + CV in 1 |
+| curvature-shaper | steepness | `PARAMETER_B` | Knob 2 + CV in 2 |
+| curvature-shaper | a | `PARAMETER_C` | Knob 3 + CV in 3 |
+| curvature-shaper | b | `PARAMETER_D` | Knob 4 + CV in 4 |
+| curvature-shaper | clamp_in | `PARAMETER_E` | Knob 5 |
+| erbeverb-clone | size | `PARAMETER_A` | Knob 1 + CV in 1 |
+| erbeverb-clone | decay | `PARAMETER_B` | Knob 2 + CV in 2 |
+| erbeverb-clone | absorb | `PARAMETER_C` | Knob 3 + CV in 3 |
+| erbeverb-clone | tilt | `PARAMETER_AC` | none (default 0) |
+| erbeverb-clone | predelay | `PARAMETER_E` | Knob 5 |
+| erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
+| erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
+| erbeverb-clone | mix_rev | `PARAMETER_D` | Knob 4 + CV in 4 |
+| zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob 1 + CV in 1 |
+| zdf-diode-ladder | resonance | `PARAMETER_B` | Knob 2 + CV in 2 |
+| zdf-diode-ladder | drive | `PARAMETER_C` | Knob 3 + CV in 3 |
+| zdf-diode-ladder | env_mod | `PARAMETER_D` | Knob 4 + CV in 4 |
+| zdf-diode-ladder | accent | `PARAMETER_E` | Knob 5 |
+
+## Magus
+
+| Model | Parameter | OwlProgram id | Control |
+|---|---|---|---|
+| curvature-shaper | shape | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| curvature-shaper | steepness | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| curvature-shaper | a | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| curvature-shaper | b | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| curvature-shaper | clamp_in | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| erbeverb-clone | size | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| erbeverb-clone | decay | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| erbeverb-clone | absorb | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| erbeverb-clone | tilt | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| erbeverb-clone | predelay | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| erbeverb-clone | speed | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| erbeverb-clone | depth | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| erbeverb-clone | mix_rev | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| zdf-diode-ladder | cutoff | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| zdf-diode-ladder | resonance | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| zdf-diode-ladder | drive | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| zdf-diode-ladder | env_mod | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| zdf-diode-ladder | accent | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+
+## Lich
+
+| Model | Parameter | OwlProgram id | Control |
+|---|---|---|---|
+| curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
+| curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
+| curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
+| curvature-shaper | b | `PARAMETER_D` | Knob + CV D |
+| curvature-shaper | clamp_in | `PARAMETER_E` | none (default 1) |
+| erbeverb-clone | size | `PARAMETER_A` | Knob + CV A |
+| erbeverb-clone | decay | `PARAMETER_B` | Knob + CV B |
+| erbeverb-clone | absorb | `PARAMETER_C` | Knob + CV C |
+| erbeverb-clone | tilt | `PARAMETER_AC` | none (default 0) |
+| erbeverb-clone | predelay | `PARAMETER_E` | none (default 10) |
+| erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
+| erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
+| erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
+| zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
+| zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |
+| zdf-diode-ladder | env_mod | `PARAMETER_D` | Knob + CV D |
+| zdf-diode-ladder | accent | `PARAMETER_E` | none (default 0) |

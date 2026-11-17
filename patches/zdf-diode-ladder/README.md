@@ -7,11 +7,11 @@ OWL sources of Max Bruckert's `zdf-diode-ladder` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | cutoff | 20 .. 20000 | 1200 | 20 .. 20000 |
+| A | cutoff (log taper) | 20 .. 20000 | 1200 | 20 .. 20000 |
 | B | resonance | 0 .. 1.2 | 0.75 | 0 .. 1.2 |
 | C | drive | 0 .. 100 | 20 | 0 .. 100 |
 | D | env_mod | -100 .. 100 | 0 | -100 .. 100 |
@@ -31,6 +31,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 <!-- notes -->
 - Both routes register the five parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines).
-- cutoff is a linear 20..20000 Hz knob on both routes (default 1200 Hz is 6% of the travel): an exponential
-  knob response is for the device mappings.
+- cutoff has a log taper on both routes: `[scale:log]` on the Faust widget, `GEN_SCALE_LOG` in
+  `gen/GenParameterMap.h`, which need OwlProgram's support for them (commit "Exponential knob response"); the
+  default 1200 Hz is at 59% of the travel instead of 6% (docs/decisions.md D4, D8). Range and default unchanged:
+  no native re-render needed. The build sizes below predate it.
 <!-- /notes -->

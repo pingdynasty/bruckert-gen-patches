@@ -7,18 +7,18 @@ OWL sources of Max Bruckert's `erbeverb-clone` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
 | A | size | 0.5 .. 100 | 50 | 0.5 .. 100 |
 | B | decay | 0 .. 110 | 60 | 0 .. 110 |
 | C | absorb | 0 .. 100 | 40 | 0 .. 100 |
-| D | tilt | -1 .. 1 | 0 | -1 .. 1 |
+| AC | tilt | -1 .. 1 | 0 | -1 .. 1 |
 | E | predelay | 0 .. 100 | 10 | 0 .. 100 |
-| F | speed | 0.1 .. 10 | 1 | 0.1 .. 10 |
-| G | depth | 0 .. 20 | 2 | 0 .. 20 |
-| H | mix_rev | 0 .. 100 | 50 | 0 .. 100 |
+| AA | speed (log taper) | 0.1 .. 10 | 1 | 0.1 .. 10 |
+| AB | depth | 0 .. 20 | 2 | 0 .. 20 |
+| D | mix_rev | 0 .. 100 | 50 | 0 .. 100 |
 
 ## Builds
 
@@ -34,5 +34,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 <!-- notes -->
 - Both routes register the eight parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines).
-- Eight parameters use A..H; devices with fewer knobs need a choice of which are on knobs (`docs/mappings.md`).
+- Ids by importance, and none on F or G (the Witch's and Lich's CV outputs): mix_rev on D, predelay on E,
+  speed, depth and tilt on AA, AB, AC; speed has a log taper (`[scale:log]`, `GEN_SCALE_LOG`; docs/decisions.md
+  D3, D4, D9). Ranges and defaults unchanged: no native re-render needed. The build sizes below predate it.
 <!-- /notes -->

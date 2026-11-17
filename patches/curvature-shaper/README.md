@@ -7,14 +7,14 @@ OWL sources of Max Bruckert's `curvature-shaper` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | a | -10 .. 10 | 0 | 0 .. 1 |
-| B | b | -10 .. 10 | 1 | 0 .. 1 |
-| C | shape | -1 .. 1 | 0 | -1 .. 1 |
-| D | steepness | 0.5 .. 10 | 4 | 0.5 .. 10 |
+| C | a | 0 .. 1 | 0 | 0 .. 1 |
+| D | b | 0 .. 1 | 1 | 0 .. 1 |
+| A | shape | -1 .. 1 | 0 | -1 .. 1 |
+| B | steepness | 0.5 .. 10 | 4 | 0.5 .. 10 |
 | E | clamp_in | 0 .. 1 | 1 | 0 .. 1 |
 
 ## Builds
@@ -30,12 +30,15 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 <!-- notes -->
 - Both routes register the five parameters with the ids above (the `test` target's `Register parameter` lines).
-  Defaults agree for shape, steepness and clamp_in. a and b do not: the gendsp declares no range for them, so
-  the export clamps them to 0..1 while the Faust port takes the demo patch's -10..10; the same knob position
-  gives different values (A starts at 0.5 on Faust, 0 on Gen; B at 0.55 and 1). To settle in `DESIGN.md`.
-- clamp_in is a 0/1 switch, here on a knob (on above half): a candidate for a button in the device mappings.
-- in1 is a phase (0..1) and in2 a modulation of shape: on an OWL both are audio inputs, so the patch needs a
-  ramp at in1 to do anything; to consider in `DESIGN.md`.
+  The gendsp declares no range for a and b, so the export clamps them to 0..1; the Faust port's -10..10 is
+  narrowed to 0..1 so that both routes give the same value for a knob (docs/decisions.md D5). The defaults
+  agree on every parameter.
+- Ids by importance, shape and steepness on A and B (D6), on both routes (cycle 2, pilot-design).
+- clamp_in has no effect on the output (the curve is 0 at or below phase 0 and 1 at or above 1 either way), so it
+  stays a parameter on E and gets no button (D7).
+- in1 is a phase (0..1) and in2 a modulation of shape: see DESIGN.md, Inputs and outputs.
+- The id changes and the a/b range need no native re-render: the native rows use the defaults, which are
+  unchanged. The build sizes below predate them.
 - OWL Genius, 2026-11-17, Faust route, OWL3 `patch.bin` (`tools/owl-bench`, 5 s, RAM): runs, CPU 2%, memory
   1432; the parameters register (`params:` a, b, shape, steepness, clamp_in). Firmware version and block size
   are not reported by `owl-bench` yet.

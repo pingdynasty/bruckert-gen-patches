@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/curvature-shaper.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md); shape and steepness moved to A
+// and B, a and b to C and D, by hand (owl-gen-patches docs/decisions.md D6).
 // CURVATURE-SHAPER: symmetric S-curve and exact inverse interpolator
 // (gen~: gendsp/curvature-shaper.gendsp)
 //
@@ -16,7 +17,9 @@
 // Parameters: a (start value, def 0), b (end value, def 1), shape (-1..1),
 // steepness (0.5..10, def 4), clamp_in (0/1, def 1: clamp in1 to [0, 1]).
 // a and b are declared without min/max in the gendsp: the export clamps them
-// to [0, 1] (setparameter), gen~ in Max does not; the range here is wider.
+// to [0, 1] (setparameter), gen~ in Max does not. The port's -10..10 is
+// narrowed to the export's 0..1 here (owl-gen-patches docs/decisions.md D5),
+// so that the same knob gives the same value on both OWL routes.
 
 declare name "curvature-shaper";
 declare author "Max Bruckert (gen~), Faust port";
@@ -24,10 +27,10 @@ declare license "MIT";
 
 g = library("genops.lib");
 
-a = hslider("a [OWL:A]", 0, -10, 10, 0.001);
-b = hslider("b [OWL:B]", 1, -10, 10, 0.001);
-shape = hslider("shape [OWL:C]", 0, -1, 1, 0.001);
-steepness = hslider("steepness [OWL:D]", 4, 0.5, 10, 0.01);
+a = hslider("a [OWL:C]", 0, 0, 1, 0.001);
+b = hslider("b [OWL:D]", 1, 0, 1, 0.001);
+shape = hslider("shape [OWL:A]", 0, -1, 1, 0.001);
+steepness = hslider("steepness [OWL:B]", 4, 0.5, 10, 0.01);
 clamp_in = hslider("clamp_in [OWL:E]", 1, 0, 1, 1);
 
 shaper(in1, in2) = g.mix(a, b, curved), curved
