@@ -1,0 +1,22 @@
+{
+ "schema": "owl-gen-patches/device/1",
+ "device": "Genius",
+ "platform": "OWL3",
+ "rows": [
+  {
+   "model": "idle",
+   "route": "idle",
+   "firmware": "Genius v22.4.0",
+   "block_size": 128,
+   "sample_rate": 48000,
+   "date": "2026-11-17",
+   "status": "ok",
+   "cpu_pct": 1,
+   "memory_bytes": 1248,
+   "binary_bytes": 20204,
+   "seconds": 5,
+   "session": "cycle1-worker2-634qewn3",
+   "note": "the empty patch of the CPU guard (tools/owl/idle-OWL3.bin), loaded to RAM by tools/owl-bench; CPU 2% and memory 1432 before upload (the previous patch)"
+  }
+ ]
+}
