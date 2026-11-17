@@ -493,8 +493,8 @@ Both models end in gainout, a tanh and a DC blocker: only the blocker's overshoo
 scale, and the OWL clips it there (as for volt-drama, D35). Native peaks, both routes alike (`tools/native-render`,
 impulse, burst and sweep, cycle 7):
 
-- aether-drift: -0.2 dBFS at the defaults; +5.2 dBFS with del_vol, rev_vol (+6 dB) and gainout (+12 dB) at their
-  tops and the rest at the defaults; +5.7 dBFS with mix 100, del_fb 100, del_time 0 and rev_size 99 as well. At
+- aether-drift: -0.2 dBFS at the defaults; at maximum gains (del_vol, rev_vol +6 dB, gainout +12 dB) +4.4 dBFS
+  with del_fb 100, del_damp 0 and rev_size 0, +5.2 dBFS with the rest at the defaults; +5.7 dBFS with mix 100, del_fb 100, del_time 0 and rev_size 99 as well. At
   mix 50 within about 1 dB of full scale.
 - volt-syphon: -9.1 dBFS at the defaults, at most +0.02 dBFS with gainout at 0 dB; +0.2 to +0.7 dBFS only with
   gainout at +12 dB at the extremes.
@@ -512,7 +512,7 @@ By D10's order (agreement, then the platform limits, then CPU):
   sature-delay's glide (D28), not a port difference. Both fit OWL2 and OWL3 (heap 1.2 and 1.3 MB against 8M),
   neither the Modular (D45). The Faust route is cheaper on the host (51.9 against 57.9 ns/sample).
 - volt-syphon: **Faust**. Agreement -42.2 dB re RMS at the defaults. Both fit every platform (OWL1: Faust 55268
-  bytes at -O3, Gen 26444; heap a few hundred bytes), and the Faust route is cheaper on the host (59.1 against
+  bytes at -O3, Gen 27164; heap a few hundred bytes), and the Faust route is cheaper on the host (59.1 against
   66.2 ns/sample), as for frost-machine (D37).
 
 The Genius rows of batch 4 can confirm them, or reopen one if its Gen route is much cheaper on the device.

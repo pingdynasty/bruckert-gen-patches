@@ -7,22 +7,22 @@ OWL sources of Max Bruckert's `aether-drift` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
 | A | mix | 0 .. 100 | 50 | 0 .. 100 |
-| B | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| C | del_vol | -60 .. 6 | -6 | -60 .. 6 |
-| D | del_time | 0 .. 100 | 40 | 0 .. 100 |
-| E | del_fb | 0 .. 100 | 60 | 0 .. 100 |
+| AG | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| AC | del_vol | -60 .. 6 | -6 | -60 .. 6 |
+| B | del_time | 0 .. 100 | 40 | 0 .. 100 |
+| C | del_fb | 0 .. 100 | 60 | 0 .. 100 |
 | AA | del_damp | 0 .. 100 | 30 | 0 .. 100 |
 | AB | del_to_rev | 0 .. 100 | 50 | 0 .. 100 |
-| AC | rev_vol | -60 .. 6 | -6 | -60 .. 6 |
-| AD | rev_size | 0 .. 99 | 85 | 0 .. 99 |
+| AD | rev_vol | -60 .. 6 | -6 | -60 .. 6 |
+| D | rev_size | 0 .. 99 | 85 | 0 .. 99 |
 | AE | rev_diff | 0 .. 100 | 85 | 0 .. 100 |
 | AF | rev_damp | 0 .. 100 | 40 | 0 .. 100 |
-| AG | rev_mod | 0 .. 100 | 40 | 0 .. 100 |
+| E | rev_mod | 0 .. 100 | 40 | 0 .. 100 |
 
 ## Builds
 
@@ -30,8 +30,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 62500 | 62500 | 61164 | 151240 | 150376 | 80266 |
-| gen | 26180 | 26180 | 25164 | 151992 | 151080 | 81278 |
+| faust | 62500 | 62500 | 61100 | 151240 | 150376 | 80257 |
+| gen | 26700 | 26700 | 25884 | 151992 | 151080 | 81983 |
 
 ## Notes
 
@@ -45,9 +45,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   (`results/heap.md`). The native Faust renders are bit-identical to the vendored port's at the defaults and at
   `del_time` 100, `del_fb` 100, `del_damp` 0 (the longest delay), 2026-11-17.
 - **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 1227252, Gen 1277436 bytes):
-  the 2-second stereo delay alone is 2 x 512 KB. OWL1 `patch.bin` links (Faust 62500, Gen 26180 bytes, both at
-  -O3) but would not load on the Modular. A shorter delay on OWL1, or not offering the model there, is a
-  design choice for DESIGN.md. OWL2/OWL3 (8M): fits.
+  the 2-second stereo delay alone is 2 x 512 KB. OWL1 `patch.bin` links (Faust 62500, Gen 26700 bytes, both at
+  -O3) but would not load on the Modular: not offered on the Modular (D45, DESIGN.md). OWL2/OWL3 (8M): fits.
 - Both routes register the parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines are identical on the two routes).
 - Single precision (backlog: Precision): both routes render finite and not silent in float32
@@ -55,7 +54,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   does not call `keep()`. Faust vs Gen agreement: impulse -106 dB, burst -107 dB re RMS, but the sweep
   diverges at 2.27 s (+5.4 dB re RMS from there): with `rev_mod` 0 the sweep agrees at -103 dB, so it is the
   modulated reverb delays, where a float32 difference flips a fractional read index by one sample and the
-  reverb keeps the difference. Not a port error; worth a look in the design (the Gen route is the reference).
+  reverb keeps the difference. Not a port error; the design keeps it and chooses the Faust route (D44).
 - Level: at `gainout` +12, `del_vol` and `rev_vol` +6, `del_fb` 100, `del_damp` 0, `rev_size` 0 both routes
-  peak at +4.4 dBFS (agreeing at -97 dB): a level choice for the design.
+  peak at +4.4 dBFS (agreeing at -97 dB): kept (D43).
 <!-- /notes -->

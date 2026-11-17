@@ -40,6 +40,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   (`tools/native-render`, `results/native.md`), peak -4.3 dBFS, Faust vs Gen error -38.1 dB re RMS
   (max abs error 1.3e-4), 2026-11-17. A 16-line FDN with modulated delays: float32 rounding of the
   fractional read positions differs between the routes (not investigated further).
-- OWL1 (Modular, 64K, D1): the Faust build is 61884 bytes, under the limit by 3.6K; the Gen build 27668.
+- OWL1 (Modular, 64K, D1): the Faust build is 61884 bytes, under the limit by 3.6K; the Gen build 27668. Not
+  offered on the Modular all the same: the heap of either route is over its 1M (D45).
 - `faust/genops.lib` has the float-safe `keep()` of `scripts/prepare-patch.py`; this model does not call it.
 <!-- /notes -->

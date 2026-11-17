@@ -119,7 +119,7 @@ defaults. Buttons and gates unused.
 ## Route
 
 **Faust** (D44). The routes agree to -42.2 dB re RMS at the defaults (`results/native.md`), deterministic noise
-(both routes in float32), and to -39 to -105 dB at the extreme settings checked for the level (D43). Both fit every platform (OWL1: Faust 55268 bytes at -O3, Gen 26444; heap a
+(both routes in float32), and to -39 to -105 dB at the extreme settings checked for the level (D43). Both fit every platform (OWL1: Faust 55268 bytes at -O3, Gen 27164; heap a
 few hundred bytes), and the Faust route is cheaper on the host (59.1 against 66.2 ns/sample), which decides it, as
 for frost-machine (D37). The Genius rows of batch 4 (task genius-web) can confirm it, or reopen it if the Gen
 route is much cheaper on the device.

@@ -40,9 +40,11 @@ No Hz parameter and no menu: every taper is linear (D4, D19 for del_time).
   takes the mono sum; the right echo is 5 samples longer.
 - Level (D43): -0.2 dBFS at the defaults. The output is tanh-shaped, then DC-blocked, so it passes full scale only
   when the tanh saturates and the DC blocker overshoots: with mix toward 100 and a full tail (del_fb 90..100,
-  rev_size 99) it peaks at +3.3 dBFS, at most +5.3 (del_fb 100, del_time 0) and +5.5 with the levels and gainout
-  at their tops; at mix 50 within about 1 dB of full scale (+1.1 dBFS at del_fb 100, rev_size 99). The OWL clips
-  that overshoot at full scale.
+  rev_size 99) it peaks at +3.3 dBFS, at most +5.3 (del_fb 100, del_time 0); at mix 50 within about 1 dB of full
+  scale (+1.1 dBFS at del_fb 100, rev_size 99). At maximum gains (gainout +12, del_vol and rev_vol +6): +4.4 dBFS
+  with del_fb 100, del_damp 0 and rev_size 0 (the port's check), +5.2 with the rest at the defaults, +5.7 with mix
+  100, del_fb 100, del_time 0 and rev_size 99 as well (cycle 7, both routes alike). The OWL clips that overshoot
+  at full scale.
 - No CV or gate outputs.
 
 ## Devices
@@ -115,5 +117,5 @@ difference; with rev_mod 0 the sweep agrees at -103 dB, and at the levels and fe
 at -97 dB. That does not matter (D44): it is single precision in a modulated feedback loop, as sature-delay's
 glide is (D28), not a port difference, and it changes the fine structure of a diffuse tail, not its level or
 colour. With agreement equal, the Faust route is cheaper on the host (51.9 against 57.9 ns/sample) and both fit
-OWL2 and OWL3 (Faust 62500 and 61100 bytes, Gen 26180 and 25164; heap 1.2 and 1.3 MB against 8M). The Genius rows
+OWL2 and OWL3 (Faust 62500 and 61100 bytes, Gen 26700 and 25884; heap 1.2 and 1.3 MB against 8M). The Genius rows
 of batch 4 (task genius-web) can confirm it, or reopen it if the Gen route is much cheaper on the device.
