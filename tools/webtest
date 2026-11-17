@@ -306,7 +306,8 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
         await sleep(250);
         out.button = { quiet_peak: quiet, peak: window.__wt.peak, shown };
         if (!(quiet <= 1e-4)) out.problems.push("button test: the output is not silent before the press (peak " + quiet + ")");
-        if (!(window.__wt.peak > 0.5)) out.problems.push("button test: pressing " + first.devices[${JSON.stringify(dev)}] + " did not trigger (peak " + window.__wt.peak + ")");
+        // a full-scale pulse, through the page's output gain (-6 dB at the default)
+        if (!(window.__wt.peak > 0.1)) out.problems.push("button test: pressing " + first.devices[${JSON.stringify(dev)}] + " did not trigger (peak " + window.__wt.peak + ")");
         if (shown !== "pressed") out.problems.push("button test: the buttons table did not show " + first.name + " pressed");
         port.postMessage({ type: "source", kind: s.source });
       }

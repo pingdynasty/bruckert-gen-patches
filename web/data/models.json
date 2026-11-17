@@ -1785,7 +1785,7 @@
   },
   {
    "model": "bernoulli-gate",
-   "description": "A probabilistic clock and gate router. On each trigger, from audio in 1 (external mode) or from an internal clock at frequency (internal mode), a Bernoulli trial against probability sends a one-sample pulse to outcome A or outcome B, and a latched state remembers the last outcome (0 = A, 1 = B). For a modular rig: a coin toss on every clock, splitting one rhythm into two complementary ones, or a random gate that is high when B came up last. The source has one input and three outputs; on OWL the two pulse streams are the audio outputs and the gate outputs, and the state a CV output (G1, D50). Found while porting: in external mode the port triggers on an upward zero crossing and also on every sample where the input falls, so it wants a clean trigger, not audio.",
+   "description": "A probabilistic clock and gate router. On each trigger, from audio in 1 (external mode) or from an internal clock at frequency (internal mode), a Bernoulli trial against probability sends a one-sample pulse to outcome A or outcome B, and a latched state remembers the last outcome (0 = A, 1 = B). For a modular rig: a coin toss on every clock, splitting one rhythm into two complementary ones, or a random gate that is high when B came up last. The source has one input and three outputs; on OWL the two pulse streams are the audio outputs and the gate outputs, and the state a CV output (G1, D50). Found while porting: in external mode the port triggers on an upward zero crossing and also on every sample where the input falls, so it wants a clean trigger, not audio. On an OWL that fires on the noise floor of an unpatched audio input, so the external trigger is now a rising edge of audio in 1 through 0.1, or a press of the first button or gate in (issue a13e3dbd; Adaptations).",
    "route": "faust",
    "route_chosen": true,
    "files": {
@@ -2028,6 +2028,20 @@
       "Witch": "Gate out 2",
       "Magus": "none (no gate out; pulse B on audio out R)",
       "Lich": "none (on the button 2 LED)"
+     }
+    }
+   ],
+   "buttons": [
+    {
+     "name": "ButtonA",
+     "id": "BUTTON_A",
+     "button": 4,
+     "devices": {
+      "Modular": "Pushbutton + push gate in",
+      "Genius": "Button A + trigger in A",
+      "Witch": "Button 1",
+      "Magus": "none (no buttons; audio in 1 only)",
+      "Lich": "Button 1 + gate in 1"
      }
     }
    ]
@@ -4880,6 +4894,32 @@
       "Witch": "Gate out 1",
       "Magus": "none (no gate out; pulses on audio out L)",
       "Lich": "Gate out"
+     }
+    }
+   ],
+   "buttons": [
+    {
+     "name": "ButtonA",
+     "id": "BUTTON_A",
+     "button": 4,
+     "devices": {
+      "Modular": "Pushbutton + push gate in",
+      "Genius": "Button A + trigger in A",
+      "Witch": "Button 1",
+      "Magus": "none (no buttons; start on audio in 1)",
+      "Lich": "Button 1 + gate in 1"
+     }
+    },
+    {
+     "name": "ButtonB",
+     "id": "BUTTON_B",
+     "button": 5,
+     "devices": {
+      "Modular": "none (one button; stop on audio in 2)",
+      "Genius": "Button B + trigger in B",
+      "Witch": "Button 2",
+      "Magus": "none (no buttons; stop on audio in 2)",
+      "Lich": "Button 2 + gate in 2"
      }
     }
    ]
@@ -8102,8 +8142,8 @@
     },
     {
      "name": "rise",
-     "id": "BA",
-     "pid": 16,
+     "id": "BE",
+     "pid": 20,
      "min": 2,
      "max": 2000,
      "init": 2,
@@ -8126,8 +8166,8 @@
     },
     {
      "name": "fall",
-     "id": "BB",
-     "pid": 17,
+     "id": "BF",
+     "pid": 21,
      "min": 2,
      "max": 2000,
      "init": 500,
@@ -8150,8 +8190,8 @@
     },
     {
      "name": "gate_gainin",
-     "id": "BC",
-     "pid": 18,
+     "id": "BG",
+     "pid": 22,
      "min": 0,
      "max": 15,
      "init": 3,
