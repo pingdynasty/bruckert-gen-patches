@@ -369,6 +369,46 @@
    "genius_ratio": 0.8214
   },
   {
+   "model": "lorenz-rossler-chaos",
+   "route": "faust",
+   "heap_bytes": 144,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 96
+   },
+   "allocations": 7,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "b2fa29c997e69fe888ba38f4a079b9caa3242b79b5f86a1e9bf4038046c93d71",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "lorenz-rossler-chaos",
+   "route": "gen",
+   "heap_bytes": 308,
+   "largest": {
+    "name": "params",
+    "bytes": 220
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "45c5fef17dbe2f88a3b0f65165e85c35f00f32ee144383225545223b12e004ab",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
    "model": "lp_butterworth",
    "route": "faust",
    "heap_bytes": 196,

@@ -263,6 +263,21 @@ MODEL_FIXES["frost-machine"] = {
     "gen_note": "// p_fuzz_db on C, p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz,\n"
                 "// p_pump_db, p_release_ms on AA..AF, by hand (docs/decisions.md D32).",
 }
+# PH4 batch 2 (adapted-batch2, cycle 8), adapted to 2 / 2 (G1, D49).
+# lorenz-rossler-chaos (2 in / 4 out): the inputs stay audio in (in1 the injection on x, in2 the speed CV, both
+# signals a module or a line feeds); x on the left, y on the right, the zero-crossing trigger on PUSH. z is not
+# routed: an output parameter is 0..1 and z is bipolar (half of it would be lost). The ids by importance and a log
+# taper on speed (0.01..1000, five decades; linear, its default 150 sat at 15% of the knob).
+MODEL_FIXES["lorenz-rossler-chaos"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// x on the left, y on the right, the trigger on the gate output PUSH, z not routed (owl_outputs,\n"
+                  "// ../README.md); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on PUSHBUTTON, out3 not routed; speed on A with\n"
+                "// GEN_SCALE_LOG, param_rho on B, drive on C, system on D, inject on E, by hand.",
+    # det stays the port's four outputs (the comparison with the export), process gets owl_outputs
+    "faust": [("process = chaos;\ndet = process;\n", "process = chaos;\ndet = chaos;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="PUSH")],
+}
 OUT_AUDIO = {"left": 0, "right": 1}
 OUT_PARAMS = ("F", "G", "H")
 OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B"}
