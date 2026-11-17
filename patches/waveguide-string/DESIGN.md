@@ -49,7 +49,7 @@ holds it.
 
 ### Modular
 
-Not offered (D36, issue 10d9e002). The chosen Gen route allocates about 2 MB of string delays against the
+Not offered on the Modular (D36, issue 10d9e002). The chosen Gen route allocates about 2 MB of string delays against the
 Modular's 1M of external RAM, and either route is expected over the OWL1 CPU budget (the STM32F405 at 168 MHz):
 a Faust build with a tighter bound would fit the RAM (about 160 KB) and the 64K at -Os, but not, by estimate, the
 CPU. The Modular table lists every parameter as not on the Modular. If it were: freq, detune, decay_time and

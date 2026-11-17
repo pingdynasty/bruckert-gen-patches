@@ -12,8 +12,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
 | erbeverb-clone | gen | 344872 | m_pre_dly_8 65552 | 9 | – | fits | fits | fits | 346424 | 0.9991 |
-| frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | – | – |
-| frost-machine | gen | 441460 | m_loopL2_10 131088 | 14 | – | fits | fits | fits | – | – |
+| frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | 837664 | 0.9994 |
+| frost-machine | gen | 441460 | m_loopL2_10 131088 | 14 | – | fits | fits | fits | 443272 | 0.9987 |
 | householder-fdn-16 | faust | 2097628 | fRec16 131072 | 35 | 0 | **over** | fits | fits | 2099232 | 0.9998 |
 | householder-fdn-16 | gen | 1049688 | m_d0_7 65552 | 18 | – | **over** | fits | fits | 1051376 | 0.9996 |
 | hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
@@ -30,11 +30,11 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | ufo | faust | 256 | mydsp 160 | 13 | 0 | fits | fits | fits | – | – |
 | ufo | gen | 576 | params 440 | 2 | – | fits | fits | fits | – | – |
-| volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | – | – |
-| volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | – | – |
+| volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543016 | 0.9990 |
+| volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | 592488 | 0.9992 |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | – | – |
 | volt-syphon | gen | 876 | params 704 | 2 | – | fits | fits | fits | – | – |
-| waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | **over** | fits | fits | – | – |
-| waveguide-string | gen | 2114352 | m_str4_18 524304 | 7 | – | **over** | fits | fits | – | – |
+| waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | not offered | fits | fits | 2132088 | 0.9998 |
+| waveguide-string | gen | 2114352 | m_str4_18 524304 | 7 | – | not offered | fits | fits | 2116008 | 0.9998 |
 | zdf-diode-ladder | faust | 276 | mydsp 172 | 14 | 0 | fits | fits | fits | 1760 | 0.5391 |
 | zdf-diode-ladder | gen | 344 | params 220 | 2 | – | fits | fits | fits | 1752 | 0.6825 |

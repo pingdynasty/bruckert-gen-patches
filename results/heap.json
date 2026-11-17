@@ -137,9 +137,9 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 837664,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9994
   },
   {
    "model": "frost-machine",
@@ -156,9 +156,9 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 443272,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9987
   },
   {
    "model": "householder-fdn-16",
@@ -479,9 +479,9 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 543016,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.999
   },
   {
    "model": "volt-drama",
@@ -498,9 +498,9 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 592488,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9992
   },
   {
    "model": "volt-syphon",
@@ -551,13 +551,13 @@
    "allocations": 24,
    "static_bytes": 0,
    "platforms": {
-    "OWL1": "over",
+    "OWL1": "not-offered",
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2132088,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9998
   },
   {
    "model": "waveguide-string",
@@ -570,13 +570,13 @@
    "allocations": 7,
    "static_bytes": null,
    "platforms": {
-    "OWL1": "over",
+    "OWL1": "not-offered",
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2116008,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9998
   },
   {
    "model": "zdf-diode-ladder",
