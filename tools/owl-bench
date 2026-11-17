@@ -13,7 +13,8 @@
 #    empty patch of the device's platform (tools/owl/idle-OWL2.bin or idle-OWL3.bin, from tools/owl/idle/) and
 #    the run exits 3. An overloaded patch can trip the firmware watchdog and leave the device in its bootloader.
 #    The platform comes from the firmware version the device reports (tools/owl/owlplatform.py), or from
-#    OWL_PLATFORM (OWL2 or OWL3) if set. Without a known platform and its idle patch, nothing is uploaded.
+#    OWL_PLATFORM (OWL2 or OWL3) if set: the Witch and Lich report the same name on OWL2 and OWL3 firmware, so
+#    they need it. Without a known platform and its idle patch, nothing is uploaded.
 # Output: lines `status: ...`, `firmware: ...`, `device: ...`, `platform: ...`, `blocksize: N`, `samplerate: N`,
 # `stats: CPU: N% Memory: M`, `params: ...`, then `cpu=N memory=M`.
 # Exit: 0 ok, 1 usage or upload error, 2 hardware failure (no device, or no answer), 3 CPU guard.

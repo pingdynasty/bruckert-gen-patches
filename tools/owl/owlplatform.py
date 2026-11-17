@@ -2,20 +2,25 @@
 
 The firmware answers a version request (CC 67 = 0x20) with "<HARDWARE_VERSION> <FIRMWARE_VERSION>", e.g.
 "Genius v22.5.0" (OpenWare Source/Owl.cpp getFirmwareVersion; HARDWARE_VERSION in <device>/Inc/hardware.h).
-The project's devices (docs/devices.md): OWL3 (Cortex-M7) for the Genius, Witch, Magus and Lich, OWL2
-(Cortex-M4) for the Modular. OpenWare's Witch3 and Lich3 report "Witch" and "Lich", Magus3 "Magus3".
-A name outside this table gives None: the caller must not guess (set OWL_PLATFORM to override).
+Only unambiguous names are mapped (OpenWare's hardware.h, see docs/devices.md):
+  "Genius" (Genius/, STM32H7)            OWL3
+  "Magus3" (Magus3/, STM32H7)            OWL3
+  "Magus"  (Magus/, STM32F4)             OWL2
+  "OWL Modular" (OwlPedal/, STM32F405)   OWL2 (an OWL1 board: OWL2 builds up to 64K run on it, OwlProgram README)
+"Witch" and "Lich" are reported by both their OWL2 firmware (Witch/, Lich/) and their OWL3 one (Witch3/,
+Lich3/): they give None, and the caller must not guess. Set OWL_PLATFORM to say which it is.
 
     python3 tools/owl/owlplatform.py "Genius v22.5.0"     prints OWL3
 """
 import re, sys
 
-DEVICES = [  # (pattern on the hardware name, device, platform)
+DEVICES = [  # (pattern on the hardware name, device, platform; None: ambiguous)
     (r"^OWL Modular$", "Modular", "OWL2"),
     (r"^Genius$", "Genius", "OWL3"),
-    (r"^Witch3?$", "Witch", "OWL3"),
-    (r"^Magus3?$", "Magus", "OWL3"),
-    (r"^Lich3?$", "Lich", "OWL3"),
+    (r"^Magus3$", "Magus", "OWL3"),
+    (r"^Magus$", "Magus", "OWL2"),
+    (r"^Witch$", "Witch", None),
+    (r"^Lich$", "Lich", None),
 ]
 
 

@@ -54,10 +54,11 @@ expect(md1 == results.md_device(copy.deepcopy(device)) and "| idle | idle | ok |
 expect(results.md_native(d) == results.md_native(copy.deepcopy(d)), "native Markdown is deterministic")
 
 # owlplatform
-for s, plat in [("Genius v22.5.0", "OWL3"), ("Witch v22.4.1", "OWL3"), ("Magus3 v22.5.0", "OWL3"),
-                ("Magus v22.5.0", "OWL3"), ("Lich v22.5.0", "OWL3"), ("OWL Modular v21.0", "OWL2"),
+for s, plat in [("Genius v22.5.0", "OWL3"), ("Witch v22.4.1", None), ("Magus3 v22.5.0", "OWL3"),
+                ("Magus v22.5.0", "OWL2"), ("Lich v22.5.0", None), ("OWL Modular v21.0", "OWL2"),
                 ("Wizard v22.5.0", None), ("OWL Pedal mkII v22.5.0", None), ("", None)]:
     expect(owlplatform.device_of(s)[1] == plat, f"owlplatform {s!r} -> {plat}")
+expect(owlplatform.device_of("Witch v22.4.1")[0] == "Witch", "an ambiguous name still names the device")
 expect(owlplatform.parse_version("Genius v22.5.0") == ("Genius", "v22.5.0"), "parse_version")
 
 for f in fails:
