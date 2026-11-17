@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/tape-hysteresis.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: gainout on D,
+// mix_pct on E, remanence and speed_khz on AA, AB (docs/decisions.md D16).
 // TAPE-HYSTERESIS: Jiles-Atherton magnetic tape hysteresis waveshaper
 // (gen~: gendsp/tape-hysteresis.gendsp)
 //
@@ -25,10 +26,10 @@ g = library("genops.lib");
 drive = hslider("drive [OWL:A]", 40, 0, 100, 0.01);
 bias = hslider("bias [OWL:B]", 50, 0, 100, 0.01);
 coercivity = hslider("coercivity [OWL:C]", 0.3, 0.01, 1, 0.001);
-remanence = hslider("remanence [OWL:D]", 0.25, 0, 1, 0.001);
-speed_khz = hslider("speed_khz [OWL:E] [unit:kHz]", 15, 4, 20, 0.01);
-mix_pct = hslider("mix_pct [OWL:F] [unit:%]", 100, 0, 100, 0.01);
-gainout = hslider("gainout [OWL:G] [unit:dB]", 0, -24, 12, 0.01);
+remanence = hslider("remanence [OWL:AA]", 0.25, 0, 1, 0.001);
+speed_khz = hslider("speed_khz [OWL:AB] [unit:kHz]", 15, 4, 20, 0.01);
+mix_pct = hslider("mix_pct [OWL:E] [unit:%]", 100, 0, 100, 0.01);
+gainout = hslider("gainout [OWL:D] [unit:dB]", 0, -24, 12, 0.01);
 
 // the Jiles-Atherton step: the new magnetization
 hysteresis_step(in_sig, h_prev, m_prev, k_coerc, rem_val) = m_new

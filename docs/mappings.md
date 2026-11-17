@@ -39,6 +39,25 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
+| hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
+| lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
+| precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
+| precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |
+| precision-svf-48db | gain | `PARAMETER_D` | Knob + CV D |
+| precision-svf-48db | drive | `PARAMETER_E` | none (default 0) |
+| precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
+| precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
+| precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
+| tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
+| tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |
+| tape-hysteresis | gainout | `PARAMETER_D` | Knob + CV D |
+| tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
+| tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
+| tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |
@@ -62,6 +81,25 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Encoder (select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Encoder (select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Encoder (select) |
+| hp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
+| hp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| lp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
+| lp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| precision-svf-48db | frequency | `PARAMETER_A` | Encoder 1 (at load) |
+| precision-svf-48db | mode | `PARAMETER_B` | Encoder 2 (at load) |
+| precision-svf-48db | mix | `PARAMETER_C` | Encoder (select) |
+| precision-svf-48db | gain | `PARAMETER_D` | Encoder (select) |
+| precision-svf-48db | drive | `PARAMETER_E` | Encoder (select), CV B in |
+| precision-svf-48db | width | `PARAMETER_AA` | Encoder (select) |
+| precision-svf-48db | agc | `PARAMETER_AB` | Encoder (select), CV A in |
+| precision-svf-48db | smooth | `PARAMETER_AC` | Encoder (select) |
+| tape-hysteresis | drive | `PARAMETER_A` | Encoder 1 (at load) |
+| tape-hysteresis | bias | `PARAMETER_B` | Encoder 2 (at load), CV A in |
+| tape-hysteresis | coercivity | `PARAMETER_C` | Encoder (select), CV B in |
+| tape-hysteresis | gainout | `PARAMETER_D` | Encoder (select) |
+| tape-hysteresis | mix_pct | `PARAMETER_E` | Encoder (select) |
+| tape-hysteresis | remanence | `PARAMETER_AA` | Encoder (select) |
+| tape-hysteresis | speed_khz | `PARAMETER_AB` | Encoder (select) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Encoder 1 (at load), CV B in |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Encoder 2 (at load) |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Encoder (select) |
@@ -85,6 +123,25 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob 4 + CV in 4 |
+| hp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| hp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| lp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| lp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| precision-svf-48db | frequency | `PARAMETER_A` | Knob 1 + CV in 1 |
+| precision-svf-48db | mode | `PARAMETER_B` | Knob 2 + CV in 2 |
+| precision-svf-48db | mix | `PARAMETER_C` | Knob 3 + CV in 3 |
+| precision-svf-48db | gain | `PARAMETER_D` | Knob 4 + CV in 4 |
+| precision-svf-48db | drive | `PARAMETER_E` | Knob 5 |
+| precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
+| precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
+| precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| tape-hysteresis | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
+| tape-hysteresis | bias | `PARAMETER_B` | Knob 2 + CV in 2 |
+| tape-hysteresis | coercivity | `PARAMETER_C` | Knob 3 + CV in 3 |
+| tape-hysteresis | gainout | `PARAMETER_D` | Knob 4 + CV in 4 |
+| tape-hysteresis | mix_pct | `PARAMETER_E` | Knob 5 |
+| tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
+| tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob 1 + CV in 1 |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob 2 + CV in 2 |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -108,6 +165,25 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | erbeverb-clone | depth | `PARAMETER_AB` | Port 10 (encoder 1, select) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| hp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| hp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| lp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| lp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| precision-svf-48db | frequency | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| precision-svf-48db | mode | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| precision-svf-48db | mix | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| precision-svf-48db | gain | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| precision-svf-48db | drive | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| precision-svf-48db | width | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| precision-svf-48db | agc | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| precision-svf-48db | smooth | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| tape-hysteresis | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| tape-hysteresis | bias | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| tape-hysteresis | coercivity | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| tape-hysteresis | gainout | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| tape-hysteresis | mix_pct | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| tape-hysteresis | remanence | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| tape-hysteresis | speed_khz | `PARAMETER_AB` | Port 10 (encoder 1, select) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -131,6 +207,25 @@ recorded (devices.md), not designed for.
 | erbeverb-clone | speed | `PARAMETER_AA` | none (default 1) |
 | erbeverb-clone | depth | `PARAMETER_AB` | none (default 2) |
 | erbeverb-clone | mix_rev | `PARAMETER_D` | Knob + CV D |
+| hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
+| hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
+| lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
+| precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
+| precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |
+| precision-svf-48db | gain | `PARAMETER_D` | Knob + CV D |
+| precision-svf-48db | drive | `PARAMETER_E` | none (default 0) |
+| precision-svf-48db | width | `PARAMETER_AA` | none (default 0) |
+| precision-svf-48db | agc | `PARAMETER_AB` | none (default 0.5) |
+| precision-svf-48db | smooth | `PARAMETER_AC` | none (default 50) |
+| tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
+| tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
+| tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |
+| tape-hysteresis | gainout | `PARAMETER_D` | Knob + CV D |
+| tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
+| tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
+| tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
 | zdf-diode-ladder | cutoff | `PARAMETER_A` | Knob + CV A |
 | zdf-diode-ladder | resonance | `PARAMETER_B` | Knob + CV B |
 | zdf-diode-ladder | drive | `PARAMETER_C` | Knob + CV C |

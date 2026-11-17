@@ -26,8 +26,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|
-| faust | 60876 | 59924 | 151240 | 150344 | 74769 |
-| gen | 25332 | 22652 | 151544 | 150648 | 68080 |
+| faust | 62548 | 60644 | 151240 | 150360 | 76648 |
+| gen | 26868 | 24380 | 151576 | 150664 | 69783 |
 
 ## Notes
 
@@ -36,5 +36,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   `Register parameter` and `Set parameter` lines).
 - Ids by importance, and none on F or G (the Witch's and Lich's CV outputs): mix_rev on D, predelay on E,
   speed, depth and tilt on AA, AB, AC; speed has a log taper (`[scale:log]`, `GEN_SCALE_LOG`; docs/decisions.md
-  D3, D4, D9). Ranges and defaults unchanged: no native re-render needed. The build sizes below predate it.
+  D3, D4, D9). Ranges and defaults unchanged: no native re-render needed.
+- Builds: the table above is from 2026-11-17 (cycle 3), with the log taper. OWL1 (the Modular, D1; the
+  OWL1 target is not in the table): Faust 62548, Gen 26868 bytes, both under the 64K limit.
 <!-- /notes -->
