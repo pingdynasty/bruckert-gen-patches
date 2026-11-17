@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!-- owl-gen-patches web page (DEL6). GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md). -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GEN-patches on OWL | play them on a device</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <span class="badge">OWL &bull; OwlProgram web build &bull; 48 kHz, block 128</span>
+      <span class="credit">gen~ originals: Max Bruckert &bull; Faust ports: GRAME</span>
+    </div>
+    <h1>GEN-patches on the OWL devices</h1>
+    <p class="intro">
+      Max Bruckert's gen~ models, ported to the Rebel Technology OWL devices. Choose a device and a patch, press
+      <b>Play</b>, and turn the device's knobs and encoders: they drive the patch's parameters as its mapping
+      does on the hardware. The audio is the patch the device runs, compiled for the browser by OwlProgram.
+    </p>
+  </header>
+
+  <div class="bar">
+    <label>Device <select id="device"></select></label>
+    <label>Patch <select id="patch"></select></label>
+    <span class="routes">Route
+      <label><input type="radio" name="route" value="faust"> Faust<span class="chosen"></span></label>
+      <label><input type="radio" name="route" value="gen"> Gen<span class="chosen"></span></label>
+    </span>
+    <label>Input
+      <select id="source">
+        <option value="bass">Bass loop</option>
+        <option value="drums">Drum loop</option>
+        <option value="ramp">Phase ramp 0..1 (curvature-shaper)</option>
+        <option value="sine">Sine 220 Hz</option>
+        <option value="noise">Noise</option>
+        <option value="mic">Microphone</option>
+        <option value="file">Audio file...</option>
+      </select>
+    </label>
+    <input type="file" id="file" accept="audio/*" hidden>
+    <label class="master">Master <input type="range" id="master" min="-40" max="6" step="0.5" value="-6" title="master gain (double-click: -6 dB)"> <span id="masterVal">-6.0 dB</span></label>
+    <button id="play" type="button">Play</button>
+    <span class="meters" title="output peak, -60..0 dBFS"><span class="meter"><span id="meter0"></span></span><span class="meter"><span id="meter1"></span></span></span>
+  </div>
+
+  <main>
+    <section class="device-view">
+      <div id="panel" class="panel-host"></div>
+      <p id="deviceNote" class="note"></p>
+    </section>
+    <section class="info">
+      <h2 id="modelName"></h2>
+      <p id="modelDesc" class="desc"></p>
+      <table class="mapping">
+        <thead><tr><th>Parameter</th><th>OwlProgram id</th><th>Control on this device</th><th>Value</th></tr></thead>
+        <tbody id="mapping"></tbody>
+      </table>
+      <p id="offNote" class="note"></p>
+      <p id="status" class="status">press Play to start the audio</p>
+      <p class="note">Drag a knob or encoder up and down, scroll on it, or focus it and use the arrow keys (shift:
+        fine); double-click restores the default. Click an encoder to push it: it chooses the next parameter, as
+        on the device. The page adds a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS after the
+        patch, for listening; the device does not.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div>owl-gen-patches &bull; GPLv3 &bull; the models and the Faust ports MIT (see ATTRIBUTIONS.md)</div>
+    <div>Originals: Max Bruckert, <a href="https://github.com/mxbrckrt/GEN-patches">GEN-patches</a> &bull;
+      Faust ports: <a href="https://github.com/sletz/faust-gen-patches">faust-gen-patches</a> &bull;
+      OWL: <a href="https://github.com/RebelTechnology/OwlProgram">OwlProgram</a>, Rebel Technology</div>
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

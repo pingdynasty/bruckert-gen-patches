@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Generate the web page's data (DEL6, web page): web/data/models.json and web/patches/<model>.<route>.js.
+
+    scripts/web-data.py [--build]
+
+A model is on the page when docs/mappings.md maps it on every device (Modular, Genius, Witch, Magus, Lich) and
+both its routes have an OwlProgram web build (build/patches/<model>/<route>/web/web/patch.js; --build makes the
+missing ones with scripts/build-patches.sh -t web). Nothing about a model is written by hand: for each one the
+script reads
+
+  patches/<model>/params.json            the parameters and their OWL ids
+  patches/<model>/faust/<model>.dsp      the range, default, unit and taper of each parameter (faust -json)
+  patches/<model>/DESIGN.md              the description (## Model), what each parameter does, the route chosen
+  docs/mappings.md                       the control of each parameter on each device
+
+and copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
+web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
+an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
+scripts/check-web.py checks the result against docs/mappings.md without rebuilding. Needs faust; standard
+library only otherwise.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DEVICES = ["Modular", "Genius", "Witch", "Magus", "Lich"]
+ROUTES = ["faust", "gen"]
+WEB = os.path.join(ROOT, "web")
+
+
+def pid(owl):
+    """OwlProgram PatchParameterId of an id: A..H = 0..7, AA..AH = 8..15, BA..BH = 16..23, ... DH = 39."""
+    if re.fullmatch(r"[A-H]", owl):
+        return ord(owl) - ord("A")
+    m = re.fullmatch(r"([A-D])([A-H])", owl)
+    if not m:
+        raise ValueError(f"not an OWL parameter id: {owl}")
+    return 8 * (ord(m.group(1)) - ord("A") + 1) + ord(m.group(2)) - ord("A")
+
+
+def parse_mappings(path):
+    """{device: [(model, parameter, id, control)]}, the rows of docs/mappings.md's per-device tables."""
+    tables, device = {}, None
+    for line in open(path, encoding="utf-8"):
+        h = re.match(r"^## (\S+)\s*$", line)
+        if h:
+            device = h.group(1) if h.group(1) in DEVICES else None
+            continue
+        if device and line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if len(cells) != 4 or cells[0] in ("Model", "") or set(cells[0]) <= set("-: "):
+                continue
+            m = re.fullmatch(r"`PARAMETER_([A-D]?[A-H])`", cells[2])
+            if not m:
+                raise ValueError(f"mappings.md {device}: bad id {cells[2]!r}")
+            tables.setdefault(device, []).append((cells[0], cells[1], m.group(1), cells[3]))
+    return tables
+
+
+# The control forms of docs/mappings.md, per device: (regex, function of the match -> structured control).
+def _genius(s):
+    c = {"kind": "encoder", "encoder": None, "cv": None}
+    for part in [p.strip() for p in s.split(",")]:
+        m = re.fullmatch(r"Encoder ([12]) \(at load\)", part)
+        if m:
+            c["encoder"] = int(m.group(1)); continue
+        if part == "Encoder (select)":
+            continue
+        m = re.fullmatch(r"CV ([AB]) in", part)
+        if m:
+            c["cv"] = m.group(1); continue
+        return None
+    return c
+
+
+CONTROL_FORMS = {
+    "Modular": [(r"Knob \+ CV ([A-D])", lambda m: {"kind": "knob", "knob": m.group(1)})],
+    "Lich": [(r"Knob \+ CV ([A-D])", lambda m: {"kind": "knob", "knob": m.group(1)})],
+    "Witch": [(r"Knob ([1-4]) \+ CV in \1", lambda m: {"kind": "knob", "knob": int(m.group(1)), "cv": int(m.group(1))}),
+              (r"Knob (5)", lambda m: {"kind": "knob", "knob": 5, "cv": None})],
+    "Magus": [(r"Port (\d+) \(encoder ([1-4]) at load\)",
+               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": int(m.group(2)), "at_load": True}),
+              (r"Port (\d+) \(encoder ([1-4]), select\)",
+               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": int(m.group(2)), "at_load": False})],
+}
+
+
+def parse_control(device, text):
+    """The structured control of a docs/mappings.md Control cell, or ValueError."""
+    m = re.fullmatch(r"none \(default (.+)\)", text)
+    if m:
+        return {"kind": "none"}
+    if device == "Genius":
+        c = _genius(text)
+        if c:
+            return c
+    for rx, f in CONTROL_FORMS.get(device, []):
+        m = re.fullmatch(rx, text)
+        if m:
+            return f(m)
+    raise ValueError(f"mappings.md {device}: unknown control form {text!r} (add it to CONTROL_FORMS)")
+
+
+def faust_params(model):
+    """{label: {min, max, init, step, unit, scale}} from faust -json of the model's Faust program."""
+    src = os.path.join(ROOT, "patches", model, "faust", model + ".dsp")
+    with tempfile.TemporaryDirectory() as tmp:
+        r = subprocess.run(["faust", "-json", "-O", tmp, "-o", "x.cpp", src],
+                           capture_output=True, text=True)
+        if r.returncode:
+            raise RuntimeError(f"faust -json {src}: {r.stderr.strip()}")
+        js = json.load(open(os.path.join(tmp, model + ".dsp.json"), encoding="utf-8"))
+    out = {}
+
+    def walk(items):
+        for i in items:
+            if "items" in i:
+                walk(i["items"])
+            elif "min" in i:
+                meta = {k: v for d in i.get("meta", []) for k, v in d.items()}
+                out[i["label"]] = {"min": i["min"], "max": i["max"], "init": i["init"], "step": i.get("step"),
+                                   "unit": meta.get("unit", ""), "scale": meta.get("scale", "linear"),
+                                   "owl": meta.get("OWL")}
+    walk(js.get("ui", []))
+    return out
+
+
+def design_info(model):
+    """(description, {parameter: what it does}, route chosen or None) from patches/<model>/DESIGN.md."""
+    path = os.path.join(ROOT, "patches", model, "DESIGN.md")
+    if not os.path.exists(path):
+        return "", {}, None
+    text = open(path, encoding="utf-8").read()
+    sec = lambda name: (re.search(rf"^## {name}\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S) or [None, ""])[1]
+    para = sec("Model").strip().split("\n\n")[0]
+    desc = re.sub(r"\s+", " ", re.sub(r"\s*\(`[^)]*`\)", "", para).replace("`", "")).strip()
+    does, cols = {}, None
+    for line in sec("Parameters").splitlines():
+        if not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cols is None:
+            cols = cells
+        elif "What it does" in cols and not set(cells[0]) <= set("-: "):
+            does[cells[0]] = cells[cols.index("What it does")]
+    m = re.search(r"\*\*(Faust|Gen)\b", sec("Route"))
+    return desc, does, (m.group(1).lower() if m else None)
+
+
+def web_build(model, route):
+    return os.path.join(ROOT, "build", "patches", model, route, "web", "web", "patch.js")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--build", action="store_true", help="build the missing web builds (scripts/build-patches.sh)")
+    a = ap.parse_args()
+
+    tables = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"))
+    mapped = None
+    for d in DEVICES:
+        ms = {row[0] for row in tables.get(d, [])}
+        mapped = ms if mapped is None else mapped & ms
+    models = sorted(mapped or [])
+    models = [m for m in models if os.path.isdir(os.path.join(ROOT, "patches", m))]
+
+    out_models, skipped = [], []
+    os.makedirs(os.path.join(WEB, "patches"), exist_ok=True)
+    for m in models:
+        missing = [r for r in ROUTES if not os.path.exists(web_build(m, r))]
+        if missing and a.build:
+            cmd = [os.path.join(ROOT, "scripts", "build-patches.sh"), "-m", m, "-t", "web"]
+            for r in missing:
+                cmd += ["-r", r]
+            subprocess.run(cmd, cwd=ROOT, check=False)
+            missing = [r for r in ROUTES if not os.path.exists(web_build(m, r))]
+        if missing:
+            skipped.append(f"{m} (no web build of {', '.join(missing)}; run with --build)")
+            continue
+        params = json.load(open(os.path.join(ROOT, "patches", m, "params.json"), encoding="utf-8"))["parameters"]
+        fp = faust_params(m)
+        desc, does, route = design_info(m)
+        plist = []
+        for p in params:
+            f = fp.get(p["name"])
+            if f is None:
+                raise SystemExit(f"web-data: {m}: parameter {p['name']} not in the Faust program")
+            if f["owl"] != p["owl"]:
+                raise SystemExit(f"web-data: {m}: {p['name']} is [OWL:{f['owl']}] in Faust, {p['owl']} in params.json")
+            plist.append({"name": p["name"], "id": p["owl"], "pid": pid(p["owl"]),
+                          "min": f["min"], "max": f["max"], "init": f["init"], "step": f["step"],
+                          "unit": f["unit"], "scale": p.get("scale", f["scale"]), "does": does.get(p["name"], "")})
+        names = {p["name"]: p for p in plist}
+        devices = {}
+        for d in DEVICES:
+            rows = [r for r in tables[d] if r[0] == m]
+            got = {r[1] for r in rows}
+            if got != set(names):
+                raise SystemExit(f"web-data: {m} on {d}: mappings.md has {sorted(got)}, params.json {sorted(names)}")
+            ctl = {}
+            for _, name, owl, text in rows:
+                if owl != names[name]["id"]:
+                    raise SystemExit(f"web-data: {m} on {d}: {name} is {owl} in mappings.md, {names[name]['id']} in params.json")
+                ctl[name] = dict(parse_control(d, text), text=text)
+            devices[d] = ctl
+        files = {}
+        for r in ROUTES:
+            rel = f"patches/{m}.{r}.js"
+            shutil.copyfile(web_build(m, r), os.path.join(WEB, rel))
+            files[r] = rel
+        out_models.append({"model": m, "description": desc, "route": route or "faust", "route_chosen": bool(route),
+                           "files": files, "parameters": plist, "devices": devices})
+
+    keep = {os.path.basename(f) for mm in out_models for f in mm["files"].values()}
+    for f in os.listdir(os.path.join(WEB, "patches")):
+        if f.endswith(".js") and f not in keep:
+            os.remove(os.path.join(WEB, "patches", f))
+    data = {"schema": "owl-gen-patches/web/1", "generated_by": "scripts/web-data.py",
+            "notice": "The model data (parameters, descriptions) derives from Max Bruckert's GEN-patches and "
+                      "GRAME's Faust ports (faust-gen-patches), MIT: see ../LICENSE-MIT and ../ATTRIBUTIONS.md.",
+            "devices": DEVICES, "models": out_models}
+    os.makedirs(os.path.join(WEB, "data"), exist_ok=True)
+    with open(os.path.join(WEB, "data", "models.json"), "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+    print(f"web-data: {len(out_models)} models: {', '.join(x['model'] for x in out_models)}")
+    for s in skipped:
+        print(f"web-data: skipped {s}", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
