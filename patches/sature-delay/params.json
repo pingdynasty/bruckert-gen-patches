@@ -1,0 +1,43 @@
+{
+  "model": "sature-delay",
+  "gen": "sature_delay",
+  "parameters": [
+    {
+      "name": "time",
+      "owl": "A"
+    },
+    {
+      "name": "fb",
+      "owl": "B"
+    },
+    {
+      "name": "tilt",
+      "owl": "C"
+    },
+    {
+      "name": "freq",
+      "owl": "D",
+      "scale": "log"
+    },
+    {
+      "name": "diff",
+      "owl": "E"
+    },
+    {
+      "name": "crush",
+      "owl": "AA"
+    },
+    {
+      "name": "mode",
+      "owl": "AB"
+    },
+    {
+      "name": "pingpong",
+      "owl": "AC"
+    },
+    {
+      "name": "mix_bal",
+      "owl": "AD"
+    }
+  ]
+}

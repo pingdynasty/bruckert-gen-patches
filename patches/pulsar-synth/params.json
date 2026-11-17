@@ -1,0 +1,36 @@
+{
+  "model": "pulsar-synth",
+  "gen": "pulsar_synth",
+  "parameters": [
+    {
+      "name": "f0",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "formant_f",
+      "owl": "B",
+      "scale": "log"
+    },
+    {
+      "name": "duty_ratio",
+      "owl": "C"
+    },
+    {
+      "name": "wave_shape",
+      "owl": "D"
+    },
+    {
+      "name": "win_type",
+      "owl": "E"
+    },
+    {
+      "name": "masking",
+      "owl": "AA"
+    },
+    {
+      "name": "pan_spread",
+      "owl": "AB"
+    }
+  ]
+}
