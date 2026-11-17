@@ -1,6 +1,6 @@
 """Upload an OWL patch.bin over USB MIDI sysex (OpenWare protocol) and print device status.
 usage: owlsend.py PATCH.bin [--listen SECONDS]"""
-import os, sys, time, zlib, rtmidi
+import os, sys, time, zlib
 DELAY = float(os.environ.get("OWL_DELAY", "0.01"))  # seconds between sysex packets
 
 HDR = [0xF0, 0x7D, 0x52]
@@ -23,6 +23,21 @@ def to_sysex(data):
 def enc_int(v):
     return to_sysex(v.to_bytes(4, "big"))
 
+def param_id(i):
+    """OWL parameter name of PatchParameterId i (OpenWare): 0..7 A..H, then AA..AH, BA..BH, ..."""
+    return chr(65 + i) if i < 8 else chr(64 + i // 8) + chr(65 + i % 8)
+
+def format_body(cmd, body):
+    """Printable text of a sysex reply body. PARAM (OpenWare sendPatchParameterName) and PRESET (sendName)
+    start with an index byte: print it as a number or parameter id, never as a raw character (ids 0x09 and
+    0x0A are a tab and a line break)."""
+    text = lambda b: b.decode("latin-1").replace("\x00", " | ")
+    if cmd == 0x02 and body:
+        return "%s %s" % (param_id(body[0]), text(body[1:]).strip())
+    if cmd == 0x01 and body:
+        return "%d %s" % (body[0], text(body[1:]))
+    return text(body)
+
 def port(cls, name="OWL"):
     p = cls()
     for i, n in enumerate(p.get_ports()):
@@ -36,13 +51,14 @@ def show(msg, _):
     if m[:3] == HDR[1:] or (m[0] == 0xF0 and m[1] == 0x7D):
         cmd = m[3]
         body = bytes(b for b in m[4:-1])
-        print("[%s] %s" % (NAMES.get(cmd, hex(cmd)), body.decode("latin-1").replace("\x00", " | ")), flush=True)
+        print("[%s] %s" % (NAMES.get(cmd, hex(cmd)), format_body(cmd, body)), flush=True)
     elif m[0] & 0xF0 == 0xB0:
         pass  # CC traffic (parameter echoes)
     else:
         print("midi", [hex(b) for b in m], flush=True)
 
 def main():
+    import rtmidi
     path = sys.argv[1]
     listen = float(sys.argv[sys.argv.index("--listen")+1]) if "--listen" in sys.argv else 10
     data = open(path, "rb").read()

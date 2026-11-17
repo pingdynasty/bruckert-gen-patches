@@ -6,6 +6,7 @@
 - tools/owl/owlplatform.py: firmware version strings give the right platform, unknown names give none; the
   platform choice of tools/owl-bench follows D1 (Genius and Magus3 OWL3, Modular OWL1, Witch and Lich only with
   OWL_PLATFORM, anything else refused).
+- tools/owl/owlsend.py: a PARAM reply's id byte prints as the parameter's name (A..H, AA..), never raw.
 """
 import copy, json, os, subprocess, sys
 
@@ -14,6 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "tools", "owl"))
 import results  # noqa: E402
 import owlplatform  # noqa: E402
+import owlsend  # noqa: E402
 
 fails = []
 
@@ -91,6 +93,16 @@ for s, env, out, rc in [("Genius v22.4.0", "", "OWL3", 0), ("OWL Modular v21.0",
     r = subprocess.run([sys.executable, cli, s], capture_output=True, text=True,
                        env={**os.environ, "OWL_PLATFORM": env})
     expect((r.returncode, r.stdout.strip()) == (rc, out), f"owlplatform.py {s!r} OWL_PLATFORM={env!r} -> {out or 'refused'}")
+
+# owlsend: PARAM bodies are <id byte><name>; ids 0x09 and 0x0A must not become a tab or a line break
+for i, name in [(0, "A"), (7, "H"), (8, "AA"), (9, "AB"), (10, "AC"), (15, "AH"), (16, "BA"), (23, "BH")]:
+    expect(owlsend.param_id(i) == name, f"owlsend.param_id({i}) == {name}")
+for i, want in [(0x00, "A p_size"), (0x09, "AB p_fuzz_hz"), (0x0A, "AC pingpong")]:
+    got = owlsend.format_body(0x02, bytes([i]) + want.split()[1].encode())
+    expect(got == want, f"owlsend PARAM id {i:#04x} prints {want!r}, got {got!r}")
+expect("\n" not in owlsend.format_body(0x01, b"\x0afrost-machine\x00") and
+       owlsend.format_body(0x01, b"\x0afrost-machine\x00").startswith("10 frost-machine"),
+       "owlsend PRESET index prints as a number")
 
 for f in fails:
     print("test_tools: FAIL:", f)
