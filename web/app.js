@@ -8,11 +8,26 @@ import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
 const $ = (id) => document.getElementById(id);
 const state = {
   data: null, model: null, device: "Genius", route: null, values: {}, buttons: 0,
-  ctx: null, node: null, playing: false, loadId: 0, panel: null, source: "bass",
+  ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
 };
 
 function modelOf(id) { return state.data.models.find((m) => m.model === id) || state.data.models[0]; }
+
+// The model as one route plays it: each parameter with that route's own range and default (`routes` in the
+// data). The Gen route maps its 0..1 parameter over the gen~ export's range and starts at the export's value,
+// which can differ from the Faust port's.
+function routeView(model, route) {
+  return { ...model, parameters: model.parameters.map((p) => ({ ...p, ...((p.routes || {})[route] || {}) })) };
+}
+
+// Show `id` played by `route`, with that route's defaults.
+function choose(id, route) {
+  const m = modelOf(id);
+  state.route = route === "faust" || route === "gen" ? route : m.route;
+  state.model = routeView(m, state.route);
+  state.values = defaults(state.model);
+}
 
 function defaults(model) {
   const v = {};
@@ -29,13 +44,13 @@ function fillMenus() {
   for (const m of state.data.models) pat.add(new Option(m.model, m.model));
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("device") && DEVICES[h.get("device")]) state.device = h.get("device");
-  state.model = modelOf(h.get("patch") || state.data.models[0].model);
-  state.route = h.get("route") === "faust" || h.get("route") === "gen" ? h.get("route") : state.model.route;
+  choose(h.get("patch") || state.data.models[0].model, h.get("route"));
   dev.value = state.device; pat.value = state.model.model;
   dev.onchange = () => { state.device = dev.value; draw(); };
-  pat.onchange = () => { state.model = modelOf(pat.value); state.route = state.model.route; state.values = defaults(state.model); draw(); load(); };
+  pat.onchange = () => { choose(pat.value); draw(); load(); };
+  // a route switch loads the other build, with its own defaults (as loading it on the device would)
   for (const r of document.querySelectorAll("input[name=route]")) {
-    r.onchange = () => { if (r.checked) { state.route = r.value; draw(); load(); } };
+    r.onchange = () => { if (r.checked) { choose(state.model.model, r.value); draw(); load(); } };
   }
   $("source").onchange = () => setSource($("source").value);
   $("master").oninput = () => {
@@ -163,6 +178,8 @@ async function load() {
 function message(m) {
   if (m.type === "ready") {
     if (m.id !== state.loadId) return;
+    // what the build registered, and its parameters before the page set them (the route's own defaults)
+    state.loaded = { model: state.model.model, route: state.route, name: m.name, names: m.names, values: m.values };
     status(`${state.model.model}: the ${state.route === "gen" ? "Gen (Max export)" : "Faust"} route, OwlProgram web build, 48 kHz, block 128`);
   } else if (m.type === "error") {
     status(`could not load the patch: ${m.message}`, true);
@@ -215,7 +232,6 @@ async function main() {
   }
   state.data = await (await fetch("data/models.json")).json();
   fillMenus();
-  state.values = defaults(state.model);
   $("master").oninput();
   draw();
   window.owlPage = state; // for tests and the console

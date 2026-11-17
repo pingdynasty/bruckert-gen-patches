@@ -10,6 +10,7 @@ script reads
 
   patches/<model>/params.json            the parameters and their OWL ids
   patches/<model>/faust/<model>.dsp      the range, default, unit and taper of each parameter (faust -json)
+  patches/<model>/gen/<gen>.cpp          the Gen route's own range and default of each parameter
   patches/<model>/DESIGN.md              the description (## Model), what each parameter does, the route chosen
   docs/mappings.md                       the control of each parameter on each device
 
@@ -124,6 +125,48 @@ def faust_params(model):
     return out
 
 
+def _gen_number(text):
+    """The value of a gen~ export literal: `((int)1200)`, `((t_sample)0.75)`, `-24`, `0`."""
+    s = re.sub(r"\(\((?:int|t_sample|t_param|double|float)\)\s*([^()]+)\)", r"\1", text.strip())
+    return float(s.strip("() "))
+
+
+def gen_params(model):
+    """{name: {min, max, init}} of the Gen route, from the gen~ export patches/<model>/gen/<gen>.cpp.
+
+    The Gen route's OWL parameter is 0..1 over the export's own outputmin..outputmax (0..1 without
+    hasminmax), and starts at the export's initial value (OwlProgram GenSource/GenPatch.hpp, GenParameter),
+    which can differ from the Faust port's range and default."""
+    gen = json.load(open(os.path.join(ROOT, "patches", model, "params.json"), encoding="utf-8"))["gen"]
+    src = open(os.path.join(ROOT, "patches", model, "gen", gen + ".cpp"), encoding="utf-8").read()
+    out, cur = {}, None
+    for line in src.splitlines():
+        m = re.search(r'pi->name = "([^"]+)";', line)
+        if m:
+            cur = out.setdefault(m.group(1), {"min": 0.0, "max": 1.0, "init": None, "hasminmax": False})
+            continue
+        if cur is None:
+            continue
+        m = re.search(r"pi->defaultvalue = self->(m_\w+);", line)
+        if m:
+            init = re.search(rf"^\s*{m.group(1)} = (.+);\s*$", src, re.M)
+            if not init:
+                raise RuntimeError(f"{model}: no initial value of {m.group(1)} in the gen~ export")
+            cur["init"] = _gen_number(init.group(1))
+        m = re.search(r"pi->hasminmax = (\w+);", line)
+        if m:
+            cur["hasminmax"] = m.group(1) == "true"
+        m = re.search(r"pi->output(min|max) = (.+);", line)
+        if m:
+            cur["_" + m.group(1)] = _gen_number(m.group(2))
+    for p in out.values():
+        if p.pop("hasminmax"):
+            p["min"], p["max"] = p.pop("_min", 0.0), p.pop("_max", 1.0)
+        p.pop("_min", None); p.pop("_max", None)
+        p.update({k: int(v) for k, v in p.items() if isinstance(v, float) and v.is_integer()})
+    return out
+
+
 def design_info(model):
     """(description, {parameter: what it does}, route chosen or None) from patches/<model>/DESIGN.md."""
     path = os.path.join(ROOT, "patches", model, "DESIGN.md")
@@ -177,18 +220,22 @@ def main():
             skipped.append(f"{m} (no web build of {', '.join(missing)}; run with --build)")
             continue
         params = json.load(open(os.path.join(ROOT, "patches", m, "params.json"), encoding="utf-8"))["parameters"]
-        fp = faust_params(m)
+        fp, gp = faust_params(m), gen_params(m)
         desc, does, route = design_info(m)
         plist = []
         for p in params:
-            f = fp.get(p["name"])
+            f, g = fp.get(p["name"]), gp.get(p["name"])
             if f is None:
                 raise SystemExit(f"web-data: {m}: parameter {p['name']} not in the Faust program")
+            if g is None or g["init"] is None:
+                raise SystemExit(f"web-data: {m}: parameter {p['name']} not in the gen~ export")
             if f["owl"] != p["owl"]:
                 raise SystemExit(f"web-data: {m}: {p['name']} is [OWL:{f['owl']}] in Faust, {p['owl']} in params.json")
+            # min, max and init are the Faust route's; routes gives each route's own (the page uses those)
             plist.append({"name": p["name"], "id": p["owl"], "pid": pid(p["owl"]),
                           "min": f["min"], "max": f["max"], "init": f["init"], "step": f["step"],
-                          "unit": f["unit"], "scale": p.get("scale", f["scale"]), "does": does.get(p["name"], "")})
+                          "unit": f["unit"], "scale": p.get("scale", f["scale"]), "does": does.get(p["name"], ""),
+                          "routes": {"faust": {"min": f["min"], "max": f["max"], "init": f["init"]}, "gen": g}})
         names = {p["name"]: p for p in plist}
         devices = {}
         for d in DEVICES:

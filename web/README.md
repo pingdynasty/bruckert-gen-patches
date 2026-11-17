@@ -31,6 +31,11 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   [scripts/web-data.py](../scripts/web-data.py) from `patches/<model>/params.json`, the Faust program (ranges,
   defaults, units, taper), `DESIGN.md` (description, route chosen) and [docs/mappings.md](../docs/mappings.md);
   never edited by hand. A model is on the page when docs/mappings.md maps it on every device.
+- **Each route with its own ranges and defaults.** The Gen route maps its 0..1 parameter over the gen~
+  export's range and starts at the export's value (OwlProgram `GenPatch.hpp`), which can differ from the
+  Faust port's (lp_butterworth and hp_butterworth: `smooth` is 0..1000 ms on Faust, 0..1 on Gen). The data
+  gives both (`routes` per parameter, the Gen side read from `patches/<model>/gen/<gen>.cpp`); loading a
+  patch or switching its route sets every parameter to that route's default and shows values in its range.
   [scripts/check-web.py](../scripts/check-web.py) checks the files and that the data matches docs/mappings.md.
 
 ## Add a model

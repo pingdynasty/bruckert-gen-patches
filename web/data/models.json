@@ -30,7 +30,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "output 1 at the start of the curve"
+     "does": "output 1 at the start of the curve",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
     },
     {
      "name": "b",
@@ -42,7 +54,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "output 1 at the end of the curve"
+     "does": "output 1 at the end of the curve",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
     },
     {
      "name": "shape",
@@ -54,7 +78,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "the curve: S-curve above 0, linear at 0, inverse S below 0"
+     "does": "the curve: S-curve above 0, linear at 0, inverse S below 0",
+     "routes": {
+      "faust": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      }
+     }
     },
     {
      "name": "steepness",
@@ -66,7 +102,19 @@
      "step": 0.01,
      "unit": "",
      "scale": "linear",
-     "does": "how far the curve bends at the extremes of shape (exponent 2^(shape x steepness))"
+     "does": "how far the curve bends at the extremes of shape (exponent 2^(shape x steepness))",
+     "routes": {
+      "faust": {
+       "min": 0.5,
+       "max": 10,
+       "init": 4
+      },
+      "gen": {
+       "min": 0.5,
+       "max": 10,
+       "init": 4
+      }
+     }
     },
     {
      "name": "clamp_in",
@@ -78,7 +126,19 @@
      "step": 1,
      "unit": "",
      "scale": "linear",
-     "does": "clamps the phase to 0..1; no audible effect (D7)"
+     "does": "clamps the phase to 0..1; no audible effect (D7)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
     }
    ],
    "devices": {
@@ -257,7 +317,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "the delay lengths: room size"
+     "does": "the delay lengths: room size",
+     "routes": {
+      "faust": {
+       "min": 0.5,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0.5,
+       "max": 100,
+       "init": 50
+      }
+     }
     },
     {
      "name": "decay",
@@ -269,7 +341,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "feedback; 100% is unity, above sustains and saturates"
+     "does": "feedback; 100% is unity, above sustains and saturates",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 110,
+       "init": 60
+      },
+      "gen": {
+       "min": 0,
+       "max": 110,
+       "init": 60
+      }
+     }
     },
     {
      "name": "absorb",
@@ -281,7 +365,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "damping of the high frequencies in the loop"
+     "does": "damping of the high frequencies in the loop",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
     },
     {
      "name": "tilt",
@@ -293,7 +389,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "tilt EQ on the wet signal: dark below 0, bright above"
+     "does": "tilt EQ on the wet signal: dark below 0, bright above",
+     "routes": {
+      "faust": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      }
+     }
     },
     {
      "name": "predelay",
@@ -305,7 +413,19 @@
      "step": 0.01,
      "unit": "ms",
      "scale": "linear",
-     "does": "delay before the reverb"
+     "does": "delay before the reverb",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 10
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 10
+      }
+     }
     },
     {
      "name": "speed",
@@ -317,7 +437,19 @@
      "step": 0.001,
      "unit": "Hz",
      "scale": "log",
-     "does": "rate of the delay modulation"
+     "does": "rate of the delay modulation",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 10,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 10,
+       "init": 1
+      }
+     }
     },
     {
      "name": "depth",
@@ -329,7 +461,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "depth of the delay modulation (+-5 x depth samples)"
+     "does": "depth of the delay modulation (+-5 x depth samples)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 20,
+       "init": 2
+      },
+      "gen": {
+       "min": 0,
+       "max": 20,
+       "init": 2
+      }
+     }
     },
     {
      "name": "mix_rev",
@@ -341,7 +485,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "dry/wet mix (gen's `mix_rev`, shown as \"mix\" in Max)"
+     "does": "dry/wet mix (gen's `mix_rev`, shown as \"mix\" in Max)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
     }
    ],
    "devices": {
@@ -595,7 +751,19 @@
      "step": 0.1,
      "unit": "Hz",
      "scale": "log",
-     "does": "the cutoff the filter glides to (the -3 dB point)"
+     "does": "the cutoff the filter glides to (the -3 dB point)",
+     "routes": {
+      "faust": {
+       "min": 10,
+       "max": 1000,
+       "init": 80
+      },
+      "gen": {
+       "min": 10,
+       "max": 1000,
+       "init": 80
+      }
+     }
     },
     {
      "name": "smooth",
@@ -607,7 +775,19 @@
      "step": 1,
      "unit": "ms",
      "scale": "linear",
-     "does": "the glide time of the cutoff, a one-pole of this many ms"
+     "does": "the glide time of the cutoff, a one-pole of this many ms",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1000,
+       "init": 100
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 100
+      }
+     }
     }
    ],
    "devices": {
@@ -701,7 +881,19 @@
      "step": 0.1,
      "unit": "Hz",
      "scale": "log",
-     "does": "the cutoff the filter glides to (the -3 dB point)"
+     "does": "the cutoff the filter glides to (the -3 dB point)",
+     "routes": {
+      "faust": {
+       "min": 10,
+       "max": 1000,
+       "init": 80
+      },
+      "gen": {
+       "min": 10,
+       "max": 1000,
+       "init": 80
+      }
+     }
     },
     {
      "name": "smooth",
@@ -713,7 +905,19 @@
      "step": 1,
      "unit": "ms",
      "scale": "linear",
-     "does": "the glide time of the cutoff, a one-pole of this many ms"
+     "does": "the glide time of the cutoff, a one-pole of this many ms",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1000,
+       "init": 100
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 100
+      }
+     }
     }
    ],
    "devices": {
@@ -807,7 +1011,19 @@
      "step": 0.01,
      "unit": "Hz",
      "scale": "log",
-     "does": "the cutoff of both chains"
+     "does": "the cutoff of both chains",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 20000,
+       "init": 1000
+      },
+      "gen": {
+       "min": 20,
+       "max": 20000,
+       "init": 1000
+      }
+     }
     },
     {
      "name": "mode",
@@ -819,7 +1035,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "high-pass (0) to low-pass (1), an equal-power morph"
+     "does": "high-pass (0) to low-pass (1), an equal-power morph",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
     },
     {
      "name": "mix",
@@ -831,7 +1059,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "dry (0) to wet (1), equal power"
+     "does": "dry (0) to wet (1), equal power",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
     },
     {
      "name": "gain",
@@ -843,7 +1083,19 @@
      "step": 0.01,
      "unit": "dB",
      "scale": "linear",
-     "does": "input gain into the tanh before the filter"
+     "does": "input gain into the tanh before the filter",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 24,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 24,
+       "init": 0
+      }
+     }
     },
     {
      "name": "drive",
@@ -855,7 +1107,19 @@
      "step": 0.01,
      "unit": "dB",
      "scale": "linear",
-     "does": "gain into the asymmetric tanh after the filter"
+     "does": "gain into the asymmetric tanh after the filter",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 24,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 24,
+       "init": 0
+      }
+     }
     },
     {
      "name": "width",
@@ -867,7 +1131,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "left/right cutoff spread, up to +-12%"
+     "does": "left/right cutoff spread, up to +-12%",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
     },
     {
      "name": "agc",
@@ -879,7 +1155,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "level make-up away from 1 kHz, by octaves from it"
+     "does": "level make-up away from 1 kHz, by octaves from it",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      }
+     }
     },
     {
      "name": "smooth",
@@ -891,7 +1179,19 @@
      "step": 0.1,
      "unit": "ms",
      "scale": "linear",
-     "does": "glide time of every parameter"
+     "does": "glide time of every parameter",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1000,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 1000,
+       "init": 50
+      }
+     }
     }
    ],
    "devices": {
@@ -1145,7 +1445,19 @@
      "step": 0.01,
      "unit": "",
      "scale": "linear",
-     "does": "input field scale, 1 + 0.06 x drive"
+     "does": "input field scale, 1 + 0.06 x drive",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
     },
     {
      "name": "bias",
@@ -1157,7 +1469,19 @@
      "step": 0.01,
      "unit": "",
      "scale": "linear",
-     "does": "field offset, (bias - 50) x 0.005: asymmetry, 50 is symmetric"
+     "does": "field offset, (bias - 50) x 0.005: asymmetry, 50 is symmetric",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
     },
     {
      "name": "coercivity",
@@ -1169,7 +1493,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "the Jiles-Atherton k: how hard the domains pin, the width of the loop"
+     "does": "the Jiles-Atherton k: how hard the domains pin, the width of the loop",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 1,
+       "init": 0.3
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 1,
+       "init": 0.3
+      }
+     }
     },
     {
      "name": "remanence",
@@ -1181,7 +1517,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "the Jiles-Atherton alpha (0.45 x): feedback of the magnetization"
+     "does": "the Jiles-Atherton alpha (0.45 x): feedback of the magnetization",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.25
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.25
+      }
+     }
     },
     {
      "name": "speed_khz",
@@ -1193,7 +1541,19 @@
      "step": 0.01,
      "unit": "kHz",
      "scale": "linear",
-     "does": "playback-head low-pass, the tape speed"
+     "does": "playback-head low-pass, the tape speed",
+     "routes": {
+      "faust": {
+       "min": 4,
+       "max": 20,
+       "init": 15
+      },
+      "gen": {
+       "min": 4,
+       "max": 20,
+       "init": 15
+      }
+     }
     },
     {
      "name": "mix_pct",
@@ -1205,7 +1565,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "dry (0) to wet (100)"
+     "does": "dry (0) to wet (100)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      }
+     }
     },
     {
      "name": "gainout",
@@ -1217,7 +1589,19 @@
      "step": 0.01,
      "unit": "dB",
      "scale": "linear",
-     "does": "output gain of the wet signal"
+     "does": "output gain of the wet signal",
+     "routes": {
+      "faust": {
+       "min": -24,
+       "max": 12,
+       "init": 0
+      },
+      "gen": {
+       "min": -24,
+       "max": 12,
+       "init": 0
+      }
+     }
     }
    ],
    "devices": {
@@ -1446,7 +1830,19 @@
      "step": 0.01,
      "unit": "Hz",
      "scale": "log",
-     "does": "the ladder's cutoff, before the envelope"
+     "does": "the ladder's cutoff, before the envelope",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 20000,
+       "init": 1200
+      },
+      "gen": {
+       "min": 20,
+       "max": 20000,
+       "init": 1200
+      }
+     }
     },
     {
      "name": "resonance",
@@ -1458,7 +1854,19 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "feedback, k = 4.2 x resonance; self-oscillates near the top"
+     "does": "feedback, k = 4.2 x resonance; self-oscillates near the top",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1.2,
+       "init": 0.75
+      },
+      "gen": {
+       "min": 0,
+       "max": 1.2,
+       "init": 0.75
+      }
+     }
     },
     {
      "name": "drive",
@@ -1470,7 +1878,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "input gain into the tanh, 1 + 0.08 x drive"
+     "does": "input gain into the tanh, 1 + 0.08 x drive",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      }
+     }
     },
     {
      "name": "env_mod",
@@ -1482,7 +1902,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "envelope sweep of the cutoff, up to +-5 octaves"
+     "does": "envelope sweep of the cutoff, up to +-5 octaves",
+     "routes": {
+      "faust": {
+       "min": -100,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": -100,
+       "max": 100,
+       "init": 0
+      }
+     }
     },
     {
      "name": "accent",
@@ -1494,7 +1926,19 @@
      "step": 0.01,
      "unit": "%",
      "scale": "linear",
-     "does": "envelope-driven cutoff punch and resonance, and static extra drive"
+     "does": "envelope-driven cutoff punch and resonance, and static extra drive",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
     }
    ],
    "devices": {

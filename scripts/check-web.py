@@ -8,7 +8,8 @@
 - data/models.json lists the five devices, and every model in it has a control for every parameter on every
   device, and both routes' patch files (web/patches/<model>.<route>.js, OwlProgram web builds);
 - the data matches docs/mappings.md (the same parameters, OwlProgram ids and control text per device, and the
-  structured control that scripts/web-data.py derives from the text) and patches/<model>/params.json;
+  structured control that scripts/web-data.py derives from the text) and patches/<model>/params.json, and each
+  parameter's per-route range and default match the Faust data and the gen~ export;
 - web/patches/ holds no file the data does not use.
 
 A model that docs/mappings.md maps on every device but that is not on the page yet is reported; with --strict
@@ -70,6 +71,18 @@ def main():
             continue
         pj = {p["name"]: p for p in json.load(open(pj_path, encoding="utf-8"))["parameters"]}
         params = {p["name"]: p for p in m.get("parameters", [])}
+        try:
+            gp = wd.gen_params(name)
+        except (OSError, KeyError, RuntimeError, ValueError, AttributeError) as e:
+            errs.append(f"{where}: cannot read the gen~ export's parameters: {e}")
+            gp = {}
+        for pn, p in params.items():
+            routes = p.get("routes") or {}
+            own = {k: p.get(k) for k in ("min", "max", "init")}
+            if routes.get("faust") != own:
+                errs.append(f"{where}: {pn} routes.faust {routes.get('faust')} is not its Faust range and default {own}")
+            if gp and routes.get("gen") != gp.get(pn):
+                errs.append(f"{where}: {pn} routes.gen {routes.get('gen')}, the gen~ export has {gp.get(pn)}")
         if list(params) != list(pj):
             errs.append(f"{where}: parameters {list(params)} are not params.json's {list(pj)}")
         for pn, p in params.items():
