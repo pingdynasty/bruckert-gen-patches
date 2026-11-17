@@ -910,20 +910,20 @@
    "status": "ok",
    "cpu_pct": 3,
    "memory_bytes": 1824,
-   "binary_bytes": 54444,
+   "binary_bytes": 54188,
    "params": [
-    "occurrences",
     "interval",
-    "width",
-    "loop",
     "jitter",
+    "occurrences",
+    "loop",
+    "width",
     "count>",
     "active>"
    ],
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too"
+   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with the D55 ids"
   },
   {
    "model": "poisson-cloud",
@@ -937,18 +937,18 @@
    "memory_bytes": 3856,
    "binary_bytes": 20236,
    "params": [
-    "occurrences",
     "interval",
-    "width",
-    "loop",
     "jitter",
+    "occurrences",
+    "loop",
+    "width",
     "count>",
     "active>"
    ],
    "params_registered": true,
    "seconds": 5,
    "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; occurrences 1..1000 (D53)"
+   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; occurrences 1..1000 (D53); with the D55 ids"
   },
   {
    "model": "cswitch-tremolo",
@@ -965,8 +965,8 @@
     "rate",
     "depth",
     "pwm",
-    "slope",
     "filter_depth",
+    "slope",
     "env>",
     "time_rand",
     "rand_pan",
@@ -995,8 +995,8 @@
     "rate",
     "depth",
     "pwm",
-    "slope",
     "filter_depth",
+    "slope",
     "env>",
     "time_rand",
     "rand_pan",

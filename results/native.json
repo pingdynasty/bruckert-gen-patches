@@ -948,7 +948,7 @@
    "source": {
     "path": "patches/cswitch-tremolo/faust/cswitch-tremolo.dsp",
     "repo": "owl-gen-patches",
-    "commit": "bc3e7c7"
+    "commit": "caa8439"
    },
    "sr": 48000,
    "precision": "float32",
@@ -1082,11 +1082,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 16.91,
-    "rt_pct": 0.081,
-    "us_per_block": 1.082,
+    "ns_per_sample": 17.02,
+    "rt_pct": 0.082,
+    "us_per_block": 1.089,
     "block_budget_us": 1333.333,
-    "block_pct": 0.081
+    "block_pct": 0.082
    },
    "status": "ok",
    "outputs": [
@@ -1280,11 +1280,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 22.52,
-    "rt_pct": 0.108,
-    "us_per_block": 1.441,
+    "ns_per_sample": 23.2,
+    "rt_pct": 0.111,
+    "us_per_block": 1.484,
     "block_budget_us": 1333.333,
-    "block_pct": 0.108
+    "block_pct": 0.111
    },
    "status": "ok",
    "outputs": [
@@ -2916,7 +2916,7 @@
    "source": {
     "path": "patches/poisson-cloud/faust/poisson-cloud.dsp",
     "repo": "owl-gen-patches",
-    "commit": "6a34a01"
+    "commit": "caa8439"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3038,11 +3038,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 12.74,
-    "rt_pct": 0.061,
-    "us_per_block": 0.816,
+    "ns_per_sample": 9.77,
+    "rt_pct": 0.047,
+    "us_per_block": 0.625,
     "block_budget_us": 1333.333,
-    "block_pct": 0.061
+    "block_pct": 0.047
    },
    "status": "ok",
    "outputs": [
@@ -3108,7 +3108,7 @@
    "source": {
     "path": "patches/poisson-cloud/gen/poisson_cloud.cpp",
     "repo": "owl-gen-patches",
-    "commit": "6a34a01"
+    "commit": "caa8439"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3230,11 +3230,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 4.83,
-    "rt_pct": 0.023,
-    "us_per_block": 0.309,
+    "ns_per_sample": 5.01,
+    "rt_pct": 0.024,
+    "us_per_block": 0.32,
     "block_budget_us": 1333.333,
-    "block_pct": 0.023
+    "block_pct": 0.024
    },
    "status": "ok",
    "outputs": [
