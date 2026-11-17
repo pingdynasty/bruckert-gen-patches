@@ -1,6 +1,6 @@
 #include "ufo.h"
 
-// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES, docs/decisions.md D39, D40):
+// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D39):
 // the parameters freq and trig replace the audio inputs (no longer read), out 2 repeats out 1, and
 // every parameter is clamped to the range of the Faust port instead of 0 .. 1.
 

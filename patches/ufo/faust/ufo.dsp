@@ -1,8 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/ufo.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: freq and trig as
 // parameters instead of the audio inputs, trig also on button B1, out 1 and out 2 both the LFO
-// (owl-gen-patches docs/decisions.md D39), the menus in equal segments of the knob (D40), and
-// the ids by importance (D41).
+// (G1), the menus in equal segments of the knob (owl-gen-patches docs/decisions.md D39), and
+// the ids by importance (D3).
 // UFO: multi-waveform LFO with curvature shaping and rampsmooth (gen~: gendsp/ufo.gendsp)
 //
 // A phase accumulator (frequency from in1, clipped to 0.0001..1000 Hz) reset
@@ -29,11 +29,11 @@ declare license "MIT";
 g = library("genops.lib");
 u = library("ufo.lib");
 
-// owl-gen-patches (docs/decisions.md D39, D40): the frequency and the trigger are parameters (the OWL
-// cannot feed them as audio), and the trigger is also the first button (B1: the pushbutton, gate or
-// trigger in A where a device has one). The menus are chosen by int(x + 1), which a 12-bit OWL
-// parameter (n/4096 of the range) never takes to the last entry: they pass through equal segments of
-// the knob's travel, and an integer stays itself (as pulsar-synth's menu4, D26).
+// owl-gen-patches (G1): the frequency and the trigger are parameters (the OWL cannot feed them as
+// audio), and the trigger is also the first button (B1: the pushbutton, gate or trigger in A where a
+// device has one). The menus are chosen by int(x + 1), which a 12-bit OWL parameter (n/4096 of the
+// range) never takes to the last entry: they are stepped parameters (docs/decisions.md D39), in equal
+// segments of the knob's travel, and an integer stays itself (as pulsar-synth's menu4, D26).
 menu6(x) = min(5, floor(x * 6 / 5));
 menu2(x) = min(1, floor(x * 2));
 freq = hslider("freq [OWL:A] [unit:Hz] [scale:log]", 1, 0.01, 1000, 0.001);
@@ -52,7 +52,7 @@ trigger = max(trig, button("trig button [OWL:B1]"));
 
 lfo(nz) = u.ufo(freq, trigger, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);
 
-// owl-gen-patches (D39): audio in 1 and 2 are not used; out 1 and out 2 both carry the LFO
+// owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the LFO
 process = !, ! : (lfo(g.noises(1, 0)) <: _, _);
 // the program with its noise as an input, for tools/native-render: in1, in2 (not used), noise
 det = !, !, _ : (lfo <: _, _);

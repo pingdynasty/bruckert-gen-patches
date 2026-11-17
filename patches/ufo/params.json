@@ -9,7 +9,9 @@
     },
     {
       "name": "lfosel",
-      "owl": "B"
+      "owl": "B",
+      "scale": "int",
+      "steps": 6
     },
     {
       "name": "exp1",
@@ -25,7 +27,9 @@
     },
     {
       "name": "oneshot",
-      "owl": "AC"
+      "owl": "AC",
+      "scale": "int",
+      "steps": 2
     },
     {
       "name": "shotnumbers",
@@ -41,11 +45,15 @@
     },
     {
       "name": "invert",
-      "owl": "AE"
+      "owl": "AE",
+      "scale": "int",
+      "steps": 2
     },
     {
       "name": "unipolar",
-      "owl": "AF"
+      "owl": "AF",
+      "scale": "int",
+      "steps": 2
     },
     {
       "name": "trig",
