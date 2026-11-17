@@ -22,7 +22,11 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   listening only: a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS.
 - **Inputs**: built-in test signals (a bass loop, a drum loop, a 0..1 phase ramp for curvature-shaper, a sine,
   noise), the microphone, or an audio file.
-- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, schematic, with the controls of
+- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
+  each device's layout and proportions after Rebel Technology's panel drawings (the Modular 20HP, the Genius
+  10HP, the Magus 20HP, the Witch a 119.5 x 94 mm desktop box; positions in millimetres from the drill files and
+  drawings in [RebelTechnology/RebelTechnology](https://github.com/RebelTechnology/RebelTechnology), redrawn, no
+  artwork copied; the Lich, which has no drawing there, is laid out from docs/devices.md), with the controls of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
@@ -42,6 +46,16 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   the gen~ export unchanged, does not (issue 0b92aa72). The data marks such a parameter (`unquantized:
   ["gen"]`) and the page plays the Gen route as the device does, with a note and the parameter marked `*`.
   Today: pulsar-synth's wave_shape and win_type (its chosen route is Faust, D29).
+
+## Test it
+
+    tools/webtest [--model M]... [--route faust|gen]... [--device D]...
+
+runs the page in headless Chrome (CHROME=<path> if it is not in the usual place; Node 22 or later) on every
+model, route and device view: the build loads and registers every parameter with the page's default, the panel
+draws, a mapped control moves its parameter in the patch and a double-click restores it, and the output is above
+-80 dBFS. It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
+`build/webtest/results.json`; about ten seconds per model and route. Not part of `make check` (it needs Chrome).
 
 ## Add a model
 

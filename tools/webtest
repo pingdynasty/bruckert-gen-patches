@@ -1,0 +1,355 @@
+#!/usr/bin/env node
+// webtest [--model M]... [--route faust|gen]... [--device D]... [--out DIR] [--seconds S] [--shots]
+//
+// The headless test of the web page (DEL6, web/): for every model on the page (web/data/models.json), both
+// routes, and every device view, it checks in Chrome that
+//   - the route's web build loads and registers every parameter of the data, with the page's default as its
+//     starting value (to 12 bits; a build value out of 0..1 is compared clamped, as the page clamps it, D30);
+//   - the device view draws its panel; a control mapped on that device responds: the arrow keys move it, the
+//     patch (WEB_getParameter, read back from the worklet) takes the new value, and a double-click restores
+//     the default; a view where the model has no mapped control (waveguide-string on the Modular, D36) is
+//     recorded as such, not as a failure;
+//   - the audio runs and the output peak over `--seconds` (default 1) is above -80 dBFS, on the bass loop
+//     (the phase ramp for curvature-shaper);
+//   - no page error, exception or failed request.
+// Results: DIR/results.json (one row per model, route and device) and a summary on stdout. Default DIR:
+// build/webtest. --shots also saves a PNG of each device panel, DIR/<model>.<route>.<device>.png. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
+//
+// Not part of `make check`: it needs Chrome (CHROME=<path>, else Google Chrome or chromium on PATH) and takes
+// about a minute per model. Node 22 or later (its built-in WebSocket), no npm packages.
+//
+// Security: the page is served by a static server in this process bound to 127.0.0.1 on a free port, and
+// Chrome's DevTools endpoint listens on 127.0.0.1 only (a free port, from its DevToolsActivePort file). Both
+// are stopped at the end, also on error or Ctrl-C, and the test checks that neither port still listens.
+//
+// GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
+"use strict";
+const fs = require("fs"), path = require("path"), http = require("http"), os = require("os"), net = require("net");
+const { spawn, execFileSync } = require("child_process");
+
+const ROOT = path.dirname(__dirname);
+const WEB = path.join(ROOT, "web");
+const HOST = "127.0.0.1";
+
+// ---------------------------------------------------------------- arguments
+
+function args(argv) {
+  const a = { model: [], route: [], device: [], out: path.join(ROOT, "build", "webtest"), seconds: 1, shots: false };
+  for (let i = 0; i < argv.length; i++) {
+    const k = argv[i], v = argv[i + 1];
+    if (k === "--model") { a.model.push(v); i++; }
+    else if (k === "--route") { a.route.push(v); i++; }
+    else if (k === "--device") { a.device.push(v); i++; }
+    else if (k === "--out") { a.out = path.resolve(v); i++; }
+    else if (k === "--seconds") { a.seconds = +v; i++; }
+    else if (k === "--shots") { a.shots = true; }
+    else { usage(); }
+  }
+  return a;
+}
+function usage() {
+  const src = fs.readFileSync(__filename, "utf8").split("\n");
+  console.error(src.slice(1, 20).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  process.exit(2);
+}
+
+// ---------------------------------------------------------------- the static server (127.0.0.1 only)
+
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".json": "application/json", ".css": "text/css",
+  ".svg": "image/svg+xml", ".png": "image/png", ".wav": "audio/wav", ".mp3": "audio/mpeg" };
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    let p;
+    try { p = decodeURIComponent(new URL(req.url, `http://${HOST}`).pathname); } catch (e) { p = null; }
+    const file = p && path.normalize(path.join(WEB, p.endsWith("/") ? p + "index.html" : p));
+    if (!file || !file.startsWith(WEB + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404); res.end("not found"); return;
+    }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store" });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, HOST, () => resolve(server));
+  });
+}
+
+// ---------------------------------------------------------------- Chrome and the DevTools protocol
+
+function chromePath() {
+  if (process.env.CHROME) return process.env.CHROME;
+  const mac = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+  if (fs.existsSync(mac)) return mac;
+  for (const n of ["google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) {
+    try { return execFileSync("which", [n], { encoding: "utf8" }).trim(); } catch (e) { /* next */ }
+  }
+  return null;
+}
+
+async function launchChrome(exe, profile) {
+  const proc = spawn(exe, [
+    "--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
+    "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
+    "--autoplay-policy=no-user-gesture-required", "--mute-audio", "--window-size=1400,1000", "about:blank",
+  ], { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  proc.stderr.on("data", (d) => { stderr += d; });
+  const portFile = path.join(profile, "DevToolsActivePort");
+  for (let i = 0; i < 300; i++) {
+    if (fs.existsSync(portFile)) {
+      const [port, wsPath] = fs.readFileSync(portFile, "utf8").split("\n");
+      if (port && wsPath) return { proc, port: +port, ws: `ws://${HOST}:${port}${wsPath}` };
+    }
+    if (proc.exitCode !== null) break;
+    await sleep(100);
+  }
+  proc.kill("SIGKILL");
+  throw new Error(`Chrome did not start: ${stderr.slice(-500)}`);
+}
+
+class CDP {
+  constructor(url) {
+    this.id = 0; this.pending = new Map(); this.handlers = [];
+    this.ws = new WebSocket(url);
+    this.ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.id && this.pending.has(m.id)) {
+        const { resolve, reject } = this.pending.get(m.id);
+        this.pending.delete(m.id);
+        m.error ? reject(new Error(m.error.message)) : resolve(m.result);
+      } else if (m.method) for (const h of this.handlers) h(m);
+    };
+    this.open = new Promise((resolve, reject) => { this.ws.onopen = resolve; this.ws.onerror = () => reject(new Error("DevTools connection failed")); });
+  }
+  send(method, params = {}, sessionId) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params, sessionId }));
+    return new Promise((resolve, reject) => this.pending.set(id, { resolve, reject }));
+  }
+  on(h) { this.handlers.push(h); }
+  close() { try { this.ws.close(); } catch (e) { /* closed */ } }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** Whether something still accepts connections on 127.0.0.1:port. */
+function listening(port) {
+  return new Promise((resolve) => {
+    const s = net.connect({ host: HOST, port }, () => { s.destroy(); resolve(true); });
+    s.on("error", () => resolve(false));
+    s.setTimeout(1000, () => { s.destroy(); resolve(false); });
+  });
+}
+
+// ---------------------------------------------------------------- the checks, run in the page
+
+// In the page: wait for the data, choose the input, press Play, wait for the route's build to be ready, hook the
+// worklet's meter messages, and check the registered parameters against the data's defaults.
+const PAGE_LOAD = (source, route, timeoutMs) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = Date.now();
+  while (!(window.owlPage && window.owlPage.data && window.owlPage.panel)) {
+    if (Date.now() - t0 > ${timeoutMs}) return { ok: false, error: "the page did not start: " + document.getElementById("status").textContent };
+    await sleep(50);
+  }
+  const s = window.owlPage;
+  document.getElementById("source").value = ${JSON.stringify(source)};
+  document.getElementById("play").click();
+  while (!(s.loaded && s.loaded.route === ${JSON.stringify(route)} && s.loaded.model === s.model.model)) {
+    const st = document.getElementById("status");
+    if (st.classList.contains("bad")) return { ok: false, error: st.textContent };
+    if (Date.now() - t0 > ${timeoutMs}) return { ok: false, error: "the build did not load: " + st.textContent };
+    await sleep(50);
+  }
+  window.__wt = { meter: null, peak: 0 };
+  s.node.port.addEventListener("message", (e) => {
+    if (e.data.type !== "meter") return;
+    window.__wt.meter = e.data;
+    window.__wt.peak = Math.max(window.__wt.peak, e.data.peak[0], e.data.peak[1]);
+  });
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const pos = (p, x) => (p.scale === "log" && p.min > 0 && p.max > p.min) ? Math.log(x / p.min) / Math.log(p.max / p.min)
+    : (p.max === p.min ? 0 : (x - p.min) / (p.max - p.min));
+  const problems = [];
+  for (const p of s.model.parameters) {
+    const name = s.loaded.names[p.pid];
+    if (name === undefined) { problems.push(p.name + " (" + p.id + ") not registered"); continue; }
+    if (name !== p.name) problems.push(p.id + " registered as " + name + ", the data says " + p.name);
+    const page = clamp(pos(p, p.init)), build = s.loaded.values[p.pid];
+    if (!(Math.abs(clamp(build) - page) <= 1 / 4096)) problems.push(p.name + ": build starts at " + build.toFixed(4) + ", page default " + page.toFixed(4));
+  }
+  const extra = Object.keys(s.loaded.names).filter((pid) => !s.model.parameters.some((p) => p.pid === +pid));
+  if (extra.length) problems.push("registered but not in the data: " + extra.map((pid) => s.loaded.names[pid]).join(", "));
+  return { ok: !problems.length, problems, patch: s.loaded.name, params: s.model.parameters.length,
+    status: document.getElementById("status").textContent, state: s.ctx.state };
+})()`;
+
+// In the page: show device `dev`, and check its panel, one mapped control, and the sound.
+const PAGE_VIEW = (dev, seconds) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const s = window.owlPage, out = { device: ${JSON.stringify(dev)}, problems: [] };
+  const sel = document.getElementById("device");
+  sel.value = ${JSON.stringify(dev)};
+  sel.dispatchEvent(new Event("change"));
+  await sleep(50);
+  const svg = document.querySelector("#panel svg");
+  if (!svg) { out.problems.push("no panel drawn"); return out; }
+  out.title = svg.getAttribute("aria-label");
+  out.controls = svg.querySelectorAll("g.knob, g.encoder, g.button, g.jack, g.port").length;
+  out.mapped = Object.values(s.model.devices[${JSON.stringify(dev)}]).filter((c) => c.kind !== "none").length;
+  // the first control that drives a parameter (a knob, or an encoder; the Magus selector R only selects)
+  const ctl = [...svg.querySelectorAll("g.knob:not(.unmapped), g.encoder:not(.unmapped)")]
+    .find((g) => !(g.querySelector("title") || {}).textContent.startsWith("Encoder R:"));
+  if (!ctl) {
+    out.control = "none";
+    if (out.mapped) out.problems.push("the model maps " + out.mapped + " parameters on this device but no control drives one");
+  } else {
+    out.control = (ctl.querySelector("title") || {}).textContent.split(":")[0];
+    const before = { ...s.values };
+    const key = (k) => ctl.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+    ctl.focus();
+    for (let i = 0; i < 10; i++) key("ArrowUp");
+    let moved = Object.keys(s.values).filter((pid) => s.values[pid] !== before[pid]);
+    if (!moved.length) { for (let i = 0; i < 20; i++) key("ArrowDown"); moved = Object.keys(s.values).filter((pid) => s.values[pid] !== before[pid]); }
+    if (moved.length !== 1) out.problems.push("the arrow keys moved " + moved.length + " parameters");
+    else {
+      const pid = +moved[0], p = s.model.parameters.find((q) => q.pid === pid), want = s.values[pid];
+      out.param = p.name; out.from = before[pid]; out.to = want;
+      const t0 = Date.now();
+      let got = null;
+      while (Date.now() - t0 < 2000) {
+        await sleep(60);
+        const m = window.__wt.meter;
+        if (m && Math.abs(m.values[pid] - want) <= 1 / 4096 + 1e-6) { got = m.values[pid]; break; }
+      }
+      if (got === null) out.problems.push(p.name + ": the patch did not take the new value " + want.toFixed(4) + " (reads " + (window.__wt.meter ? window.__wt.meter.values[pid] : "nothing") + ")");
+      ctl.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      if (Math.abs(s.values[pid] - before[pid]) > 1e-9) out.problems.push(p.name + ": double-click did not restore the default");
+      out.restored = s.values[pid];
+    }
+  }
+  window.__wt.peak = 0;
+  await sleep(${Math.round(seconds * 1000)});
+  out.peak_dbfs = window.__wt.peak > 0 ? +(20 * Math.log10(window.__wt.peak)).toFixed(1) : null;
+  out.audio = s.ctx.state;
+  if (s.ctx.state !== "running") out.problems.push("audio context " + s.ctx.state);
+  if (!(window.__wt.peak > 1e-4)) out.problems.push("output peak " + out.peak_dbfs + " dBFS, not above -80");
+  const st = document.getElementById("status");
+  if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
+  return out;
+})()`;
+
+// ---------------------------------------------------------------- main
+
+async function main() {
+  const a = args(process.argv.slice(2));
+  const data = JSON.parse(fs.readFileSync(path.join(WEB, "data", "models.json"), "utf8"));
+  const models = data.models.filter((m) => !a.model.length || a.model.includes(m.model));
+  const routes = a.route.length ? a.route : ["faust", "gen"];
+  const devices = data.devices.filter((d) => !a.device.length || a.device.includes(d));
+  if (!models.length || !devices.length) { console.error("webtest: no model or device selected"); return 2; }
+  const exe = chromePath();
+  if (!exe) { console.error("webtest: no Chrome found (set CHROME)"); return 2; }
+  fs.mkdirSync(a.out, { recursive: true });
+
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), "owl-webtest-"));
+  let server = null, chrome = null, cdp = null, ports = [];
+  const cleanup = async () => {
+    if (cdp) cdp.close();
+    if (chrome && chrome.proc.exitCode === null) {
+      chrome.proc.kill("SIGTERM");
+      for (let i = 0; i < 50 && chrome.proc.exitCode === null; i++) await sleep(100);
+      if (chrome.proc.exitCode === null) chrome.proc.kill("SIGKILL");
+    }
+    if (server) await new Promise((r) => { server.close(r); server.closeAllConnections && server.closeAllConnections(); });
+    fs.rmSync(profile, { recursive: true, force: true });
+  };
+  const onSignal = () => { cleanup().then(() => process.exit(130)); };
+  process.on("SIGINT", onSignal); process.on("SIGTERM", onSignal);
+
+  const rows = [];
+  try {
+    server = await serve();
+    const webPort = server.address().port;
+    chrome = await launchChrome(exe, profile);
+    ports = [webPort, chrome.port];
+    console.log(`webtest: page on http://${HOST}:${webPort}/, Chrome DevTools on ${HOST}:${chrome.port}`);
+    cdp = new CDP(chrome.ws);
+    await cdp.open;
+    const { targetId } = await cdp.send("Target.createTarget", { url: "about:blank" });
+    const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+    let errors = [];
+    cdp.on((m) => {
+      if (m.sessionId !== sessionId) return;
+      if (m.method === "Runtime.exceptionThrown") errors.push("exception: " + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
+      else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") errors.push("console.error: " + m.params.args.map((x) => x.value ?? x.description).join(" "));
+      else if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && !/\/favicon\.ico$/.test(m.params.entry.url || "")) errors.push("log: " + m.params.entry.text + (m.params.entry.url ? " " + m.params.entry.url : ""));
+    });
+    for (const d of ["Page.enable", "Runtime.enable", "Log.enable"]) await cdp.send(d, {}, sessionId);
+    const evaluate = async (expr) => {
+      const r = await cdp.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true }, sessionId);
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    };
+
+    for (const m of models) {
+      for (const route of routes) {
+        errors = [];
+        const source = m.model === "curvature-shaper" ? "ramp" : "bass";
+        const url = `http://${HOST}:${webPort}/#device=${encodeURIComponent(devices[0])}&patch=${encodeURIComponent(m.model)}&route=${route}`;
+        await cdp.send("Page.navigate", { url: "about:blank" }, sessionId);
+        await cdp.send("Page.navigate", { url }, sessionId);
+        let load;
+        try { load = await evaluate(PAGE_LOAD(source, route, 60000)); } catch (e) { load = { ok: false, error: e.message }; }
+        const base = { model: m.model, route, chosen: route === m.route, source, patch: load.patch, params: load.params };
+        if (load.error) {
+          for (const dev of devices) rows.push({ ...base, device: dev, ok: false, problems: [load.error, ...errors] });
+          console.log(`FAIL ${m.model} ${route}: ${load.error}`);
+          continue;
+        }
+        for (const dev of devices) {
+          let v;
+          try { v = await evaluate(PAGE_VIEW(dev, a.seconds)); } catch (e) { v = { device: dev, problems: [e.message] }; }
+          if (a.shots) {
+            try {
+              const r = await evaluate(`(() => { const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+              const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { ...r, scale: 2 } }, sessionId);
+              fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), Buffer.from(shot.data, "base64"));
+            } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
+          }
+          const problems = [...(load.problems || []), ...v.problems, ...errors];
+          errors = [];
+          const row = { ...base, ...v, ok: !problems.length, problems };
+          rows.push(row);
+          const what = row.control === "none" ? "no mapped control" : `${row.control} -> ${row.param}`;
+          console.log(`${row.ok ? "ok  " : "FAIL"} ${m.model} ${route} ${dev}: ${what}, peak ${row.peak_dbfs} dBFS${problems.length ? ": " + problems.join("; ") : ""}`);
+        }
+      }
+    }
+  } catch (e) {
+    console.error(`webtest: ${e.message}`);
+    await cleanup();
+    return 2;
+  }
+  await cleanup();
+  process.off("SIGINT", onSignal); process.off("SIGTERM", onSignal);
+  const still = [];
+  for (const p of ports) if (await listening(p)) still.push(p);
+  if (still.length) console.error(`webtest: still listening on ${HOST}:${still.join(", ")}`);
+
+  const fails = rows.filter((r) => !r.ok);
+  const peaks = rows.filter((r) => r.peak_dbfs !== null && r.peak_dbfs !== undefined).map((r) => r.peak_dbfs);
+  const summary = {
+    date: new Date().toISOString().slice(0, 10), chrome: exe, models: models.length, routes, devices,
+    views: rows.length, failures: fails.length, no_control: rows.filter((r) => r.control === "none").length,
+    lowest_peak_dbfs: peaks.length ? Math.min(...peaks) : null, servers_stopped: !still.length,
+  };
+  fs.writeFileSync(path.join(a.out, "results.json"), JSON.stringify({ summary, rows }, null, 1) + "\n");
+  console.log(`webtest: ${rows.length} views (${models.length} models x ${routes.length} routes x ${devices.length} devices), ` +
+    `${fails.length} failed, ${summary.no_control} with no mapped control, lowest peak ${summary.lowest_peak_dbfs} dBFS; ` +
+    `servers stopped: ${summary.servers_stopped ? "yes" : "NO"}; ${path.relative(process.cwd(), path.join(a.out, "results.json"))}`);
+  return fails.length || still.length ? 1 : 0;
+}
+
+main().then((code) => process.exit(code), (e) => { console.error(e); process.exit(2); });

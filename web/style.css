@@ -34,6 +34,7 @@ main { display: grid; grid-template-columns: minmax(280px, 460px) 1fr; gap: 28px
 .panel-host { display: flex; justify-content: center; }
 svg.panel { height: min(78vh, 720px); max-width: 100%; user-select: none; touch-action: none;
   filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+svg.panel.wide { height: auto; width: 100%; max-height: 78vh; }
 .note { color: var(--muted); font-size: 13px; }
 .note.warn { color: var(--warn); }
 .mapping tr.unquantized td:first-child::after { content: " *"; color: var(--warn); }
@@ -49,12 +50,29 @@ table.mapping { border-collapse: collapse; width: 100%; font-size: 13px; }
 .status.bad { color: var(--warn); }
 footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom: 30px; border-top: 1px solid var(--line); }
 
-/* the device panels (devices.js); units are millimetres */
+/* the device panels (devices.js); units are millimetres. Flat, lightly shaded; --ink and --jack-out per device */
+.face { stroke: #000; stroke-width: .5; }
+.hole { fill: #07080a; stroke: rgba(255,255,255,.18); stroke-width: .3; }
 .dev-title { font: 600 4px var(--font); letter-spacing: .08em; }
+.dev-title.serif { font: 700 6px Georgia, "Times New Roman", serif; letter-spacing: .02em; }
+.dev-brand { font: 600 2.3px var(--font); letter-spacing: .32em; opacity: .55; }
+.tick { stroke: var(--ink); stroke-width: .3; opacity: .55; }
+.art { fill: none; stroke: var(--ink); stroke-width: .35; opacity: .35; }
+.art-fill { fill: rgba(255,255,255,.035); stroke: var(--ink); stroke-width: .25; opacity: .5; }
+.art-faint { fill: none; stroke: var(--ink); stroke-width: .25; opacity: .09; }
+.art-line { fill: none; stroke: var(--ink); stroke-width: .7; opacity: .6; }
+.sym { fill: none; stroke: var(--ink); stroke-width: .3; opacity: .8; }
+.usb { fill: #0b0c0e; stroke: #6b717a; stroke-width: .3; }
+.dc { fill: #2b2d31; stroke: #8b929c; stroke-width: .4; }
+.block { fill: rgba(255,255,255,.03); stroke: var(--ink); stroke-width: .2; opacity: .5; }
+.led { fill: #3a1012; stroke: #000; stroke-width: .2; }
+.pot { opacity: .8; }
 .dev-label { font: 500 2.7px var(--font); }
 .dev-value { font: 2.4px var(--mono); opacity: .8; }
 .dev-small { font: 2.1px var(--font); opacity: .75; }
 .dev-small.strong { opacity: 1; font-weight: 600; }
+.dev-tiny { font: 1.8px var(--font); opacity: .75; }
+.dev-tiny.strong { opacity: 1; font-weight: 600; }
 .knob, .encoder, .button { cursor: ns-resize; outline: none; }
 .button { cursor: pointer; }
 .knob-track { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 1; stroke-linecap: round; }
@@ -75,12 +93,14 @@ footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom
 .button.inert { opacity: .5; cursor: default; }
 .jack-nut { fill: #b9bec6; stroke: #6b717a; stroke-width: .3; }
 .jack-hole { fill: #050505; }
+.jack.out .jack-nut { fill: var(--jack-out); }
 .jack.cv-used .jack-nut { stroke: var(--accent); stroke-width: .6; }
 .port.used .jack-nut { stroke: var(--accent); stroke-width: .6; }
-.port-led { fill: #222; stroke: #000; stroke-width: .2; }
+.port-led { fill: #1d2024; stroke: #000; stroke-width: .2; }
 .oled-bezel { fill: #000; }
 .oled { fill: #04070a; }
 .oled-text { font: 3px var(--mono); fill: #8fd9ff; }
+.oled-text.small { font-size: 2.6px; }
 .oled-bar { fill: #8fd9ff; }
 .seg-bg { fill: #120606; }
 .seg-digit { font: 700 11px var(--mono); fill: #ff3b30; }
