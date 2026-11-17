@@ -159,9 +159,15 @@ MODEL_FIXES["aether-drift"] = {
 # all. At the OWL's 48 kHz the buffer is dim = 960000 samples and a read k is at most dim - 1 back: BUFMAX =
 # 959999 bounds it. The Faust delays are still rounded up to a power of two (1048576 floats, 8 MB for the two,
 # all of OWL2/OWL3's RAM) unless faust sizes them exactly, -dlt (faust/faustflags, tools/owl-build).
+# aether-particle-design (cycle 8): the ids by importance (DESIGN.md, Adaptations).
+_AP_IDS = ("g_density, g_size, g_pos, g_pitch, g_mix on A..E, g_std_density, g_std_size, g_std_pos,\n"
+           "// g_window, g_regen, g_prob, r_mix, freeze on AA..AH, r_size, r_decay, r_tilt, r_speed on BA..BD,\n"
+           "// g_crush, r_absorb, r_depth, g_skew on BE..BH, clear on CA, gainout on CB")
 MODEL_FIXES["aether-particle"] = {
     "faust_note": ". By hand: the grain buffers'\n"
-                  "// static bound BUFMAX sized for the OWL's 48 kHz (959999, not 20 * 192000), D31, README.",
+                  "// static bound BUFMAX sized for the OWL's 48 kHz (959999, not 20 * 192000), D31, README;\n"
+                  "// " + _AP_IDS + " (owl-gen-patches\n// patches/aether-particle/DESIGN.md).",
+    "gen_note": "// " + _AP_IDS + ", by hand\n// (patches/aether-particle/DESIGN.md).",
     "faust": [("BUFMAX = 20 * 192000;           // compile-time bound of dim\n",
                "BUFMAX = 959999;                // compile-time bound of dim; owl-gen-patches (D31): 20 * 192000 in\n"
                "                                // the port; at the OWL's 48 kHz dim = 960000 and k < dim\n")],

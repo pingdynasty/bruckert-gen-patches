@@ -11,29 +11,29 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| B | clear | 0 .. 1 | 0 | 0 .. 1 |
-| C | freeze | 0 .. 1 | 0 | 0 .. 1 |
-| D | g_mix | 0 .. 100 | 50 | 0 .. 100 |
-| E | g_prob | 0 .. 100 | 100 | 0 .. 100 |
-| AA | g_density | 0.001 .. 60 (log) | 4 | 0.001 .. 60 (log) |
-| AB | g_std_density | 0 .. 100 | 20 | 0 .. 100 |
-| AC | g_pos | 0 .. 100 | 10 | 0 .. 100 |
-| AD | g_std_pos | 0 .. 100 | 5 | 0 .. 100 |
-| AE | g_size | 2 .. 2000 | 200 | 2 .. 2000 |
-| AF | g_std_size | 0 .. 1000 | 50 | 0 .. 1000 |
-| AG | g_pitch | -4 .. 4 | 1 | -4 .. 4 |
-| AH | g_window | 0 .. 1 | 0.5 | 0 .. 1 |
-| BA | g_crush | 0 .. 100 | 30 | 0 .. 100 |
-| BB | g_regen | 0 .. 100 | 40 | 0 .. 100 |
-| BC | g_skew | 0 .. 100 | 0 | 0 .. 100 |
-| BD | r_mix | 0 .. 100 | 40 | 0 .. 100 |
-| BE | r_size | 0.5 .. 100 | 50 | 0.5 .. 100 |
-| BF | r_decay | 0 .. 110 | 60 | 0 .. 110 |
-| BG | r_absorb | 0 .. 100 | 40 | 0 .. 100 |
-| BH | r_tilt | -1 .. 1 | 0 | -1 .. 1 |
-| CA | r_speed | 0.1 .. 10 (log) | 1 | 0.1 .. 10 (log) |
-| CB | r_depth | 0 .. 20 | 2 | 0 .. 20 |
+| CB | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| CA | clear | 0 .. 1 | 0 | 0 .. 1 |
+| AH | freeze | 0 .. 1 | 0 | 0 .. 1 |
+| E | g_mix | 0 .. 100 | 50 | 0 .. 100 |
+| AF | g_prob | 0 .. 100 | 100 | 0 .. 100 |
+| A | g_density | 0.001 .. 60 (log) | 4 | 0.001 .. 60 (log) |
+| AA | g_std_density | 0 .. 100 | 20 | 0 .. 100 |
+| C | g_pos | 0 .. 100 | 10 | 0 .. 100 |
+| AC | g_std_pos | 0 .. 100 | 5 | 0 .. 100 |
+| B | g_size | 2 .. 2000 | 200 | 2 .. 2000 |
+| AB | g_std_size | 0 .. 1000 | 50 | 0 .. 1000 |
+| D | g_pitch | -4 .. 4 | 1 | -4 .. 4 |
+| AD | g_window | 0 .. 1 | 0.5 | 0 .. 1 |
+| BE | g_crush | 0 .. 100 | 30 | 0 .. 100 |
+| AE | g_regen | 0 .. 100 | 40 | 0 .. 100 |
+| BH | g_skew | 0 .. 100 | 0 | 0 .. 100 |
+| AG | r_mix | 0 .. 100 | 40 | 0 .. 100 |
+| BA | r_size | 0.5 .. 100 | 50 | 0.5 .. 100 |
+| BB | r_decay | 0 .. 110 | 60 | 0 .. 110 |
+| BF | r_absorb | 0 .. 100 | 40 | 0 .. 100 |
+| BC | r_tilt | -1 .. 1 | 0 | -1 .. 1 |
+| BD | r_speed | 0.1 .. 10 (log) | 1 | 0.1 .. 10 (log) |
+| BG | r_depth | 0 .. 20 | 2 | 0 .. 20 |
 
 ## Builds
 
@@ -41,17 +41,19 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 33268 | 76556 | 75228 | 167800 | 150424 | 101334 |
-| gen | 42236 | 42236 | 37876 | 151880 | 150984 | 86301 |
+| faust | 33268 | 76684 | 75292 | 167800 | 150424 | 101327 |
+| gen | 42236 | 42236 | 37876 | 151880 | 150984 | 86305 |
 
 ## Notes
 
 <!-- notes -->
-- PH2 batch 5 (task gen-menus-batch5, cycle 6): both routes prepared and built; no DESIGN.md or device
-  mappings yet (its paging design is next cycle), so the ids are those of `scripts/prepare-patch.py`.
-- Ids (D3): 23 parameters in declaration order, `A`..`E`, `AA`..`AH`, `BA`..`BH`, then `CA`, `CB` (r_speed,
-  r_depth): never `F`, `G`, `H`. The Magus3 firmware has 20 parameters (`NOF_PARAMETERS`), the other OWL
-  firmwares 40: `CA` and `CB` are beyond the Magus3's. The design will order them by importance.
+- PH2 batch 5 (task gen-menus-batch5, cycle 6): both routes prepared and built. Designed by task
+  aether-particle-design (cycle 8): `DESIGN.md`, the rows of `docs/mappings.md`.
+- Ids (D3), by importance (`DESIGN.md`, cycle 8): the grain cloud's four main controls and its mix on `A`..`E`,
+  then `AA`..`AH` (ports 9-16 of the Magus, encoders 1-4), `BA`..`BD` (ports 17-20, the Witch's CV
+  attenuations: parameters whose default is at half travel), and the six least needed on `BE`..`BH`, `CA`,
+  `CB`, beyond the Magus3's 20 parameters (`NOF_PARAMETERS`; the other OWL firmwares have 40). Never `F`, `G`,
+  `H`. The declaration order had gainout, clear, freeze, g_mix, g_prob on `A`..`E`.
 - Faust route: OwlProgram's Faust architecture mapped at most 20 widgets (`MAXOWLPARAMETERS`), so the last
   three it registers (r_size, r_speed, r_tilt) had no OWL parameter; OwlProgram commit "FaustSource: map up
   to 48 widgets, not 20" fixes it (the `test` target registers all 23 on both routes, with the same

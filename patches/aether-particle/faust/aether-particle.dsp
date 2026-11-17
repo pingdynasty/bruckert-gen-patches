@@ -1,6 +1,10 @@
 // OWL: faust-gen-patches 5600be9 dsp/aether-particle.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: the grain buffers'
-// static bound BUFMAX sized for the OWL's 48 kHz (959999, not 20 * 192000), D31, README.
+// static bound BUFMAX sized for the OWL's 48 kHz (959999, not 20 * 192000), D31, README;
+// g_density, g_size, g_pos, g_pitch, g_mix on A..E, g_std_density, g_std_size, g_std_pos,
+// g_window, g_regen, g_prob, r_mix, freeze on AA..AH, r_size, r_decay, r_tilt, r_speed on BA..BD,
+// g_crush, r_absorb, r_depth, g_skew on BE..BH, clear on CA, gainout on CB (owl-gen-patches
+// patches/aether-particle/DESIGN.md).
 // AETHER-PARTICLE: granular microsound cloud and 4x4 Hadamard FDN (gen~: gendsp/aether-particle.gendsp)
 //
 // The input (plus the grain cloud fed back through tanh, dcblocked) is
@@ -44,29 +48,29 @@ g = library("genops.lib");
 ma = library("maths.lib");
 si = library("signals.lib");
 
-gainout = hslider("gainout [OWL:A] [unit:dB]", 0, -60, 12, 0.01);
-clear = hslider("clear [OWL:B]", 0, 0, 1, 1);
-freeze = hslider("freeze [OWL:C]", 0, 0, 1, 1);
-g_mix = hslider("g_mix [OWL:D] [unit:%]", 50, 0, 100, 0.01);
-g_prob = hslider("g_prob [OWL:E] [unit:%]", 100, 0, 100, 0.01);
-g_density = hslider("g_density [OWL:AA] [unit:Hz] [scale:log]", 4, 0.001, 60, 0.001);
-g_std_density = hslider("g_std_density [OWL:AB] [unit:%]", 20, 0, 100, 0.01);
-g_pos = hslider("g_pos [OWL:AC] [unit:%]", 10, 0, 100, 0.01);
-g_std_pos = hslider("g_std_pos [OWL:AD] [unit:%]", 5, 0, 100, 0.01);
-g_size = hslider("g_size [OWL:AE] [unit:ms]", 200, 2, 2000, 0.01);
-g_std_size = hslider("g_std_size [OWL:AF] [unit:ms]", 50, 0, 1000, 0.01);
-g_pitch = hslider("g_pitch [OWL:AG]", 1, -4, 4, 0.001);
-g_window = hslider("g_window [OWL:AH]", 0.5, 0, 1, 0.001);
-g_crush = hslider("g_crush [OWL:BA] [unit:%]", 30, 0, 100, 0.01);
-g_regen = hslider("g_regen [OWL:BB] [unit:%]", 40, 0, 100, 0.01);
-g_skew = hslider("g_skew [OWL:BC] [unit:%]", 0, 0, 100, 0.01);
-r_mix = hslider("r_mix [OWL:BD] [unit:%]", 40, 0, 100, 0.01);
-r_size = hslider("r_size [OWL:BE] [unit:%]", 50, 0.5, 100, 0.01);
-r_decay = hslider("r_decay [OWL:BF] [unit:%]", 60, 0, 110, 0.01);
-r_absorb = hslider("r_absorb [OWL:BG] [unit:%]", 40, 0, 100, 0.01);
-r_tilt = hslider("r_tilt [OWL:BH]", 0, -1, 1, 0.001);
-r_speed = hslider("r_speed [OWL:CA] [unit:Hz] [scale:log]", 1, 0.1, 10, 0.001);
-r_depth = hslider("r_depth [OWL:CB]", 2, 0, 20, 0.001);
+gainout = hslider("gainout [OWL:CB] [unit:dB]", 0, -60, 12, 0.01);
+clear = hslider("clear [OWL:CA]", 0, 0, 1, 1);
+freeze = hslider("freeze [OWL:AH]", 0, 0, 1, 1);
+g_mix = hslider("g_mix [OWL:E] [unit:%]", 50, 0, 100, 0.01);
+g_prob = hslider("g_prob [OWL:AF] [unit:%]", 100, 0, 100, 0.01);
+g_density = hslider("g_density [OWL:A] [unit:Hz] [scale:log]", 4, 0.001, 60, 0.001);
+g_std_density = hslider("g_std_density [OWL:AA] [unit:%]", 20, 0, 100, 0.01);
+g_pos = hslider("g_pos [OWL:C] [unit:%]", 10, 0, 100, 0.01);
+g_std_pos = hslider("g_std_pos [OWL:AC] [unit:%]", 5, 0, 100, 0.01);
+g_size = hslider("g_size [OWL:B] [unit:ms]", 200, 2, 2000, 0.01);
+g_std_size = hslider("g_std_size [OWL:AB] [unit:ms]", 50, 0, 1000, 0.01);
+g_pitch = hslider("g_pitch [OWL:D]", 1, -4, 4, 0.001);
+g_window = hslider("g_window [OWL:AD]", 0.5, 0, 1, 0.001);
+g_crush = hslider("g_crush [OWL:BE] [unit:%]", 30, 0, 100, 0.01);
+g_regen = hslider("g_regen [OWL:AE] [unit:%]", 40, 0, 100, 0.01);
+g_skew = hslider("g_skew [OWL:BH] [unit:%]", 0, 0, 100, 0.01);
+r_mix = hslider("r_mix [OWL:AG] [unit:%]", 40, 0, 100, 0.01);
+r_size = hslider("r_size [OWL:BA] [unit:%]", 50, 0.5, 100, 0.01);
+r_decay = hslider("r_decay [OWL:BB] [unit:%]", 60, 0, 110, 0.01);
+r_absorb = hslider("r_absorb [OWL:BF] [unit:%]", 40, 0, 100, 0.01);
+r_tilt = hslider("r_tilt [OWL:BC]", 0, -1, 1, 0.001);
+r_speed = hslider("r_speed [OWL:BD] [unit:Hz] [scale:log]", 1, 0.1, 10, 0.001);
+r_depth = hslider("r_depth [OWL:BG]", 2, 0, 20, 0.001);
 
 // the export's inlined clamp: (v <= lo) ? lo : ((v >= hi) ? hi : v)
 tclamp = g.clip;

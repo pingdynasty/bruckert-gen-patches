@@ -4,97 +4,97 @@
   "parameters": [
     {
       "name": "gainout",
-      "owl": "A"
+      "owl": "CB"
     },
     {
       "name": "clear",
-      "owl": "B"
+      "owl": "CA"
     },
     {
       "name": "freeze",
-      "owl": "C"
+      "owl": "AH"
     },
     {
       "name": "g_mix",
-      "owl": "D"
-    },
-    {
-      "name": "g_prob",
       "owl": "E"
     },
     {
+      "name": "g_prob",
+      "owl": "AF"
+    },
+    {
       "name": "g_density",
-      "owl": "AA",
+      "owl": "A",
       "scale": "log"
     },
     {
       "name": "g_std_density",
-      "owl": "AB"
+      "owl": "AA"
     },
     {
       "name": "g_pos",
-      "owl": "AC"
+      "owl": "C"
     },
     {
       "name": "g_std_pos",
-      "owl": "AD"
+      "owl": "AC"
     },
     {
       "name": "g_size",
-      "owl": "AE"
+      "owl": "B"
     },
     {
       "name": "g_std_size",
-      "owl": "AF"
+      "owl": "AB"
     },
     {
       "name": "g_pitch",
-      "owl": "AG"
+      "owl": "D"
     },
     {
       "name": "g_window",
-      "owl": "AH"
+      "owl": "AD"
     },
     {
       "name": "g_crush",
-      "owl": "BA"
-    },
-    {
-      "name": "g_regen",
-      "owl": "BB"
-    },
-    {
-      "name": "g_skew",
-      "owl": "BC"
-    },
-    {
-      "name": "r_mix",
-      "owl": "BD"
-    },
-    {
-      "name": "r_size",
       "owl": "BE"
     },
     {
-      "name": "r_decay",
-      "owl": "BF"
+      "name": "g_regen",
+      "owl": "AE"
     },
     {
-      "name": "r_absorb",
-      "owl": "BG"
-    },
-    {
-      "name": "r_tilt",
+      "name": "g_skew",
       "owl": "BH"
     },
     {
+      "name": "r_mix",
+      "owl": "AG"
+    },
+    {
+      "name": "r_size",
+      "owl": "BA"
+    },
+    {
+      "name": "r_decay",
+      "owl": "BB"
+    },
+    {
+      "name": "r_absorb",
+      "owl": "BF"
+    },
+    {
+      "name": "r_tilt",
+      "owl": "BC"
+    },
+    {
       "name": "r_speed",
-      "owl": "CA",
+      "owl": "BD",
       "scale": "log"
     },
     {
       "name": "r_depth",
-      "owl": "CB"
+      "owl": "BG"
     }
   ]
 }
