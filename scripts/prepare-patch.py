@@ -129,6 +129,17 @@ for _m, _f in (("lp_butterworth", "lp"), ("hp_butterworth", "hp")):
         "faust": [("process = bw.%s(freq, smooth);\ndet = process;\n" % _f,
                    "mono = bw.%s(freq, smooth);\nprocess = mono, mono;\ndet = mono;\n" % _f)],
     }
+# PH2 batch 4 (prepare-batch4, cycle 5). aether-drift (D31): the delay's DMAX = 2 * 192000 (2 s at up to
+# 192 kHz) gives each channel's Faust line 524288 floats (Faust bounds the read by the ring at 192 kHz), 4.4 MB
+# in all. At the OWL's 48 kHz the ring is npow2(2 * SR) = 131072 and the reads are clamped to dmaxd = 96000: a
+# static bound of 65534 (2 * 65534 + 2 = 131070) gives 131072-float lines, 1.2 MB in all, the same output.
+MODEL_FIXES["aether-drift"] = {
+    "faust_note": ". By hand: the delay's static\n"
+                  "// bound DMAX sized for the OWL's 48 kHz (65534, not 2 * 192000), 1.2 MB instead of 4.4 MB (D31, README).",
+    "faust": [("DMAX = 2 * 192000;\n",
+               "DMAX = 65534;   // owl-gen-patches (D31): 2 * 192000 in the port; at the OWL's 48 kHz the ring is\n"
+               "                // npow2(dmaxd) = 131072 and 2 * DMAX + 2 = 131070 bounds it\n")],
+}
 # PH2 batch 3 (prepare-batch3, cycle 4). waveguide-string: the port's MAXD = 192000 (for up to 96 kHz) makes
 # each string's Faust delay 2*MAXD+2 -> 524288 floats, 8.03 MB in all, over the 8M of OWL2/OWL3 external RAM.
 # At the OWL's 48 kHz the ring is npow2(2*SR) = 131072 samples and the reads (d_samps <= SR - 10) are at most

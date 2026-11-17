@@ -9,6 +9,44 @@
  },
  "rows": [
   {
+   "model": "aether-drift",
+   "route": "faust",
+   "heap_bytes": 1227252,
+   "largest": {
+    "name": "fRec2",
+    "bytes": 524288
+   },
+   "allocations": 33,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "aether-drift",
+   "route": "gen",
+   "heap_bytes": 1277436,
+   "largest": {
+    "name": "m_delay_R_25",
+    "bytes": 524304
+   },
+   "allocations": 21,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "over",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
    "model": "curvature-shaper",
    "route": "faust",
    "heap_bytes": 40,
@@ -416,6 +454,44 @@
     "bytes": 262160
    },
    "allocations": 8,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-syphon",
+   "route": "faust",
+   "heap_bytes": 336,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 216
+   },
+   "allocations": 16,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "volt-syphon",
+   "route": "gen",
+   "heap_bytes": 876,
+   "largest": {
+    "name": "params",
+    "bytes": 704
+   },
+   "allocations": 2,
    "static_bytes": null,
    "platforms": {
     "OWL1": "fits",

@@ -1,0 +1,73 @@
+{
+  "model": "volt-syphon",
+  "gen": "volt_syphon",
+  "parameters": [
+    {
+      "name": "freq_main",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "freq_main_amp",
+      "owl": "B"
+    },
+    {
+      "name": "freq_min",
+      "owl": "C",
+      "scale": "log"
+    },
+    {
+      "name": "freq_max",
+      "owl": "D",
+      "scale": "log"
+    },
+    {
+      "name": "autofollow",
+      "owl": "E"
+    },
+    {
+      "name": "mix",
+      "owl": "AA"
+    },
+    {
+      "name": "gate",
+      "owl": "AB"
+    },
+    {
+      "name": "sag",
+      "owl": "AC"
+    },
+    {
+      "name": "tone",
+      "owl": "AD"
+    },
+    {
+      "name": "instability",
+      "owl": "AE"
+    },
+    {
+      "name": "compression",
+      "owl": "AF"
+    },
+    {
+      "name": "selfmod",
+      "owl": "AG"
+    },
+    {
+      "name": "gainout",
+      "owl": "AH"
+    },
+    {
+      "name": "rise",
+      "owl": "BA"
+    },
+    {
+      "name": "fall",
+      "owl": "BB"
+    },
+    {
+      "name": "gate_gainin",
+      "owl": "BC"
+    }
+  ]
+}

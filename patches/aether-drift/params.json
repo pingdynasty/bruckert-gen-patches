@@ -1,0 +1,54 @@
+{
+  "model": "aether-drift",
+  "gen": "aether_drift",
+  "parameters": [
+    {
+      "name": "mix",
+      "owl": "A"
+    },
+    {
+      "name": "gainout",
+      "owl": "B"
+    },
+    {
+      "name": "del_vol",
+      "owl": "C"
+    },
+    {
+      "name": "del_time",
+      "owl": "D"
+    },
+    {
+      "name": "del_fb",
+      "owl": "E"
+    },
+    {
+      "name": "del_damp",
+      "owl": "AA"
+    },
+    {
+      "name": "del_to_rev",
+      "owl": "AB"
+    },
+    {
+      "name": "rev_vol",
+      "owl": "AC"
+    },
+    {
+      "name": "rev_size",
+      "owl": "AD"
+    },
+    {
+      "name": "rev_diff",
+      "owl": "AE"
+    },
+    {
+      "name": "rev_damp",
+      "owl": "AF"
+    },
+    {
+      "name": "rev_mod",
+      "owl": "AG"
+    }
+  ]
+}

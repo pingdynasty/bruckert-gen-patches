@@ -6,6 +6,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 
 | Model | Route | Heap (bytes) | Largest allocation (bytes) | Allocations | Static tables (bytes) | OWL1 | OWL2 | OWL3 | Genius (bytes) | Estimate / (Genius - idle) |
 |---|---|---:|---|---:|---:|---|---|---|---:|---:|
+| aether-drift | faust | 1227252 | fRec2 524288 | 33 | 0 | **over** | fits | fits | – | – |
+| aether-drift | gen | 1277436 | m_delay_R_25 524304 | 21 | – | **over** | fits | fits | – | – |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
@@ -28,6 +30,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | – | – |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | – | – |
+| volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | – | – |
+| volt-syphon | gen | 876 | params 704 | 2 | – | fits | fits | fits | – | – |
 | waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | **over** | fits | fits | – | – |
 | waveguide-string | gen | 2114352 | m_str4_18 524304 | 7 | – | **over** | fits | fits | – | – |
 | zdf-diode-ladder | faust | 276 | mydsp 172 | 14 | 0 | fits | fits | fits | 1760 | 0.5391 |
