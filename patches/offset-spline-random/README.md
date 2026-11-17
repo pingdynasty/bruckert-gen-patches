@@ -29,7 +29,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; proposed in adapted-batch2, cycle 8): out1 (the input through
+Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; D62): out1 (the input through
 the comb plus the walk scaled by amp, folded to -1..1) on the left, the stepped (sample-and-hold) walk (out4) on the
 right, the trigger (out2) on the gate output PUSH. The spline walk (out3) is not routed: it is bipolar, and an
 output parameter (F, G) is 0..1; out1 carries it when mode is on (the default), so the default gives the spline

@@ -637,6 +637,1153 @@
    }
   },
   {
+   "model": "aether-particle",
+   "description": "A granular microsound cloud into a reverb. The input, plus the cloud fed back through a tanh, is written into a 20-second ring buffer per channel. A clock of g_density Hz, jittered by a Gaussian, fires grains with probability g_prob; each takes the first free of four voices, with a Gaussian length (g_size +- g_std_size ms), a read position g_pos % of the buffer behind the write head (+- g_std_pos), a right-channel offset and, with probability g_crush, a sample-and-hold of 2..81 samples (a bit-crushed grain). A voice reads at g_pitch times the speed (negative: backwards; no interpolation) under a window that morphs from percussive (0) through a smooth spline (0.5) to a trapezoid (1). The cloud goes through a 10 ms predelay, two allpasses and a 4x4 Hadamard feedback delay network (sizes r_size, sine-modulated by r_speed and r_depth, feedback r_decay through a tanh, damping r_absorb), a tilt EQ, then the mixes (g_mix dry to grains, r_mix to the reverb), gainout, a DC blocker and a tanh. For clouds of pitched or reversed fragments of what was played seconds ago, sparse crackle at low density, smeared pads at high density with long grains, and self-feeding textures with g_regen up. Found while porting: the two 20 s buffers are 2 x 3.84 MB, all but 350 KB of OWL2/OWL3's 8M (D40), and far over the Modular's 1M; freeze and clear do not hold or flush the buffer at once (below).",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/aether-particle.faust.js",
+    "gen": "patches/aether-particle.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "gainout",
+     "id": "CB",
+     "pid": 25,
+     "min": -60,
+     "max": 12,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "the level into the final tanh",
+     "routes": {
+      "faust": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      },
+      "gen": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "clear",
+     "id": "CA",
+     "pid": 24,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "over half: no input and no regeneration (switch, compared with 0.5)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "freeze",
+     "id": "AH",
+     "pid": 15,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "over half: the input is no longer written (switch, compared with 0.5)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "g_mix",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry (0) to grains (100)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "g_prob",
+     "id": "AF",
+     "pid": 13,
+     "min": 0,
+     "max": 100,
+     "init": 100,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the chance that a clock tick fires a grain",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      }
+     }
+    },
+    {
+     "name": "g_density",
+     "id": "A",
+     "pid": 0,
+     "min": 0.001,
+     "max": 60,
+     "init": 4,
+     "step": 0.001,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the grain clock's rate (D4)",
+     "routes": {
+      "faust": {
+       "min": 0.001,
+       "max": 60,
+       "init": 4
+      },
+      "gen": {
+       "min": 0.001,
+       "max": 60,
+       "init": 4
+      }
+     }
+    },
+    {
+     "name": "g_std_density",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 100,
+     "init": 20,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the clock's Gaussian jitter",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      }
+     }
+    },
+    {
+     "name": "g_pos",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 100,
+     "init": 10,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "how far behind the write head a grain starts, in percent of 20 s",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 10
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 10
+      }
+     }
+    },
+    {
+     "name": "g_std_pos",
+     "id": "AC",
+     "pid": 10,
+     "min": 0,
+     "max": 100,
+     "init": 5,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the spread of the start positions",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 5
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 5
+      }
+     }
+    },
+    {
+     "name": "g_size",
+     "id": "B",
+     "pid": 1,
+     "min": 2,
+     "max": 2000,
+     "init": 200,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the grains' mean length (D19)",
+     "routes": {
+      "faust": {
+       "min": 2,
+       "max": 2000,
+       "init": 200
+      },
+      "gen": {
+       "min": 2,
+       "max": 2000,
+       "init": 200
+      }
+     }
+    },
+    {
+     "name": "g_std_size",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 1000,
+     "init": 50,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the spread of the grain lengths",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1000,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 1000,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "g_pitch",
+     "id": "D",
+     "pid": 3,
+     "min": -4,
+     "max": 4,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the grains' playback speed: 1 as played, 2 an octave up, negative backwards, 0 frozen",
+     "routes": {
+      "faust": {
+       "min": -4,
+       "max": 4,
+       "init": 1
+      },
+      "gen": {
+       "min": -4,
+       "max": 4,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "g_window",
+     "id": "AD",
+     "pid": 11,
+     "min": 0,
+     "max": 1,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the grain window: percussive (0), spline (0.5), trapezoid (1)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      }
+     }
+    },
+    {
+     "name": "g_crush",
+     "id": "BE",
+     "pid": 20,
+     "min": 0,
+     "max": 100,
+     "init": 30,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the chance that a grain is sample-and-held (crushed)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 30
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 30
+      }
+     }
+    },
+    {
+     "name": "g_regen",
+     "id": "AE",
+     "pid": 12,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "how much of the cloud is written back into the buffer",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    },
+    {
+     "name": "g_skew",
+     "id": "BH",
+     "pid": 23,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the right channel's read offset (cubic, up to 1 s): stereo width",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "r_mix",
+     "id": "AG",
+     "pid": 14,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the reverb's share of the output",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    },
+    {
+     "name": "r_size",
+     "id": "BA",
+     "pid": 16,
+     "min": 0.5,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the reverb's delay sizes (glided)",
+     "routes": {
+      "faust": {
+       "min": 0.5,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0.5,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "r_decay",
+     "id": "BB",
+     "pid": 17,
+     "min": 0,
+     "max": 110,
+     "init": 60,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the reverb's feedback, through a tanh (over 100: it sustains)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 110,
+       "init": 60
+      },
+      "gen": {
+       "min": 0,
+       "max": 110,
+       "init": 60
+      }
+     }
+    },
+    {
+     "name": "r_absorb",
+     "id": "BF",
+     "pid": 21,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the reverb's damping",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    },
+    {
+     "name": "r_tilt",
+     "id": "BC",
+     "pid": 18,
+     "min": -1,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the reverb's tilt: toward its low-pass, darker (-1), or its high-pass, thinner (+1)",
+     "routes": {
+      "faust": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "r_speed",
+     "id": "BD",
+     "pid": 19,
+     "min": 0.1,
+     "max": 10,
+     "init": 1,
+     "step": 0.001,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the reverb delays' modulation rate (D4)",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 10,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 10,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "r_depth",
+     "id": "BG",
+     "pid": 22,
+     "min": 0,
+     "max": 20,
+     "init": 2,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the reverb delays' modulation depth (x 5 samples)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 20,
+       "init": 2
+      },
+      "gen": {
+       "min": 0,
+       "max": 20,
+       "init": 2
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "g_density": {
+      "kind": "none",
+      "text": "none (default 4; not on the Modular)"
+     },
+     "g_size": {
+      "kind": "none",
+      "text": "none (default 200; not on the Modular)"
+     },
+     "g_pos": {
+      "kind": "none",
+      "text": "none (default 10; not on the Modular)"
+     },
+     "g_pitch": {
+      "kind": "none",
+      "text": "none (default 1; not on the Modular)"
+     },
+     "g_mix": {
+      "kind": "none",
+      "text": "none (default 50; not on the Modular)"
+     },
+     "g_std_density": {
+      "kind": "none",
+      "text": "none (default 20; not on the Modular)"
+     },
+     "g_std_size": {
+      "kind": "none",
+      "text": "none (default 50; not on the Modular)"
+     },
+     "g_std_pos": {
+      "kind": "none",
+      "text": "none (default 5; not on the Modular)"
+     },
+     "g_window": {
+      "kind": "none",
+      "text": "none (default 0.5; not on the Modular)"
+     },
+     "g_regen": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular)"
+     },
+     "g_prob": {
+      "kind": "none",
+      "text": "none (default 100; not on the Modular)"
+     },
+     "r_mix": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular)"
+     },
+     "freeze": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular)"
+     },
+     "r_size": {
+      "kind": "none",
+      "text": "none (default 50; not on the Modular)"
+     },
+     "r_decay": {
+      "kind": "none",
+      "text": "none (default 60; not on the Modular)"
+     },
+     "r_tilt": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular)"
+     },
+     "r_speed": {
+      "kind": "none",
+      "text": "none (default 1; not on the Modular)"
+     },
+     "g_crush": {
+      "kind": "none",
+      "text": "none (default 30; not on the Modular)"
+     },
+     "r_absorb": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular)"
+     },
+     "r_depth": {
+      "kind": "none",
+      "text": "none (default 2; not on the Modular)"
+     },
+     "g_skew": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular)"
+     },
+     "clear": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular)"
+     }
+    },
+    "Genius": {
+     "g_density": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "g_size": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "g_pos": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_pitch": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_mix": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_std_density": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_std_size": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_std_pos": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_window": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_regen": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_prob": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_mix": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "freeze": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "r_size": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_decay": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_tilt": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_speed": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_crush": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_absorb": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "r_depth": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "g_skew": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "clear": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "gainout": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "g_density": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "g_size": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "g_pos": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "g_pitch": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "g_mix": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "g_std_density": {
+      "kind": "none",
+      "text": "none (default 20)"
+     },
+     "g_std_size": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "g_std_pos": {
+      "kind": "none",
+      "text": "none (default 5)"
+     },
+     "g_window": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     },
+     "g_regen": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "g_prob": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "r_mix": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "freeze": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "r_size": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "r_decay": {
+      "kind": "none",
+      "text": "none (default 60)"
+     },
+     "r_tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "r_speed": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "g_crush": {
+      "kind": "none",
+      "text": "none (default 30)"
+     },
+     "r_absorb": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "r_depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "g_skew": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "clear": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "g_density": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "g_size": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "g_pos": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "g_pitch": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "g_mix": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "g_std_density": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "g_std_size": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "g_std_pos": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "g_window": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     },
+     "g_regen": {
+      "kind": "port",
+      "port": 13,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 13 (encoder 3, select)"
+     },
+     "g_prob": {
+      "kind": "port",
+      "port": 14,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 14 (encoder 3, select)"
+     },
+     "r_mix": {
+      "kind": "port",
+      "port": 15,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 15 (encoder 4, select)"
+     },
+     "freeze": {
+      "kind": "port",
+      "port": 16,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 16 (encoder 4, select)"
+     },
+     "r_size": {
+      "kind": "port",
+      "port": 17,
+      "encoder": "L",
+      "at_load": true,
+      "text": "Port 17 (encoder L at load)"
+     },
+     "r_decay": {
+      "kind": "port",
+      "port": 18,
+      "encoder": "L",
+      "at_load": false,
+      "text": "Port 18 (encoder L, select)"
+     },
+     "r_tilt": {
+      "kind": "port",
+      "port": 19,
+      "encoder": "L",
+      "at_load": false,
+      "text": "Port 19 (encoder L, select)"
+     },
+     "r_speed": {
+      "kind": "port",
+      "port": 20,
+      "encoder": "L",
+      "at_load": false,
+      "text": "Port 20 (encoder L, select)"
+     },
+     "g_crush": {
+      "kind": "none",
+      "text": "none (default 30)"
+     },
+     "r_absorb": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "r_depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "g_skew": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "clear": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Lich": {
+     "g_density": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "g_size": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "g_pos": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "g_pitch": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "g_mix": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "g_std_density": {
+      "kind": "none",
+      "text": "none (default 20)"
+     },
+     "g_std_size": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "g_std_pos": {
+      "kind": "none",
+      "text": "none (default 5)"
+     },
+     "g_window": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     },
+     "g_regen": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "g_prob": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "r_mix": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "freeze": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "r_size": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "r_decay": {
+      "kind": "none",
+      "text": "none (default 60)"
+     },
+     "r_tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "r_speed": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "g_crush": {
+      "kind": "none",
+      "text": "none (default 30)"
+     },
+     "r_absorb": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "r_depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "g_skew": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "clear": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   }
+  },
+  {
    "model": "bernoulli-gate",
    "description": "A probabilistic clock and gate router. On each trigger, from audio in 1 (external mode) or from an internal clock at frequency (internal mode), a Bernoulli trial against probability sends a one-sample pulse to outcome A or outcome B, and a latched state remembers the last outcome (0 = A, 1 = B). For a modular rig: a coin toss on every clock, splitting one rhythm into two complementary ones, or a random gate that is high when B came up last. The source has one input and three outputs; on OWL the two pulse streams are the audio outputs and the gate outputs, and the state a CV output (G1, D50). Found while porting: in external mode the port triggers on an upward zero crossing and also on every sample where the input falls, so it wants a clean trigger, not audio.",
    "route": "faust",

@@ -29,7 +29,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; proposed in adapted-batch2, cycle 8): x (out1) on the left,
+Adaptation (G1, 2 in / 4 out to 2 / 2, routing D49; D61): x (out1) on the left,
 y (out2) on the right, the trigger on the upward zero crossing of x (out4) on the gate output PUSH. z (out3) is
 not routed: an output parameter (F, G) is 0..1 and z is bipolar (about -0.8..0.8 on the Lorenz attractor), so
 half of it would be lost; x and y carry the attractor as a stereo pair. The two inputs stay audio inputs: the

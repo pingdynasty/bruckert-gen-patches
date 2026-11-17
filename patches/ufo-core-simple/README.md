@@ -30,7 +30,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-Adaptation (G1, 6 in / 1 out to 2 / 2, as ufo's in D46; proposed in adapted-batch2, cycle 8): the port is ufo's
+Adaptation (G1, 6 in / 1 out to 2 / 2, as ufo's in D46; D63): the port is ufo's
 phase core. Its frequency (in1) and its trigger (in6, a rising edge above 0.5 resets the phase or restarts a
 one-shot) are control signals an OWL would feed with audio, so they become the parameters freq (0.01..1000 Hz,
 default 1 Hz, the D4 log taper, as ufo's) and trig (0/1), on both routes; on the Faust route the trigger is also

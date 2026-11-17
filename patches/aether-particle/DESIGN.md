@@ -68,7 +68,7 @@ three decades but is a time, linear by D19, like g_std_size.
 
 ### Modular
 
-Not offered on the Modular, as D45's models (proposed in this design; Adaptations). Each route fits OWL1's 64K
+Not offered on the Modular, as D45's models (D58). Each route fits OWL1's 64K
 (Faust 33268 bytes at -Os, Gen 42236), but its heap is 8.0 MB on either route (`results/heap.md`: the two
 20-second buffers, 2 x 3.84 MB), eight times the Modular's 1M of external RAM; the firmware's other heap
 segments (64K of CCM RAM, the rest of the 80K patch RAM) are far smaller. A buffer short enough for 1M (about
@@ -145,7 +145,7 @@ Magus ports 17-20 are adjusted by encoder L (it selects `BA` at load; encoder R 
 
 ## Adaptations
 
-- Ids by importance, per D3 (proposed with this design; `scripts/prepare-patch.py` MODEL_FIXES notes): g_density,
+- Ids by importance, per D3 (D57; `scripts/prepare-patch.py` MODEL_FIXES notes): g_density,
   g_size, g_pos, g_pitch, g_mix on `A`..`E` (the knobs of every panel); g_std_density, g_std_size, g_std_pos,
   g_window, g_regen, g_prob, r_mix, freeze on `AA`..`AH` (Magus ports 9-16, encoders 1-4); r_size, r_decay,
   r_tilt, r_speed on `BA`..`BD` (Magus ports 17-20 and the Witch's CV attenuations, so parameters whose default is
@@ -155,12 +155,12 @@ Magus ports 17-20 are adjusted by encoder L (it selects `BA` at load; encoder R 
 - Log tapers on g_density and r_speed (D4); g_size and g_std_size linear (D19).
 - The Faust grain buffers' static bound BUFMAX is 959999 (D31) and the Faust OWL builds take `-dlt 4096` (D40),
   so that both routes fit the 8M of OWL2/OWL3; the native render is bit-identical to the vendored port's.
-- Not offered on the Modular (as D45; proposed with this design).
+- Not offered on the Modular (D58, as D45).
 - The level is kept: -10.7 dBFS at the defaults, the final tanh bounds it.
 
 ## Route
 
-**Gen** (proposed with this design). The routes agree to -82.9 dB re RMS at the defaults (max abs error 6.5e-6,
+**Gen** (D59). The routes agree to -82.9 dB re RMS at the defaults (max abs error 6.5e-6,
 the same deterministic noise on both; `results/native.md`), so by D10's order the platform limits and the CPU
 decide. Both fit OWL2 and OWL3 (Faust 76684 and 75292 bytes, Gen 42236 and 37876, against 144K and 512K; heap
 8041780 and 8025940 bytes against 8388608) and neither fits the Modular's heap. The Gen route costs half as much,

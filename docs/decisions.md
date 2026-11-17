@@ -669,3 +669,74 @@ page also gets a clock source, a 1 ms pulse on input 1 four times a second and s
 trigger inputs of bernoulli-gate and poisson-cloud (the stereo loops drive poisson-cloud's start and stop at
 once, which keeps it stopped, as on a device fed the same signal on both inputs); `tools/webtest` plays them
 with it.
+
+## D57. aether-particle: ids by importance (2026-11-17)
+
+Proposed by task aether-particle-design (cycle 8), numbered by the Curator; by D3, D11, D26 and D42. The 23
+parameters are ordered by how much they shape the sound, not by declaration: g_density, g_size, g_pos, g_pitch,
+g_mix on `A`..`E` (the knobs of every panel); g_std_density, g_std_size, g_std_pos, g_window, g_regen, g_prob,
+r_mix, freeze on `AA`..`AH` (Magus ports 9-16); r_size, r_decay, r_tilt, r_speed on `BA`..`BD` (Magus ports 17-20,
+chosen with defaults near half travel because the Witch takes `BA`..`BD` as its CV in 1-4 attenuations, issue
+7adb8c30); g_crush, r_absorb, r_depth, g_skew, clear, gainout on `BE`..`BH`, `CA`, `CB`, beyond a Magus3's 20.
+Ranges and defaults unchanged; log tapers on g_density and r_speed (D4), g_size and g_std_size linear (D19).
+Why: the declaration order put gainout, clear, freeze, g_mix and g_prob on the five knobs.
+`patches/aether-particle/DESIGN.md`.
+
+## D58. aether-particle is not built for the Modular (2026-11-17)
+
+Proposed by task aether-particle-design (cycle 8), numbered by the Curator; issue 10d9e002, as D45. Both routes
+fit OWL1's 64K of patch flash, but each needs 8.0 MB of heap (two 20-second grain buffers, 2 x 3.84 MB,
+`results/heap.md`), eight times the Modular's 1M. A buffer short enough (about 2.5 s) changes the model, since
+`g_pos` is a percentage of it, and it cannot be per platform (D45). Its Modular rows in `docs/mappings.md` list
+the defaults and "not on the Modular".
+
+## D59. Route of aether-particle: Gen (2026-11-17)
+
+Proposed by task aether-particle-design (cycle 8), numbered by the Curator; by D10. The routes agree to -82.9 dB
+re RMS at the defaults, both fit OWL2 and OWL3 (heap about 8.04 MB against 8M), and the Gen route costs half:
+59.3 against 117.4 ns/sample on the host, and on the Genius (v22.4.0, OWL3, block 128) 19..31% against
+51..61%. By the clock ratio the Faust route would be over 100% on the 168 MHz OWL2 units, so Gen is the only
+route that may run there; an OWL2 device row will tell.
+
+## D60. The web builds link a libowlweb.a built from the session's OwlProgram (2026-11-17)
+
+Proposed by task aether-particle-design (cycle 8), numbered by the Curator; issue 524a5a0e. The prebuilt
+`vendor/owl-libs/libowlweb.a` had an empty `setSystemTables`, so on the web build the fast pow/exp/log
+functions (`basicmaths.c`, which the Faust architecture maps pow, exp and log to) read a null table: every Faust
+web build computed them wrongly (ufo's LFO phase moved in quarter steps). OwlProgram `2ee57b7b` fills the tables
+at the firmware's precisions, and `tools/owl-build` builds `Libraries/libowlweb.a` from the session's OwlProgram
+whenever its library sources change, so an OwlProgram fix reaches the web builds. Every web build on the page
+was rebuilt with it (Curator, cycle 8).
+
+## D61. lorenz-rossler-chaos's adaptation (2 in / 4 out) (2026-11-17)
+
+Proposed by task adapted-batch2 (cycle 8), numbered by the Curator; by D49. x (out1) on the left, y (out2) on
+the right, the zero-crossing trigger (out4) on PUSH; z (out3) is not routed, since it is bipolar and an output
+parameter is 0..1 (issue 41230a9f). Both inputs stay audio inputs (the injection on x and the speed CV). speed
+(0.01..1000) gets a log taper (D4): linear, its default 150 sat at 15% of the knob. system is a threshold at 0.5,
+not stepped. Ids: speed A, param_rho B, drive C, system D, inject E.
+
+## D62. offset-spline-random's adaptation (2 in / 4 out) (2026-11-17)
+
+Proposed by task adapted-batch2 (cycle 8), numbered by the Curator; by D49, D47, D39. The mix (out1) on the
+left, the stepped walk (out4) on the right, the trigger (out2) on PUSH; the spline walk (out3) is not routed
+(bipolar, issue 41230a9f; out1 carries it when mode is on, the default). The inputs stay audio inputs (the
+signal through the comb and the external clock, as D51). trigmode and mode are stepped (2 steps); frequency gets
+a log taper (D4). The Gen export is edited (D47): it clamped frequency to 0..1 Hz, leaving its 20 Hz default out
+of reach; it now has the Faust range 0.01..500 Hz. Ids: frequency A, range B, amp C, mode D, trigmode E.
+
+## D63. ufo-core-simple's adaptation (6 in / 1 out) (2026-11-17)
+
+Proposed by task adapted-batch2 (cycle 8), numbered by the Curator; as ufo's (D46, D47). freq (0.01..1000 Hz,
+log) and trig replace inputs 1 and 6 (trig is also button B1 on the Faust route); inputs 2..5, added to exp1,
+expc, oneshot and shotnumbers, are 0; out 2 repeats out 1. oneshot is stepped (D39). The export is edited (D47):
+no input is read (it dereferenced 6 input pointers where GenPatch gives 2), a second output, and the Faust
+ranges. The level is kept, as D43: with expc over 1 the output passes full scale (+26.7 dBFS at exp1 3.5, expc
+2). Ids: freq A, exp1 B, expc C, shotnumbers D, oneshot E, trig AA.
+
+## D64. OwlProgram's genlib gains spline6_interp (2026-11-17)
+
+Proposed by task adapted-batch2 (cycle 8), numbered by the Curator. OwlProgram `f872cb7d` adds
+`spline6_interp` (6-point, 5th-order B-spline) to `GenSource/genlib_ops.h`, copied from Max 9's genlib (MIT):
+Max 9 exports that use interp "spline6" (offset-spline-random) did not compile against OwlProgram's older
+genlib.
