@@ -1,5 +1,10 @@
 #include "bernoulli_gate.h"
 
+// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, issue
+// a13e3dbd): the external trigger is a rising edge of in1 through 0.1 or of the parameter ButtonA, which
+// GenPatch maps to the device's first button and gate in (BUTTON_A) by its name, instead of every
+// falling sample or upward zero crossing of in1 (they fire on an audio input's noise floor).
+
 namespace bernoulli_gate {
 
 /****************************************************************************************
@@ -79,6 +84,8 @@ typedef struct State {
 	t_sample m_trigmode_2;
 	t_sample samples_to_seconds;
 	t_sample m_frequency_3;
+	t_sample m_ButtonA_8;
+	t_sample m_h_button_9;
 	// re-initialize all member variables;
 	inline void reset(t_param __sr, int __vs) {
 		__exception = 0;
@@ -92,6 +99,8 @@ typedef struct State {
 		m_h_state_6 = ((int)0);
 		samples_to_seconds = (1 / samplerate);
 		__m_phasor_7.reset(0);
+		m_ButtonA_8 = ((int)0);
+		m_h_button_9 = ((int)0);
 		genlib_reset_complete(this);
 		
 	};
@@ -118,10 +127,11 @@ typedef struct State {
 			t_sample p = __m_phasor_7(m_frequency_3, samples_to_seconds);
 			int trig_int = (p < m_h_phasor_5);
 			m_h_phasor_5 = p;
-			int trig_phasor_ext = (in1 < m_h_in_4);
-			int trig_zero_cross = ((in1 > ((int)0)) && (m_h_in_4 <= ((int)0)));
-			int trig_ext = (trig_phasor_ext || trig_zero_cross);
+			int trig_edge = ((in1 > ((t_sample)0.1)) && (m_h_in_4 <= ((t_sample)0.1)));
+			int trig_button = (m_ButtonA_8 > m_h_button_9);
+			int trig_ext = (trig_edge || trig_button);
 			m_h_in_4 = in1;
+			m_h_button_9 = m_ButtonA_8;
 			int trig = (cond_8 ? trig_int : trig_ext);
 			int pulse_A = ((int)0);
 			int pulse_B = ((int)0);
@@ -153,6 +163,9 @@ typedef struct State {
 		return __exception;
 		
 	};
+	inline void set_ButtonA(t_param _value) {
+		m_ButtonA_8 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+	};
 	inline void set_probability(t_param _value) {
 		m_probability_1 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
@@ -177,7 +190,7 @@ int gen_kernel_numouts = 3;
 
 int num_inputs() { return gen_kernel_numins; }
 int num_outputs() { return gen_kernel_numouts; }
-int num_params() { return 3; }
+int num_params() { return 4; }
 
 /// Assistive lables for the signal inputs and outputs
 
@@ -206,6 +219,7 @@ void setparameter(CommonState *cself, long index, t_param value, void *ref) {
 		case 0: self->set_frequency(value); break;
 		case 1: self->set_probability(value); break;
 		case 2: self->set_trigmode(value); break;
+		case 3: self->set_ButtonA(value); break;
 		
 		default: break;
 	}
@@ -219,6 +233,7 @@ void getparameter(CommonState *cself, long index, t_param *value) {
 		case 0: *value = self->m_frequency_3; break;
 		case 1: *value = self->m_probability_1; break;
 		case 2: *value = self->m_trigmode_2; break;
+		case 3: *value = self->m_ButtonA_8; break;
 		
 		default: break;
 	}
@@ -299,8 +314,8 @@ void *create(t_param sr, long vs) {
 	self->__commonstate.numouts = gen_kernel_numouts;
 	self->__commonstate.sr = sr;
 	self->__commonstate.vs = vs;
-	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(3 * sizeof(ParamInfo));
-	self->__commonstate.numparams = 3;
+	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(4 * sizeof(ParamInfo));
+	self->__commonstate.numparams = 4;
 	// initialize parameter 0 ("m_frequency_3")
 	pi = self->__commonstate.params + 0;
 	pi->name = "frequency";
@@ -334,6 +349,20 @@ void *create(t_param sr, long vs) {
 	pi->name = "trigmode";
 	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
 	pi->defaultvalue = self->m_trigmode_2;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = 0;
+	pi->outputmax = 1;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 3 ("m_ButtonA_8")
+	pi = self->__commonstate.params + 3;
+	pi->name = "ButtonA";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_ButtonA_8;
 	pi->defaultref = 0;
 	pi->hasinputminmax = false;
 	pi->inputmin = 0;

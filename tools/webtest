@@ -13,6 +13,8 @@
 //     (the phase ramp for curvature-shaper, the clock for the trigger-driven bernoulli-gate and poisson-cloud);
 //   - an adapted model's output parameters (data: outputs) register with their names, and its outputs table
 //     shows a row per output with the device's jack and a value (outputs_seen: those not 0 or off at a read);
+//   - a model that reads the device buttons (data: buttons, issue a13e3dbd) shows them in its buttons table, and
+//     on a device with the first button, pressing it on the drawing with the input silent triggers the model;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device) and a summary on stdout. Default DIR:
 // build/webtest. --shots also saves a PNG of each device panel, DIR/<model>.<route>.<device>.png. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
@@ -267,6 +269,50 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   out.audio = s.ctx.state;
   if (s.ctx.state !== "running") out.problems.push("audio context " + s.ctx.state);
   if (!(window.__wt.peak > 1e-4)) out.problems.push("output peak " + out.peak_dbfs + " dBFS, not above -80");
+  // the buttons a model reads (data: buttons, issue a13e3dbd): the buttons table shows each one's control on
+  // this device, and where the device has the first button, pressing it on the drawing triggers the model with
+  // the input silent (a pulse on the audio outputs); poisson-cloud's running burst is stopped first, by its
+  // BUTTON_B sent to the build directly (the Modular has no second button)
+  const bs = s.model.buttons || [];
+  if (bs.length) {
+    const rows = [...document.getElementById("buttons").children];
+    if (document.getElementById("buttonsBox").hidden) out.problems.push("the buttons table is hidden");
+    if (rows.length !== bs.length) out.problems.push(rows.length + " button rows, the data has " + bs.length);
+    rows.forEach((tr, i) => {
+      const want = bs[i] && bs[i].devices[${JSON.stringify(dev)}];
+      if (bs[i] && tr.children[2].textContent !== want) out.problems.push(bs[i].name + ": control " + tr.children[2].textContent + ", the data says " + want);
+    });
+    const first = bs.find((b) => b.id === "BUTTON_A");
+    if (first && !first.devices[${JSON.stringify(dev)}].startsWith("none")) {
+      const g = [...svg.querySelectorAll("g.button")].find((x) => ((x.querySelector("title") || {}).textContent || "").includes("BUTTON_A"));
+      if (!g) out.problems.push("no button of the drawing presses BUTTON_A");
+      else {
+        const port = s.node.port;
+        port.postMessage({ type: "source", kind: "silence" });
+        const stop = bs.find((b) => b.id === "BUTTON_B");
+        if (stop) {
+          port.postMessage({ type: "button", ids: [stop.button], value: true });
+          await sleep(150);
+          port.postMessage({ type: "button", ids: [stop.button], value: false });
+        }
+        await sleep(400);
+        window.__wt.peak = 0;
+        await sleep(250);
+        const quiet = window.__wt.peak;
+        g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        await sleep(200);
+        const shown = (rows[bs.indexOf(first)] || { lastChild: {} }).lastChild.textContent;
+        g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+        await sleep(250);
+        out.button = { quiet_peak: quiet, peak: window.__wt.peak, shown };
+        if (!(quiet <= 1e-4)) out.problems.push("button test: the output is not silent before the press (peak " + quiet + ")");
+        // a full-scale pulse, through the page's output gain (-6 dB at the default)
+        if (!(window.__wt.peak > 0.1)) out.problems.push("button test: pressing " + first.devices[${JSON.stringify(dev)}] + " did not trigger (peak " + window.__wt.peak + ")");
+        if (shown !== "pressed") out.problems.push("button test: the buttons table did not show " + first.name + " pressed");
+        port.postMessage({ type: "source", kind: s.source });
+      }
+    }
+  }
   const st = document.getElementById("status");
   if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
   return out;

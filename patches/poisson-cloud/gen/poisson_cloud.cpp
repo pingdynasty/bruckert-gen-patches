@@ -2,7 +2,8 @@
 
 // owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, D53):
 // occurrences is clamped to 1 .. 1000, the range of the Faust port, instead of [1, 1] (the gen~ patch
-// declares min=1 without a max).
+// declares min=1 without a max). Issue a13e3dbd: a rising edge of the parameter ButtonA also starts a
+// burst and ButtonB high also stops it; GenPatch maps them to BUTTON_A and BUTTON_B by their names.
 
 namespace poisson_cloud {
 
@@ -85,6 +86,9 @@ typedef struct State {
 	t_sample samplerate;
 	t_sample m_jitter_1;
 	t_sample m_running_10;
+	t_sample m_ButtonA_11;
+	t_sample m_ButtonB_12;
+	t_sample m_h_button_13;
 	// re-initialize all member variables;
 	inline void reset(t_param __sr, int __vs) {
 		__exception = 0;
@@ -100,6 +104,9 @@ typedef struct State {
 		m_phase_8 = ((int)0);
 		m_count_9 = ((int)0);
 		m_running_10 = ((int)0);
+		m_ButtonA_11 = ((int)0);
+		m_ButtonB_12 = ((int)0);
+		m_h_button_13 = ((int)0);
 		genlib_reset_complete(this);
 		
 	};
@@ -124,7 +131,9 @@ typedef struct State {
 			const t_sample in1 = (*(__in1++));
 			const t_sample in2 = (*(__in2++));
 			m_base_s_6 = ((m_interval_4 * samplerate) * ((t_sample)0.001));
-			if ((in1 > ((t_sample)0.10000000000000001))) {
+			int start_button = (m_ButtonA_11 > m_h_button_13);
+			m_h_button_13 = m_ButtonA_11;
+			if (((in1 > ((t_sample)0.10000000000000001)) || start_button)) {
 				m_running_10 = ((int)1);
 				m_count_9 = ((int)1);
 				m_phase_8 = ((int)0);
@@ -136,7 +145,7 @@ typedef struct State {
 				m_current_dur_7 = ((((int)2) < maxb_12) ? maxb_12 : ((int)2));
 				
 			};
-			if ((in2 > ((t_sample)0.10000000000000001))) {
+			if (((in2 > ((t_sample)0.10000000000000001)) || (m_ButtonB_12 > ((t_sample)0.5)))) {
 				m_running_10 = ((int)0);
 				m_count_9 = ((int)0);
 				m_phase_8 = ((int)0);
@@ -197,6 +206,12 @@ typedef struct State {
 		return __exception;
 		
 	};
+	inline void set_ButtonA(t_param _value) {
+		m_ButtonA_11 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+	};
+	inline void set_ButtonB(t_param _value) {
+		m_ButtonB_12 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+	};
 	inline void set_jitter(t_param _value) {
 		m_jitter_1 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
@@ -227,7 +242,7 @@ int gen_kernel_numouts = 3;
 
 int num_inputs() { return gen_kernel_numins; }
 int num_outputs() { return gen_kernel_numouts; }
-int num_params() { return 5; }
+int num_params() { return 7; }
 
 /// Assistive lables for the signal inputs and outputs
 
@@ -258,6 +273,8 @@ void setparameter(CommonState *cself, long index, t_param value, void *ref) {
 		case 2: self->set_loop(value); break;
 		case 3: self->set_occurrences(value); break;
 		case 4: self->set_width(value); break;
+		case 5: self->set_ButtonA(value); break;
+		case 6: self->set_ButtonB(value); break;
 		
 		default: break;
 	}
@@ -273,6 +290,8 @@ void getparameter(CommonState *cself, long index, t_param *value) {
 		case 2: *value = self->m_loop_2; break;
 		case 3: *value = self->m_occurrences_5; break;
 		case 4: *value = self->m_width_3; break;
+		case 5: *value = self->m_ButtonA_11; break;
+		case 6: *value = self->m_ButtonB_12; break;
 		
 		default: break;
 	}
@@ -353,8 +372,8 @@ void *create(t_param sr, long vs) {
 	self->__commonstate.numouts = gen_kernel_numouts;
 	self->__commonstate.sr = sr;
 	self->__commonstate.vs = vs;
-	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(5 * sizeof(ParamInfo));
-	self->__commonstate.numparams = 5;
+	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(7 * sizeof(ParamInfo));
+	self->__commonstate.numparams = 7;
 	// initialize parameter 0 ("m_interval_4")
 	pi = self->__commonstate.params + 0;
 	pi->name = "interval";
@@ -423,6 +442,34 @@ void *create(t_param sr, long vs) {
 	pi->hasminmax = true;
 	pi->outputmin = 0.01;
 	pi->outputmax = 0.98999999999999999;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 5 ("m_ButtonA_11")
+	pi = self->__commonstate.params + 5;
+	pi->name = "ButtonA";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_ButtonA_11;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = 0;
+	pi->outputmax = 1;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 6 ("m_ButtonB_12")
+	pi = self->__commonstate.params + 6;
+	pi->name = "ButtonB";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_ButtonB_12;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = 0;
+	pi->outputmax = 1;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	

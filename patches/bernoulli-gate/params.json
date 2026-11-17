@@ -45,5 +45,11 @@
       "to": "B6",
       "name": "gate2f>"
     }
+  ],
+  "buttons": [
+    {
+      "name": "ButtonA",
+      "owl": "B1"
+    }
   ]
 }

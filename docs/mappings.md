@@ -27,6 +27,13 @@ drives: `CV out 1`, `CV out 2` (Witch, Lich), `CV A out`, `CV B out` (Genius: it
 `Trigger out B` (Genius), `Gate out 1`, `Gate out 2` (Witch), `Gate out` (Lich), `Button 2 LED` (Witch, Lich);
 `none (...)` where the device has no such jack, saying where the signal still is (an audio output).
 
+A model that reads the device's buttons (params.json `"buttons"`, issue a13e3dbd: bernoulli-gate, poisson-cloud)
+has a row per button, named as GenPatch names it (`ButtonA`, `ButtonB`), with the OwlProgram id it reads
+(`BUTTON_A`, `BUTTON_B`) and, in the Control column, the buttons and gate inputs that set it (devices.md,
+"Buttons a patch reads"): `Pushbutton + push gate in` (Modular), `Button A + trigger in A`, `Button B + trigger
+in B` (Genius), `Button 1`, `Button 2` (Witch: its firmware reads no gate input), `Button 1 + gate in 1`,
+`Button 2 + gate in 2` (Lich); `none (...)` where the device has none (the Magus; the Modular's second button).
+
 Platforms (D1): Modular OWL1; Genius OWL3; Witch, Magus and Lich OWL2 or OWL3 as the unit runs, with the
 OWL2 panels' ids. The Witch3 firmware has no panel code, so on an OWL3 Witch these mappings do not hold; that is
 recorded (devices.md), not designed for.
@@ -83,6 +90,7 @@ with their defaults and "not on the Modular", and no control.
 | bernoulli-gate | gate1> | `PUSHBUTTON` | Push gate out + LED |
 | bernoulli-gate | gate2> | `BUTTON_B` | none (pulse B on audio out R) |
 | bernoulli-gate | gate2f> | `BUTTON_F` | none (pulse B on audio out R) |
+| bernoulli-gate | ButtonA | `BUTTON_A` | Pushbutton + push gate in |
 | cswitch-tremolo | rate | `PARAMETER_A` | Knob + CV A |
 | cswitch-tremolo | depth | `PARAMETER_B` | Knob + CV B |
 | cswitch-tremolo | pwm | `PARAMETER_C` | Knob + CV C |
@@ -152,6 +160,8 @@ with their defaults and "not on the Modular", and no control.
 | poisson-cloud | count> | `PARAMETER_F` | none (no CV out) |
 | poisson-cloud | active> | `PARAMETER_G` | none (no CV out; activity on audio out R) |
 | poisson-cloud | gate1> | `PUSHBUTTON` | Push gate out + LED |
+| poisson-cloud | ButtonA | `BUTTON_A` | Pushbutton + push gate in |
+| poisson-cloud | ButtonB | `BUTTON_B` | none (one button; stop on audio in 2) |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |
@@ -225,9 +235,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | none (default 110; not on the Modular, D36) |
 | waveguide-string | detune | `PARAMETER_B` | none (default 5; not on the Modular, D36) |
 | waveguide-string | decay_time | `PARAMETER_C` | none (default 3.5; not on the Modular, D36) |
@@ -290,6 +300,7 @@ with their defaults and "not on the Modular", and no control.
 | bernoulli-gate | gate1> | `PUSHBUTTON` | Trigger out A |
 | bernoulli-gate | gate2> | `BUTTON_B` | Trigger out B |
 | bernoulli-gate | gate2f> | `BUTTON_F` | none (on trigger out B) |
+| bernoulli-gate | ButtonA | `BUTTON_A` | Button A + trigger in A |
 | cswitch-tremolo | rate | `PARAMETER_A` | Encoder 1 (at load) |
 | cswitch-tremolo | depth | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | cswitch-tremolo | pwm | `PARAMETER_C` | Encoder (select) |
@@ -359,6 +370,8 @@ with their defaults and "not on the Modular", and no control.
 | poisson-cloud | count> | `PARAMETER_F` | CV A out |
 | poisson-cloud | active> | `PARAMETER_G` | CV B out |
 | poisson-cloud | gate1> | `PUSHBUTTON` | Trigger out A |
+| poisson-cloud | ButtonA | `BUTTON_A` | Button A + trigger in A |
+| poisson-cloud | ButtonB | `BUTTON_B` | Button B + trigger in B |
 | precision-svf-48db | frequency | `PARAMETER_A` | Encoder 1 (at load) |
 | precision-svf-48db | mode | `PARAMETER_B` | Encoder 2 (at load) |
 | precision-svf-48db | mix | `PARAMETER_C` | Encoder (select) |
@@ -432,9 +445,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | Encoder (select), CV B in |
 | volt-syphon | selfmod | `PARAMETER_AG` | Encoder (select) |
 | volt-syphon | gainout | `PARAMETER_AH` | Encoder (select) |
-| volt-syphon | rise | `PARAMETER_BA` | Encoder (select) |
-| volt-syphon | fall | `PARAMETER_BB` | Encoder (select) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | Encoder (select) |
+| volt-syphon | rise | `PARAMETER_BE` | Encoder (select) |
+| volt-syphon | fall | `PARAMETER_BF` | Encoder (select) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | Encoder (select) |
 | waveguide-string | freq | `PARAMETER_A` | Encoder 1 (at load) |
 | waveguide-string | detune | `PARAMETER_B` | Encoder 2 (at load) |
 | waveguide-string | decay_time | `PARAMETER_C` | Encoder (select), CV B in |
@@ -497,6 +510,7 @@ with their defaults and "not on the Modular", and no control.
 | bernoulli-gate | gate1> | `PUSHBUTTON` | Gate out 1 |
 | bernoulli-gate | gate2> | `BUTTON_B` | Button 2 LED |
 | bernoulli-gate | gate2f> | `BUTTON_F` | Gate out 2 |
+| bernoulli-gate | ButtonA | `BUTTON_A` | Button 1 |
 | cswitch-tremolo | rate | `PARAMETER_A` | Knob 1 + CV in 1 |
 | cswitch-tremolo | depth | `PARAMETER_B` | Knob 2 + CV in 2 |
 | cswitch-tremolo | pwm | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -566,6 +580,8 @@ with their defaults and "not on the Modular", and no control.
 | poisson-cloud | count> | `PARAMETER_F` | CV out 1 |
 | poisson-cloud | active> | `PARAMETER_G` | CV out 2 |
 | poisson-cloud | gate1> | `PUSHBUTTON` | Gate out 1 |
+| poisson-cloud | ButtonA | `BUTTON_A` | Button 1 |
+| poisson-cloud | ButtonB | `BUTTON_B` | Button 2 |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob 1 + CV in 1 |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob 2 + CV in 2 |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -639,9 +655,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | waveguide-string | detune | `PARAMETER_B` | Knob 2 + CV in 2 |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -704,6 +720,7 @@ with their defaults and "not on the Modular", and no control.
 | bernoulli-gate | gate1> | `PUSHBUTTON` | none (no gate out; pulse A on audio out L) |
 | bernoulli-gate | gate2> | `BUTTON_B` | none (no gate out; pulse B on audio out R) |
 | bernoulli-gate | gate2f> | `BUTTON_F` | none (no gate out; pulse B on audio out R) |
+| bernoulli-gate | ButtonA | `BUTTON_A` | none (no buttons; audio in 1 only) |
 | cswitch-tremolo | rate | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | cswitch-tremolo | depth | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | cswitch-tremolo | pwm | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -773,6 +790,8 @@ with their defaults and "not on the Modular", and no control.
 | poisson-cloud | count> | `PARAMETER_F` | Port 6 (output) |
 | poisson-cloud | active> | `PARAMETER_G` | Port 7 (output) |
 | poisson-cloud | gate1> | `PUSHBUTTON` | none (no gate out; pulses on audio out L) |
+| poisson-cloud | ButtonA | `BUTTON_A` | none (no buttons; start on audio in 1) |
+| poisson-cloud | ButtonB | `BUTTON_B` | none (no buttons; stop on audio in 2) |
 | precision-svf-48db | frequency | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | precision-svf-48db | mode | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | precision-svf-48db | mix | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -846,9 +865,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | volt-syphon | selfmod | `PARAMETER_AG` | Port 15 (encoder 4, select) |
 | volt-syphon | gainout | `PARAMETER_AH` | Port 16 (encoder 4, select) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | waveguide-string | detune | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | waveguide-string | decay_time | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -911,6 +930,7 @@ with their defaults and "not on the Modular", and no control.
 | bernoulli-gate | gate1> | `PUSHBUTTON` | Gate out |
 | bernoulli-gate | gate2> | `BUTTON_B` | Button 2 LED |
 | bernoulli-gate | gate2f> | `BUTTON_F` | none (on the button 2 LED) |
+| bernoulli-gate | ButtonA | `BUTTON_A` | Button 1 + gate in 1 |
 | cswitch-tremolo | rate | `PARAMETER_A` | Knob + CV A |
 | cswitch-tremolo | depth | `PARAMETER_B` | Knob + CV B |
 | cswitch-tremolo | pwm | `PARAMETER_C` | Knob + CV C |
@@ -980,6 +1000,8 @@ with their defaults and "not on the Modular", and no control.
 | poisson-cloud | count> | `PARAMETER_F` | CV out 1 |
 | poisson-cloud | active> | `PARAMETER_G` | CV out 2 |
 | poisson-cloud | gate1> | `PUSHBUTTON` | Gate out |
+| poisson-cloud | ButtonA | `BUTTON_A` | Button 1 + gate in 1 |
+| poisson-cloud | ButtonB | `BUTTON_B` | Button 2 + gate in 2 |
 | precision-svf-48db | frequency | `PARAMETER_A` | Knob + CV A |
 | precision-svf-48db | mode | `PARAMETER_B` | Knob + CV B |
 | precision-svf-48db | mix | `PARAMETER_C` | Knob + CV C |
@@ -1053,9 +1075,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob + CV A |
 | waveguide-string | detune | `PARAMETER_B` | Knob + CV B |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob + CV C |

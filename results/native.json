@@ -564,7 +564,7 @@
    "source": {
     "path": "patches/bernoulli-gate/faust/bernoulli-gate.dsp",
     "repo": "owl-gen-patches",
-    "commit": "d1ee679"
+    "commit": "10f622a"
    },
    "sr": 48000,
    "precision": "float32",
@@ -585,7 +585,7 @@
      ],
      "rms": [
       0.0,
-      0.006454972,
+      0.004564355,
       1.0
      ]
     },
@@ -601,9 +601,9 @@
       1.0
      ],
      "rms": [
-      0.193002591,
-      0.19327226,
-      0.223932654
+      0.109068022,
+      0.107819293,
+      0.97454049
      ]
     },
     {
@@ -618,9 +618,9 @@
       1.0
      ],
      "rms": [
-      0.475306918,
-      0.471628385,
-      0.626278692
+      0.154973116,
+      0.155536705,
+      0.807351638
      ]
     }
    ],
@@ -686,11 +686,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 5.3,
-    "rt_pct": 0.025,
-    "us_per_block": 0.339,
+    "ns_per_sample": 5.06,
+    "rt_pct": 0.024,
+    "us_per_block": 0.324,
     "block_budget_us": 1333.333,
-    "block_pct": 0.025
+    "block_pct": 0.024
    },
    "status": "ok",
    "outputs": [
@@ -760,9 +760,9 @@
     "numpy": "2.5.5"
    },
    "source": {
-    "path": "ref/export/bernoulli_gate.cpp",
-    "repo": "faust-gen-patches",
-    "commit": "5600be9"
+    "path": "patches/bernoulli-gate/gen/bernoulli_gate.cpp",
+    "repo": "owl-gen-patches",
+    "commit": "10f622a"
    },
    "sr": 48000,
    "precision": "float32",
@@ -783,7 +783,7 @@
      ],
      "rms": [
       0.0,
-      0.006454972,
+      0.004564355,
       1.0
      ]
     },
@@ -799,9 +799,9 @@
       1.0
      ],
      "rms": [
-      0.193002591,
-      0.19327226,
-      0.223932654
+      0.109068022,
+      0.107819293,
+      0.97454049
      ]
     },
     {
@@ -816,9 +816,9 @@
       1.0
      ],
      "rms": [
-      0.475306918,
-      0.471628385,
-      0.626278692
+      0.154973116,
+      0.155536705,
+      0.807351638
      ]
     }
    ],
@@ -884,11 +884,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 8.1,
-    "rt_pct": 0.039,
-    "us_per_block": 0.518,
+    "ns_per_sample": 5.26,
+    "rt_pct": 0.025,
+    "us_per_block": 0.337,
     "block_budget_us": 1333.333,
-    "block_pct": 0.039
+    "block_pct": 0.025
    },
    "status": "ok",
    "outputs": [
@@ -3684,7 +3684,7 @@
    "source": {
     "path": "patches/poisson-cloud/faust/poisson-cloud.dsp",
     "repo": "owl-gen-patches",
-    "commit": "caa8439"
+    "commit": "10f622a"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3806,11 +3806,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 9.77,
-    "rt_pct": 0.047,
-    "us_per_block": 0.625,
+    "ns_per_sample": 10.35,
+    "rt_pct": 0.05,
+    "us_per_block": 0.662,
     "block_budget_us": 1333.333,
-    "block_pct": 0.047
+    "block_pct": 0.05
    },
    "status": "ok",
    "outputs": [
@@ -3876,7 +3876,7 @@
    "source": {
     "path": "patches/poisson-cloud/gen/poisson_cloud.cpp",
     "repo": "owl-gen-patches",
-    "commit": "caa8439"
+    "commit": "10f622a"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3998,11 +3998,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 5.01,
-    "rt_pct": 0.024,
-    "us_per_block": 0.32,
+    "ns_per_sample": 5.47,
+    "rt_pct": 0.026,
+    "us_per_block": 0.35,
     "block_budget_us": 1333.333,
-    "block_pct": 0.024
+    "block_pct": 0.026
    },
    "status": "ok",
    "outputs": [

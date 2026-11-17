@@ -51,5 +51,15 @@
       "output": 1,
       "to": "PUSH"
     }
+  ],
+  "buttons": [
+    {
+      "name": "ButtonA",
+      "owl": "B1"
+    },
+    {
+      "name": "ButtonB",
+      "owl": "B2"
+    }
   ]
 }

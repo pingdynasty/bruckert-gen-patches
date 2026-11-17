@@ -1,7 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/volt-syphon.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: autofollow on C, sag
 // on D, mix on E, freq_min, freq_max, gate, instability, tone, compression, selfmod, gainout on
-// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D42).
+// AA..AH, rise, fall, gate_gainin on BE..BG (not BA..BD, the Witch's CV attenuations, issue
+// 7adb8c30), and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D42).
 // VOLT-SYPHON: "starving battery" dual-engine ring modulator (gen~: gendsp/volt-syphon.gendsp)
 //
 // A ring modulator simulating a dying battery. Two internal carriers: a fixed
@@ -39,9 +40,9 @@ instability = hslider("instability [OWL:AD] [unit:%]", 20, 0, 100, 0.01);
 compression = hslider("compression [OWL:AF] [unit:%]", 50, 0, 100, 0.01);
 selfmod = hslider("selfmod [OWL:AG] [unit:%]", 0, 0, 100, 0.01);
 gainout = hslider("gainout [OWL:AH] [unit:dB]", 0, -60, 12, 0.01);
-rise = hslider("rise [OWL:BA] [unit:ms] [scale:log]", 2, 2, 2000, 0.01);
-fall = hslider("fall [OWL:BB] [unit:ms] [scale:log]", 500, 2, 2000, 0.01);
-gate_gainin = hslider("gate_gainin [OWL:BC]", 3, 0, 15, 0.01);
+rise = hslider("rise [OWL:BE] [unit:ms] [scale:log]", 2, 2, 2000, 0.01);
+fall = hslider("fall [OWL:BF] [unit:ms] [scale:log]", 500, 2, 2000, 0.01);
+gate_gainin = hslider("gate_gainin [OWL:BG]", 3, 0, 15, 0.01);
 
 TWOPI = 6.2831853071795862;
 

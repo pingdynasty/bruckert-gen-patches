@@ -32,9 +32,9 @@ scale only through `gainout` (D43).
 | compression | AF | 0 .. 100 | % | 50 | linear | the envelope compressor, with makeup |
 | selfmod | AG | 0 .. 100 | % | 0 | linear | the input mixed into the carrier |
 | gainout | AH | -60 .. 12 | dB | 0 | linear | the level into the final tanh (D43) |
-| rise | BA | 2 .. 2000 | ms | 2 | log | the envelope's rise time (D42) |
-| fall | BB | 2 .. 2000 | ms | 500 | log | the envelope's fall time (D42) |
-| gate_gainin | BC | 0 .. 15 | | 3 | linear | the input gain into the envelopes and the pitch follower |
+| rise | BE | 2 .. 2000 | ms | 2 | log | the envelope's rise time (D42) |
+| fall | BF | 2 .. 2000 | ms | 500 | log | the envelope's fall time (D42) |
+| gate_gainin | BG | 0 .. 15 | | 3 | linear | the input gain into the envelopes and the pitch follower |
 
 freq_main, freq_min and freq_max have a log taper (D4): freq_main 800 Hz at 67% of the travel. rise and fall
 also (D42): 20 ms at 33%, 200 ms at 67%, the default fall 500 ms at 80%.
@@ -69,7 +69,10 @@ alphabetical order (D11): CV sweeps between the two carriers, and squeezes the e
 ### Witch
 
 Knobs 1-4 with attenuverted CV on freq_main, freq_main_amp, autofollow and sag, and knob 5 on mix. The rest stay
-at their defaults. The buttons, gates and CV outs are unused.
+at their defaults. The buttons, gates and CV outs are unused. rise, fall and gate_gainin are on `BE`..`BG`, not
+`BA`..`BC`: the Witch firmware writes `PARAMETER_BA`..`BD` into the CV in 1-4 attenuations, and both routes send
+every default at load, so rise (2 ms, 0% of its log travel) on `BA` set CV in 1's attenuation to 0 and left
+freq_main with no CV (issue 7adb8c30, devices.md Witch; `scripts/check-design.py` checks every model).
 
 ### Magus
 
@@ -77,10 +80,10 @@ Thirteen parameters on a port with CV and an encoder: encoder 1 the carriers, fr
 freq_main_amp on port 2, freq_min on port 9 and freq_max on port 10 (select); encoder 2 the battery, autofollow
 on port 3 (at load), sag on port 4, gate on port 11 and instability on port 12 (select); encoder 3 the envelope
 and the blend, mix on port 5 (at load), tone on port 13 and compression on port 14 (select); encoder 4 the
-output, selfmod on port 15 and gainout on port 16 (select). rise, fall and gate_gainin are on `BA`..`BC`, ports
-17-19: their 0-10 V CV moves them, and the top-left encoder reaches them by its global select, but no encoder
-1-4 can select them (devices.md), so the mapping lists them at their defaults (the mappings' forms and the web
-page model encoders 1-4 only).
+output, selfmod on port 15 and gainout on port 16 (select). rise, fall and gate_gainin are on `BE`..`BG`, past
+the Magus's 20 ports, so they stay at their defaults; ports 17-20 are unused. (They were on `BA`..`BC`, ports
+17-19, until cycle 9: reachable there only by port CV and the top-left encoder's global select, which the
+mapping did not list. They moved for the Witch, below and issue 7adb8c30.)
 
 ### Lich
 
@@ -104,15 +107,17 @@ defaults. Buttons and gates unused.
 | compression | AF | none (default 50) | Encoder (select), CV B in | none (default 50) | Port 14 (encoder 3, select) | none (default 50) |
 | selfmod | AG | none (default 0) | Encoder (select) | none (default 0) | Port 15 (encoder 4, select) | none (default 0) |
 | gainout | AH | none (default 0) | Encoder (select) | none (default 0) | Port 16 (encoder 4, select) | none (default 0) |
-| rise | BA | none (default 2) | Encoder (select) | none (default 2) | none (default 2) | none (default 2) |
-| fall | BB | none (default 500) | Encoder (select) | none (default 500) | none (default 500) | none (default 500) |
-| gate_gainin | BC | none (default 3) | Encoder (select) | none (default 3) | none (default 3) | none (default 3) |
+| rise | BE | none (default 2) | Encoder (select) | none (default 2) | none (default 2) | none (default 2) |
+| fall | BF | none (default 500) | Encoder (select) | none (default 500) | none (default 500) | none (default 500) |
+| gate_gainin | BG | none (default 3) | Encoder (select) | none (default 3) | none (default 3) | none (default 3) |
 
 ## Adaptations
 
 - Ids by importance, per D3 (D42): autofollow C, sag D, mix E, then freq_min, freq_max, gate, instability, tone,
-  compression, selfmod, gainout on AA..AH, rise, fall, gate_gainin on BA..BC (the declaration order had
-  freq_min, freq_max, autofollow on C, D, E and mix, gate, sag on AA, AB, AC), on both routes.
+  compression, selfmod, gainout on AA..AH, rise, fall, gate_gainin on BE..BG (the declaration order had
+  freq_min, freq_max, autofollow on C, D, E and mix, gate, sag on AA, AB, AC), on both routes. BE..BG and not
+  BA..BC (their ids until cycle 9): on the Witch, BA..BD are the CV in 1-4 attenuations, which these defaults
+  would set at load (issue 7adb8c30).
 - A log taper on rise and fall (D42), besides the three frequencies (D4). Ranges and defaults unchanged.
 - The level is kept (D43).
 

@@ -10,8 +10,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | aether-drift | gen | ok | -0.2 | -11.9 | none | 0.469 | 5.4 | 0 | 57.9 | 0.28 | 3.70 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | aether-particle | faust | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 117.4 | 0.56 | 7.51 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | aether-particle | gen | ok | -10.7 | -20.8 | deterministic | 6.45e-06 | -82.9 | 0 | 59.3 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| bernoulli-gate | faust | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 5.3 | 0.03 | 0.34 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| bernoulli-gate | gen | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 8.1 | 0.04 | 0.52 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| bernoulli-gate | faust | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 5.1 | 0.02 | 0.32 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| bernoulli-gate | gen | ok | 0.0 | 0.0 | deterministic | 0 (bit-exact) | – | 0 | 5.3 | 0.03 | 0.34 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | cswitch-tremolo | faust | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 17.0 | 0.08 | 1.09 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | cswitch-tremolo | gen | ok | 8.5 | -3.2 | deterministic | 0.000345 | -54.2 | 0 | 23.2 | 0.11 | 1.48 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | curvature-shaper | faust | ok | 0.0 | -15.0 | none | 0 (bit-exact) | – | 0 | 6.5 | 0.03 | 0.42 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -30,8 +30,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | lp_butterworth | gen | ok | -6.0 | -17.0 | none | 0.000339 | -44.1 | 0 | 10.2 | 0.05 | 0.65 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | offset-spline-random | faust | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 14.4 | 0.07 | 0.92 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | offset-spline-random | gen | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 21.6 | 0.10 | 1.38 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| poisson-cloud | faust | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 9.8 | 0.05 | 0.62 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| poisson-cloud | gen | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 5.0 | 0.02 | 0.32 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| poisson-cloud | faust | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 10.3 | 0.05 | 0.66 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| poisson-cloud | gen | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 5.5 | 0.03 | 0.35 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | precision-svf-48db | faust | ok | -4.5 | -11.8 | none | 6.47e-06 | -90.5 | 0 | 86.0 | 0.41 | 5.51 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | precision-svf-48db | gen | ok | -4.5 | -11.8 | none | 6.47e-06 | -90.5 | 0 | 68.4 | 0.33 | 4.38 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | pulsar-synth | faust | ok | -0.9 | -15.4 | deterministic | 0.00108 | -43.9 | 0 | 15.1 | 0.07 | 0.96 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -57,4 +57,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6bc04d4; owl-gen-patches b5d8ea3; owl-gen-patches caa8439; owl-gen-patches d1ee679; owl-gen-patches eabdbb2; owl-gen-patches f3e978d.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 10f622a; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6bc04d4; owl-gen-patches b5d8ea3; owl-gen-patches caa8439; owl-gen-patches eabdbb2; owl-gen-patches f3e978d.
