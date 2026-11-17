@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# owl-bench <patch.bin> [seconds]
+#
+# Run one OWL patch from RAM on the connected device and print its status. The only way the loop
+# touches hardware.
+#  - One user at a time: holds the device lock ($LOOP_ROOT/.owl-device.lock) for the whole run; waits up to
+#    OWL_LOCK_WAIT seconds (default 900) for it.
+#  - RAM only: uploads with sysex UPLOAD + RUN. Never stores, erases or flashes anything (no other command
+#    exists in tools/owl).
+#  - Probes the device before and after. If it doesn't answer, exits 2: a hardware failure, which blocks the
+#    task, not the loop. Report it and move on.
+#  - CPU guard: if the patch reports more than OWL_CPU_MAX percent (default 85), it is replaced at once by an
+#    empty patch (tools/owl/idle.bin, if present) and the run exits 3. An overloaded patch can trip the
+#    firmware watchdog and leave the device in its bootloader.
+# Output: lines `device: ...`, `stats: CPU: N% Memory: M`, `params: ...`, then `cpu=N memory=M`.
+# Exit: 0 ok, 1 usage or upload error, 2 hardware failure (no device, or no answer), 3 CPU guard.
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+bin="${1:?usage: owl-bench <patch.bin> [seconds]}"
+secs="${2:-5}"
+root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
+py="${OWL_PYTHON:-$root/vendor/venv/bin/python}"
+lock="$root/.owl-device.lock"
+wait="${OWL_LOCK_WAIT:-900}"
+cpumax="${OWL_CPU_MAX:-85}"
+[ -f "$bin" ] || { echo "owl-bench: no such file: $bin" >&2; exit 1; }
+
+t0=$(date +%s)
+until mkdir "$lock" 2>/dev/null; do
+  holder="$(cat "$lock/owner" 2>/dev/null)"
+  pid="${holder%% *}"
+  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
+    echo "owl-bench: removing stale lock of $holder" >&2
+    rm -f "$lock/owner"; rmdir "$lock" 2>/dev/null; continue
+  fi
+  [ $(( $(date +%s) - t0 )) -ge "$wait" ] && { echo "owl-bench: device busy ($holder) for ${wait}s" >&2; exit 1; }
+  sleep 5
+done
+echo "$$ ${LOOP_SESSION:-manual} $(date '+%F %T')" > "$lock/owner"
+trap 'rm -f "$lock/owner"; rmdir "$lock" 2>/dev/null' EXIT
+
+if ! dev="$("$py" "$here/owl/owlprobe.py" 2>&1)"; then
+  echo "owl-bench: HARDWARE FAILURE before upload: $dev" >&2; exit 2
+fi
+echo "device: $dev"
+
+log="$(mktemp -t owlbench)"
+"$py" "$here/owl/owlsend.py" "$bin" --listen "$secs" > "$log" 2>&1
+rc=$?
+grep -E "PROGRAM_STATS|ERROR|PARAM\]|PRESET" "$log" | sed -e 's/^\[PROGRAM_STATS\] /stats: /' -e 's/^\[PARAM\] */params: /'| sort | uniq | head -40
+last="$(grep PROGRAM_STATS "$log" | tail -1)"
+rm -f "$log"
+[ $rc -eq 0 ] || { echo "owl-bench: upload failed (rc $rc)" >&2; exit 1; }
+cpu="$(echo "$last" | sed -n 's/.*CPU: \([0-9]*\)%.*/\1/p')"
+mem="$(echo "$last" | sed -n 's/.*Memory: \([0-9]*\).*/\1/p')"
+
+if [ -n "$cpu" ] && [ "$cpu" -gt "$cpumax" ]; then
+  echo "owl-bench: CPU ${cpu}% over ${cpumax}%: unloading" >&2
+  [ -f "$here/owl/idle.bin" ] && "$py" "$here/owl/owlsend.py" "$here/owl/idle.bin" --listen 2 >/dev/null 2>&1
+  echo "cpu=$cpu memory=$mem"
+  exit 3
+fi
+if ! after="$("$py" "$here/owl/owlprobe.py" 2>&1)"; then
+  echo "owl-bench: HARDWARE FAILURE after run: $after" >&2; exit 2
+fi
+[ -n "$cpu" ] || { echo "owl-bench: HARDWARE FAILURE: no PROGRAM_STATS from the patch" >&2; exit 2; }
+echo "cpu=$cpu memory=$mem"
