@@ -112,7 +112,7 @@ the controls that set it.
   route and `GEN_SCALE_INT, 2` on the Gen route (`tools/native/check-steps.py bernoulli-gate`: 2048 positions
   each, the default exact; `--ranges`: probability and frequency reach the Faust range on the Gen route).
 - frequency (0.1..100 Hz) has the D4 log taper. Ids in the port's order, which is already by importance (D3).
-- The external trigger (issue a13e3dbd, cycle 9; proposed as a decision): a rising edge of audio in 1 through
+- The external trigger (issue a13e3dbd, cycle 9; D68): a rising edge of audio in 1 through
   0.1 (`in1 > 0.1` after `in1' <= 0.1`) ORed with a rising edge of the button `ButtonA` (`BUTTON_A`), on both
   routes: `button("ButtonA [OWL:B1]")` on the Faust route, and on the Gen route a parameter `ButtonA` added
   to the export (MODEL_FIXES "gen", D47), which GenPatch maps to `BUTTON_A` by its name. The port's trigger,

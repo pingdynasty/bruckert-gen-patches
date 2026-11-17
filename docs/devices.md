@@ -235,7 +235,7 @@ routes send every input parameter's default once at load (OwlProgram `FaustSourc
 `GenSource/GenPatch.hpp` `GenParameter`). The attenuations start at `CV_ATTENUATION_DEFAULT` 2186 (x0.53,
 1 V/oct over 5 V) at power-on only (`onSetup`, lines 436-440); a patch change keeps them (`onStartProgram`,
 lines 389-402, resets knobs 1-5 only), so a value a patch sets stays for the next patches until the user turns
-the attenuverter (mode button held, lines 262-276). Rule for this project (proposed in cycle 9, issue
+the attenuverter (mode button held, lines 262-276). Rule for this project (D67, issue
 7adb8c30): a parameter on `BA`..`BD` must start within 0.05 of 0.53 of its travel on both routes (taper and
 steps applied, as OwlProgram computes it), so that loading the patch leaves CV in 1-4 at about the firmware's
 scaling; any other parameter takes an id from `BE` on. `scripts/check-design.py` checks every model. Today

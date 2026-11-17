@@ -769,3 +769,33 @@ the ids of D61-D63 (their DESIGN.md); on the Genius (v22.4.0, OWL3, block 128) e
 None of the three has a parameter on BA..BD, so the Witch's CV in 1-4 attenuations keep the firmware's default
 at load (issue 7adb8c30). Their trigger inputs (offset-spline-random's external phase on audio in 2) stay audio
 inputs (D51, D62).
+
+## D67. The Witch's BA..BD: defaults near the CV attenuation default (2026-11-18)
+
+Proposed by task witch-triggers (cycle 9), numbered by the Curator; issue 7adb8c30. On the Witch, PARAMETER_BA..BD
+set the attenuation of CV in 1-4 (OpenWare `Witch/Src/Witch.cpp`, `setAnalogValue`: gain value / 4096, 0..x1);
+the firmware sets them to `CV_ATTENUATION_DEFAULT` 2186 (x0.53) only at power-on, and a patch change keeps the
+last value, so one patch's setting persists into the next. Both routes send every parameter's default at load.
+Rule: a parameter on BA..BD starts within 0.05 of 2186/4096 (0.53) of its travel on both routes (taper and steps
+applied as OwlProgram does); any other parameter takes an id from BE on. BA..BD are not left free, because they
+are the Magus's ports 17-20. `scripts/check-design.py` checks it over every model (in `make check`). volt-syphon
+broke it (its CV in 1 loaded dead): rise, fall and gate_gainin move from BA..BC to BE..BG; aether-particle passes
+(x0.50..0.55).
+
+## D68. Device buttons and gate ins reach bernoulli-gate's and poisson-cloud's triggers (2026-11-18)
+
+Proposed by task witch-triggers (cycle 9), numbered by the Curator; issue a13e3dbd; amends D50, D53, D55. Both
+models read their triggers from audio in 1 (and 2) only. params.json gains `"buttons"` ([{name, owl}]): on the
+Faust route a `button("ButtonA [OWL:B1]")` (and `ButtonB [OWL:B2]`), as ufo (D48); on the Gen route a parameter
+of the same name added to the export through MODEL_FIXES "gen" (D47), which OwlProgram's GenPatch maps to
+BUTTON_A / BUTTON_B by name. `scripts/check-patches.py` checks both routes have them; `check-design.py` checks the
+DESIGN.md and docs/mappings.md button rows against the buttons each device reads. Buttons are read once per
+block (up to 2.7 ms late at block 128). They read BUTTON_A, not PUSHBUTTON, so the models' gate outputs (PUSH)
+cannot feed back.
+
+- bernoulli-gate's external trigger is a rising edge of audio in 1 through 0.1 or a rising edge of ButtonA,
+  instead of the port's every falling sample or upward zero crossing, which fires on about half the samples of
+  an unpatched input's noise, twice per clock period and on every sample of an AC-coupled gate's decay; a 0..1
+  phasor still triggers once per cycle.
+- poisson-cloud: a rising edge of ButtonA starts a burst (an edge, so a held button or long gate starts it
+  once); ButtonB held stops it. Audio in 1 and 2 work as before.

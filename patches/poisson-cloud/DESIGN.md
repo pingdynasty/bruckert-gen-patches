@@ -114,7 +114,7 @@ a13e3dbd), and the controls that set them.
 - 2 in / 3 out to 2 / 2 (G1, D51, routing D49): the pulses on out L and PUSH, the activity on out R and G, the
   counter on F divided by occurrences. The start and stop triggers stay the audio inputs, with the buttons
   ORed in (below).
-- The buttons (issue a13e3dbd, cycle 9; proposed as a decision): a rising edge of `ButtonA` (`BUTTON_A`) also
+- The buttons (issue a13e3dbd, cycle 9; D68): a rising edge of `ButtonA` (`BUTTON_A`) also
   starts a burst, and `ButtonB` (`BUTTON_B`) held also stops it, on both routes: `button("ButtonA [OWL:B1]")`
   and `button("ButtonB [OWL:B2]")` on the Faust route, and on the Gen route the parameters `ButtonA` and
   `ButtonB` added to the export (MODEL_FIXES "gen", D47), which GenPatch maps to the buttons by their names.
