@@ -24,9 +24,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | AF | compression | 0 .. 100 | 50 | 0 .. 100 |
 | AG | selfmod | 0 .. 100 | 0 | 0 .. 100 |
 | AH | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| BA | rise | 2 .. 2000 (log) | 2 | 2 .. 2000 (log) |
-| BB | fall | 2 .. 2000 (log) | 500 | 2 .. 2000 (log) |
-| BC | gate_gainin | 0 .. 15 | 3 | 0 .. 15 |
+| BE | rise | 2 .. 2000 (log) | 2 | 2 .. 2000 (log) |
+| BF | fall | 2 .. 2000 (log) | 500 | 2 .. 2000 (log) |
+| BG | gate_gainin | 0 .. 15 | 3 | 0 .. 15 |
 
 ## Builds
 
@@ -34,15 +34,16 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 55268 | 55268 | 54644 | 151240 | 150344 | 74516 |
-| gen | 27164 | 27164 | 24612 | 151384 | 150488 | 71383 |
+| faust | 55268 | 55268 | 54644 | 151240 | 150344 | 74592 |
+| gen | 27164 | 27164 | 24612 | 151384 | 150488 | 71466 |
 
 ## Notes
 
 <!-- notes -->
-- Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, AA..AH, then BA..BC; never F, G, H).
-  16 parameters: the last three (`rise`, `fall`, `gate_gainin`) are on BA..BC, which few device controls
-  reach; the device design (DESIGN.md) chooses which parameters get knobs, and the ids are by importance (D42).
+- Ids by importance (D42, DESIGN.md), per D3 (A..E, AA..AH, never F, G, H). 16 parameters: the last three
+  (`rise`, `fall`, `gate_gainin`) are on BE..BG, which few device controls reach. Not on BA..BC, their ids
+  until cycle 9: the Witch writes BA..BD into its CV in 1-4 attenuations, and these defaults would set them at
+  load (issue 7adb8c30).
 - Log taper (D4, by `prepare-patch.py`): `freq_main` (20 .. 5000 Hz), `freq_min` (20 .. 2000 Hz), `freq_max`
   (20 .. 5000 Hz); and `rise` and `fall` (2 .. 2000 ms, three decades), by the design (D42). No menu parameters
   (issue 0b92aa72 does not apply).

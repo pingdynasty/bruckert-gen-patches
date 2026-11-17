@@ -13,11 +13,15 @@
   '>', the "to" as OWL id) and in docs/mappings.md on every device (OwlProgram id PARAMETER_F ..., PUSHBUTTON,
   BUTTON_B, BUTTON_F), with the same jack; a jack must be one the device writes (docs/devices.md), and on the
   Genius the first two output parameters take CV A out and CV B out, in the order params.json lists them.
+- Every model (params.json, with or without a DESIGN.md): a parameter on BA..BD starts within 0.05 of 0.53 of its
+  travel on both routes, the Witch's default CV in 1-4 attenuation, which the parameter's default overwrites at
+  load (issue 7adb8c30, docs/devices.md Witch).
 - docs/decisions.md numbers its decisions D1, D2, ... without gaps, each dated; every D<n> the design docs cite
   exists.
 """
 import datetime
 import json
+import math
 import os
 import re
 import sys
@@ -58,6 +62,69 @@ def routed_outputs(pj):
     """[(name, to)] of params.json's outputs that are not audio: the Faust bargraph's name (gate<n>> by default)."""
     return [(o.get("name") or "gate%d>" % o["output"], o["to"]) for o in pj.get("outputs", [])
             if o["to"] not in ("left", "right")]
+# The Witch's CV in 1-4 attenuations (issue 7adb8c30): both routes send every parameter's default at load
+# (OwlProgram FaustSource/owl.cpp OwlParameter, GenSource/GenPatch.hpp GenParameter), and the Witch firmware
+# writes PARAMETER_BA..BD into the attenuations of CV in 1-4 (OpenWare Witch/Src/Witch.cpp setAnalogValue,
+# gain = value / 4096 in getAttenuatedCV; firmware default CV_ATTENUATION_DEFAULT 2186, x0.53). So a parameter
+# on BA..BD must start within WITCH_ATT_TOL of 2186/4096 of its travel on both routes, or loading the patch
+# changes the CV response of the Witch (volt-syphon's rise on BA made CV in 1 dead).
+WITCH_ATT = {"BA": 1, "BB": 2, "BC": 3, "BD": 4}
+WITCH_ATT_DEFAULT = 2186 / 4096
+WITCH_ATT_TOL = 0.05
+_NUM = r"\s*(-?[0-9.eE+-]+)\s*"
+FAUST_SLIDER = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"(\w+)[^"]*"\s*,' + ",".join([_NUM] * 3) + ",")
+_webdata = None
+
+
+def gen_params(model):
+    """The Gen route's range and default of each parameter (scripts/web-data.py gen_params, no faust needed)."""
+    global _webdata
+    if _webdata is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("web_data", os.path.join(ROOT, "scripts", "web-data.py"))
+        _webdata = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(_webdata)
+    return _webdata.gen_params(model)
+
+
+def travel(p, lo, hi, init):
+    """The 0..1 position a route sends for a parameter's default (the OwlProgram code named above)."""
+    if p.get("scale") == "int" and p.get("steps", 0) > 1:
+        k = round((init - lo) * (p["steps"] - 1) / (hi - lo))
+        return min(1, max(0, k / (p["steps"] - 1)))
+    if p.get("scale") == "log" and lo > 0 and hi > lo and init > 0:
+        return math.log(init / lo) / math.log(hi / lo)
+    return (init - lo) / (hi - lo) if hi != lo else 0
+
+
+def check_witch_attenuations(model, params):
+    """Every parameter on BA..BD starts near the Witch's default CV attenuation, on both routes."""
+    errors = []
+    on = [p for p in params if p["owl"] in WITCH_ATT]
+    if not on:
+        return errors
+    d = os.path.join(ROOT, "patches", model)
+    dsp = read(os.path.join(d, "faust", model + ".dsp"))
+    faust = {m.group(1): tuple(float(m.group(i)) for i in (3, 4, 2)) for m in FAUST_SLIDER.finditer(dsp)}
+    try:
+        gen = {n: (g["min"], g["max"], g["init"]) for n, g in gen_params(model).items()}
+    except (OSError, RuntimeError, ValueError, KeyError) as e:
+        return ["the Gen route's defaults: %s" % e]
+    for p in on:
+        for route, values in (("faust", faust), ("gen", gen)):
+            if p["name"] not in values or values[p["name"]][2] is None:
+                errors.append("%s on %s: cannot read the %s route's default" % (p["name"], p["owl"], route))
+                continue
+            pos = travel(p, *values[p["name"]])
+            if abs(pos - WITCH_ATT_DEFAULT) > WITCH_ATT_TOL:
+                errors.append("%s on %s starts at %.2f of its travel on the %s route: on the Witch that sets CV in %d's "
+                              "attenuation to x%.2f at load (firmware default x%.2f; issue 7adb8c30). Move it off "
+                              "BA..BD, or give BA..BD a parameter whose default is within %.2f of %.2f"
+                              % (p["name"], p["owl"], pos, route, WITCH_ATT[p["owl"]], pos, WITCH_ATT_DEFAULT,
+                                 WITCH_ATT_TOL, WITCH_ATT_DEFAULT))
+    return errors
+
+
 DECISION = re.compile(r"^## D(\d+)\. .+ \((\d{4}-\d{2}-\d{2})\)$")
 CITE = re.compile(r"\bD(\d+)\b")
 
@@ -262,6 +329,12 @@ def main():
     pdir = os.path.join(ROOT, "patches")
     designs, cited = {}, set()
     for model in sorted(os.listdir(pdir)):
+        try:
+            if os.path.isfile(os.path.join(pdir, model, "params.json")):
+                errors += ["%s: Witch: %s" % (model, e) for e in
+                           check_witch_attenuations(model, json.load(open(os.path.join(pdir, model, "params.json")))["parameters"])]
+        except (OSError, ValueError, KeyError) as e:
+            errors.append("%s: params.json: %s" % (model, e))
         if not os.path.isfile(os.path.join(pdir, model, "DESIGN.md")):
             continue
         try:

@@ -59,17 +59,17 @@
     },
     {
       "name": "rise",
-      "owl": "BA",
+      "owl": "BE",
       "scale": "log"
     },
     {
       "name": "fall",
-      "owl": "BB",
+      "owl": "BF",
       "scale": "log"
     },
     {
       "name": "gate_gainin",
-      "owl": "BC"
+      "owl": "BG"
     }
   ]
 }

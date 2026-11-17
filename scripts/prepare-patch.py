@@ -177,9 +177,11 @@ MODEL_FIXES["aether-particle"] = {
 MODEL_FIXES["volt-syphon"] = {
     "faust_note": ". By hand: autofollow on C, sag\n"
                   "// on D, mix on E, freq_min, freq_max, gate, instability, tone, compression, selfmod, gainout on\n"
-                  "// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D42).",
+                  "// AA..AH, rise, fall, gate_gainin on BE..BG (not BA..BD, the Witch's CV attenuations, issue\n"
+                  "// 7adb8c30), and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D42).",
     "gen_note": "// autofollow on C, sag on D, mix on E, freq_min, freq_max, gate, instability, tone, compression,\n"
-                "// selfmod, gainout on AA..AH, GEN_SCALE_LOG on rise and fall, by hand (docs/decisions.md D42).",
+                "// selfmod, gainout on AA..AH, rise, fall, gate_gainin on BE..BG (not BA..BD, the Witch's CV\n"
+                "// attenuations, issue 7adb8c30), GEN_SCALE_LOG on rise and fall, by hand (docs/decisions.md D42).",
 }
 # PH2 batch 3 (prepare-batch3, cycle 4). waveguide-string: the port's MAXD = 192000 (for up to 96 kHz) makes
 # each string's Faust delay 2*MAXD+2 -> 524288 floats, 8.03 MB in all, over the 8M of OWL2/OWL3 external RAM.

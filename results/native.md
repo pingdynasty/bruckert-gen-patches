@@ -46,8 +46,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | ufo-core-simple | gen | ok | -0.0 | -4.8 | none | 0 (bit-exact) | – | 0 | 8.8 | 0.04 | 0.56 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | faust | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 68.9 | 0.33 | 4.41 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | gen | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 61.9 | 0.30 | 3.96 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| volt-syphon | faust | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 58.7 | 0.28 | 3.76 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| volt-syphon | gen | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 65.3 | 0.31 | 4.18 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| volt-syphon | faust | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 98.4 | 0.47 | 6.30 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| volt-syphon | gen | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 65.5 | 0.32 | 4.20 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | waveguide-string | faust | ok | -5.6 | -15.9 | deterministic | 0.000405 | -15.7 | 0 | 104.2 | 0.50 | 6.67 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | waveguide-string | gen | ok | -5.6 | -15.9 | deterministic | 0.000405 | -15.7 | 0 | 75.2 | 0.36 | 4.81 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | zdf-diode-ladder | faust | ok | -7.2 | -18.6 | none | 1.18e-38 | -693.4 | 0 | 78.9 | 0.38 | 5.05 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |

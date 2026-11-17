@@ -823,7 +823,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "e9d5f1dd0fc3aa856fd4e1a42093ef25fd4e9d52189540e618553b00badd5d4e",
+   "sources_sha256": "b6024bbc28555845442eb16fc63e35093bee8ec557227500e088c81f4c9dbbf9",
    "genius_bytes": 2376,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.2979
@@ -843,7 +843,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "7dca884ee8bf8352b49f5c76c41b36b408183fe48db118df2f78bfd5342d8465",
+   "sources_sha256": "38b97ae597e21822f5d1d88012e964ddee839ee3dfd3c3f14256b93ef1920473",
    "genius_bytes": 2672,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.6152

@@ -227,6 +227,22 @@ odd ones (`Witch/Src/Witch.cpp:240-243`, `286-306`, `389-395`).
 Knobs 1-5 use takeover: after a patch change or a `setParameterValue()` on A-E, the knob does nothing until it
 passes the stored value (`Witch/Src/Witch.cpp:54`, `61-77`, `389-400`).
 
+**A patch's parameters on `BA`..`BD` set the CV attenuations** (issue 7adb8c30). Every `setParameterValue()` of
+a patch reaches the device's `setAnalogValue()` (`Source/ProgramManager.cpp:321-329`), and the Witch's writes
+`PARAMETER_BA`..`BD` into the takeover slots 5-8 (`Witch/Src/Witch.cpp:127-138`), the attenuations of CV in 1-4:
+CV x value / 4096 (`getAttenuatedCV`, lines 240-243), so 0..1 of the parameter is x0..x1, never negative. Both
+routes send every input parameter's default once at load (OwlProgram `FaustSource/owl.cpp` `OwlParameter`,
+`GenSource/GenPatch.hpp` `GenParameter`). The attenuations start at `CV_ATTENUATION_DEFAULT` 2186 (x0.53,
+1 V/oct over 5 V) at power-on only (`onSetup`, lines 436-440); a patch change keeps them (`onStartProgram`,
+lines 389-402, resets knobs 1-5 only), so a value a patch sets stays for the next patches until the user turns
+the attenuverter (mode button held, lines 262-276). Rule for this project (proposed in cycle 9, issue
+7adb8c30): a parameter on `BA`..`BD` must start within 0.05 of 0.53 of its travel on both routes (taper and
+steps applied, as OwlProgram computes it), so that loading the patch leaves CV in 1-4 at about the firmware's
+scaling; any other parameter takes an id from `BE` on. `scripts/check-design.py` checks every model. Today
+only aether-particle uses `BA`..`BD` (r_size, r_decay, r_tilt, r_speed: x0.50..0.55); volt-syphon's rise, fall
+and gate_gainin moved from `BA`..`BC` to `BE`..`BG` (rise at 2 ms had set CV in 1 to x0, leaving freq_main
+with no CV). `BA`..`BD` stay usable because they are the Magus's ports 17-20.
+
 **Witch3 (OWL3)**: `Witch3/` has `Witch3/Core/Inc/hardware.h` (5 ADC values instead of 9, line 70; one
 `TR_OUT1` and no `TR_OUT2`, no `LEDPWM1`..`6` in `Witch3/Core/Inc/main.h`) but no device `.cpp` file
 (`Witch3/Core/Src/` has only CubeMX files), so it runs the weak defaults in `Source/callbacks.cpp`: `ADC_A`..`D` to

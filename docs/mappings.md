@@ -205,9 +205,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | none (default 110; not on the Modular, D36) |
 | waveguide-string | detune | `PARAMETER_B` | none (default 5; not on the Modular, D36) |
 | waveguide-string | decay_time | `PARAMETER_C` | none (default 3.5; not on the Modular, D36) |
@@ -392,9 +392,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | Encoder (select), CV B in |
 | volt-syphon | selfmod | `PARAMETER_AG` | Encoder (select) |
 | volt-syphon | gainout | `PARAMETER_AH` | Encoder (select) |
-| volt-syphon | rise | `PARAMETER_BA` | Encoder (select) |
-| volt-syphon | fall | `PARAMETER_BB` | Encoder (select) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | Encoder (select) |
+| volt-syphon | rise | `PARAMETER_BE` | Encoder (select) |
+| volt-syphon | fall | `PARAMETER_BF` | Encoder (select) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | Encoder (select) |
 | waveguide-string | freq | `PARAMETER_A` | Encoder 1 (at load) |
 | waveguide-string | detune | `PARAMETER_B` | Encoder 2 (at load) |
 | waveguide-string | decay_time | `PARAMETER_C` | Encoder (select), CV B in |
@@ -579,9 +579,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | waveguide-string | detune | `PARAMETER_B` | Knob 2 + CV in 2 |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -766,9 +766,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | volt-syphon | selfmod | `PARAMETER_AG` | Port 15 (encoder 4, select) |
 | volt-syphon | gainout | `PARAMETER_AH` | Port 16 (encoder 4, select) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | waveguide-string | detune | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | waveguide-string | decay_time | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -953,9 +953,9 @@ with their defaults and "not on the Modular", and no control.
 | volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
 | volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
 | volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
-| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
-| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
-| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
+| volt-syphon | rise | `PARAMETER_BE` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BF` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BG` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob + CV A |
 | waveguide-string | detune | `PARAMETER_B` | Knob + CV B |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob + CV C |

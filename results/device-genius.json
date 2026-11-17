@@ -761,8 +761,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle7-worker2-csx2uztk",
-   "note": "PLATFORM=OWL3 build of patches/volt-syphon/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7), with the ids and tapers of D42"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/volt-syphon/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9), with rise, fall, gate_gainin on BE..BG (issue 7adb8c30)"
   },
   {
    "model": "volt-drama",
@@ -824,8 +824,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle7-worker2-csx2uztk",
-   "note": "PLATFORM=OWL3 build of patches/volt-syphon/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7), with the ids and tapers of D42"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/volt-syphon/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9), with rise, fall, gate_gainin on BE..BG (issue 7adb8c30)"
   },
   {
    "model": "volt-drama",
