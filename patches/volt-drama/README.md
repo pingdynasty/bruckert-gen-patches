@@ -7,18 +7,18 @@ OWL sources of Max Bruckert's `volt-drama` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
 | A | drive | 0 .. 1 | 0.3 | 0 .. 1 |
-| B | shape | 0 .. 1 | 0.5 | 0 .. 1 |
+| AA | shape | 0 .. 1 | 0.5 | 0 .. 1 |
 | C | feedback | 0 .. 1 | 0.4 | 0 .. 1 |
 | D | time | 1 .. 1000 | 250 | 1 .. 1000 |
-| E | spread | 0 .. 50 | 10 | 0 .. 50 |
-| AA | cutoff | 50 .. 20000 (log) | 20000 | 50 .. 20000 (log) |
-| AB | mix_global | 0 .. 100 | 50 | 0 .. 100 |
-| AC | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| AC | spread | 0 .. 50 | 10 | 0 .. 50 |
+| B | cutoff | 50 .. 20000 (log) | 20000 | 50 .. 20000 (log) |
+| E | mix_global | 0 .. 100 | 50 | 0 .. 100 |
+| AB | gainout | -60 .. 12 | 0 | -60 .. 12 |
 | AD | uni_mix | 0 .. 100 | 50 | 0 .. 100 |
 | AE | uni_detune | 0 .. 100 | 30 | 0 .. 100 |
 | AF | uni_width | 0 .. 100 | 100 | 0 .. 100 |
@@ -35,8 +35,11 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, then AA..AF; never F, G). The
-  device design (DESIGN.md) is next.
+- Ids by importance (D32, by hand, a MODEL_FIXES note in `prepare-patch.py`): cutoff on B, time on D,
+  mix_global on E, shape, gainout, spread on AA, AB, AC (`prepare-patch.py` had given them in declaration
+  order). No menu parameters: shape is a crossfade (issue 0b92aa72, D37).
+- **Design** (DESIGN.md, cycle 5): route **Gen** (D37); the level is kept (D35): with gainout at 0 dB the
+  output stays under full scale at every setting checked.
 - Log taper (D4, by `prepare-patch.py`): `cutoff` (50 .. 20000 Hz). `time` (1 .. 1000 ms) and `spread`
   are delay times: linear (D19).
 - **Memory (by hand, `MODEL_FIXES`):** genops.lib bounds a Faust delay at twice its ring, so the two main

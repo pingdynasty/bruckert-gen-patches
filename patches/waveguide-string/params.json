@@ -13,7 +13,8 @@
     },
     {
       "name": "decay_time",
-      "owl": "C"
+      "owl": "C",
+      "scale": "log"
     },
     {
       "name": "damping",

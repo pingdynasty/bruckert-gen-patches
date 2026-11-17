@@ -12,40 +12,40 @@
     },
     {
       "name": "p_damp_hz",
-      "owl": "C",
+      "owl": "AC",
       "scale": "log"
     },
     {
       "name": "p_mod_ms",
-      "owl": "D"
-    },
-    {
-      "name": "p_mod_hz",
-      "owl": "E"
-    },
-    {
-      "name": "p_fuzz_db",
       "owl": "AA"
     },
     {
-      "name": "p_fuzz_hz",
+      "name": "p_mod_hz",
       "owl": "AB"
     },
     {
-      "name": "p_pump_db",
-      "owl": "AC"
+      "name": "p_fuzz_db",
+      "owl": "C"
     },
     {
-      "name": "p_release_ms",
+      "name": "p_fuzz_hz",
       "owl": "AD"
     },
     {
-      "name": "p_gain_wet_db",
+      "name": "p_pump_db",
       "owl": "AE"
     },
     {
-      "name": "p_mix_pct",
+      "name": "p_release_ms",
       "owl": "AF"
+    },
+    {
+      "name": "p_gain_wet_db",
+      "owl": "E"
+    },
+    {
+      "name": "p_mix_pct",
+      "owl": "D"
     }
   ]
 }
