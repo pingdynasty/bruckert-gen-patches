@@ -278,6 +278,37 @@ MODEL_FIXES["lorenz-rossler-chaos"] = {
     "faust": [("process = chaos;\ndet = process;\n", "process = chaos;\ndet = chaos;\n")],
     "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="PUSH")],
 }
+# offset-spline-random (2 in / 4 out): the inputs stay audio in (in1 the signal through the comb, in2 the external
+# phase / clock of trigmode, as poisson-cloud's triggers, D51); out1 (the mix) on the left, the stepped walk (out4)
+# on the right, the trigger (out2) on PUSH; the spline walk (out3) is not routed (bipolar, as lorenz-rossler-chaos's
+# z; out1 carries it with mode on, the default). trigmode and mode are switches tested for nonzero: stepped (D39).
+# The export declares frequency without a range, so it clamps it to 0..1 Hz (its default 20 Hz out of reach):
+# the "gen" edits give it the Faust port's 0.01..500 Hz (D47), and both routes a log taper (D4).
+_OSR_FREQ = ("\tpi->name = \"frequency\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+             "\tpi->defaultvalue = self->m_frequency_12;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+             "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n")
+MODEL_FIXES["offset-spline-random"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// the mix on the left, the stepped walk on the right, the trigger on the gate output PUSH, the\n"
+                  "// spline walk not routed (owl_outputs, ../README.md); trigmode and mode in two halves (menu2);\n"
+                  "// frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out4 right, out2 on PUSHBUTTON, out3 not routed; trigmode and mode\n"
+                "// in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); frequency on A with GEN_SCALE_LOG,\n"
+                "// range on B, amp on C, mode on D, trigmode on E, by hand. offset_spline_random.cpp is edited by\n"
+                "// hand: frequency has the Faust range 0.01..500 Hz instead of 0..1 (docs/decisions.md D47).",
+    "faust": [("trigmode = hslider(\"trigmode\", 0, 0, 1, 1);\n",
+               MENU2 + "trigmode = hslider(\"trigmode\", 0, 0, 1, 1) : menu2;\n"),
+              ("mode = hslider(\"mode\", 1, 0, 1, 1);\n", "mode = hslider(\"mode\", 1, 0, 1, 1) : menu2;\n")],
+    "gen": [("#include \"offset_spline_random.h\"\n",
+             "#include \"offset_spline_random.h\"\n\n"
+             "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; docs/decisions.md D47):\n"
+             "// frequency is clamped to the Faust port's 0.01..500 Hz instead of 0..1.\n"),
+            ("\t\tm_frequency_12 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));\n",
+             "\t\tm_frequency_12 = (_value < ((t_sample)0.01) ? ((t_sample)0.01) : (_value > 500 ? 500 : _value));\n"),
+            (_OSR_FREQ + "\tpi->outputmin = 0;\n\tpi->outputmax = 1;\n",
+             _OSR_FREQ + "\tpi->outputmin = ((t_sample)0.01);\n\tpi->outputmax = 500;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=4, to="right"), dict(output=2, to="PUSH")],
+}
 OUT_AUDIO = {"left": 0, "right": 1}
 OUT_PARAMS = ("F", "G", "H")
 OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B"}

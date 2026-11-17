@@ -449,6 +449,46 @@
    "genius_ratio": 0.8214
   },
   {
+   "model": "offset-spline-random",
+   "route": "faust",
+   "heap_bytes": 1276,
+   "largest": {
+    "name": "fRec2",
+    "bytes": 1024
+   },
+   "allocations": 14,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "de389c5858957488682b4ed090e8043ca64d1e2483c900af40c73303926ddaea",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "offset-spline-random",
+   "route": "gen",
+   "heap_bytes": 892,
+   "largest": {
+    "name": "m_delay_fb_9",
+    "bytes": 528
+   },
+   "allocations": 3,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "2b51da9ba61288031f07ca3bd2265fed7f885186846d3b1842940497ac32977b",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
    "model": "poisson-cloud",
    "route": "faust",
    "heap_bytes": 152,

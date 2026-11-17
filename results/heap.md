@@ -28,6 +28,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | lorenz-rossler-chaos | gen | 308 | params 220 | 2 | – | fits | fits | fits | – | – |
 | lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
+| offset-spline-random | faust | 1276 | fRec2 1024 | 14 | 0 | fits | fits | fits | – | – |
+| offset-spline-random | gen | 892 | m_delay_fb_9 528 | 3 | – | fits | fits | fits | – | – |
 | poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | – | – |
 | poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | – | – |
 | precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
