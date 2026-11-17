@@ -547,6 +547,278 @@
    "status": "ok"
   },
   {
+   "model": "frost-machine",
+   "route": "faust",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/frost-machine/faust/frost-machine.dsp",
+    "repo": "owl-gen-patches",
+    "commit": "0c0937c"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      1.026222587,
+      1.012778401
+     ],
+     "rms": [
+      0.268825736,
+      0.272237802
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.294277608,
+      0.350218594
+     ],
+     "rms": [
+      0.045386702,
+      0.046427769
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.518973291,
+      0.520151019
+     ],
+     "rms": [
+      0.158591685,
+      0.158601271
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": 0.22,
+   "rms_db": -11.3,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.00115551,
+    "err_db_rms": -47.33,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.00115551,
+       0.000865415
+      ],
+      "err_db_rms": [
+       -47.33,
+       -49.95
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.24106e-05,
+       2.11269e-05
+      ],
+      "err_db_rms": [
+       -66.13,
+       -66.84
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       1.57485e-05,
+       2.45766e-05
+      ],
+      "err_db_rms": [
+       -80.06,
+       -76.2
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 22.6,
+    "rt_pct": 0.108,
+    "us_per_block": 1.446,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.108
+   },
+   "status": "ok"
+  },
+  {
+   "model": "frost-machine",
+   "route": "gen",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "ref/export/frost_machine.cpp",
+    "repo": "faust-gen-patches",
+    "commit": "5600be9"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      1.026234746,
+      1.012746215
+     ],
+     "rms": [
+      0.26882101,
+      0.272232598
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.294277608,
+      0.350218594
+     ],
+     "rms": [
+      0.045386702,
+      0.046427767
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.518973291,
+      0.520151019
+     ],
+     "rms": [
+      0.158591685,
+      0.158601271
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": 0.22,
+   "rms_db": -11.3,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.00115551,
+    "err_db_rms": -47.33,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.00115551,
+       0.000865415
+      ],
+      "err_db_rms": [
+       -47.33,
+       -49.95
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.24106e-05,
+       2.11269e-05
+      ],
+      "err_db_rms": [
+       -66.13,
+       -66.84
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       1.57485e-05,
+       2.45766e-05
+      ],
+      "err_db_rms": [
+       -80.06,
+       -76.2
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 30.84,
+    "rt_pct": 0.148,
+    "us_per_block": 1.974,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.148
+   },
+   "status": "ok"
+  },
+  {
    "model": "householder-fdn-16",
    "route": "faust",
    "date": "2026-11-17",
@@ -2399,6 +2671,550 @@
     "us_per_block": 2.31,
     "block_budget_us": 1333.333,
     "block_pct": 0.173
+   },
+   "status": "ok"
+  },
+  {
+   "model": "volt-drama",
+   "route": "faust",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/volt-drama/faust/volt-drama.dsp",
+    "repo": "owl-gen-patches",
+    "commit": "0c0937c"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.526819587,
+      0.526819587
+     ],
+     "rms": [
+      0.002438209,
+      0.002442089
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.417714089,
+      0.416102469
+     ],
+     "rms": [
+      0.063601089,
+      0.064822258
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.486509323,
+      0.48844108
+     ],
+     "rms": [
+      0.220645988,
+      0.2234283
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -5.57,
+   "rms_db": -13.02,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.000764461,
+    "err_db_rms": -45.95,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       8.3819e-09,
+       7.45058e-09
+      ],
+      "err_db_rms": [
+       -109.27,
+       -110.31
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       0.000254885,
+       0.000326838
+      ],
+      "err_db_rms": [
+       -47.94,
+       -45.95
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       0.00029452,
+       0.000764461
+      ],
+      "err_db_rms": [
+       -57.49,
+       -49.32
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 68.93,
+    "rt_pct": 0.331,
+    "us_per_block": 4.412,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.331
+   },
+   "status": "ok"
+  },
+  {
+   "model": "volt-drama",
+   "route": "gen",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "ref/export/volt_drama.cpp",
+    "repo": "faust-gen-patches",
+    "commit": "5600be9"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.526819587,
+      0.526819587
+     ],
+     "rms": [
+      0.002438209,
+      0.002442089
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.417714149,
+      0.416103125
+     ],
+     "rms": [
+      0.063601051,
+      0.064822335
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.486509532,
+      0.488440663
+     ],
+     "rms": [
+      0.220646088,
+      0.223428871
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -5.57,
+   "rms_db": -13.02,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.000764461,
+    "err_db_rms": -45.95,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       8.3819e-09,
+       7.45058e-09
+      ],
+      "err_db_rms": [
+       -109.27,
+       -110.31
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       0.000254885,
+       0.000326838
+      ],
+      "err_db_rms": [
+       -47.94,
+       -45.95
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       0.00029452,
+       0.000764461
+      ],
+      "err_db_rms": [
+       -57.49,
+       -49.32
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 61.94,
+    "rt_pct": 0.297,
+    "us_per_block": 3.964,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.297
+   },
+   "status": "ok"
+  },
+  {
+   "model": "waveguide-string",
+   "route": "faust",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/waveguide-string/faust/waveguide-string.dsp",
+    "repo": "owl-gen-patches",
+    "commit": "0c0937c"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "deterministic",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.063918762,
+      0.065154739
+     ],
+     "rms": [
+      0.002468397,
+      0.002469324
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.291745663,
+      0.281822592
+     ],
+     "rms": [
+      0.035461406,
+      0.036452474
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.524839044,
+      0.524422109
+     ],
+     "rms": [
+      0.15934228,
+      0.159629855
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -5.6,
+   "rms_db": -15.94,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.000405337,
+    "err_db_rms": -15.69,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.000283724,
+       0.000405337
+      ],
+      "err_db_rms": [
+       -18.79,
+       -15.69
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.34395e-05,
+       2.25157e-05
+      ],
+      "err_db_rms": [
+       -63.6,
+       -64.18
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       3.60012e-05,
+       4.6283e-05
+      ],
+      "err_db_rms": [
+       -72.92,
+       -70.75
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 104.2,
+    "rt_pct": 0.5,
+    "us_per_block": 6.668,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.5
+   },
+   "status": "ok"
+  },
+  {
+   "model": "waveguide-string",
+   "route": "gen",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "ref/export/waveguide_string.cpp",
+    "repo": "faust-gen-patches",
+    "commit": "5600be9"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "deterministic",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.063912399,
+      0.065160595
+     ],
+     "rms": [
+      0.00246883,
+      0.002467116
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.291745663,
+      0.281822562
+     ],
+     "rms": [
+      0.035461327,
+      0.036452386
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.524839044,
+      0.524422109
+     ],
+     "rms": [
+      0.159342319,
+      0.159629845
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -5.6,
+   "rms_db": -15.94,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.000405337,
+    "err_db_rms": -15.69,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.000283724,
+       0.000405337
+      ],
+      "err_db_rms": [
+       -18.79,
+       -15.69
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.34395e-05,
+       2.25157e-05
+      ],
+      "err_db_rms": [
+       -63.6,
+       -64.18
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       3.60012e-05,
+       4.6283e-05
+      ],
+      "err_db_rms": [
+       -72.92,
+       -70.75
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 75.21,
+    "rt_pct": 0.361,
+    "us_per_block": 4.813,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.361
    },
    "status": "ok"
   },
