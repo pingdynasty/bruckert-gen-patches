@@ -3,8 +3,10 @@
 // Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;
 // loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval and
 // occurrences, by hand. poisson_cloud.cpp is edited by hand: occurrences 1..1000 as on the Faust
-// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8). interval,
-// jitter, occurrences, loop, width on A..E (D55).
+// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8); start also on
+// a rising edge of the parameter ButtonA, stop also while ButtonB is high, which GenPatch maps to
+// BUTTON_A and BUTTON_B by their names (issue a13e3dbd). interval, jitter, occurrences, loop, width
+// on A..E (D55).
 // MIT, owl-gen-patches.
 static const GenParameterMapping gen_parameter_map[] = {
   {"occurrences", PARAMETER_C, GEN_SCALE_LOG},

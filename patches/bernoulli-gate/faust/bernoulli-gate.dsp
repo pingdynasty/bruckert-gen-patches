@@ -1,7 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/bernoulli-gate.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // pulse A on the left, pulse B on the right, the latched state on F, pulse A and B on the gate
-// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2).
+// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2);
+// the external trigger a rising edge of in1 through 0.1 or of button B1 (issue a13e3dbd).
 // BERNOULLI-GATE: probabilistic clock and gate router (gen~: gendsp/bernoulli-gate.gendsp)
 //
 // On each trigger (in1 crossing zero upward or falling, or the internal clock),
@@ -21,6 +22,9 @@ probability = hslider("probability [OWL:A]", 0.5, 0, 1, 0.001);
 // GEN_SCALE_INT, 2 on the Gen route.
 menu2(x) = min(1, floor(x * 2));
 trigmode = hslider("trigmode [OWL:B] [style:menu{'external':0;'internal':1}]", 0, 0, 1, 1) : menu2;
+// owl-gen-patches (issue a13e3dbd): the devices' first button and gate in (B1: the Modular's push gate
+// in, the Genius's trigger in A, the Lich's gate in 1), the Gen route's ButtonA
+trig_button = button("ButtonA [OWL:B1]");
 frequency = hslider("frequency [OWL:C] [unit:Hz] [scale:log]", 1, 0.1, 100, 0.01);
 
 // nz: the noise drawn at a trigger (gen's noise(), uniform in [-1, 1))
@@ -28,7 +32,9 @@ gate(nz, in1) = pulseA, pulseB, state
 with {
     p = g.phasor(frequency);
     trig_int = p < p';
-    trig_ext = (in1 < in1') | ((in1 > 0) & (in1' <= 0));
+    // owl-gen-patches (issue a13e3dbd): a rising edge of in1 through 0.1 or of the button, instead of
+    // every falling sample or upward zero crossing of in1, which fire on an audio input's noise floor
+    trig_ext = ((in1 > 0.1) & (in1' <= 0.1)) | (trig_button > trig_button');
     trig = select2(trigmode >= 0.5, trig_ext, trig_int);
     isB = nz < (probability * 2) - 1;
     pulseB = trig & isB;

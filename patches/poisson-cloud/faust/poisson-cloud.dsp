@@ -2,7 +2,8 @@
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // the pulses on the left, the activity on the right, the counter / occurrences on F, the
 // activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two
-// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55).
+// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55);
+// start also on a press of button B1, stop also while B2 is held (issue a13e3dbd).
 // POISSON-CLOUD: stochastic Poisson / Geiger pulse burst generator
 // (gen~: gendsp/poisson-cloud.gendsp)
 //
@@ -41,6 +42,12 @@ width = hslider("width [OWL:E]", 0.5, 0.01, 0.99, 0.001);
 // GEN_SCALE_INT, 2 on the Gen route.
 menu2(x) = min(1, floor(x * 2));
 loop = hslider("loop [OWL:D]", 0, 0, 1, 1) : menu2;
+// owl-gen-patches (issue a13e3dbd): the devices' first and second buttons and gate ins (B1, B2: the
+// Genius's trigger in A and B, the Lich's gate in 1 and 2, the Modular's push gate in for B1), the Gen
+// route's ButtonA and ButtonB. B1 starts a burst at its rising edge, so that a held button or a long
+// gate starts it once (in1 restarts it at every sample it is high); B2 stops it while high, as in2.
+start_button = button("ButtonA [OWL:B1]");
+stop_button = button("ButtonB [OWL:B2]");
 jitter = hslider("jitter [OWL:B]", 0, 0, 1, 0.001);
 
 cloud(in1, in2, nz_start, nz_loop, nz_next) = _frame ~ (_, _, _, _) : outsel
@@ -52,12 +59,12 @@ with {
     // state: running, count, phase, current_dur; out: the new state and pulse
     _frame(running, count, phase, current_dur) = running3, count3, phase4, dur3, pulse
     with {
-        start = in1 > 0.1;
+        start = (in1 > 0.1) | (start_button > start_button');
         running1 = select2(start, running, 1);
         count1 = select2(start, count, 1);
         phase1 = select2(start, phase, 0);
         dur1 = select2(start, current_dur, dur(nz_start));
-        stop = in2 > 0.1;
+        stop = (in2 > 0.1) | (stop_button > 0.5);
         running2 = select2(stop, running1, 0);
         count2 = select2(stop, count1, 0);
         phase2 = select2(stop, phase1, 0);

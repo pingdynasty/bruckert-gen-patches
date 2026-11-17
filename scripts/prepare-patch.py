@@ -60,6 +60,43 @@ LIB_FIXES = [("genops.lib", "keep(x) = max(x, -1e308);\n", KEEP_NOTE + "keep(x) 
 #   faust       (the vendored text, the replacement) edits of the Faust port; each must match once
 #   faustflags  extra faust options for the OWL builds, written to faust/faustflags (read by tools/owl-build)
 #   gen         the same for the export's .cpp (a model whose export is edited by hand: ufo)
+#   buttons     the device buttons a model reads (issue a13e3dbd): [{"name": the GenPatch name (ButtonA ...),
+#               "owl": B1 ...}], written to params.json "buttons". The Faust edits add button("<name> [OWL:<owl>]")
+#               and the "gen" edits a float parameter <name> to the export (GEN_BUTTONS, gen_button_edits), which
+#               GenPatch maps to the button by its name; neither is an OWL parameter (no id in params.json).
+# the GenPatch name of each button id (OwlProgram GenSource/GenPatch.hpp, GEN_OWL_PARAM_BUTTON_A ...; FaustSource
+# owl.cpp [OWL:B1] is BUTTON_A, ...)
+GEN_BUTTONS = {"B1": "ButtonA", "B2": "ButtonB", "B3": "ButtonC", "B4": "ButtonD"}
+
+
+def gen_button_edits(nparams, first_setter, member_after, last_set, last_get, buttons):
+    """The "gen" edits that add the float parameters [(name, State member)] after an export's nparams: the
+    member, its reset to 0, a setter clamped to 0..1, the setparameter / getparameter cases, the count and the
+    ParamInfo (0..1, as GenPatch's GenButton scales the button). Anchors are texts of the vendored export."""
+    k = len(buttons)
+    members = "".join("\tt_sample %s;\n" % m for _, m in buttons)
+    resets = "".join("\t\t%s = ((int)0);\n" % m for _, m in buttons)
+    setters = "".join("\tinline void set_%s(t_param _value) {\n\t\t%s = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));\n"
+                      "\t};\n" % (n, m) for n, m in buttons)
+    sets = "".join("\t\tcase %d: self->set_%s(value); break;\n" % (nparams + i, n) for i, (n, _) in enumerate(buttons))
+    gets = "".join("\t\tcase %d: *value = self->%s; break;\n" % (nparams + i, m) for i, (_, m) in enumerate(buttons))
+    infos = "".join("\t// initialize parameter %d (\"%s\")\n\tpi = self->__commonstate.params + %d;\n"
+                    "\tpi->name = \"%s\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+                    "\tpi->defaultvalue = self->%s;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+                    "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n"
+                    "\tpi->outputmin = 0;\n\tpi->outputmax = 1;\n\tpi->exp = 0;\n"
+                    "\tpi->units = \"\";\t\t// no units defined\n" % (nparams + i, m, nparams + i, n, m)
+                    for i, (n, m) in enumerate(buttons))
+    count = "genlib_sysmem_newptr(%d * sizeof(ParamInfo));\n\tself->__commonstate.numparams = %d;\n"
+    reset = "\t\tgenlib_reset_complete(this);\n"
+    return [(member_after, member_after + members), (reset, resets + reset),
+            (first_setter, setters + first_setter),
+            ("int num_params() { return %d; }\n" % nparams, "int num_params() { return %d; }\n" % (nparams + k)),
+            (last_set, last_set + sets), (last_get, last_get + gets),
+            (count % (nparams, nparams), count % (nparams + k, nparams + k)),
+            ("\t\n\treturn self;\n", infos + "\t\n\treturn self;\n")]
+
+
 MODEL_FIXES = {
     "curvature-shaper": {
         "faust_note": "; shape and steepness moved to A\n"
@@ -215,12 +252,44 @@ MENU2 = ("// owl-gen-patches (D39, stepped parameters): the switch in two equal 
 MODEL_FIXES["bernoulli-gate"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// pulse A on the left, pulse B on the right, the latched state on F, pulse A and B on the gate\n"
-                  "// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2).",
+                  "// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2);\n"
+                  "// the external trigger a rising edge of in1 through 0.1 or of button B1 (issue a13e3dbd).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out3 on F, out1 on PUSHBUTTON and out2 on BUTTON_B and\n"
                 "// BUTTON_F (the Witch's gate out 2, D54);\n"
-                "// trigmode in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand.",
+                "// trigmode in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route), by hand. bernoulli_gate.cpp\n"
+                "// is edited by hand: the external trigger is a rising edge of in1 through 0.1 or of the parameter\n"
+                "// ButtonA, which GenPatch maps to BUTTON_A by its name (issue a13e3dbd).",
     "faust": [("trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1);\n",
-               MENU2 + "trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1) : menu2;\n")],
+               MENU2 + "trigmode = hslider(\"trigmode [style:menu{'external':0;'internal':1}]\", 0, 0, 1, 1) : menu2;\n"
+               "// owl-gen-patches (issue a13e3dbd): the devices' first button and gate in (B1: the Modular's push gate\n"
+               "// in, the Genius's trigger in A, the Lich's gate in 1), the Gen route's ButtonA\n"
+               "trig_button = button(\"ButtonA [OWL:B1]\");\n"),
+              ("    trig_ext = (in1 < in1') | ((in1 > 0) & (in1' <= 0));\n",
+               "    // owl-gen-patches (issue a13e3dbd): a rising edge of in1 through 0.1 or of the button, instead of\n"
+               "    // every falling sample or upward zero crossing of in1, which fire on an audio input's noise floor\n"
+               "    trig_ext = ((in1 > 0.1) & (in1' <= 0.1)) | (trig_button > trig_button');\n")],
+    "gen": [("#include \"bernoulli_gate.h\"\n",
+             "#include \"bernoulli_gate.h\"\n\n"
+             "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, issue\n"
+             "// a13e3dbd): the external trigger is a rising edge of in1 through 0.1 or of the parameter ButtonA, which\n"
+             "// GenPatch maps to the device's first button and gate in (BUTTON_A) by its name, instead of every\n"
+             "// falling sample or upward zero crossing of in1 (they fire on an audio input's noise floor).\n"),
+            ("\t\t\tint trig_phasor_ext = (in1 < m_h_in_4);\n"
+             "\t\t\tint trig_zero_cross = ((in1 > ((int)0)) && (m_h_in_4 <= ((int)0)));\n"
+             "\t\t\tint trig_ext = (trig_phasor_ext || trig_zero_cross);\n"
+             "\t\t\tm_h_in_4 = in1;\n",
+             "\t\t\tint trig_edge = ((in1 > ((t_sample)0.1)) && (m_h_in_4 <= ((t_sample)0.1)));\n"
+             "\t\t\tint trig_button = (m_ButtonA_8 > m_h_button_9);\n"
+             "\t\t\tint trig_ext = (trig_edge || trig_button);\n"
+             "\t\t\tm_h_in_4 = in1;\n"
+             "\t\t\tm_h_button_9 = m_ButtonA_8;\n")]
+           + gen_button_edits(3, "\tinline void set_probability(t_param _value) {\n", "\tt_sample m_frequency_3;\n",
+                              "\t\tcase 2: self->set_trigmode(value); break;\n",
+                              "\t\tcase 2: *value = self->m_trigmode_2; break;\n",
+                              [("ButtonA", "m_ButtonA_8")])
+           + [("\tt_sample m_ButtonA_8;\n", "\tt_sample m_ButtonA_8;\n\tt_sample m_h_button_9;\n"),
+              ("\t\tm_ButtonA_8 = ((int)0);\n", "\t\tm_ButtonA_8 = ((int)0);\n\t\tm_h_button_9 = ((int)0);\n")],
+    "buttons": [dict(name="ButtonA", owl="B1")],
     "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=3, to="F", name="state>"),
                 dict(output=1, to="PUSH"), dict(output=2, to="B2"), dict(output=2, to="B6", name="gate2f>")],
 }
@@ -228,14 +297,27 @@ MODEL_FIXES["poisson-cloud"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the pulses on the left, the activity on the right, the counter / occurrences on F, the\n"
                   "// activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two\n"
-                  "// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55).",
+                  "// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55);\n"
+                  "// start also on a press of button B1, stop also while B2 is held (issue a13e3dbd).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;\n"
                 "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval and\n"
                 "// occurrences, by hand. poisson_cloud.cpp is edited by hand: occurrences 1..1000 as on the Faust\n"
-                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8). interval,\n"
-                "// jitter, occurrences, loop, width on A..E (D55).",
+                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8); start also on\n"
+                "// a rising edge of the parameter ButtonA, stop also while ButtonB is high, which GenPatch maps to\n"
+                "// BUTTON_A and BUTTON_B by their names (issue a13e3dbd). interval, jitter, occurrences, loop, width\n"
+                "// on A..E (D55).",
     "faust": [("loop = hslider(\"loop\", 0, 0, 1, 1);\n",
-               MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n")],
+               MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n"
+               "// owl-gen-patches (issue a13e3dbd): the devices' first and second buttons and gate ins (B1, B2: the\n"
+               "// Genius's trigger in A and B, the Lich's gate in 1 and 2, the Modular's push gate in for B1), the Gen\n"
+               "// route's ButtonA and ButtonB. B1 starts a burst at its rising edge, so that a held button or a long\n"
+               "// gate starts it once (in1 restarts it at every sample it is high); B2 stops it while high, as in2.\n"
+               "start_button = button(\"ButtonA [OWL:B1]\");\n"
+               "stop_button = button(\"ButtonB [OWL:B2]\");\n"),
+              ("        start = in1 > 0.1;\n",
+               "        start = (in1 > 0.1) | (start_button > start_button');\n"),
+              ("        stop = in2 > 0.1;\n",
+               "        stop = (in2 > 0.1) | (stop_button > 0.5);\n")],
     # the export declares occurrences min=1 without a max and clamps it to [1, 1]; GenPatch sets it every block,
     # so the Gen route's bursts were always one pulse. The Faust port's range, 1..1000 (D47, D53).
     "gen": [
@@ -243,7 +325,8 @@ MODEL_FIXES["poisson-cloud"] = {
          "#include \"poisson_cloud.h\"\n\n"
          "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, D53):\n"
          "// occurrences is clamped to 1 .. 1000, the range of the Faust port, instead of [1, 1] (the gen~ patch\n"
-         "// declares min=1 without a max).\n"),
+         "// declares min=1 without a max). Issue a13e3dbd: a rising edge of the parameter ButtonA also starts a\n"
+         "// burst and ButtonB high also stops it; GenPatch maps them to BUTTON_A and BUTTON_B by their names.\n"),
         ("\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1 ? 1 : _value));\n",
          "\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1000 ? 1000 : _value));\n"),
         ("\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
@@ -252,7 +335,19 @@ MODEL_FIXES["poisson-cloud"] = {
          "\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
          "\tpi->defaultvalue = self->m_occurrences_5;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
          "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n\tpi->outputmin = 1;\n\tpi->outputmax = 1000;\n"),
-    ],
+        ("\t\t\tif ((in1 > ((t_sample)0.10000000000000001))) {\n",
+         "\t\t\tint start_button = (m_ButtonA_11 > m_h_button_13);\n"
+         "\t\t\tm_h_button_13 = m_ButtonA_11;\n"
+         "\t\t\tif (((in1 > ((t_sample)0.10000000000000001)) || start_button)) {\n"),
+        ("\t\t\tif ((in2 > ((t_sample)0.10000000000000001))) {\n",
+         "\t\t\tif (((in2 > ((t_sample)0.10000000000000001)) || (m_ButtonB_12 > ((t_sample)0.5)))) {\n"),
+    ] + gen_button_edits(5, "\tinline void set_jitter(t_param _value) {\n", "\tt_sample m_running_10;\n",
+                         "\t\tcase 4: self->set_width(value); break;\n",
+                         "\t\tcase 4: *value = self->m_width_3; break;\n",
+                         [("ButtonA", "m_ButtonA_11"), ("ButtonB", "m_ButtonB_12")])
+      + [("\tt_sample m_ButtonB_12;\n", "\tt_sample m_ButtonB_12;\n\tt_sample m_h_button_13;\n"),
+         ("\t\tm_ButtonB_12 = ((int)0);\n", "\t\tm_ButtonB_12 = ((int)0);\n\t\tm_h_button_13 = ((int)0);\n")],
+    "buttons": [dict(name="ButtonA", owl="B1"), dict(name="ButtonB", owl="B2")],
     "outputs": [dict(output=1, to="left"), dict(output=3, to="right"),
                 dict(output=2, to="F", name="count>", per="occurrences"), dict(output=3, to="G", name="active>"),
                 dict(output=1, to="PUSH")],
@@ -722,6 +817,11 @@ def prepare(model, force, libs_only=False, out_root=None):
         export_cpp = replace_once(export_cpp, old, new, gen + ".cpp")
     # the export's knobs: its float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not one)
     gen_names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;', export_cpp)
+    buttons = fixes.get("buttons", [])  # the buttons, not OWL parameters (issue a13e3dbd)
+    for b in buttons:
+        if GEN_BUTTONS.get(b["owl"]) != b["name"] or b["name"] not in gen_names:
+            sys.exit("prepare-patch: %s: button %s is not GenPatch's %s in the export" % (model, b, GEN_BUTTONS.get(b["owl"])))
+        gen_names.remove(b["name"])
     if sorted(gen_names) != sorted(names):
         sys.exit("prepare-patch: %s: Faust parameters %s differ from the export's %s" % (model, names, gen_names))
     # Faust route
@@ -770,6 +870,8 @@ def prepare(model, force, libs_only=False, out_root=None):
     pj = {"model": model, "gen": gen, "parameters": params}
     if outs:
         pj["outputs"] = outs
+    if buttons:
+        pj["buttons"] = buttons
     write(os.path.join(out, "params.json"), json.dumps(pj, indent=2) + "\n", force, root)
 
 

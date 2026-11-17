@@ -13,7 +13,9 @@ route, its widget passes through the hand quantizer menu<N> (docs/decisions.md D
 A model adapted to 2 in / 2 out (G1: "outputs" in params.json, the routing of the port's outputs) has the
 same routing on both routes: the Faust owl_outputs stage after `process` (its output widgets, [OWL:<id>] on a
 bargraph) and the Gen route's gen_output_map, as scripts/prepare-patch.py writes them; a model whose export has
-more than 2 outputs must have one.
+more than 2 outputs must have one. A device button a model reads (params.json "buttons": {"name", "owl": B1 ...},
+issue a13e3dbd) is a Faust button("<name> [OWL:<owl>]") and an export parameter of that name, GenPatch's name for
+the button (ButtonA for B1 ...), and not an OWL parameter.
 """
 import json
 import os
@@ -28,6 +30,7 @@ MAP = re.compile(r'\{"([^"]+)",\s*PARAMETER_([A-H]{1,2})\s*(?:,\s*(GEN_SCALE_\w+
 SCALE = re.compile(r'\[scale:(\w+)\]')
 
 
+GEN_BUTTONS = {"B1": "ButtonA", "B2": "ButtonB", "B3": "ButtonC", "B4": "ButtonD"}  # OwlProgram GenPatch's names
 BARGRAPH = re.compile(r'hbargraph\("([^"\[]*)\[OWL:([^\]]+)\]"')
 OUTMAP = re.compile(r'\{(NULL|"[^"]*"), (\d+), GEN_OUTPUT_(\w+), (\w+)(?:, "([^"]*)")?\}')
 
@@ -131,6 +134,17 @@ def check(model):
     # the float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not a knob)
     names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;',
                        open(os.path.join(d, "gen", gen + ".cpp")).read())
+    # the buttons a model reads (params.json "buttons", issue a13e3dbd): a Faust button [OWL:B<n>] and an export
+    # parameter with GenPatch's name for the same button, not OWL parameters
+    for b in params_json(d).get("buttons", []):
+        if GEN_BUTTONS.get(b.get("owl")) != b.get("name"):
+            errors.append("params.json: button %s: GenPatch's name for %s is %s" % (b, b.get("owl"), GEN_BUTTONS.get(b.get("owl"))))
+        if not re.search(r'\bbutton\(\s*"%s \[OWL:%s\]"\)' % (re.escape(b.get("name", "")), b.get("owl")), dsp):
+            errors.append("faust: no button(\"%s [OWL:%s]\") for params.json's button" % (b.get("name"), b.get("owl")))
+        if b.get("name") in names:
+            names.remove(b["name"])
+        else:
+            errors.append("gen: the export has no parameter %s for params.json's button %s" % (b.get("name"), b.get("owl")))
     if sorted(names) != sorted(want):
         errors.append("gen: export parameters %s differ from params.json" % names)
     return errors
