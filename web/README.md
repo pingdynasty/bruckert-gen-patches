@@ -22,7 +22,11 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   listening only: a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS.
 - **Inputs**: built-in test signals (a bass loop, a drum loop, a 0..1 phase ramp for curvature-shaper, a sine,
   noise), the microphone, or an audio file.
-- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, schematic, with the controls of
+- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
+  each device's layout and proportions after Rebel Technology's panel drawings (the Modular 20HP, the Genius
+  10HP, the Magus 20HP, the Witch a 119.5 x 94 mm desktop box; positions in millimetres from the drill files and
+  drawings in [RebelTechnology/RebelTechnology](https://github.com/RebelTechnology/RebelTechnology), redrawn, no
+  artwork copied; the Lich, which has no drawing there, is laid out from docs/devices.md), with the controls of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a

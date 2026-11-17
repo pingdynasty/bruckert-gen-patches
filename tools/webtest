@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// webtest [--model M]... [--route faust|gen]... [--device D]... [--out DIR] [--seconds S]
+// webtest [--model M]... [--route faust|gen]... [--device D]... [--out DIR] [--seconds S] [--shots]
 //
 // The headless test of the web page (DEL6, web/): for every model on the page (web/data/models.json), both
 // routes, and every device view, it checks in Chrome that
@@ -13,7 +13,7 @@
 //     (the phase ramp for curvature-shaper);
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device) and a summary on stdout. Default DIR:
-// build/webtest. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
+// build/webtest. --shots also saves a PNG of each device panel, DIR/<model>.<route>.<device>.png. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
 //
 // Not part of `make check`: it needs Chrome (CHROME=<path>, else Google Chrome or chromium on PATH) and takes
 // about a minute per model. Node 22 or later (its built-in WebSocket), no npm packages.
@@ -34,7 +34,7 @@ const HOST = "127.0.0.1";
 // ---------------------------------------------------------------- arguments
 
 function args(argv) {
-  const a = { model: [], route: [], device: [], out: path.join(ROOT, "build", "webtest"), seconds: 1 };
+  const a = { model: [], route: [], device: [], out: path.join(ROOT, "build", "webtest"), seconds: 1, shots: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
     if (k === "--model") { a.model.push(v); i++; }
@@ -42,6 +42,7 @@ function args(argv) {
     else if (k === "--device") { a.device.push(v); i++; }
     else if (k === "--out") { a.out = path.resolve(v); i++; }
     else if (k === "--seconds") { a.seconds = +v; i++; }
+    else if (k === "--shots") { a.shots = true; }
     else { usage(); }
   }
   return a;
@@ -310,6 +311,13 @@ async function main() {
         for (const dev of devices) {
           let v;
           try { v = await evaluate(PAGE_VIEW(dev, a.seconds)); } catch (e) { v = { device: dev, problems: [e.message] }; }
+          if (a.shots) {
+            try {
+              const r = await evaluate(`(() => { const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+              const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { ...r, scale: 2 } }, sessionId);
+              fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), Buffer.from(shot.data, "base64"));
+            } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
+          }
           const problems = [...(load.problems || []), ...v.problems, ...errors];
           errors = [];
           const row = { ...base, ...v, ok: !problems.length, problems };
