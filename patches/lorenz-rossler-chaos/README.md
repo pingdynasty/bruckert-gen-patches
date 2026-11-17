@@ -51,7 +51,11 @@ port's `keep()` wrapper holds gen's order of operations, and the float-safe `kee
 finite in single precision). Also bit-exact, not written to the results: Rössler (`--set system=1 --set speed=600
 --set param_rho=45 --set inject=1`) and Lorenz with the injection (`--set speed=300 --set drive=1.6 --set inject=1`).
 The renders are built with `-O2 -ffp-contract=off`; the device builds use `-O3 -ffast-math`, under which a
-chaotic system's two routes are not expected to stay sample-equal (not measured; on both the outputs are
-clamped to -1..1). The Faust route costs about twice the Gen route on the host (every operation through
+chaotic system's two routes do not stay sample-equal. Measured on the host (cycle 9, the renders compiled with
+`-O3 -ffast-math`, impulse at the defaults): Faust and Gen part at sample 34, differ by more than 1e-3 at sample
+5190 and by more than 0.1 at 6615 (0.14 s), then are uncorrelated; each route also leaves its own `-O2 -ffp-contract=off`
+render by sample 33 (fused multiply-adds and reassociation change the rounding, which the attractor amplifies).
+The levels stay alike (x RMS 0.400 and 0.398 against 0.398; the outputs are clamped to -1..1 on both), and Rössler
+and Lorenz with the injection diverge the same way (max difference 1.95 and 1.94). The Faust route costs about twice the Gen route on the host (every operation through
 `keep()`). Heap (`scripts/check-heap.py`, results/heap.*): Faust 148 bytes, Gen 308 bytes, fits every platform.
 <!-- /notes -->

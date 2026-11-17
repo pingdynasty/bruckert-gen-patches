@@ -118,4 +118,6 @@ into one block, 0.67 ms on the Modular, Magus and Lich, shorter than many module
 holds it 5.3 ms. The price is the merging of crossings above about speed 300 (over 100 a second), where the
 trigger is an audio-rate texture rather than a clock; both costs are small. Settled unless a device shows the
 Faust route's CPU too high on OWL1 or OWL2 (not measured; the Modular, Witch, Magus and Lich are not connected).
-Under the device flags (`-O3 -ffast-math`) the routes need not stay sample-equal (README).
+Under the device flags (`-O3 -ffast-math`) the routes do not stay sample-equal: compiled so on the host, they part
+at sample 34 and differ by more than 0.1 after 0.14 s, each also leaving its own `-O2` render by sample 33; the
+levels stay alike (README). Chaos amplifies the rounding, so this does not weigh on the choice.
