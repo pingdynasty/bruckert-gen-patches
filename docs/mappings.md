@@ -26,23 +26,23 @@ recorded (devices.md), not designed for.
 
 waveguide-string is not built for the Modular (D36: about 2 MB of string delays on its Gen route against the
 Modular's 1M, and over the OWL1 CPU budget by estimate), nor are householder-fdn-16, sature-delay and
-aether-drift (D44: their delays need more than the Modular's 1M of external RAM on either route): their rows are
+aether-drift (D45: their delays need more than the Modular's 1M of external RAM on either route): their rows are
 listed with their defaults and "not on the Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
-| aether-drift | mix | `PARAMETER_A` | none (default 50; not on the Modular, D44) |
-| aether-drift | del_time | `PARAMETER_B` | none (default 40; not on the Modular, D44) |
-| aether-drift | del_fb | `PARAMETER_C` | none (default 60; not on the Modular, D44) |
-| aether-drift | rev_size | `PARAMETER_D` | none (default 85; not on the Modular, D44) |
-| aether-drift | rev_mod | `PARAMETER_E` | none (default 40; not on the Modular, D44) |
-| aether-drift | del_damp | `PARAMETER_AA` | none (default 30; not on the Modular, D44) |
-| aether-drift | del_to_rev | `PARAMETER_AB` | none (default 50; not on the Modular, D44) |
-| aether-drift | del_vol | `PARAMETER_AC` | none (default -6; not on the Modular, D44) |
-| aether-drift | rev_vol | `PARAMETER_AD` | none (default -6; not on the Modular, D44) |
-| aether-drift | rev_diff | `PARAMETER_AE` | none (default 85; not on the Modular, D44) |
-| aether-drift | rev_damp | `PARAMETER_AF` | none (default 40; not on the Modular, D44) |
-| aether-drift | gainout | `PARAMETER_AG` | none (default 0; not on the Modular, D44) |
+| aether-drift | mix | `PARAMETER_A` | none (default 50; not on the Modular, D45) |
+| aether-drift | del_time | `PARAMETER_B` | none (default 40; not on the Modular, D45) |
+| aether-drift | del_fb | `PARAMETER_C` | none (default 60; not on the Modular, D45) |
+| aether-drift | rev_size | `PARAMETER_D` | none (default 85; not on the Modular, D45) |
+| aether-drift | rev_mod | `PARAMETER_E` | none (default 40; not on the Modular, D45) |
+| aether-drift | del_damp | `PARAMETER_AA` | none (default 30; not on the Modular, D45) |
+| aether-drift | del_to_rev | `PARAMETER_AB` | none (default 50; not on the Modular, D45) |
+| aether-drift | del_vol | `PARAMETER_AC` | none (default -6; not on the Modular, D45) |
+| aether-drift | rev_vol | `PARAMETER_AD` | none (default -6; not on the Modular, D45) |
+| aether-drift | rev_diff | `PARAMETER_AE` | none (default 85; not on the Modular, D45) |
+| aether-drift | rev_damp | `PARAMETER_AF` | none (default 40; not on the Modular, D45) |
+| aether-drift | gainout | `PARAMETER_AG` | none (default 0; not on the Modular, D45) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -67,12 +67,12 @@ listed with their defaults and "not on the Modular", and no control.
 | frost-machine | p_fuzz_hz | `PARAMETER_AD` | none (default 800) |
 | frost-machine | p_pump_db | `PARAMETER_AE` | none (default -30) |
 | frost-machine | p_release_ms | `PARAMETER_AF` | none (default 2000) |
-| householder-fdn-16 | size | `PARAMETER_A` | none (default 1; not on the Modular, D44) |
-| householder-fdn-16 | decay | `PARAMETER_B` | none (default 4.5; not on the Modular, D44) |
-| householder-fdn-16 | damping | `PARAMETER_C` | none (default 0.35; not on the Modular, D44) |
-| householder-fdn-16 | mix | `PARAMETER_D` | none (default 50; not on the Modular, D44) |
-| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3; not on the Modular, D44) |
-| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7; not on the Modular, D44) |
+| householder-fdn-16 | size | `PARAMETER_A` | none (default 1; not on the Modular, D45) |
+| householder-fdn-16 | decay | `PARAMETER_B` | none (default 4.5; not on the Modular, D45) |
+| householder-fdn-16 | damping | `PARAMETER_C` | none (default 0.35; not on the Modular, D45) |
+| householder-fdn-16 | mix | `PARAMETER_D` | none (default 50; not on the Modular, D45) |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3; not on the Modular, D45) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7; not on the Modular, D45) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
@@ -92,15 +92,15 @@ listed with their defaults and "not on the Modular", and no control.
 | pulsar-synth | wave_shape | `PARAMETER_E` | none (default 0) |
 | pulsar-synth | win_type | `PARAMETER_AA` | none (default 1) |
 | pulsar-synth | pan_spread | `PARAMETER_AB` | none (default 0.5) |
-| sature-delay | time | `PARAMETER_A` | none (default 250; not on the Modular, D44) |
-| sature-delay | fb | `PARAMETER_B` | none (default 0.5; not on the Modular, D44) |
-| sature-delay | crush | `PARAMETER_C` | none (default 0; not on the Modular, D44) |
-| sature-delay | mix_bal | `PARAMETER_D` | none (default 0.5; not on the Modular, D44) |
-| sature-delay | tilt | `PARAMETER_E` | none (default 0; not on the Modular, D44) |
-| sature-delay | mode | `PARAMETER_AA` | none (default 0; not on the Modular, D44) |
-| sature-delay | freq | `PARAMETER_AB` | none (default 1000; not on the Modular, D44) |
-| sature-delay | diff | `PARAMETER_AC` | none (default 0; not on the Modular, D44) |
-| sature-delay | pingpong | `PARAMETER_AD` | none (default 0; not on the Modular, D44) |
+| sature-delay | time | `PARAMETER_A` | none (default 250; not on the Modular, D45) |
+| sature-delay | fb | `PARAMETER_B` | none (default 0.5; not on the Modular, D45) |
+| sature-delay | crush | `PARAMETER_C` | none (default 0; not on the Modular, D45) |
+| sature-delay | mix_bal | `PARAMETER_D` | none (default 0.5; not on the Modular, D45) |
+| sature-delay | tilt | `PARAMETER_E` | none (default 0; not on the Modular, D45) |
+| sature-delay | mode | `PARAMETER_AA` | none (default 0; not on the Modular, D45) |
+| sature-delay | freq | `PARAMETER_AB` | none (default 1000; not on the Modular, D45) |
+| sature-delay | diff | `PARAMETER_AC` | none (default 0; not on the Modular, D45) |
+| sature-delay | pingpong | `PARAMETER_AD` | none (default 0; not on the Modular, D45) |
 | tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
 | tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |

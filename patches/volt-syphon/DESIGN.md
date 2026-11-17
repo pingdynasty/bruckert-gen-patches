@@ -13,7 +13,7 @@ tanh drop of the envelope), is smoothed (`tone`) and multiplies the carrier, int
 itself. An envelope compressor with makeup (`compression`), `gainout` into a tanh, a DC blocker and the dry/wet
 `mix` follow. For sputtering, voltage-starved ring modulation: tones that stutter and drop out with the input,
 pitch that tracks the playing, broken-radio textures. Found while porting: nothing to fix; the output passes full
-scale only through `gainout` (D42).
+scale only through `gainout` (D43).
 
 ## Parameters
 
@@ -31,20 +31,20 @@ scale only through `gainout` (D42).
 | tone | AE | 0 .. 100 | % | 50 | linear | smoothing of the envelope |
 | compression | AF | 0 .. 100 | % | 50 | linear | the envelope compressor, with makeup |
 | selfmod | AG | 0 .. 100 | % | 0 | linear | the input mixed into the carrier |
-| gainout | AH | -60 .. 12 | dB | 0 | linear | the level into the final tanh (D42) |
-| rise | BA | 2 .. 2000 | ms | 2 | log | the envelope's rise time (D41) |
-| fall | BB | 2 .. 2000 | ms | 500 | log | the envelope's fall time (D41) |
+| gainout | AH | -60 .. 12 | dB | 0 | linear | the level into the final tanh (D43) |
+| rise | BA | 2 .. 2000 | ms | 2 | log | the envelope's rise time (D42) |
+| fall | BB | 2 .. 2000 | ms | 500 | log | the envelope's fall time (D42) |
 | gate_gainin | BC | 0 .. 15 | | 3 | linear | the input gain into the envelopes and the pitch follower |
 
 freq_main, freq_min and freq_max have a log taper (D4): freq_main 800 Hz at 67% of the travel. rise and fall
-also (D41): 20 ms at 33%, 200 ms at 67%, the default fall 500 ms at 80%.
+also (D42): 20 ms at 33%, 200 ms at 67%, the default fall 500 ms at 80%.
 
 ## Inputs and outputs
 
 - Audio in 1: the modulator (its envelope, and its loudness for the following carrier); in 2: the right channel,
   through its own envelope and selfmod. Out 1, 2: the modulated left and right, mixed with the dry input. 2 in /
   2 out: no adaptation. With nothing at in 1 the carrier is off.
-- Level (D42): -9.1 dBFS at the defaults, and at most +0.02 dBFS with gainout at 0 dB (the fixed carrier at full
+- Level (D43): -9.1 dBFS at the defaults, and at most +0.02 dBFS with gainout at 0 dB (the fixed carrier at full
   level, compression 0, rise 2000 and fall 2 ms, freq_main 4000 Hz); +0.2 and +0.7 dBFS need gainout +12 dB at
   the extremes. The output is a tanh, then a DC blocker: only the blocker's overshoot passes full scale, and the
   OWL clips it there.
@@ -110,16 +110,16 @@ defaults. Buttons and gates unused.
 
 ## Adaptations
 
-- Ids by importance, per D3 (D41): autofollow C, sag D, mix E, then freq_min, freq_max, gate, instability, tone,
+- Ids by importance, per D3 (D42): autofollow C, sag D, mix E, then freq_min, freq_max, gate, instability, tone,
   compression, selfmod, gainout on AA..AH, rise, fall, gate_gainin on BA..BC (the declaration order had
   freq_min, freq_max, autofollow on C, D, E and mix, gate, sag on AA, AB, AC), on both routes.
-- A log taper on rise and fall (D41), besides the three frequencies (D4). Ranges and defaults unchanged.
-- The level is kept (D42).
+- A log taper on rise and fall (D42), besides the three frequencies (D4). Ranges and defaults unchanged.
+- The level is kept (D43).
 
 ## Route
 
-**Faust** (D43). The routes agree to -42.2 dB re RMS at the defaults (`results/native.md`), deterministic noise
-(both routes in float32), and to -39 to -105 dB at the extreme settings checked for the level (D42). Both fit every platform (OWL1: Faust 55268 bytes at -O3, Gen 26444; heap a
+**Faust** (D44). The routes agree to -42.2 dB re RMS at the defaults (`results/native.md`), deterministic noise
+(both routes in float32), and to -39 to -105 dB at the extreme settings checked for the level (D43). Both fit every platform (OWL1: Faust 55268 bytes at -O3, Gen 26444; heap a
 few hundred bytes), and the Faust route is cheaper on the host (59.1 against 66.2 ns/sample), which decides it, as
 for frost-machine (D37). The Genius rows of batch 4 (task genius-web) can confirm it, or reopen it if the Gen
 route is much cheaper on the device.

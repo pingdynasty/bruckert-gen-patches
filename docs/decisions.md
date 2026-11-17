@@ -465,3 +465,74 @@ take their layout and proportions (control positions and sizes, printed labels) 
 redrawn flat or lightly shaded in `web/devices.js`; no artwork is copied (ATTRIBUTIONS.md). Where there is no
 drawing (the Lich) the view is laid out from [devices.md](devices.md) and says so. Control ids and the data
 format do not change with the drawing; `tools/webtest` checks every model, route and view.
+
+## D42. Ids of PH2 batch 4 by importance, and a log taper on volt-syphon's envelope times (2026-11-17)
+
+Per D3, on both routes (`params.json`, `[OWL:]`, `gen/GenParameterMap.h`; MODEL_FIXES notes in
+`scripts/prepare-patch.py`), as D32 did for batch 3:
+
+- aether-drift: mix `A`, del_time `B`, del_fb `C`, rev_size `D`, rev_mod `E`, then del_damp, del_to_rev,
+  del_vol, rev_vol, rev_diff, rev_damp, gainout on `AA`..`AG` (the declaration order had gainout, del_vol,
+  del_time, del_fb on B..E and rev_size, rev_mod on AD, AG). Why: the blend, the echo's time and feedback and the
+  tail's length are what a four-knob panel needs; the drift (rev_mod) gets the Witch's knob 5. On the Magus:
+  encoder 1 the echo, encoder 2 the feedback, tail and levels, encoder 3 the cloud's texture, encoder 4 gainout.
+- volt-syphon: freq_main `A`, freq_main_amp `B`, autofollow `C`, sag `D`, mix `E`, then freq_min, freq_max,
+  gate, instability, tone, compression, selfmod, gainout on `AA`..`AH`, rise, fall, gate_gainin on `BA`..`BC`
+  (the declaration order had freq_min, freq_max, autofollow on C, D, E and mix, gate, sag on AA, AB, AC). Why:
+  the carrier, its level, the blend to the following carrier and the sag are the "starving battery"; mix gets the
+  Witch's knob 5.
+- volt-syphon's rise and fall (2 .. 2000 ms, three decades) get a log taper, as D4 gives the frequencies: 20 ms
+  at 33% of the travel, 200 ms at 67%, the default fall 500 ms at 80%. Linear, everything under 200 ms sat in the
+  bottom tenth of the knob.
+
+Ranges and defaults are unchanged; the native renders (set by name) are unaffected.
+
+## D43. The levels of PH2 batch 4 are kept (2026-11-17)
+
+Both models end in gainout, a tanh and a DC blocker: only the blocker's overshoot of a saturated tanh passes full
+scale, and the OWL clips it there (as for volt-drama, D35). Native peaks, both routes alike (`tools/native-render`,
+impulse, burst and sweep, cycle 7):
+
+- aether-drift: -0.2 dBFS at the defaults; +5.2 dBFS with del_vol, rev_vol (+6 dB) and gainout (+12 dB) at their
+  tops and the rest at the defaults; +5.7 dBFS with mix 100, del_fb 100, del_time 0 and rev_size 99 as well. At
+  mix 50 within about 1 dB of full scale.
+- volt-syphon: -9.1 dBFS at the defaults, at most +0.02 dBFS with gainout at 0 dB; +0.2 to +0.7 dBFS only with
+  gainout at +12 dB at the extremes.
+
+Not changed: the overshoot is the model's saturated output, a gen~ default or range would need the export edited
+(D34), and gainout is on an `A*` id, so on the Modular, Witch and Lich it stays at its 0 dB default.
+
+## D44. Routes of PH2 batch 4 (2026-11-17)
+
+By D10's order (agreement, then the platform limits, then CPU):
+
+- aether-drift: **Faust**. The routes agree to -106 dB re RMS on the impulse and burst renders; the sweep
+  diverges from 2.27 s (a float32 difference flips the fractional read of a modulated tank delay, and the tank
+  keeps it; with rev_mod 0 the sweep agrees at -103 dB): single precision in a modulated feedback loop, as for
+  sature-delay's glide (D28), not a port difference. Both fit OWL2 and OWL3 (heap 1.2 and 1.3 MB against 8M),
+  neither the Modular (D45). The Faust route is cheaper on the host (51.9 against 57.9 ns/sample).
+- volt-syphon: **Faust**. Agreement -42.2 dB re RMS at the defaults. Both fit every platform (OWL1: Faust 55268
+  bytes at -O3, Gen 26444; heap a few hundred bytes), and the Faust route is cheaper on the host (59.1 against
+  66.2 ns/sample), as for frost-machine (D37).
+
+The Genius rows of batch 4 can confirm them, or reopen one if its Gen route is much cheaper on the device.
+
+## D45. householder-fdn-16, sature-delay and aether-drift are not built for the Modular (2026-11-17)
+
+Issues 10d9e002 and d0a24119. As waveguide-string (D36), none of the three is offered on the Modular (OWL1): the
+Modular table of [mappings.md](mappings.md) lists their parameters as not on the Modular, and their OWL1 builds are
+not loaded there. Each patch fits OWL1's 64K, but on either route its heap (`results/heap.md`) is over the
+Modular's 1M of external RAM:
+
+- householder-fdn-16: Gen 1049688 bytes (sixteen 16000-sample delays, each rounded up by genlib to 64 KB), 1112
+  bytes over; Faust 2.1 MB.
+- sature-delay: Gen 1.11 MB (two 2-second delays of 131072 floats), Faust 4.3 MB.
+- aether-drift: Faust 1.23 MB, Gen 1.28 MB (the 2-second stereo delay, 2 x 512 KB).
+
+The firmware's other heap segments (64K of CCM RAM, the rest of the 80K patch RAM) are each smaller than one of
+those delays. A smaller OWL1 delay is acceptable only if it is per platform and leaves the OWL2/OWL3 builds
+unchanged: the Gen exports are used unchanged, and a model's Faust source and faust options (D40) are the same for
+every platform, so there is no per-platform delay without OwlProgram support (as D36 found), and none is made.
+householder-fdn-16's lines are also read up to 16000 samples back at size 2 (a shorter line changes the room),
+and at 51% of a Genius it is expected over the Modular's CPU budget anyway. Revisit if the builds gain
+per-platform options.

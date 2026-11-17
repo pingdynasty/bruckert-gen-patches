@@ -44,12 +44,12 @@ switch on a continuous parameter: the program compares it with 0.5, so any knob 
 
 ### Modular
 
-Not offered on the Modular (D44, issue 10d9e002). Its patch fits OWL1's 64K (the Gen build is 30020 bytes; the
+Not offered on the Modular (D45, issue 10d9e002). Its patch fits OWL1's 64K (the Gen build is 30020 bytes; the
 Faust build fits only at -Os, 26100 bytes, D23), but its heap does not fit the Modular's RAM: the chosen Gen
 route allocates two 2-second delays of 131072 floats (512 KB each after genlib's power-of-two rounding), 1.11 MB
 in all, and the Faust route 4.3 MB, against OWL1's 1M of external RAM; the firmware's other heap segments (64K of
 CCM RAM, the rest of the 80K patch RAM) cannot hold one of those delays. A shorter OWL1 delay would need the export
-edited, which cannot be made per platform without changing the OWL2/OWL3 builds (D44). Its rows in the Modular
+edited, which cannot be made per platform without changing the OWL2/OWL3 builds (D45). Its rows in the Modular
 table are listed with their defaults and "not on the Modular". Had it fitted, the four knobs would have taken
 time, fb, crush and mix_bal, the panel of the Lich below.
 
@@ -84,15 +84,15 @@ plays it as a clean-to-bitcrushed delay. Buttons and gates unused.
 
 | Parameter | OWL id | Modular | Genius | Witch | Magus | Lich |
 |---|---|---|---|---|---|---|
-| time | A | none (default 250; not on the Modular, D44) | Encoder 1 (at load) | Knob 1 + CV in 1 | Port 1 (encoder 1 at load) | Knob + CV A |
-| fb | B | none (default 0.5; not on the Modular, D44) | Encoder 2 (at load) | Knob 2 + CV in 2 | Port 2 (encoder 1, select) | Knob + CV B |
-| crush | C | none (default 0; not on the Modular, D44) | Encoder (select), CV A in | Knob 3 + CV in 3 | Port 3 (encoder 2 at load) | Knob + CV C |
-| mix_bal | D | none (default 0.5; not on the Modular, D44) | Encoder (select) | Knob 4 + CV in 4 | Port 4 (encoder 2, select) | Knob + CV D |
-| tilt | E | none (default 0; not on the Modular, D44) | Encoder (select) | Knob 5 | Port 5 (encoder 3 at load) | none (default 0) |
-| mode | AA | none (default 0; not on the Modular, D44) | Encoder (select) | none (default 0) | Port 9 (encoder 1, select) | none (default 0) |
-| freq | AB | none (default 1000; not on the Modular, D44) | Encoder (select) | none (default 1000) | Port 10 (encoder 1, select) | none (default 1000) |
-| diff | AC | none (default 0; not on the Modular, D44) | Encoder (select), CV B in | none (default 0) | Port 11 (encoder 2, select) | none (default 0) |
-| pingpong | AD | none (default 0; not on the Modular, D44) | Encoder (select) | none (default 0) | Port 12 (encoder 2, select) | none (default 0) |
+| time | A | none (default 250; not on the Modular, D45) | Encoder 1 (at load) | Knob 1 + CV in 1 | Port 1 (encoder 1 at load) | Knob + CV A |
+| fb | B | none (default 0.5; not on the Modular, D45) | Encoder 2 (at load) | Knob 2 + CV in 2 | Port 2 (encoder 1, select) | Knob + CV B |
+| crush | C | none (default 0; not on the Modular, D45) | Encoder (select), CV A in | Knob 3 + CV in 3 | Port 3 (encoder 2 at load) | Knob + CV C |
+| mix_bal | D | none (default 0.5; not on the Modular, D45) | Encoder (select) | Knob 4 + CV in 4 | Port 4 (encoder 2, select) | Knob + CV D |
+| tilt | E | none (default 0; not on the Modular, D45) | Encoder (select) | Knob 5 | Port 5 (encoder 3 at load) | none (default 0) |
+| mode | AA | none (default 0; not on the Modular, D45) | Encoder (select) | none (default 0) | Port 9 (encoder 1, select) | none (default 0) |
+| freq | AB | none (default 1000; not on the Modular, D45) | Encoder (select) | none (default 1000) | Port 10 (encoder 1, select) | none (default 1000) |
+| diff | AC | none (default 0; not on the Modular, D45) | Encoder (select), CV B in | none (default 0) | Port 11 (encoder 2, select) | none (default 0) |
+| pingpong | AD | none (default 0; not on the Modular, D45) | Encoder (select) | none (default 0) | Port 12 (encoder 2, select) | none (default 0) |
 
 ## Adaptations
 
@@ -101,7 +101,7 @@ plays it as a clean-to-bitcrushed delay. Buttons and gates unused.
   `scripts/prepare-patch.py`), on both routes. A delay without its mix on the four-knob Modular and Lich is not
   usable in a patch, and crush is the character the model is named for.
 - time stays linear (D19), freq log (D4). Ranges and defaults unchanged.
-- Not offered on the Modular (D44): the heap of either route is over OWL1's 1M.
+- Not offered on the Modular (D45): the heap of either route is over OWL1's 1M.
 
 ## Route
 
@@ -114,4 +114,4 @@ other (max 0.0097), and faust-gen-patches reports -221 dB in double. The differe
 not audible. With agreement equal, the platform limits decide: the Gen build fits the Modular's 64K at
 OwlProgram's flags (30020 bytes on OWL1), the Faust build only at -Os (D23); the host CPU is the same (55.3
 against 57.6 ns/sample). The Genius rows (task genius-web) can revisit it only if the Faust route is much
-cheaper there. Neither route is offered on the Modular: both need more heap than its 1M (D44).
+cheaper there. Neither route is offered on the Modular: both need more heap than its 1M (D45).

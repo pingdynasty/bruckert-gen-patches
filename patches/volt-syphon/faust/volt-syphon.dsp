@@ -1,7 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/volt-syphon.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: autofollow on C, sag
 // on D, mix on E, freq_min, freq_max, gate, instability, tone, compression, selfmod, gainout on
-// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D41).
+// AA..AH, and [scale:log] on rise and fall (owl-gen-patches docs/decisions.md D42).
 // VOLT-SYPHON: "starving battery" dual-engine ring modulator (gen~: gendsp/volt-syphon.gendsp)
 //
 // A ring modulator simulating a dying battery. Two internal carriers: a fixed
