@@ -1,5 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/ufo.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand: freq and trig as
+// parameters instead of the audio inputs, trig also on button B1, out 1 and out 2 both the LFO
+// (G1), the menus in equal segments of the knob (owl-gen-patches docs/decisions.md D39), and
+// the ids by importance (D3).
 // UFO: multi-waveform LFO with curvature shaping and rampsmooth (gen~: gendsp/ufo.gendsp)
 //
 // A phase accumulator (frequency from in1, clipped to 0.0001..1000 Hz) reset
@@ -26,19 +29,30 @@ declare license "MIT";
 g = library("genops.lib");
 u = library("ufo.lib");
 
-lfosel = hslider("lfosel [OWL:A] [style:menu{'cos':0;'triangle':1;'saw':2;'square':3;'random':4;'random smooth':5}]", 0, 0, 5, 1);
-exp1 = hslider("exp1 [OWL:B]", 1, 0.1, 20, 0.01);
-expc = hslider("expc [OWL:C]", 1, 0, 4, 0.01);
+// owl-gen-patches (G1): the frequency and the trigger are parameters (the OWL cannot feed them as
+// audio), and the trigger is also the first button (B1: the pushbutton, gate or trigger in A where a
+// device has one). The menus are chosen by int(x + 1), which a 12-bit OWL parameter (n/4096 of the
+// range) never takes to the last entry: they are stepped parameters (docs/decisions.md D39), in equal
+// segments of the knob's travel, and an integer stays itself (as pulsar-synth's menu4, D26).
+menu6(x) = min(5, floor(x * 6 / 5));
+menu2(x) = min(1, floor(x * 2));
+freq = hslider("freq [OWL:A] [unit:Hz] [scale:log]", 1, 0.01, 1000, 0.001);
+lfosel = hslider("lfosel [OWL:B] [style:menu{'cos':0;'triangle':1;'saw':2;'square':3;'random':4;'random smooth':5}]", 0, 0, 5, 1) : menu6;
+exp1 = hslider("exp1 [OWL:C]", 1, 0.1, 20, 0.01);
+expc = hslider("expc [OWL:AA]", 1, 0, 4, 0.01);
 exp2 = hslider("exp2 [OWL:D]", 1, 0.1, 20, 0.01);
-oneshot = hslider("oneshot [OWL:E] [style:menu{'free':0;'one-shot':1}]", 0, 0, 1, 1);
-shotnumbers = hslider("shotnumbers [OWL:AA]", 1, 0, 128, 0.01);
-gain = hslider("gain [OWL:AB]", 1, 0, 10, 0.01);
-offset = hslider("offset [OWL:AC] [unit:%]", 0, -100, 100, 0.01);
-invert = hslider("invert [OWL:AD] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1);
-unipolar = hslider("unipolar [OWL:AE] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1);
+oneshot = hslider("oneshot [OWL:AC] [style:menu{'free':0;'one-shot':1}]", 0, 0, 1, 1) : menu2;
+shotnumbers = hslider("shotnumbers [OWL:AD]", 1, 0, 128, 0.01);
+gain = hslider("gain [OWL:E]", 1, 0, 10, 0.01);
+offset = hslider("offset [OWL:AB] [unit:%]", 0, -100, 100, 0.01);
+invert = hslider("invert [OWL:AE] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1) : menu2;
+unipolar = hslider("unipolar [OWL:AF] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1) : menu2;
+trig = hslider("trig [OWL:AG]", 0, 0, 1, 1);
+trigger = max(trig, button("trig button [OWL:B1]"));
 
-lfo(nz, f, trig) = u.ufo(f, trig, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);
+lfo(nz) = u.ufo(freq, trigger, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);
 
-process(f, trig) = lfo(g.noises(1, 0), f, trig);
-// the port with its noise as an input, for scripts/test_gen.py: in1, in2, noise
-det(f, trig, nz) = lfo(nz, f, trig);
+// owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the LFO
+process = !, ! : (lfo(g.noises(1, 0)) <: _, _);
+// the program with its noise as an input, for tools/native-render: in1, in2 (not used), noise
+det = !, !, _ : (lfo <: _, _);

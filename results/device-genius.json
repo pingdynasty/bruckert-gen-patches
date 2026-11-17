@@ -561,9 +561,10 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 7,
-   "memory_bytes": 1936,
-   "binary_bytes": 55628,
+   "memory_bytes": 2160,
+   "binary_bytes": 55476,
    "params": [
+    "freq",
     "lfosel",
     "exp1",
     "expc",
@@ -573,12 +574,13 @@
     "gain",
     "offset",
     "invert",
-    "unipolar"
+    "unipolar",
+    "trig"
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle6-worker3-h7rbxxth",
-   "note": "PLATFORM=OWL3 build of patches/ufo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 6); predates task design-batch4 (cycle 6), which turns ufo's frequency and trigger inputs into a parameter and a button and fixes its menus, so its ids and inputs will change"
+   "session": "cycle7-worker1-uymina7j",
+   "note": "PLATFORM=OWL3 build of patches/ufo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7, task ufo-design): freq and trig as parameters (A, AG), the menus stepped (D39), ids by importance"
   },
   {
    "model": "ufo",
@@ -589,9 +591,10 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 6,
-   "memory_bytes": 2152,
-   "binary_bytes": 25652,
+   "memory_bytes": 2320,
+   "binary_bytes": 27428,
    "params": [
+    "freq",
     "lfosel",
     "exp1",
     "expc",
@@ -601,12 +604,13 @@
     "gain",
     "offset",
     "invert",
-    "unipolar"
+    "unipolar",
+    "trig"
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle6-worker3-h7rbxxth",
-   "note": "PLATFORM=OWL3 build of patches/ufo/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 6); predates task design-batch4 (cycle 6), which turns ufo's frequency and trigger inputs into a parameter and a button and fixes its menus, so its ids and inputs will change"
+   "session": "cycle7-worker1-uymina7j",
+   "note": "PLATFORM=OWL3 build of patches/ufo/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7, task ufo-design): freq and trig as parameters (A, AG), the menus stepped (D39), ids by importance"
   },
   {
    "model": "frost-machine",

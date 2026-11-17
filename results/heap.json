@@ -429,10 +429,10 @@
   {
    "model": "ufo",
    "route": "faust",
-   "heap_bytes": 256,
+   "heap_bytes": 268,
    "largest": {
     "name": "mydsp",
-    "bytes": 160
+    "bytes": 172
    },
    "allocations": 13,
    "static_bytes": 0,
@@ -441,17 +441,17 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2160,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2939
   },
   {
    "model": "ufo",
    "route": "gen",
-   "heap_bytes": 576,
+   "heap_bytes": 672,
    "largest": {
     "name": "params",
-    "bytes": 440
+    "bytes": 528
    },
    "allocations": 2,
    "static_bytes": null,
@@ -460,9 +460,9 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2320,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6269
   },
   {
    "model": "volt-drama",

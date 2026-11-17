@@ -1,5 +1,9 @@
 #include "ufo.h"
 
+// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D39):
+// the parameters freq and trig replace the audio inputs (no longer read), out 2 repeats out 1, and
+// every parameter is clamped to the range of the Faust port instead of 0 .. 1.
+
 namespace ufo {
 
 /****************************************************************************************
@@ -91,6 +95,8 @@ typedef struct State {
 	t_sample m_invert_8;
 	t_sample m_offset_7;
 	t_sample m_exp2_9;
+	t_sample m_freq_22;
+	t_sample m_trig_23;
 	// re-initialize all member variables;
 	inline void reset(t_param __sr, int __vs) {
 		__exception = 0;
@@ -106,6 +112,8 @@ typedef struct State {
 		m_invert_8 = ((int)0);
 		m_exp2_9 = ((int)1);
 		m_unipolar_10 = ((int)0);
+		m_freq_22 = ((int)1);
+		m_trig_23 = ((int)0);
 		m_last_11 = ((int)0);
 		m_dirflag_12 = ((int)0);
 		m_stepcounter_13 = ((int)0);
@@ -125,10 +133,11 @@ typedef struct State {
 		const t_sample * __in1 = __ins[0];
 		const t_sample * __in2 = __ins[1];
 		t_sample * __out1 = __outs[0];
+		t_sample * __out2 = __outs[1];
 		if (__exception) {
 			return __exception;
 			
-		} else if (( (__in1 == 0) || (__in2 == 0) || (__out1 == 0) )) {
+		} else if (( (__in1 == 0) || (__in2 == 0) || (__out1 == 0) || (__out2 == 0) )) {
 			__exception = GENLIB_ERR_NULL_BUFFER;
 			return __exception;
 			
@@ -146,8 +155,8 @@ typedef struct State {
 		t_sample choice_25 = int(tmp_add_388);
 		// the main sample loop;
 		while ((__n--)) {
-			const t_sample in1 = (*(__in1++));
-			const t_sample in2 = (*(__in2++));
+			const t_sample in1 = m_freq_22;
+			const t_sample in2 = m_trig_23;
 			t_sample tmp_clamp_437 = ((in1 <= ((t_sample)0.0001)) ? ((t_sample)0.0001) : ((in1 >= ((int)1000)) ? ((int)1000) : in1));
 			t_sample tmp_div_436 = safediv(tmp_clamp_437, samplerate);
 			int tmp_gt_402 = (in2 > ((t_sample)0.5));
@@ -237,40 +246,47 @@ typedef struct State {
 			t_sample out1 = tmp_selector_389;
 			// assign results to output buffer;
 			(*(__out1++)) = out1;
+			(*(__out2++)) = out1;
 			
 		};
 		return __exception;
 		
 	};
 	inline void set_lfosel(t_param _value) {
-		m_lfosel_1 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_lfosel_1 = (_value < 0 ? 0 : (_value > 5 ? 5 : _value));
 	};
 	inline void set_exp1(t_param _value) {
-		m_exp1_2 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_exp1_2 = (_value < ((t_sample)0.1) ? ((t_sample)0.1) : (_value > 20 ? 20 : _value));
 	};
 	inline void set_expc(t_param _value) {
-		m_expc_3 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_expc_3 = (_value < 0 ? 0 : (_value > 4 ? 4 : _value));
 	};
 	inline void set_shotnumbers(t_param _value) {
-		m_shotnumbers_4 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_shotnumbers_4 = (_value < 0 ? 0 : (_value > 128 ? 128 : _value));
 	};
 	inline void set_oneshot(t_param _value) {
 		m_oneshot_5 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
 	inline void set_gain(t_param _value) {
-		m_gain_6 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_gain_6 = (_value < 0 ? 0 : (_value > 10 ? 10 : _value));
 	};
 	inline void set_offset(t_param _value) {
-		m_offset_7 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_offset_7 = (_value < -100 ? -100 : (_value > 100 ? 100 : _value));
 	};
 	inline void set_invert(t_param _value) {
 		m_invert_8 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
 	inline void set_exp2(t_param _value) {
-		m_exp2_9 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+		m_exp2_9 = (_value < ((t_sample)0.1) ? ((t_sample)0.1) : (_value > 20 ? 20 : _value));
 	};
 	inline void set_unipolar(t_param _value) {
 		m_unipolar_10 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
+	};
+	inline void set_freq(t_param _value) {
+		m_freq_22 = (_value < ((t_sample)0.01) ? ((t_sample)0.01) : (_value > 1000 ? 1000 : _value));
+	};
+	inline void set_trig(t_param _value) {
+		m_trig_23 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
 	
 } State;
@@ -283,16 +299,16 @@ typedef struct State {
 /// Number of signal inputs and outputs
 
 int gen_kernel_numins = 2;
-int gen_kernel_numouts = 1;
+int gen_kernel_numouts = 2;
 
 int num_inputs() { return gen_kernel_numins; }
 int num_outputs() { return gen_kernel_numouts; }
-int num_params() { return 10; }
+int num_params() { return 12; }
 
 /// Assistive lables for the signal inputs and outputs
 
 const char *gen_kernel_innames[] = { "frequency in Hz (0.0001.. 1000)", "Trigg IN (audio) : reset or restart cycle in mode one shoot" };
-const char *gen_kernel_outnames[] = { "bipolar" };
+const char *gen_kernel_outnames[] = { "bipolar", "bipolar" };
 
 /// Invoke the signal process of a State object
 
@@ -323,6 +339,8 @@ void setparameter(CommonState *cself, long index, t_param value, void *ref) {
 		case 7: self->set_oneshot(value); break;
 		case 8: self->set_shotnumbers(value); break;
 		case 9: self->set_unipolar(value); break;
+		case 10: self->set_freq(value); break;
+		case 11: self->set_trig(value); break;
 		
 		default: break;
 	}
@@ -343,6 +361,8 @@ void getparameter(CommonState *cself, long index, t_param *value) {
 		case 7: *value = self->m_oneshot_5; break;
 		case 8: *value = self->m_shotnumbers_4; break;
 		case 9: *value = self->m_unipolar_10; break;
+		case 10: *value = self->m_freq_22; break;
+		case 11: *value = self->m_trig_23; break;
 		
 		default: break;
 	}
@@ -423,8 +443,8 @@ void *create(t_param sr, long vs) {
 	self->__commonstate.numouts = gen_kernel_numouts;
 	self->__commonstate.sr = sr;
 	self->__commonstate.vs = vs;
-	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(10 * sizeof(ParamInfo));
-	self->__commonstate.numparams = 10;
+	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(12 * sizeof(ParamInfo));
+	self->__commonstate.numparams = 12;
 	// initialize parameter 0 ("m_exp1_2")
 	pi = self->__commonstate.params + 0;
 	pi->name = "exp1";
@@ -435,8 +455,8 @@ void *create(t_param sr, long vs) {
 	pi->inputmin = 0;
 	pi->inputmax = 1;
 	pi->hasminmax = true;
-	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmin = ((t_sample)0.1);
+	pi->outputmax = 20;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 1 ("m_exp2_9")
@@ -449,8 +469,8 @@ void *create(t_param sr, long vs) {
 	pi->inputmin = 0;
 	pi->inputmax = 1;
 	pi->hasminmax = true;
-	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmin = ((t_sample)0.1);
+	pi->outputmax = 20;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 2 ("m_expc_3")
@@ -464,7 +484,7 @@ void *create(t_param sr, long vs) {
 	pi->inputmax = 1;
 	pi->hasminmax = true;
 	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmax = 4;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 3 ("m_gain_6")
@@ -478,7 +498,7 @@ void *create(t_param sr, long vs) {
 	pi->inputmax = 1;
 	pi->hasminmax = true;
 	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmax = 10;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 4 ("m_invert_8")
@@ -506,7 +526,7 @@ void *create(t_param sr, long vs) {
 	pi->inputmax = 1;
 	pi->hasminmax = true;
 	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmax = 5;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 6 ("m_offset_7")
@@ -519,8 +539,8 @@ void *create(t_param sr, long vs) {
 	pi->inputmin = 0;
 	pi->inputmax = 1;
 	pi->hasminmax = true;
-	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmin = -100;
+	pi->outputmax = 100;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 7 ("m_oneshot_5")
@@ -548,7 +568,7 @@ void *create(t_param sr, long vs) {
 	pi->inputmax = 1;
 	pi->hasminmax = true;
 	pi->outputmin = 0;
-	pi->outputmax = 1;
+	pi->outputmax = 128;
 	pi->exp = 0;
 	pi->units = "";		// no units defined
 	// initialize parameter 9 ("m_unipolar_10")
@@ -556,6 +576,34 @@ void *create(t_param sr, long vs) {
 	pi->name = "unipolar";
 	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
 	pi->defaultvalue = self->m_unipolar_10;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = 0;
+	pi->outputmax = 1;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 10 ("m_freq_22")
+	pi = self->__commonstate.params + 10;
+	pi->name = "freq";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_freq_22;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = ((t_sample)0.01);
+	pi->outputmax = 1000;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 11 ("m_trig_23")
+	pi = self->__commonstate.params + 11;
+	pi->name = "trig";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_trig_23;
 	pi->defaultref = 0;
 	pi->hasinputminmax = false;
 	pi->inputmin = 0;

@@ -7,20 +7,22 @@ OWL sources of Max Bruckert's `ufo` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | lfosel | 0 .. 5 | 0 | 0 .. 1 |
-| B | exp1 | 0.1 .. 20 | 1 | 0 .. 1 |
-| C | expc | 0 .. 4 | 1 | 0 .. 1 |
-| D | exp2 | 0.1 .. 20 | 1 | 0 .. 1 |
-| E | oneshot | 0 .. 1 | 0 | 0 .. 1 |
-| AA | shotnumbers | 0 .. 128 | 1 | 0 .. 1 |
-| AB | gain | 0 .. 10 | 1 | 0 .. 1 |
-| AC | offset | -100 .. 100 | 0 | 0 .. 1 |
-| AD | invert | 0 .. 1 | 0 | 0 .. 1 |
-| AE | unipolar | 0 .. 1 | 0 | 0 .. 1 |
+| A | freq | 0.01 .. 1000 (log) | 1 | ((t_sample)0.01) .. 1000 (log) |
+| B | lfosel | 0 .. 5 (6 steps) | 0 | 0 .. 5 (6 steps) |
+| C | exp1 | 0.1 .. 20 | 1 | ((t_sample)0.1) .. 20 |
+| AA | expc | 0 .. 4 | 1 | 0 .. 4 |
+| D | exp2 | 0.1 .. 20 | 1 | ((t_sample)0.1) .. 20 |
+| AC | oneshot | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| AD | shotnumbers | 0 .. 128 | 1 | 0 .. 128 |
+| E | gain | 0 .. 10 | 1 | 0 .. 10 |
+| AB | offset | -100 .. 100 | 0 | -100 .. 100 |
+| AE | invert | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| AF | unipolar | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| AG | trig | 0 .. 1 | 0 | 0 .. 1 |
 
 ## Builds
 
@@ -28,8 +30,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 59516 | 59516 | 55628 | 151224 | 150344 | 70967 |
-| gen | 27812 | 27812 | 25652 | 151160 | 133752 | 66435 |
+| faust | 59548 | 59548 | 55476 | 151224 | 150344 | 71609 |
+| gen | 29844 | 29844 | 27428 | 151160 | 150264 | 68201 |
 
 ## Notes
 

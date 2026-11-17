@@ -59,6 +59,7 @@ LIB_FIXES = [("genops.lib", "keep(x) = max(x, -1e308);\n", KEEP_NOTE + "keep(x) 
 #   gen_note    comment lines added to the GenParameterMap.h header
 #   faust       (the vendored text, the replacement) edits of the Faust port; each must match once
 #   faustflags  extra faust options for the OWL builds, written to faust/faustflags (read by tools/owl-build)
+#   gen         the same for the export's .cpp (a model whose export is edited by hand: ufo)
 MODEL_FIXES = {
     "curvature-shaper": {
         "faust_note": "; shape and steepness moved to A\n"
@@ -202,6 +203,113 @@ MODEL_FIXES["frost-machine"] = {
                 "// p_pump_db, p_release_ms on AA..AF, by hand (docs/decisions.md D32).",
 }
 WIDGET =re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
+# ufo (design-batch4, cycle 6; ufo-design, cycle 7). The port is an LFO whose frequency is audio in 1 and whose
+# trigger is audio in 2, which an OWL cannot give it (G1: extra inputs become parameters). On both routes: a `freq`
+# parameter (0.01 .. 1000 Hz, log taper, D4) and a `trig` parameter (0/1, compared > 0.5) replace the two inputs,
+# which are read and ignored; out 1 and out 2 both carry the LFO. On the Faust route the trigger is also the first
+# button (`[OWL:B1]`). The four menus are stepped parameters on both routes (docs/decisions.md D39): menu6/menu2 on
+# the Faust route (as D26), GEN_SCALE_INT 6 and 2 on the Gen route. The Gen export is edited by hand (the "gen"
+# edits): the two new parameters, the second output, and every parameter clamped to the Faust range (the export
+# declares none, so GenPatch mapped every knob to 0 .. 1 and could not step the menus).
+_UFO_MENUS = (
+    "// owl-gen-patches (G1): the frequency and the trigger are parameters (the OWL cannot feed them as\n"
+    "// audio), and the trigger is also the first button (B1: the pushbutton, gate or trigger in A where a\n"
+    "// device has one). The menus are chosen by int(x + 1), which a 12-bit OWL parameter (n/4096 of the\n"
+    "// range) never takes to the last entry: they are stepped parameters (docs/decisions.md D39), in equal\n"
+    "// segments of the knob's travel, and an integer stays itself (as pulsar-synth's menu4, D26).\n"
+    "menu6(x) = min(5, floor(x * 6 / 5));\n"
+    "menu2(x) = min(1, floor(x * 2));\n"
+    "freq = hslider(\"freq [unit:Hz]\", 1, 0.01, 1000, 0.001);\n")
+_UFO_PARAMS = [  # name, State member, Faust min, Faust max
+    ("exp1", "m_exp1_2", "((t_sample)0.1)", "20"), ("exp2", "m_exp2_9", "((t_sample)0.1)", "20"),
+    ("expc", "m_expc_3", "0", "4"), ("gain", "m_gain_6", "0", "10"), ("invert", "m_invert_8", "0", "1"),
+    ("lfosel", "m_lfosel_1", "0", "5"), ("offset", "m_offset_7", "-100", "100"),
+    ("oneshot", "m_oneshot_5", "0", "1"), ("shotnumbers", "m_shotnumbers_4", "0", "128"),
+    ("unipolar", "m_unipolar_10", "0", "1")]
+_UFO_NEW = [("freq", "m_freq_22", "((t_sample)0.01)", "1000"), ("trig", "m_trig_23", "0", "1")]
+
+
+def _ufo_info(i, name, member, lo, hi):
+    return ("\t// initialize parameter %d (\"%s\")\n\tpi = self->__commonstate.params + %d;\n" % (i, member, i)
+            + "\tpi->name = \"%s\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n" % name
+            + "\tpi->defaultvalue = self->%s;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n" % member
+            + "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n"
+            + "\tpi->outputmin = %s;\n\tpi->outputmax = %s;\n\tpi->exp = 0;\n" % (lo, hi)
+            + "\tpi->units = \"\";\t\t// no units defined\n")
+
+
+def _ufo_set(name, member, lo, hi):
+    return "\tinline void set_%s(t_param _value) {\n\t\t%s = (_value < %s ? %s : (_value > %s ? %s : _value));\n\t};\n" % (
+        name, member, lo, lo, hi, hi)
+
+
+MODEL_FIXES["ufo"] = {
+    "faust_note": ". By hand: freq and trig as\n"
+                  "// parameters instead of the audio inputs, trig also on button B1, out 1 and out 2 both the LFO\n"
+                  "// (G1), the menus in equal segments of the knob (owl-gen-patches docs/decisions.md D39), and\n"
+                  "// the ids by importance (D3).",
+    "gen_note": "// freq on A (GEN_SCALE_LOG), lfosel on B, exp1 on C, exp2 on D, gain on E, expc, offset, oneshot,\n"
+                "// shotnumbers, invert, unipolar, trig on AA..AG, by hand (docs/decisions.md D3). ufo.cpp is edited\n"
+                "// by hand: freq and trig replace the audio inputs, out 2 repeats out 1, and every parameter has the\n"
+                "// Faust range (G1); with it GEN_SCALE_INT steps lfosel in 6 and oneshot, invert, unipolar in 2,\n"
+                "// as menu6 and menu2 on the Faust route (D39).",
+    "faust": [
+        ("lfosel = hslider(\"lfosel [style:menu{'cos':0;'triangle':1;'saw':2;'square':3;'random':4;'random smooth':5}]\", 0, 0, 5, 1);\n",
+         _UFO_MENUS +
+         "lfosel = hslider(\"lfosel [style:menu{'cos':0;'triangle':1;'saw':2;'square':3;'random':4;'random smooth':5}]\", 0, 0, 5, 1) : menu6;\n"),
+        ("oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1);\n",
+         "oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1) : menu2;\n"),
+        ("invert = hslider(\"invert [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1);\n",
+         "invert = hslider(\"invert [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1) : menu2;\n"),
+        ("unipolar = hslider(\"unipolar [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1);\n",
+         "unipolar = hslider(\"unipolar [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1) : menu2;\n"
+         "trig = hslider(\"trig\", 0, 0, 1, 1);\n"
+         "trigger = max(trig, button(\"trig button [OWL:B1]\"));\n"),
+        ("lfo(nz, f, trig) = u.ufo(f, trig, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);\n"
+         "\n"
+         "process(f, trig) = lfo(g.noises(1, 0), f, trig);\n"
+         "// the port with its noise as an input, for scripts/test_gen.py: in1, in2, noise\n"
+         "det(f, trig, nz) = lfo(nz, f, trig);\n",
+         "lfo(nz) = u.ufo(freq, trigger, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);\n"
+         "\n"
+         "// owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the LFO\n"
+         "process = !, ! : (lfo(g.noises(1, 0)) <: _, _);\n"
+         "// the program with its noise as an input, for tools/native-render: in1, in2 (not used), noise\n"
+         "det = !, !, _ : (lfo <: _, _);\n"),
+    ],
+    "gen": [
+        ("#include \"ufo.h\"\n",
+         "#include \"ufo.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D39):\n"
+         "// the parameters freq and trig replace the audio inputs (no longer read), out 2 repeats out 1, and\n"
+         "// every parameter is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+        ("\tt_sample m_exp2_9;\n", "\tt_sample m_exp2_9;\n\tt_sample m_freq_22;\n\tt_sample m_trig_23;\n"),
+        ("\t\tm_unipolar_10 = ((int)0);\n", "\t\tm_unipolar_10 = ((int)0);\n\t\tm_freq_22 = ((int)1);\n\t\tm_trig_23 = ((int)0);\n"),
+        ("\t\tt_sample * __out1 = __outs[0];\n", "\t\tt_sample * __out1 = __outs[0];\n\t\tt_sample * __out2 = __outs[1];\n"),
+        ("(__out1 == 0) )) {", "(__out1 == 0) || (__out2 == 0) )) {"),
+        ("\t\t\tconst t_sample in1 = (*(__in1++));\n\t\t\tconst t_sample in2 = (*(__in2++));\n",
+         "\t\t\tconst t_sample in1 = m_freq_22;\n\t\t\tconst t_sample in2 = m_trig_23;\n"),
+        ("\t\t\t(*(__out1++)) = out1;\n", "\t\t\t(*(__out1++)) = out1;\n\t\t\t(*(__out2++)) = out1;\n"),
+        ("int gen_kernel_numouts = 1;\n", "int gen_kernel_numouts = 2;\n"),
+        ("int num_params() { return 10; }\n", "int num_params() { return 12; }\n"),
+        ("const char *gen_kernel_outnames[] = { \"bipolar\" };\n",
+         "const char *gen_kernel_outnames[] = { \"bipolar\", \"bipolar\" };\n"),
+        ("\t\tcase 9: self->set_unipolar(value); break;\n",
+         "\t\tcase 9: self->set_unipolar(value); break;\n\t\tcase 10: self->set_freq(value); break;\n"
+         "\t\tcase 11: self->set_trig(value); break;\n"),
+        ("\t\tcase 9: *value = self->m_unipolar_10; break;\n",
+         "\t\tcase 9: *value = self->m_unipolar_10; break;\n\t\tcase 10: *value = self->m_freq_22; break;\n"
+         "\t\tcase 11: *value = self->m_trig_23; break;\n"),
+        ("genlib_sysmem_newptr(10 * sizeof(ParamInfo));\n\tself->__commonstate.numparams = 10;\n",
+         "genlib_sysmem_newptr(12 * sizeof(ParamInfo));\n\tself->__commonstate.numparams = 12;\n"),
+        (_ufo_info(9, "unipolar", "m_unipolar_10", "0", "1") + "\t\n\treturn self;\n",
+         _ufo_info(9, "unipolar", "m_unipolar_10", "0", "1")
+         + "".join(_ufo_info(10 + i, *p) for i, p in enumerate(_UFO_NEW)) + "\t\n\treturn self;\n"),
+        (_ufo_set("unipolar", "m_unipolar_10", "0", "1"),
+         _ufo_set("unipolar", "m_unipolar_10", "0", "1") + "".join(_ufo_set(*p) for p in _UFO_NEW)),
+    ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UFO_PARAMS]
+      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UFO_PARAMS)],
+}
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 
@@ -331,6 +439,8 @@ def prepare(model, force, libs_only=False, out_root=None):
     names = [n for _, n in parameters(dsp)]
     params = assignment(model, dsp, names)
     export_cpp = open(exp + ".cpp").read()
+    for old, new in fixes.get("gen", []):  # hand edits of the export (ufo)
+        export_cpp = replace_once(export_cpp, old, new, gen + ".cpp")
     # the export's knobs: its float parameters (a buffer reference, GENLIB_PARAMTYPE_SYM, is not one)
     gen_names = re.findall(r'pi->name = "([^"]*)";\s*pi->paramtype = GENLIB_PARAMTYPE_FLOAT;', export_cpp)
     if sorted(gen_names) != sorted(names):
@@ -348,7 +458,11 @@ def prepare(model, force, libs_only=False, out_root=None):
     for ext in (".cpp", ".h"):
         dst = os.path.join(out, "gen", gen + ext)
         if force or not os.path.exists(dst):
-            shutil.copyfile(exp + ext, dst)
+            if ext == ".cpp" and fixes.get("gen"):
+                with open(dst, "w") as f:
+                    f.write(export_cpp)
+            else:
+                shutil.copyfile(exp + ext, dst)
             print("write", os.path.relpath(dst, root))
     lines = ["// gen~ parameter name -> OWL parameter id, for OwlProgram's GenPatch (GenSource/GenPatch.hpp).",
              "// Generated by scripts/prepare-patch.py; the same assignment as the Faust route's [OWL:] metadata."]

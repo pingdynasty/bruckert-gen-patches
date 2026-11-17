@@ -95,6 +95,18 @@ Modular", and no control.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| ufo | freq | `PARAMETER_A` | Knob + CV A |
+| ufo | lfosel | `PARAMETER_B` | Knob + CV B |
+| ufo | exp1 | `PARAMETER_C` | Knob + CV C |
+| ufo | exp2 | `PARAMETER_D` | Knob + CV D |
+| ufo | gain | `PARAMETER_E` | none (default 1) |
+| ufo | expc | `PARAMETER_AA` | none (default 1) |
+| ufo | offset | `PARAMETER_AB` | none (default 0) |
+| ufo | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo | invert | `PARAMETER_AE` | none (default 0) |
+| ufo | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo | trig | `PARAMETER_AG` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
@@ -191,6 +203,18 @@ Modular", and no control.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Encoder (select) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | Encoder (select) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | Encoder (select) |
+| ufo | freq | `PARAMETER_A` | Encoder 1 (at load) |
+| ufo | lfosel | `PARAMETER_B` | Encoder 2 (at load) |
+| ufo | exp1 | `PARAMETER_C` | Encoder (select), CV A in |
+| ufo | exp2 | `PARAMETER_D` | Encoder (select), CV B in |
+| ufo | gain | `PARAMETER_E` | Encoder (select) |
+| ufo | expc | `PARAMETER_AA` | Encoder (select) |
+| ufo | offset | `PARAMETER_AB` | Encoder (select) |
+| ufo | oneshot | `PARAMETER_AC` | Encoder (select) |
+| ufo | shotnumbers | `PARAMETER_AD` | Encoder (select) |
+| ufo | invert | `PARAMETER_AE` | Encoder (select) |
+| ufo | unipolar | `PARAMETER_AF` | Encoder (select) |
+| ufo | trig | `PARAMETER_AG` | Encoder (select) |
 | volt-drama | drive | `PARAMETER_A` | Encoder 1 (at load), CV B in |
 | volt-drama | cutoff | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | volt-drama | feedback | `PARAMETER_C` | Encoder (select) |
@@ -287,6 +311,18 @@ Modular", and no control.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Knob 5 |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| ufo | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| ufo | lfosel | `PARAMETER_B` | Knob 2 + CV in 2 |
+| ufo | exp1 | `PARAMETER_C` | Knob 3 + CV in 3 |
+| ufo | exp2 | `PARAMETER_D` | Knob 4 + CV in 4 |
+| ufo | gain | `PARAMETER_E` | Knob 5 |
+| ufo | expc | `PARAMETER_AA` | none (default 1) |
+| ufo | offset | `PARAMETER_AB` | none (default 0) |
+| ufo | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo | invert | `PARAMETER_AE` | none (default 0) |
+| ufo | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo | trig | `PARAMETER_AG` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
 | volt-drama | cutoff | `PARAMETER_B` | Knob 2 + CV in 2 |
 | volt-drama | feedback | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -383,6 +419,18 @@ Modular", and no control.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | Port 5 (encoder 3 at load) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| ufo | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| ufo | lfosel | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| ufo | exp1 | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| ufo | exp2 | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| ufo | gain | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| ufo | expc | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| ufo | offset | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| ufo | oneshot | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| ufo | shotnumbers | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| ufo | invert | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| ufo | unipolar | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| ufo | trig | `PARAMETER_AG` | Port 15 (encoder 4, select) |
 | volt-drama | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | volt-drama | cutoff | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | volt-drama | feedback | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -479,6 +527,18 @@ Modular", and no control.
 | tape-hysteresis | mix_pct | `PARAMETER_E` | none (default 100) |
 | tape-hysteresis | remanence | `PARAMETER_AA` | none (default 0.25) |
 | tape-hysteresis | speed_khz | `PARAMETER_AB` | none (default 15) |
+| ufo | freq | `PARAMETER_A` | Knob + CV A |
+| ufo | lfosel | `PARAMETER_B` | Knob + CV B |
+| ufo | exp1 | `PARAMETER_C` | Knob + CV C |
+| ufo | exp2 | `PARAMETER_D` | Knob + CV D |
+| ufo | gain | `PARAMETER_E` | none (default 1) |
+| ufo | expc | `PARAMETER_AA` | none (default 1) |
+| ufo | offset | `PARAMETER_AB` | none (default 0) |
+| ufo | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo | invert | `PARAMETER_AE` | none (default 0) |
+| ufo | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo | trig | `PARAMETER_AG` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
