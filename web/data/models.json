@@ -732,6 +732,342 @@
    }
   },
   {
+   "model": "householder-fdn-16",
+   "description": "A 16-line feedback delay network reverb. Sixteen delay lines of 509 to 4409 samples (prime lengths, scaled by size) are read with linear interpolation, their lengths swung by a sine/cosine LFO (mod_rate, mod_amt samples), each tap damped by a one-pole low-pass, mixed by a Householder reflection (every line minus an eighth of the sum of all), scaled by the feedback gain set by decay and written back through a tanh. The stereo input is injected into the lines with alternating signs, and the left and right wet outputs are alternating-sign sums of the even and odd taps; mix crossfades dry and wet. A dense, smooth, slightly chorused room-to-hall reverb with a soft-saturating tail, for pads, drums and anything that wants space. Found while porting: decay is not a T60 in seconds as the gendsp's comment says; the gain 0.001^(1/max(decay x SR/2000, 10)) is applied once per trip through a line, so the tail length depends on size and on the sample rate as well (the Faust port keeps it, as a quirk).",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/householder-fdn-16.faust.js",
+    "gen": "patches/householder-fdn-16.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "size",
+     "id": "A",
+     "pid": 0,
+     "min": 0.1,
+     "max": 2,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the delay lengths' factor (509..4409 samples at 1): the room size",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 2,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 2,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "decay",
+     "id": "B",
+     "pid": 1,
+     "min": 0.1,
+     "max": 30,
+     "init": 4.5,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the feedback gain per trip through a line: the tail length (not seconds)",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 30,
+       "init": 4.5
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 30,
+       "init": 4.5
+      }
+     }
+    },
+    {
+     "name": "damping",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 1,
+     "init": 0.35,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the one-pole low-pass in each line (0.7 x damping): a darker tail",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.35
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.35
+      }
+     }
+    },
+    {
+     "name": "mod_amt",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 20,
+     "init": 3,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the LFO's swing of the delay lengths: chorus in the tail",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 20,
+       "init": 3
+      },
+      "gen": {
+       "min": 0,
+       "max": 20,
+       "init": 3
+      }
+     }
+    },
+    {
+     "name": "mod_rate",
+     "id": "AA",
+     "pid": 8,
+     "min": 0.1,
+     "max": 5,
+     "init": 0.7,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "linear",
+     "does": "the LFO's rate",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 5,
+       "init": 0.7
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 5,
+       "init": 0.7
+      }
+     }
+    },
+    {
+     "name": "mix",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry (0) to wet (100), linear",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "size": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "damping": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mod_amt": {
+      "kind": "none",
+      "text": "none (default 3)"
+     },
+     "mod_rate": {
+      "kind": "none",
+      "text": "none (default 0.7)"
+     }
+    },
+    "Genius": {
+     "size": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "decay": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "B",
+      "text": "Encoder 2 (at load), CV B in"
+     },
+     "damping": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "mix": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mod_amt": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mod_rate": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "size": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "damping": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "mod_amt": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "mod_rate": {
+      "kind": "none",
+      "text": "none (default 0.7)"
+     }
+    },
+    "Magus": {
+     "size": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "decay": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "damping": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "mix": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "mod_amt": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "mod_rate": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "size": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "damping": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mod_amt": {
+      "kind": "none",
+      "text": "none (default 3)"
+     },
+     "mod_rate": {
+      "kind": "none",
+      "text": "none (default 0.7)"
+     }
+    }
+   }
+  },
+  {
    "model": "hp_butterworth",
    "description": "A 24 dB/octave Butterworth high-pass, the twin of lp_butterworth: two RBJ biquad sections in series (Q 0.5412 and 1.3066, a 4th-order Butterworth response, no resonance), whose cutoff glides to freq through a one-pole of smooth milliseconds, the coefficients recomputed at every sample. A steep, clean low cut: rumble and DC removal, thinning a pad or a drum bus, or a slow high-pass build-up with a long smooth. The model is mono: one in, one out. Found while porting: the gen~ export declares smooth 0..1 with a default of 100 (the Faust port's 0..1000 ms), which settles the route (D12).",
    "route": "faust",
@@ -1421,6 +1757,880 @@
      "smooth": {
       "kind": "none",
       "text": "none (default 50)"
+     }
+    }
+   }
+  },
+  {
+   "model": "pulsar-synth",
+   "description": "Pulsar synthesis after Curtis Roads, a sound source. A phasor at the pulsar rate f0 (0.1 to 500 Hz: from a rhythm of clicks to a pitch) starts a period; the first duty_ratio of each period holds a pulsaret, a waveform at the formant frequency formant_f (wave_shape: sine, triangle, chirp or harmonics) under a window (win_type: rectangle, Hann, Gaussian or exponential decay), and the rest of the period is silence. At each new period a noise draw decides whether the pulsar sounds (masking, the probability of a silent period) and the pulse alternates left and right by pan_spread. The result is a formant-rich buzz whose pitch is f0 and whose vowel is the formant, breaking into stochastic rhythms as masking rises or f0 falls below 20 Hz. Found while porting: the \"reset / sync\" input (in1 above 0.5) does not reset the phase; it redraws the mask and flips the pan at every sample it is high. The formant input (in2) is added in Hz, so an audio signal of +-1 moves the formant by +-1 Hz only. Both menus are compared to integers by the program, which an OWL parameter never gives exactly (D26).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/pulsar-synth.faust.js",
+    "gen": "patches/pulsar-synth.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "f0",
+     "id": "A",
+     "pid": 0,
+     "min": 0.1,
+     "max": 500,
+     "init": 25,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the pulsar rate: rhythm below about 20 Hz, pitch above",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 500,
+       "init": 25
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 500,
+       "init": 25
+      }
+     }
+    },
+    {
+     "name": "formant_f",
+     "id": "B",
+     "pid": 1,
+     "min": 20,
+     "max": 8000,
+     "init": 650,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the pulsaret's frequency: the formant, the vowel",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 8000,
+       "init": 650
+      },
+      "gen": {
+       "min": 20,
+       "max": 8000,
+       "init": 650
+      }
+     }
+    },
+    {
+     "name": "duty_ratio",
+     "id": "C",
+     "pid": 2,
+     "min": 0.01,
+     "max": 1,
+     "init": 0.3,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the part of each period the pulsaret fills: short is bright and clicky",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 1,
+       "init": 0.3
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 1,
+       "init": 0.3
+      }
+     }
+    },
+    {
+     "name": "wave_shape",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 3,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "the pulsaret's waveform: sine, triangle, chirp, harmonics (four equal segments, D26)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 3,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 3,
+       "init": 0
+      }
+     },
+     "unquantized": [
+      "gen"
+     ]
+    },
+    {
+     "name": "win_type",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 3,
+     "init": 1,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "the pulsaret's window: rectangle, Hann, Gaussian, exponential decay (four segments, D26)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 3,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 3,
+       "init": 1
+      }
+     },
+     "unquantized": [
+      "gen"
+     ]
+    },
+    {
+     "name": "masking",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the probability that a period is silent: stochastic rhythm",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "pan_spread",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 1,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "how far the pulses alternate left and right",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "f0": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "formant_f": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "duty_ratio": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "masking": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "wave_shape": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "win_type": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "pan_spread": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     }
+    },
+    "Genius": {
+     "f0": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "B",
+      "text": "Encoder 1 (at load), CV B in"
+     },
+     "formant_f": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "duty_ratio": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "masking": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "wave_shape": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "win_type": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "pan_spread": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "f0": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "formant_f": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "duty_ratio": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "masking": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "wave_shape": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "win_type": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "pan_spread": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     }
+    },
+    "Magus": {
+     "f0": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "formant_f": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "duty_ratio": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "masking": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "wave_shape": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "win_type": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "pan_spread": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "f0": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "formant_f": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "duty_ratio": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "masking": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "wave_shape": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "win_type": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "pan_spread": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     }
+    }
+   }
+  },
+  {
+   "model": "sature-delay",
+   "description": "A stereo character delay with two degradation engines in its feedback loop. The delay time glides (a one-pole over 15000 samples) with a small noise jitter, so moving time gives tape-like pitch bends. The repeats go through the engine mode selects, with crush as its amount: digital (a bitcrusher from 24 down to 4.5 bits and a sample-rate reduction of up to 32 samples) or battery (a dying 9 V supply: sag that follows the signal, asymmetric rails, a gate that sputters with crackle, a low-pass closing as the supply sags, and a clock droop of the delay time). Then a tilt EQ, two allpasses per channel for diffusion, a DC blocker, a tanh limiter and a feedback AGC that holds high fb at the edge of self-oscillation; pingpong routes the mono sum through left then right. mix_bal crossfades dry and wet. A lo-fi echo for dub, tape and broken-gear sounds. Found while porting: the \"40 Hz high-pass\" is an FIR of gain 0.998, not a high-pass (kept as in gen~), and in single precision the time glide stops short of its target (D28).",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/sature-delay.faust.js",
+    "gen": "patches/sature-delay.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "time",
+     "id": "A",
+     "pid": 0,
+     "min": 1,
+     "max": 2000,
+     "init": 250,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the delay time, reached by a glide (D19: delay times stay linear)",
+     "routes": {
+      "faust": {
+       "min": 1,
+       "max": 2000,
+       "init": 250
+      },
+      "gen": {
+       "min": 1,
+       "max": 2000,
+       "init": 250
+      }
+     }
+    },
+    {
+     "name": "fb",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1.2,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "feedback, held by the AGC above about 1",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1.2,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1.2,
+       "init": 0.5
+      }
+     }
+    },
+    {
+     "name": "tilt",
+     "id": "E",
+     "pid": 4,
+     "min": -1,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the tilt EQ in the loop: dark (-1) to bright (+1)",
+     "routes": {
+      "faust": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": -1,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "freq",
+     "id": "AB",
+     "pid": 9,
+     "min": 40,
+     "max": 15000,
+     "init": 1000,
+     "step": 1,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the tilt EQ's hinge frequency",
+     "routes": {
+      "faust": {
+       "min": 40,
+       "max": 15000,
+       "init": 1000
+      },
+      "gen": {
+       "min": 40,
+       "max": 15000,
+       "init": 1000
+      }
+     }
+    },
+    {
+     "name": "diff",
+     "id": "AC",
+     "pid": 10,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "diffusion: the allpasses' amount, smearing the repeats",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "crush",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the amount of the selected engine: bitcrush and rate reduction, or battery sag",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "mode",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "the engine: digital below 0.5, battery from 0.5",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "pingpong",
+     "id": "AD",
+     "pid": 11,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "straight stereo (0) to ping-pong (1)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "mix_bal",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "dry (0) to wet (1), linear",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.5
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "time": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "fb": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "crush": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mix_bal": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "mode": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "freq": {
+      "kind": "none",
+      "text": "none (default 1000)"
+     },
+     "diff": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "pingpong": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "time": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "fb": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "crush": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "mix_bal": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "tilt": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mode": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "freq": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "diff": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "pingpong": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "time": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "fb": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "crush": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "mix_bal": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "tilt": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "mode": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "freq": {
+      "kind": "none",
+      "text": "none (default 1000)"
+     },
+     "diff": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "pingpong": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "time": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "fb": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "crush": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "mix_bal": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "tilt": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "mode": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "freq": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "diff": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "pingpong": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     }
+    },
+    "Lich": {
+     "time": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "fb": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "crush": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mix_bal": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "mode": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "freq": {
+      "kind": "none",
+      "text": "none (default 1000)"
+     },
+     "diff": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "pingpong": {
+      "kind": "none",
+      "text": "none (default 0)"
      }
     }
    }

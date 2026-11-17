@@ -9,7 +9,8 @@
   device, and both routes' patch files (web/patches/<model>.<route>.js, OwlProgram web builds);
 - the data matches docs/mappings.md (the same parameters, OwlProgram ids and control text per device, and the
   structured control that scripts/web-data.py derives from the text) and patches/<model>/params.json, and each
-  parameter's per-route range and default match the Faust data and the gen~ export;
+  parameter's per-route range and default match the Faust data and the gen~ export, and its `unquantized`
+  routes the hand-quantized menus of the Faust program (web-data.py unquantized);
 - web/patches/ holds no file the data does not use.
 
 A model that docs/mappings.md maps on every device but that is not on the page yet is reported; with --strict
@@ -76,7 +77,14 @@ def main():
         except (OSError, KeyError, RuntimeError, ValueError, AttributeError) as e:
             errs.append(f"{where}: cannot read the gen~ export's parameters: {e}")
             gp = {}
+        try:
+            uq = wd.unquantized(name)
+        except OSError as e:
+            errs.append(f"{where}: cannot read the Faust program: {e}")
+            uq = {}
         for pn, p in params.items():
+            if p.get("unquantized") != uq.get(pn):
+                errs.append(f"{where}: {pn} unquantized {p.get('unquantized')}, the Faust program gives {uq.get(pn)}")
             routes = p.get("routes") or {}
             own = {k: p.get(k) for k in ("min", "max", "init")}
             if routes.get("faust") != own:

@@ -19,7 +19,8 @@
 #    Lich without OWL_PLATFORM, or an OWL_PLATFORM that contradicts the device: nothing is uploaded (exit 1).
 #    The patch must be built for that platform (tools/owl-build); a patch.bin over its limit is refused.
 # Output: lines `status: ...`, `firmware: ...`, `device: ...`, `platform: ...`, `blocksize: N`, `samplerate: N`,
-# `stats: CPU: N% Memory: M`, `params: ...`, then `cpu=N memory=M`.
+# `stats: CPU: N% Memory: M`, one `params: <id> <name>` per registered parameter (id A..H, AA..), then
+# `cpu=N memory=M`.
 # Exit: 0 ok, 1 usage or upload error, 2 hardware failure (no device, or no answer), 3 CPU guard.
 set -u
 here="$(cd "$(dirname "$0")" && pwd)"

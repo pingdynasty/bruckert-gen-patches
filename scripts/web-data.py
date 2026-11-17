@@ -5,8 +5,9 @@
 
 A model is on the page when docs/mappings.md maps it on every device (Modular, Genius, Witch, Magus, Lich) and
 both its routes have an OwlProgram web build (build/patches/<model>/<route>/web/web/patch.js; --build makes the
-missing ones with scripts/build-patches.sh -t web). Nothing about a model is written by hand: for each one the
-script reads
+missing ones with scripts/build-patches.sh -t web). Without --build it refuses, writing nothing, when there is
+no web build at all or when a model on the page would be dropped for want of one (it used to write 0 models and
+delete web/patches/*.js). Nothing about a model is written by hand: for each one the script reads
 
   patches/<model>/params.json            the parameters and their OWL ids
   patches/<model>/faust/<model>.dsp      the range, default, unit and taper of each parameter (faust -json)
@@ -167,6 +168,17 @@ def gen_params(model):
     return out
 
 
+def unquantized(model):
+    """{parameter: [route]}: the menus the Faust program quantizes by hand (`hslider(...) : menu4`, D26) because
+    neither OwlProgram route quantizes a stepped parameter. The Gen route runs the gen~ export unchanged, so
+    there the menu is not quantized (issue 0b92aa72) and the page says so."""
+    src = open(os.path.join(ROOT, "patches", model, "faust", model + ".dsp"), encoding="utf-8").read()
+    out = {}
+    for m in re.finditer(r'hslider\(\s*"(\w+)[^"]*\[style:menu[^"]*"[^)]*\)\s*:\s*menu\d+\b', src):
+        out[m.group(1)] = ["gen"]
+    return out
+
+
 def design_info(model):
     """(description, {parameter: what it does}, route chosen or None) from patches/<model>/DESIGN.md."""
     path = os.path.join(ROOT, "patches", model, "DESIGN.md")
@@ -206,8 +218,7 @@ def main():
     models = sorted(mapped or [])
     models = [m for m in models if os.path.isdir(os.path.join(ROOT, "patches", m))]
 
-    out_models, skipped = [], []
-    os.makedirs(os.path.join(WEB, "patches"), exist_ok=True)
+    out_models, skipped, ready = [], [], []
     for m in models:
         missing = [r for r in ROUTES if not os.path.exists(web_build(m, r))]
         if missing and a.build:
@@ -217,10 +228,23 @@ def main():
             subprocess.run(cmd, cwd=ROOT, check=False)
             missing = [r for r in ROUTES if not os.path.exists(web_build(m, r))]
         if missing:
-            skipped.append(f"{m} (no web build of {', '.join(missing)}; run with --build)")
-            continue
+            skipped.append((m, f"{m} (no web build of {', '.join(missing)}; run with --build)"))
+        else:
+            ready.append(m)
+    # the guard: never empty the page or drop a model from it for want of a build (only an unmapped model leaves)
+    try:
+        on_page = {x["model"] for x in json.load(open(os.path.join(WEB, "data", "models.json"), encoding="utf-8"))["models"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        on_page = set()
+    dropped = sorted(m for m, _ in skipped if m in on_page)
+    if models and not ready or dropped:
+        why = ("no web builds under build/patches/" if not ready
+               else f"would drop {', '.join(dropped)} from the page (no web build)")
+        raise SystemExit(f"web-data: {why}: nothing written (run scripts/web-data.py --build)")
+    os.makedirs(os.path.join(WEB, "patches"), exist_ok=True)
+    for m in ready:
         params = json.load(open(os.path.join(ROOT, "patches", m, "params.json"), encoding="utf-8"))["parameters"]
-        fp, gp = faust_params(m), gen_params(m)
+        fp, gp, uq = faust_params(m), gen_params(m), unquantized(m)
         desc, does, route = design_info(m)
         plist = []
         for p in params:
@@ -236,6 +260,8 @@ def main():
                           "min": f["min"], "max": f["max"], "init": f["init"], "step": f["step"],
                           "unit": f["unit"], "scale": p.get("scale", f["scale"]), "does": does.get(p["name"], ""),
                           "routes": {"faust": {"min": f["min"], "max": f["max"], "init": f["init"]}, "gen": g}})
+            if p["name"] in uq:
+                plist[-1]["unquantized"] = uq[p["name"]]
         names = {p["name"]: p for p in plist}
         devices = {}
         for d in DEVICES:
@@ -270,7 +296,7 @@ def main():
         json.dump(data, fh, indent=1, ensure_ascii=False)
         fh.write("\n")
     print(f"web-data: {len(out_models)} models: {', '.join(x['model'] for x in out_models)}")
-    for s in skipped:
+    for _, s in skipped:
         print(f"web-data: skipped {s}", file=sys.stderr)
 
 
