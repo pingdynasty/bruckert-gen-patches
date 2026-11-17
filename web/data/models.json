@@ -576,6 +576,857 @@
    }
   },
   {
+   "model": "hp_butterworth",
+   "description": "A 24 dB/octave Butterworth high-pass, the twin of lp_butterworth: two RBJ biquad sections in series (Q 0.5412 and 1.3066, a 4th-order Butterworth response, no resonance), whose cutoff glides to freq through a one-pole of smooth milliseconds, the coefficients recomputed at every sample. A steep, clean low cut: rumble and DC removal, thinning a pad or a drum bus, or a slow high-pass build-up with a long smooth. The model is mono: one in, one out. Found while porting: the gen~ export declares smooth 0..1 with a default of 100 (the Faust port's 0..1000 ms), which settles the route (D12).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/hp_butterworth.faust.js",
+    "gen": "patches/hp_butterworth.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "freq",
+     "id": "A",
+     "pid": 0,
+     "min": 10,
+     "max": 1000,
+     "init": 80,
+     "step": 0.1,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the cutoff the filter glides to (the -3 dB point)"
+    },
+    {
+     "name": "smooth",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1000,
+     "init": 100,
+     "step": 1,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the glide time of the cutoff, a one-pole of this many ms"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     }
+    },
+    "Genius": {
+     "freq": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "A",
+      "text": "Encoder 1 (at load), CV A in"
+     },
+     "smooth": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "B",
+      "text": "Encoder 2 (at load), CV B in"
+     }
+    },
+    "Witch": {
+     "freq": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     }
+    },
+    "Magus": {
+     "freq": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "smooth": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     }
+    }
+   }
+  },
+  {
+   "model": "lp_butterworth",
+   "description": "A 24 dB/octave Butterworth low-pass, one of the two filter utilities of GEN-patches: two RBJ biquad sections in series (Q 0.5412 and 1.3066, a 4th-order Butterworth response, no resonance), whose cutoff glides to freq through a one-pole of smooth milliseconds, the coefficients recomputed at every sample so that the glide is smooth. A clean, steep low-pass for isolating the bass and sub of a signal (the cutoff reaches 1 kHz at most), or for a dark, slowly closing filter; with a long smooth the cutoff sweeps gently whatever the knob or CV does. The model is mono: one in, one out. Found while porting: the gen~ export declares smooth 0..1 with a default of 100 (the Faust port's 0..1000 ms), which settles the route (D12).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/lp_butterworth.faust.js",
+    "gen": "patches/lp_butterworth.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "freq",
+     "id": "A",
+     "pid": 0,
+     "min": 10,
+     "max": 1000,
+     "init": 80,
+     "step": 0.1,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the cutoff the filter glides to (the -3 dB point)"
+    },
+    {
+     "name": "smooth",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1000,
+     "init": 100,
+     "step": 1,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "the glide time of the cutoff, a one-pole of this many ms"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     }
+    },
+    "Genius": {
+     "freq": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "A",
+      "text": "Encoder 1 (at load), CV A in"
+     },
+     "smooth": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "B",
+      "text": "Encoder 2 (at load), CV B in"
+     }
+    },
+    "Witch": {
+     "freq": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     }
+    },
+    "Magus": {
+     "freq": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "smooth": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "smooth": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     }
+    }
+   }
+  },
+  {
+   "model": "precision-svf-48db",
+   "description": "A stereo 48 dB/octave state-variable filter: per channel, four cascaded 2-pole TPT SVF stages in a low-pass chain and four in a high-pass chain (Butterworth damping, no resonance), crossfaded by mode from high-pass (0) to low-pass (1) with an equal-power morph in between. Before the filter a gain into a tanh saturates the input; after it an AGC makes up the level lost away from 1 kHz, a drive pushes an asymmetric tanh, and the wet signal is clipped at +-0.97. An equal-power mix blends dry and wet, and a DC blocker ends the chain. width spreads the left and right cutoffs by up to +-12%, and every parameter glides by a one-pole of smooth ms (the cutoff in log). A very steep, clean-to-gritty filter for mixing and sound design: brick-wall low or high cuts, band-limited drive, and a stereo spread. Found while porting: the gendsp's header comment documents other parameters (cutoff, resonance, a 0..3 mode with band-pass and notch, slope_db) than its code has; the code is what both routes implement.",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/precision-svf-48db.faust.js",
+    "gen": "patches/precision-svf-48db.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "frequency",
+     "id": "A",
+     "pid": 0,
+     "min": 20,
+     "max": 20000,
+     "init": 1000,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the cutoff of both chains"
+    },
+    {
+     "name": "mode",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "high-pass (0) to low-pass (1), an equal-power morph"
+    },
+    {
+     "name": "mix",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "dry (0) to wet (1), equal power"
+    },
+    {
+     "name": "gain",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 24,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "input gain into the tanh before the filter"
+    },
+    {
+     "name": "drive",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 24,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "gain into the asymmetric tanh after the filter"
+    },
+    {
+     "name": "width",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "left/right cutoff spread, up to +-12%"
+    },
+    {
+     "name": "agc",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 1,
+     "init": 0.5,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "level make-up away from 1 kHz, by octaves from it"
+    },
+    {
+     "name": "smooth",
+     "id": "AC",
+     "pid": 10,
+     "min": 0,
+     "max": 1000,
+     "init": 50,
+     "step": 0.1,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "glide time of every parameter"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "frequency": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "gain": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "drive": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "width": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "agc": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     },
+     "smooth": {
+      "kind": "none",
+      "text": "none (default 50)"
+     }
+    },
+    "Genius": {
+     "frequency": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "mode": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "mix": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "gain": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "drive": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "width": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "agc": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "smooth": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "frequency": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "gain": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "width": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "agc": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     },
+     "smooth": {
+      "kind": "none",
+      "text": "none (default 50)"
+     }
+    },
+    "Magus": {
+     "frequency": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "mode": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "mix": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "gain": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "drive": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "width": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "agc": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "smooth": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     }
+    },
+    "Lich": {
+     "frequency": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "gain": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "drive": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "width": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "agc": {
+      "kind": "none",
+      "text": "none (default 0.5)"
+     },
+     "smooth": {
+      "kind": "none",
+      "text": "none (default 50)"
+     }
+    }
+   }
+  },
+  {
+   "model": "tape-hysteresis",
+   "description": "A magnetic tape saturator built on the Jiles-Atherton hysteresis model. Per channel the input, scaled by drive and offset by bias, is the magnetic field of a discrete Jiles-Atherton step: a tanh anhysteretic magnetization, irreversible pinning set by coercivity when the domains lag the sweep, reversible bowing, a feedback of the magnetization set by remanence, and the magnetization bounded to +-1.2. A one-pole playback-head low-pass set by the tape speed, a DC blocker, an output gain and a dry/wet mix_pct follow. The sound is tape compression and soft saturation with the memory of hysteresis: a level-dependent, slightly asymmetric thickening with bias, darker at low tape speeds. Found while porting: the output peaks at +1.5 dBFS at the defaults, for the -6 dBFS test sweep as for a full-scale impulse (D17).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/tape-hysteresis.faust.js",
+    "gen": "patches/tape-hysteresis.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "drive",
+     "id": "A",
+     "pid": 0,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "input field scale, 1 + 0.06 x drive"
+    },
+    {
+     "name": "bias",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "field offset, (bias - 50) x 0.005: asymmetry, 50 is symmetric"
+    },
+    {
+     "name": "coercivity",
+     "id": "C",
+     "pid": 2,
+     "min": 0.01,
+     "max": 1,
+     "init": 0.3,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the Jiles-Atherton k: how hard the domains pin, the width of the loop"
+    },
+    {
+     "name": "remanence",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 1,
+     "init": 0.25,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the Jiles-Atherton alpha (0.45 x): feedback of the magnetization"
+    },
+    {
+     "name": "speed_khz",
+     "id": "AB",
+     "pid": 9,
+     "min": 4,
+     "max": 20,
+     "init": 15,
+     "step": 0.01,
+     "unit": "kHz",
+     "scale": "linear",
+     "does": "playback-head low-pass, the tape speed"
+    },
+    {
+     "name": "mix_pct",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 100,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry (0) to wet (100)"
+    },
+    {
+     "name": "gainout",
+     "id": "D",
+     "pid": 3,
+     "min": -24,
+     "max": 12,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "output gain of the wet signal"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "drive": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "bias": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "coercivity": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "gainout": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mix_pct": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "remanence": {
+      "kind": "none",
+      "text": "none (default 0.25)"
+     },
+     "speed_khz": {
+      "kind": "none",
+      "text": "none (default 15)"
+     }
+    },
+    "Genius": {
+     "drive": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "bias": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "A",
+      "text": "Encoder 2 (at load), CV A in"
+     },
+     "coercivity": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "gainout": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mix_pct": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "remanence": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "speed_khz": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "drive": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "bias": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "coercivity": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "gainout": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "mix_pct": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "remanence": {
+      "kind": "none",
+      "text": "none (default 0.25)"
+     },
+     "speed_khz": {
+      "kind": "none",
+      "text": "none (default 15)"
+     }
+    },
+    "Magus": {
+     "drive": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "bias": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "coercivity": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "gainout": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "mix_pct": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "remanence": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "speed_khz": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "drive": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "bias": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "coercivity": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "gainout": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mix_pct": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "remanence": {
+      "kind": "none",
+      "text": "none (default 0.25)"
+     },
+     "speed_khz": {
+      "kind": "none",
+      "text": "none (default 15)"
+     }
+    }
+   }
+  },
+  {
    "model": "zdf-diode-ladder",
    "description": "A stereo TB-303 style diode ladder low-pass: per channel a 4-pole zero-delay-feedback ladder with unequal stage gains (G, 0.9 G, 0.8 G, 0.7 G), a tanh input drive, a tanh in the feedback and a ~40 Hz high-pass on the output. An envelope follower on the louder input (1.5 ms attack, 55 ms release) sweeps the cutoff by up to +-5 octaves and adds an accent: a cutoff punch, more resonance and more drive. Resonance goes up to self-oscillation (k up to 4.9). A filter for bass lines and drums, squelchy at high resonance and env_mod.",
    "route": "gen",
