@@ -33,4 +33,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   `Register parameter` and `Set parameter` lines).
 - cutoff is a linear 20..20000 Hz knob on both routes (default 1200 Hz is 6% of the travel): an exponential
   knob response is for the device mappings.
+- Adaptation (cycle 2): `faust/genops.lib`'s `keep(x)` bounds with -3.0e38 instead of -1e308, written by
+  `scripts/prepare-patch.py` (the comment in the file says why). `faust -single` (2.88, the precision of
+  OwlProgram `FAUST=` builds) prints -1e308 as `INFINITY`, sign lost, so every `keep()` was `max(x, +inf)` and
+  the Faust route was NaN from frame 0 (issue 28ffba43). With the fix the Faust route is finite and agrees with
+  the Gen route to 1.2e-38 (`results/native.md`, 2026-11-17). keep() stays an identity for any x above -3.0e38.
+  The Builds table above predates the fix (the Faust OWL3 build is now 54340 bytes).
 <!-- /notes -->
