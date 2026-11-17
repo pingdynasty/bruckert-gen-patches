@@ -68,7 +68,10 @@ def faust_heap(model, tmp):
         return None
     src = os.path.join(ROOT, "patches", model, "faust")
     out = os.path.join(tmp, model + ".cpp")
-    r = subprocess.run([FAUST, "-t", "0", "-inpl", "-mem", "-I", src, os.path.join(src, model + ".dsp"), "-o", out],
+    # the model's own faust options for its OWL builds (faust/faustflags, read by tools/owl-build too)
+    ff = os.path.join(src, "faustflags")
+    extra = open(ff).read().split() if os.path.exists(ff) else []
+    r = subprocess.run([FAUST, "-t", "0", "-inpl", "-mem"] + extra + ["-I", src, os.path.join(src, model + ".dsp"), "-o", out],
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit("check-heap: faust failed on %s:\n%s" % (model, r.stderr.strip()))

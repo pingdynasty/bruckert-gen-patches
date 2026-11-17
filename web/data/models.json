@@ -2433,7 +2433,7 @@
      "init": 0,
      "step": 1,
      "unit": "",
-     "scale": "linear",
+     "scale": "int",
      "does": "the pulsaret's waveform: sine, triangle, chirp, harmonics (four equal segments, D26)",
      "routes": {
       "faust": {
@@ -2446,10 +2446,7 @@
        "max": 3,
        "init": 0
       }
-     },
-     "unquantized": [
-      "gen"
-     ]
+     }
     },
     {
      "name": "win_type",
@@ -2460,7 +2457,7 @@
      "init": 1,
      "step": 1,
      "unit": "",
-     "scale": "linear",
+     "scale": "int",
      "does": "the pulsaret's window: rectangle, Hann, Gaussian, exponential decay (four segments, D26)",
      "routes": {
       "faust": {
@@ -2473,10 +2470,7 @@
        "max": 3,
        "init": 1
       }
-     },
-     "unquantized": [
-      "gen"
-     ]
+     }
     },
     {
      "name": "masking",

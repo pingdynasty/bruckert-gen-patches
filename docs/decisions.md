@@ -435,3 +435,33 @@ Proposed by task genius-web (cycle 5), numbered by the Curator. A menu that the 
 the page, with a note derived from the data (`unquantized: ["gen"]` in `web/data/models.json`, checked by
 `scripts/check-web.py`) and the parameter marked `*`, rather than being hidden. Today: pulsar-synth's wave_shape
 and win_type (its chosen route is Faust, D29).
+
+## D39. A stepped parameter is quantized on both routes (2026-11-17)
+
+Proposed by task gen-menus-batch5 (cycle 6), numbered by the Curator; extends D26 and closes issue 0b92aa72 for
+the Gen mechanism. A menu or switch that a program compares with integers is `"scale": "int", "steps": N` in
+`params.json`: on the Gen route `GEN_SCALE_INT, N` in `GenParameterMap.h` (OwlProgram `GenPatch`, commit
+`d84af871`: `k = floor(v * N)`, the default loaded exactly at `k/(N-1)`), on the Faust route the hand quantizer
+`menu<N>` of D26 (FaustSource does not quantize). Both routes give the same entry at every knob position.
+`scripts/check-patches.py` checks the two agree; `tools/native/check-steps.py <model>` checks it natively on the
+real `GenPatch` (every position, the default exact). A stepped parameter keeps its `[style:menu]` metadata and
+gets no `[scale:]`. Today: pulsar-synth's wave_shape and win_type (4 steps), so D38's note on them goes once the
+page is rebuilt.
+
+## D40. A model may carry faust options for its builds (2026-11-17)
+
+Proposed by task gen-menus-batch5 (cycle 6), numbered by the Curator; extends D31. `patches/<model>/faust/
+faustflags`, written by `scripts/prepare-patch.py` from MODEL_FIXES, adds the model's own faust options to the
+OWL builds (`tools/owl-build`) and to the heap estimate (`scripts/check-heap.py`). Today: aether-particle,
+`-dlt 4096` (delays over 4096 samples sized exactly, not to a power of two), so its two 20 s grain buffers take
+2 x 3.84 MB rather than 2 x 4 MB and both routes fit the 8M of OWL2/OWL3 (about 350 KB headroom). Its OWL1 (the
+Modular) build is a design question for its DESIGN.md.
+
+## D41. The device views follow Rebel Technology's drawings, redrawn flat (2026-11-17)
+
+Proposed by task genius-web (cycle 6), numbered by the Curator; issue 6edc654d. The five views of the web page
+take their layout and proportions (control positions and sizes, printed labels) from the panel drawings of
+[RebelTechnology/RebelTechnology](https://github.com/RebelTechnology/RebelTechnology) (GPLv3, commit `f01210b`),
+redrawn flat or lightly shaded in `web/devices.js`; no artwork is copied (ATTRIBUTIONS.md). Where there is no
+drawing (the Lich) the view is laid out from [devices.md](devices.md) and says so. Control ids and the data
+format do not change with the drawing; `tools/webtest` checks every model, route and view.
