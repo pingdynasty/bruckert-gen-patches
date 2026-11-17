@@ -6046,11 +6046,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 98.44,
-    "rt_pct": 0.473,
-    "us_per_block": 6.3,
+    "ns_per_sample": 58.71,
+    "rt_pct": 0.282,
+    "us_per_block": 3.758,
     "block_budget_us": 1333.333,
-    "block_pct": 0.473
+    "block_pct": 0.282
    },
    "status": "ok"
   },
@@ -6182,11 +6182,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 65.54,
-    "rt_pct": 0.315,
-    "us_per_block": 4.195,
+    "ns_per_sample": 65.26,
+    "rt_pct": 0.313,
+    "us_per_block": 4.176,
     "block_budget_us": 1333.333,
-    "block_pct": 0.315
+    "block_pct": 0.313
    },
    "status": "ok"
   },
