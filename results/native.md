@@ -24,12 +24,12 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | householder-fdn-16 | gen | ok | -4.3 | -15.1 | none | 0.000134 | -38.1 | 0 | 104.3 | 0.50 | 6.67 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | hp_butterworth | faust | ok | -0.1 | -11.0 | none | 0.000246 | -54.0 | 0 | 16.8 | 0.08 | 1.07 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | hp_butterworth | gen | ok | -0.1 | -11.0 | none | 0.000246 | -54.0 | 0 | 10.9 | 0.05 | 0.70 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| lorenz-rossler-chaos | faust | ok | 0.0 | -8.0 | none | 0 (bit-exact) | – | 0 | 54.0 | 0.26 | 3.45 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| lorenz-rossler-chaos | gen | ok | 0.0 | -8.0 | none | 0 (bit-exact) | – | 0 | 23.9 | 0.12 | 1.53 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| lorenz-rossler-chaos | faust | ok | 0.0 | -8.0 | none | 0 (bit-exact) | – | 0 | 53.1 | 0.26 | 3.40 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| lorenz-rossler-chaos | gen | ok | 0.0 | -8.0 | none | 0 (bit-exact) | – | 0 | 23.6 | 0.11 | 1.51 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | lp_butterworth | faust | ok | -6.0 | -17.0 | none | 0.000339 | -44.1 | 0 | 12.0 | 0.06 | 0.77 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | lp_butterworth | gen | ok | -6.0 | -17.0 | none | 0.000339 | -44.1 | 0 | 10.2 | 0.05 | 0.65 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| offset-spline-random | faust | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 14.6 | 0.07 | 0.93 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| offset-spline-random | gen | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 21.4 | 0.10 | 1.37 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| offset-spline-random | faust | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 14.4 | 0.07 | 0.92 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| offset-spline-random | gen | ok | 0.0 | -3.9 | deterministic | 2.29e-06 | -106.5 | 0 | 21.6 | 0.10 | 1.38 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | poisson-cloud | faust | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 9.8 | 0.05 | 0.62 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | poisson-cloud | gen | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 5.0 | 0.02 | 0.32 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | precision-svf-48db | faust | ok | -4.5 | -11.8 | none | 6.47e-06 | -90.5 | 0 | 86.0 | 0.41 | 5.51 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -57,4 +57,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 7b2c329; owl-gen-patches ae21ea4; owl-gen-patches b5d8ea3; owl-gen-patches caa8439; owl-gen-patches d1ee679; owl-gen-patches eabdbb2; owl-gen-patches f3e978d.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6bc04d4; owl-gen-patches b5d8ea3; owl-gen-patches caa8439; owl-gen-patches d1ee679; owl-gen-patches eabdbb2; owl-gen-patches f3e978d.

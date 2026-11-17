@@ -371,10 +371,10 @@
   {
    "model": "lorenz-rossler-chaos",
    "route": "faust",
-   "heap_bytes": 144,
+   "heap_bytes": 148,
    "largest": {
     "name": "mydsp",
-    "bytes": 96
+    "bytes": 100
    },
    "allocations": 7,
    "static_bytes": 0,
@@ -383,7 +383,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "b2fa29c997e69fe888ba38f4a079b9caa3242b79b5f86a1e9bf4038046c93d71",
+   "sources_sha256": "8de1463a626dd3c089dbe358c9472ac5fdca2833c9824d0321f9298860f6aade",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
@@ -403,7 +403,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "45c5fef17dbe2f88a3b0f65165e85c35f00f32ee144383225545223b12e004ab",
+   "sources_sha256": "2fa5b8472357f61972cdb53187e4356b51e3d4b86a161cdf3164d0d7b39c0f70",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
@@ -451,9 +451,9 @@
   {
    "model": "offset-spline-random",
    "route": "faust",
-   "heap_bytes": 1276,
+   "heap_bytes": 1280,
    "largest": {
-    "name": "fRec2",
+    "name": "fRec10",
     "bytes": 1024
    },
    "allocations": 14,
@@ -463,7 +463,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "de389c5858957488682b4ed090e8043ca64d1e2483c900af40c73303926ddaea",
+   "sources_sha256": "84565a9e95ba237930c4129bdf1cbde752d899230c10e198ffeb112cc324e89b",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
@@ -483,7 +483,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "2b51da9ba61288031f07ca3bd2265fed7f885186846d3b1842940497ac32977b",
+   "sources_sha256": "506e59ce2327a14a132586492e39fae0cdec99951c303b97b5ceeceb44d87e95",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null

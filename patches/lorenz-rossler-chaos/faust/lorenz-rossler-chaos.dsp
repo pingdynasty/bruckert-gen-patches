@@ -1,7 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/lorenz-rossler-chaos.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
-// x on the left, y on the right, the trigger on the gate output PUSH, z not routed (owl_outputs,
-// ../README.md); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.
+// x on the left, y on the right, the trigger on the gate output PUSH, z on F as (z + 1) / 2
+// (owl_outputs, ../README.md, D65); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.
 // LORENZ-ROSSLER-CHAOS: Lorenz and Rössler strange attractors integrated by RK4
 // (gen~: gendsp/lorenz-rossler-chaos.gendsp)
 //
@@ -130,6 +130,7 @@ det = chaos;
 // parameters and gate outputs (scripts/prepare-patch.py, params.json "outputs", ../README.md). A gate
 // output's pulse is held 256 samples, so that the bargraph's value at the end of a block sees it.
 owl_hold(x) = (\(c).(select2(x > 0.5, max(c - 1, 0), 256))) ~ _ : >(0);
-owl_outputs(o1, o2, o3, o4) = attach(o1,
+owl_outputs(o1, o2, o3, o4) = attach(attach(o1,
+      ((o3 + 1) / 2 : hbargraph("z>[OWL:F]", 0, 1))),
       (o4 : owl_hold : hbargraph("gate4>[OWL:PUSH]", 0, 1))),
     o2;

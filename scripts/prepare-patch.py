@@ -199,9 +199,10 @@ MODEL_FIXES["waveguide-string"] = {
 # PH4 batch 1 (adapted-batch1, cycle 7): the models with more than 2 outputs, adapted to 2 in / 2 out (G1).
 # "outputs" routes each of the port's outputs (1 for out1): to the audio channels "left" and "right" (summed if
 # several), to an output parameter ("F", "G": the CV outputs of Witch, Lich, Genius and Magus; "name" ends with
-# '>', "per" divides it by a parameter) or to a gate output ("PUSH": the push / trigger / gate out of every
-# device; "B2": BUTTON_B, Genius's trigger out B; "B6": BUTTON_F, the Witch's gate out 2; a gate output may have a
-# "name" ending with '>' for its Faust bargraph, default gate<n>>, D54). An output may go to several places. The Faust route gets an
+# '>', "per" divides it by a parameter, "bipolar": true sends a -1..1 output as (x + 1) / 2, D65) or to a gate
+# output ("PUSH": the push / trigger / gate out of every device; "B2": BUTTON_B, Genius's trigger out B; "B6":
+# BUTTON_F, the Witch's gate out 2; a gate output may have a "name" ending with '>' for its Faust bargraph,
+# default gate<n>>, D54). An output may go to several places. The Faust route gets an
 # `owl_outputs` stage after `process`, the Gen route a gen_output_map in GenParameterMap.h (OwlProgram GenPatch,
 # GEN_OUTPUT_MAP): a parameter output is the block's mean on the Gen route and the block's last sample on the
 # Faust route (a bargraph); a gate output is high for the block on the Gen route when a pulse is in it, and on
@@ -294,23 +295,24 @@ MODEL_FIXES["frost-machine"] = {
 }
 # PH4 batch 2 (adapted-batch2, cycle 8), adapted to 2 / 2 (G1, D49).
 # lorenz-rossler-chaos (2 in / 4 out): the inputs stay audio in (in1 the injection on x, in2 the speed CV, both
-# signals a module or a line feeds); x on the left, y on the right, the zero-crossing trigger on PUSH. z is not
-# routed: an output parameter is 0..1 and z is bipolar (half of it would be lost). The ids by importance and a log
-# taper on speed (0.01..1000, five decades; linear, its default 150 sat at 15% of the knob).
+# signals a module or a line feeds); x on the left, y on the right, the zero-crossing trigger on PUSH, z (-1..1) on
+# the output parameter F as (z + 1) / 2 ("bipolar", D65; a CV out on the Witch, Lich, Magus and Genius). The ids by
+# importance and a log taper on speed (0.01..1000, five decades; linear, its default 150 sat at 15% of the knob).
 MODEL_FIXES["lorenz-rossler-chaos"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
-                  "// x on the left, y on the right, the trigger on the gate output PUSH, z not routed (owl_outputs,\n"
-                  "// ../README.md); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.",
-    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on PUSHBUTTON, out3 not routed; speed on A with\n"
-                "// GEN_SCALE_LOG, param_rho on B, drive on C, system on D, inject on E, by hand.",
+                  "// x on the left, y on the right, the trigger on the gate output PUSH, z on F as (z + 1) / 2\n"
+                  "// (owl_outputs, ../README.md, D65); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on PUSHBUTTON, out3 on F, bipolar (D65); speed on\n"
+                "// A with GEN_SCALE_LOG, param_rho on B, drive on C, system on D, inject on E, by hand.",
     # det stays the port's four outputs (the comparison with the export), process gets owl_outputs
     "faust": [("process = chaos;\ndet = process;\n", "process = chaos;\ndet = chaos;\n")],
-    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="PUSH")],
+    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=3, to="F", name="z>", bipolar=True),
+                dict(output=4, to="PUSH")],
 }
 # offset-spline-random (2 in / 4 out): the inputs stay audio in (in1 the signal through the comb, in2 the external
 # phase / clock of trigmode, as poisson-cloud's triggers, D51); out1 (the mix) on the left, the stepped walk (out4)
-# on the right, the trigger (out2) on PUSH; the spline walk (out3) is not routed (bipolar, as lorenz-rossler-chaos's
-# z; out1 carries it with mode on, the default). trigmode and mode are switches tested for nonzero: stepped (D39).
+# on the right, the trigger (out2) on PUSH; the spline walk (out3, -1..1) on the output parameter F as (x + 1) / 2
+# ("bipolar", D65; out1 carries it too with mode on, the default). trigmode and mode are switches tested for nonzero: stepped (D39).
 # The export declares frequency without a range, so it clamps it to 0..1 Hz (its default 20 Hz out of reach):
 # the "gen" edits give it the Faust port's 0.01..500 Hz (D47), and both routes a log taper (D4).
 _OSR_FREQ = ("\tpi->name = \"frequency\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
@@ -319,12 +321,12 @@ _OSR_FREQ = ("\tpi->name = \"frequency\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FL
 MODEL_FIXES["offset-spline-random"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the mix on the left, the stepped walk on the right, the trigger on the gate output PUSH, the\n"
-                  "// spline walk not routed (owl_outputs, ../README.md); trigmode and mode in two halves (menu2);\n"
-                  "// frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.",
-    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out4 right, out2 on PUSHBUTTON, out3 not routed; trigmode and mode\n"
-                "// in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); frequency on A with GEN_SCALE_LOG,\n"
-                "// range on B, amp on C, mode on D, trigmode on E, by hand. offset_spline_random.cpp is edited by\n"
-                "// hand: frequency has the Faust range 0.01..500 Hz instead of 0..1 (docs/decisions.md D47).",
+                  "// spline walk on F as (x + 1) / 2 (owl_outputs, ../README.md, D65); trigmode and mode in two\n"
+                  "// halves (menu2); frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out4 right, out2 on PUSHBUTTON, out3 on F, bipolar (D65); trigmode\n"
+                "// and mode in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); frequency on A with\n"
+                "// GEN_SCALE_LOG, range on B, amp on C, mode on D, trigmode on E, by hand. offset_spline_random.cpp\n"
+                "// is edited by hand: frequency has the Faust range 0.01..500 Hz instead of 0..1 (docs/decisions.md D47).",
     "faust": [("trigmode = hslider(\"trigmode\", 0, 0, 1, 1);\n",
                MENU2 + "trigmode = hslider(\"trigmode\", 0, 0, 1, 1) : menu2;\n"),
               ("mode = hslider(\"mode\", 1, 0, 1, 1);\n", "mode = hslider(\"mode\", 1, 0, 1, 1) : menu2;\n")],
@@ -336,7 +338,8 @@ MODEL_FIXES["offset-spline-random"] = {
              "\t\tm_frequency_12 = (_value < ((t_sample)0.01) ? ((t_sample)0.01) : (_value > 500 ? 500 : _value));\n"),
             (_OSR_FREQ + "\tpi->outputmin = 0;\n\tpi->outputmax = 1;\n",
              _OSR_FREQ + "\tpi->outputmin = ((t_sample)0.01);\n\tpi->outputmax = 500;\n")],
-    "outputs": [dict(output=1, to="left"), dict(output=4, to="right"), dict(output=2, to="PUSH")],
+    "outputs": [dict(output=1, to="left"), dict(output=4, to="right"), dict(output=3, to="F", name="spline>", bipolar=True),
+                dict(output=2, to="PUSH")],
 }
 OUT_AUDIO = {"left": 0, "right": 1}
 OUT_PARAMS = ("F", "G", "H")
@@ -353,6 +356,8 @@ def check_outputs(model, outs, n):
             sys.exit("prepare-patch: %s: output %d to %r" % (model, o["output"], to))
         if to in OUT_PARAMS and not o.get("name", "").endswith(">"):
             sys.exit("prepare-patch: %s: a parameter output needs a name ending with '>'" % model)
+        if "bipolar" in o and (to not in OUT_PARAMS or not isinstance(o["bipolar"], bool)):
+            sys.exit("prepare-patch: %s: \"bipolar\" is true or false, on a parameter output only" % model)
         if to in OUT_AUDIO and "name" in o or to in OUT_BUTTONS and not o.get("name", ">").endswith(">"):
             sys.exit("prepare-patch: %s: an audio output has no name, a gate output's ends with '>'" % model)
     names = [gate_name(o) for o in outs if o["to"] not in OUT_AUDIO]
@@ -376,6 +381,8 @@ def faust_outputs(outs, n):
             audio[OUT_AUDIO[o["to"]]].append(x)
         elif o["to"] in OUT_PARAMS:
             v = "%s / %s" % (x, o["per"]) if o.get("per") else x
+            if o.get("bipolar"):
+                v = "(%s + 1) / 2" % v
             side.append('(%s : hbargraph("%s[OWL:%s]", 0, 1))' % (v, o["name"], o["to"]))
         else:
             side.append('(%s : owl_hold : hbargraph("%s[OWL:%s]", 0, 1))' % (x, gate_name(o), o["to"]))
@@ -397,6 +404,8 @@ def gen_outputs(outs):
             lines.append("  {NULL, %d, GEN_OUTPUT_AUDIO, %d}," % (i, OUT_AUDIO[o["to"]]))
         elif o["to"] in OUT_PARAMS:
             per = ', "%s"' % o["per"] if o.get("per") else ""
+            if o.get("bipolar"):
+                per = (per or ", NULL") + ", true"
             lines.append('  {"%s", %d, GEN_OUTPUT_PARAMETER, PARAMETER_%s%s},' % (o["name"], i, o["to"], per))
         else:
             lines.append("  {NULL, %d, GEN_OUTPUT_BUTTON, %s}," % (i, OUT_BUTTONS[o["to"]]))

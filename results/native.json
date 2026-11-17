@@ -2668,7 +2668,7 @@
    "source": {
     "path": "patches/lorenz-rossler-chaos/faust/lorenz-rossler-chaos.dsp",
     "repo": "owl-gen-patches",
-    "commit": "ae21ea4"
+    "commit": "6bc04d4"
    },
    "sr": 48000,
    "precision": "float32",
@@ -2802,11 +2802,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 53.97,
-    "rt_pct": 0.259,
-    "us_per_block": 3.454,
+    "ns_per_sample": 53.14,
+    "rt_pct": 0.255,
+    "us_per_block": 3.401,
     "block_budget_us": 1333.333,
-    "block_pct": 0.259
+    "block_pct": 0.255
    },
    "status": "ok",
    "outputs": [
@@ -2820,6 +2820,12 @@
      "output": 2,
      "to": "right",
      "peak": 1.0,
+     "silent": false
+    },
+    {
+     "output": 3,
+     "to": "F",
+     "peak": 0.856258322,
      "silent": false
     },
     {
@@ -2858,9 +2864,9 @@
     "numpy": "2.5.5"
    },
    "source": {
-    "path": "ref/export/lorenz_rossler_chaos.cpp",
-    "repo": "faust-gen-patches",
-    "commit": "5600be9"
+    "path": "patches/lorenz-rossler-chaos/gen/lorenz_rossler_chaos.cpp",
+    "repo": "owl-gen-patches",
+    "commit": "6bc04d4"
    },
    "sr": 48000,
    "precision": "float32",
@@ -2994,11 +3000,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 23.94,
-    "rt_pct": 0.115,
-    "us_per_block": 1.532,
+    "ns_per_sample": 23.64,
+    "rt_pct": 0.113,
+    "us_per_block": 1.513,
     "block_budget_us": 1333.333,
-    "block_pct": 0.115
+    "block_pct": 0.113
    },
    "status": "ok",
    "outputs": [
@@ -3012,6 +3018,12 @@
      "output": 2,
      "to": "right",
      "peak": 1.0,
+     "silent": false
+    },
+    {
+     "output": 3,
+     "to": "F",
+     "peak": 0.856258322,
      "silent": false
     },
     {
@@ -3288,7 +3300,7 @@
    "source": {
     "path": "patches/offset-spline-random/faust/offset-spline-random.dsp",
     "repo": "owl-gen-patches",
-    "commit": "7b2c329"
+    "commit": "6bc04d4"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3422,11 +3434,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 14.57,
-    "rt_pct": 0.07,
-    "us_per_block": 0.932,
+    "ns_per_sample": 14.44,
+    "rt_pct": 0.069,
+    "us_per_block": 0.924,
     "block_budget_us": 1333.333,
-    "block_pct": 0.07
+    "block_pct": 0.069
    },
    "status": "ok",
    "outputs": [
@@ -3440,6 +3452,12 @@
      "output": 2,
      "to": "PUSH",
      "peak": 1.0,
+     "silent": false
+    },
+    {
+     "output": 3,
+     "to": "F",
+     "peak": 0.942026032,
      "silent": false
     },
     {
@@ -3480,7 +3498,7 @@
    "source": {
     "path": "patches/offset-spline-random/gen/offset_spline_random.cpp",
     "repo": "owl-gen-patches",
-    "commit": "7b2c329"
+    "commit": "6bc04d4"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3614,9 +3632,9 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 21.41,
+    "ns_per_sample": 21.55,
     "rt_pct": 0.103,
-    "us_per_block": 1.37,
+    "us_per_block": 1.379,
     "block_budget_us": 1333.333,
     "block_pct": 0.103
    },
@@ -3632,6 +3650,12 @@
      "output": 2,
      "to": "PUSH",
      "peak": 1.0,
+     "silent": false
+    },
+    {
+     "output": 3,
+     "to": "F",
+     "peak": 0.942026033,
      "silent": false
     },
     {

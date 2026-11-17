@@ -740,3 +740,32 @@ Proposed by task adapted-batch2 (cycle 8), numbered by the Curator. OwlProgram `
 `spline6_interp` (6-point, 5th-order B-spline) to `GenSource/genlib_ops.h`, copied from Max 9's genlib (MIT):
 Max 9 exports that use interp "spline6" (offset-spline-random) did not compile against OwlProgram's older
 genlib.
+
+## D65. Bipolar outputs on output parameters (2026-11-17)
+
+Task design-adapted2 (cycle 9); issue 41230a9f; amends D49, D61, D62. An output parameter (F, G, H: a CV out)
+is 0..1, so a -1..1 output routed to it lost its negative half. An entry of params.json `"outputs"` may say
+`"bipolar": true` (only on a parameter output): the value sent is (x + 1) / 2, after any `"per"` division, on
+both routes: the Faust bargraph reads `(x + 1) / 2`, the Gen route's `gen_output_map` entry ends with `true`
+(OwlProgram `e9a9c94f`, `GenOutputMapping.bipolar`, applied to the block mean), and `tools/native/render.py`
+renders it the same way; `scripts/check-patches.py` checks both routes against params.json. With it,
+lorenz-rossler-chaos's z (out3) and offset-spline-random's spline walk (out3) go to F as `z>` and `spline>`.
+
+## D66. PH4 batch 2: the routes (2026-11-17)
+
+Task design-adapted2 (cycle 9), by D49, D55 and D48. The three are designed and mapped on the five devices with
+the ids of D61-D63 (their DESIGN.md); on the Genius (v22.4.0, OWL3, block 128) every route runs at 3-8% CPU.
+
+- lorenz-rossler-chaos: **Faust**. Bit-exact with Gen; Gen costs half (4% against 8% on the Genius, 23.6
+  against 53.1 ns/sample on the host, the Faust port's `keep()`), but the zero-crossing trigger is a one-sample
+  pulse, which the Gen route turns into a one-block gate (0.67 ms at block 32) and the Faust route holds 5.3 ms,
+  as bernoulli-gate (D55). Above about speed 300 the crossings come under 10 ms apart and the held gate merges
+  them; there the trigger is a texture, not a clock.
+- offset-spline-random: **Faust**, for the same trigger, and the cheaper on the host (14.4 against 21.6
+  ns/sample; 6% and 5% on the Genius). The routes agree within 2.3e-6.
+- ufo-core-simple: **Faust**, as ufo (D48): only the Faust route also puts trig on the first button (the
+  devices' pushbutton, button 1 and gate / trigger in A). Bit-exact, 3% on the Genius either way.
+
+None of the three has a parameter on BA..BD, so the Witch's CV in 1-4 attenuations keep the firmware's default
+at load (issue 7adb8c30). Their trigger inputs (offset-spline-random's external phase on audio in 2) stay audio
+inputs (D51, D62).

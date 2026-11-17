@@ -128,8 +128,22 @@ with their defaults and "not on the Modular", and no control.
 | householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7; not on the Modular, D45) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| lorenz-rossler-chaos | speed | `PARAMETER_A` | Knob + CV A |
+| lorenz-rossler-chaos | param_rho | `PARAMETER_B` | Knob + CV B |
+| lorenz-rossler-chaos | drive | `PARAMETER_C` | Knob + CV C |
+| lorenz-rossler-chaos | system | `PARAMETER_D` | Knob + CV D |
+| lorenz-rossler-chaos | inject | `PARAMETER_E` | none (default 0) |
+| lorenz-rossler-chaos | z> | `PARAMETER_F` | none (no CV out) |
+| lorenz-rossler-chaos | gate4> | `PUSHBUTTON` | Push gate out + LED |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| offset-spline-random | frequency | `PARAMETER_A` | Knob + CV A |
+| offset-spline-random | range | `PARAMETER_B` | Knob + CV B |
+| offset-spline-random | amp | `PARAMETER_C` | Knob + CV C |
+| offset-spline-random | mode | `PARAMETER_D` | Knob + CV D |
+| offset-spline-random | trigmode | `PARAMETER_E` | none (default 0) |
+| offset-spline-random | spline> | `PARAMETER_F` | none (no CV out; on audio out L) |
+| offset-spline-random | gate2> | `PUSHBUTTON` | Push gate out + LED |
 | poisson-cloud | interval | `PARAMETER_A` | Knob + CV A |
 | poisson-cloud | jitter | `PARAMETER_B` | Knob + CV B |
 | poisson-cloud | occurrences | `PARAMETER_C` | Knob + CV C |
@@ -181,6 +195,12 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core-simple | freq | `PARAMETER_A` | Knob + CV A |
+| ufo-core-simple | exp1 | `PARAMETER_B` | Knob + CV B |
+| ufo-core-simple | expc | `PARAMETER_C` | Knob + CV C |
+| ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob + CV D |
+| ufo-core-simple | oneshot | `PARAMETER_E` | none (default 0) |
+| ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
@@ -315,8 +335,22 @@ with their defaults and "not on the Modular", and no control.
 | householder-fdn-16 | mod_rate | `PARAMETER_AA` | Encoder (select) |
 | hp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
 | hp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| lorenz-rossler-chaos | speed | `PARAMETER_A` | Encoder 1 (at load) |
+| lorenz-rossler-chaos | param_rho | `PARAMETER_B` | Encoder 2 (at load) |
+| lorenz-rossler-chaos | drive | `PARAMETER_C` | Encoder (select), CV A in |
+| lorenz-rossler-chaos | system | `PARAMETER_D` | Encoder (select) |
+| lorenz-rossler-chaos | inject | `PARAMETER_E` | Encoder (select), CV B in |
+| lorenz-rossler-chaos | z> | `PARAMETER_F` | CV A out |
+| lorenz-rossler-chaos | gate4> | `PUSHBUTTON` | Trigger out A |
 | lp_butterworth | freq | `PARAMETER_A` | Encoder 1 (at load), CV A in |
 | lp_butterworth | smooth | `PARAMETER_B` | Encoder 2 (at load), CV B in |
+| offset-spline-random | frequency | `PARAMETER_A` | Encoder 1 (at load), CV B in |
+| offset-spline-random | range | `PARAMETER_B` | Encoder 2 (at load) |
+| offset-spline-random | amp | `PARAMETER_C` | Encoder (select), CV A in |
+| offset-spline-random | mode | `PARAMETER_D` | Encoder (select) |
+| offset-spline-random | trigmode | `PARAMETER_E` | Encoder (select) |
+| offset-spline-random | spline> | `PARAMETER_F` | CV A out |
+| offset-spline-random | gate2> | `PUSHBUTTON` | Trigger out A |
 | poisson-cloud | interval | `PARAMETER_A` | Encoder 1 (at load), CV A in |
 | poisson-cloud | jitter | `PARAMETER_B` | Encoder 2 (at load), CV B in |
 | poisson-cloud | occurrences | `PARAMETER_C` | Encoder (select) |
@@ -368,6 +402,12 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | Encoder (select) |
 | ufo | unipolar | `PARAMETER_AF` | Encoder (select) |
 | ufo | trig | `PARAMETER_AG` | Encoder (select) |
+| ufo-core-simple | freq | `PARAMETER_A` | Encoder 1 (at load) |
+| ufo-core-simple | exp1 | `PARAMETER_B` | Encoder 2 (at load), CV A in |
+| ufo-core-simple | expc | `PARAMETER_C` | Encoder (select), CV B in |
+| ufo-core-simple | shotnumbers | `PARAMETER_D` | Encoder (select) |
+| ufo-core-simple | oneshot | `PARAMETER_E` | Encoder (select) |
+| ufo-core-simple | trig | `PARAMETER_AA` | Encoder (select) |
 | volt-drama | drive | `PARAMETER_A` | Encoder 1 (at load), CV B in |
 | volt-drama | cutoff | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | volt-drama | feedback | `PARAMETER_C` | Encoder (select) |
@@ -502,8 +542,22 @@ with their defaults and "not on the Modular", and no control.
 | householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| lorenz-rossler-chaos | speed | `PARAMETER_A` | Knob 1 + CV in 1 |
+| lorenz-rossler-chaos | param_rho | `PARAMETER_B` | Knob 2 + CV in 2 |
+| lorenz-rossler-chaos | drive | `PARAMETER_C` | Knob 3 + CV in 3 |
+| lorenz-rossler-chaos | system | `PARAMETER_D` | Knob 4 + CV in 4 |
+| lorenz-rossler-chaos | inject | `PARAMETER_E` | Knob 5 |
+| lorenz-rossler-chaos | z> | `PARAMETER_F` | CV out 1 |
+| lorenz-rossler-chaos | gate4> | `PUSHBUTTON` | Gate out 1 |
 | lp_butterworth | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob 2 + CV in 2 |
+| offset-spline-random | frequency | `PARAMETER_A` | Knob 1 + CV in 1 |
+| offset-spline-random | range | `PARAMETER_B` | Knob 2 + CV in 2 |
+| offset-spline-random | amp | `PARAMETER_C` | Knob 3 + CV in 3 |
+| offset-spline-random | mode | `PARAMETER_D` | Knob 4 + CV in 4 |
+| offset-spline-random | trigmode | `PARAMETER_E` | Knob 5 |
+| offset-spline-random | spline> | `PARAMETER_F` | CV out 1 |
+| offset-spline-random | gate2> | `PUSHBUTTON` | Gate out 1 |
 | poisson-cloud | interval | `PARAMETER_A` | Knob 1 + CV in 1 |
 | poisson-cloud | jitter | `PARAMETER_B` | Knob 2 + CV in 2 |
 | poisson-cloud | occurrences | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -555,6 +609,12 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core-simple | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| ufo-core-simple | exp1 | `PARAMETER_B` | Knob 2 + CV in 2 |
+| ufo-core-simple | expc | `PARAMETER_C` | Knob 3 + CV in 3 |
+| ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob 4 + CV in 4 |
+| ufo-core-simple | oneshot | `PARAMETER_E` | Knob 5 |
+| ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
 | volt-drama | cutoff | `PARAMETER_B` | Knob 2 + CV in 2 |
 | volt-drama | feedback | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -689,8 +749,22 @@ with their defaults and "not on the Modular", and no control.
 | householder-fdn-16 | mod_rate | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | hp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | hp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| lorenz-rossler-chaos | speed | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| lorenz-rossler-chaos | param_rho | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| lorenz-rossler-chaos | drive | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| lorenz-rossler-chaos | system | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| lorenz-rossler-chaos | inject | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| lorenz-rossler-chaos | z> | `PARAMETER_F` | Port 6 (output) |
+| lorenz-rossler-chaos | gate4> | `PUSHBUTTON` | none (no gate out) |
 | lp_butterworth | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | lp_butterworth | smooth | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| offset-spline-random | frequency | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| offset-spline-random | range | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| offset-spline-random | amp | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| offset-spline-random | mode | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| offset-spline-random | trigmode | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| offset-spline-random | spline> | `PARAMETER_F` | Port 6 (output) |
+| offset-spline-random | gate2> | `PUSHBUTTON` | none (no gate out) |
 | poisson-cloud | interval | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | poisson-cloud | jitter | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | poisson-cloud | occurrences | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -742,6 +816,12 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | ufo | unipolar | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | ufo | trig | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| ufo-core-simple | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| ufo-core-simple | exp1 | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| ufo-core-simple | expc | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| ufo-core-simple | shotnumbers | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| ufo-core-simple | oneshot | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| ufo-core-simple | trig | `PARAMETER_AA` | Port 9 (encoder 1, select) |
 | volt-drama | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | volt-drama | cutoff | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | volt-drama | feedback | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -876,8 +956,22 @@ with their defaults and "not on the Modular", and no control.
 | householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| lorenz-rossler-chaos | speed | `PARAMETER_A` | Knob + CV A |
+| lorenz-rossler-chaos | param_rho | `PARAMETER_B` | Knob + CV B |
+| lorenz-rossler-chaos | drive | `PARAMETER_C` | Knob + CV C |
+| lorenz-rossler-chaos | system | `PARAMETER_D` | Knob + CV D |
+| lorenz-rossler-chaos | inject | `PARAMETER_E` | none (default 0) |
+| lorenz-rossler-chaos | z> | `PARAMETER_F` | CV out 1 |
+| lorenz-rossler-chaos | gate4> | `PUSHBUTTON` | Gate out |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | lp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
+| offset-spline-random | frequency | `PARAMETER_A` | Knob + CV A |
+| offset-spline-random | range | `PARAMETER_B` | Knob + CV B |
+| offset-spline-random | amp | `PARAMETER_C` | Knob + CV C |
+| offset-spline-random | mode | `PARAMETER_D` | Knob + CV D |
+| offset-spline-random | trigmode | `PARAMETER_E` | none (default 0) |
+| offset-spline-random | spline> | `PARAMETER_F` | CV out 1 |
+| offset-spline-random | gate2> | `PUSHBUTTON` | Gate out |
 | poisson-cloud | interval | `PARAMETER_A` | Knob + CV A |
 | poisson-cloud | jitter | `PARAMETER_B` | Knob + CV B |
 | poisson-cloud | occurrences | `PARAMETER_C` | Knob + CV C |
@@ -929,6 +1023,12 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core-simple | freq | `PARAMETER_A` | Knob + CV A |
+| ufo-core-simple | exp1 | `PARAMETER_B` | Knob + CV B |
+| ufo-core-simple | expc | `PARAMETER_C` | Knob + CV C |
+| ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob + CV D |
+| ufo-core-simple | oneshot | `PARAMETER_E` | none (default 0) |
+| ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |

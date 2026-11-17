@@ -1,8 +1,8 @@
 // OWL: faust-gen-patches 5600be9 dsp/offset-spline-random.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // the mix on the left, the stepped walk on the right, the trigger on the gate output PUSH, the
-// spline walk not routed (owl_outputs, ../README.md); trigmode and mode in two halves (menu2);
-// frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.
+// spline walk on F as (x + 1) / 2 (owl_outputs, ../README.md, D65); trigmode and mode in two
+// halves (menu2); frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.
 // OFFSET-SPLINE-RANDOM: continuous drunk walk through a 6-point spline
 // (gen~: gendsp/offset-spline-random.gendsp)
 //
@@ -84,6 +84,7 @@ det = walker;
 // parameters and gate outputs (scripts/prepare-patch.py, params.json "outputs", ../README.md). A gate
 // output's pulse is held 256 samples, so that the bargraph's value at the end of a block sees it.
 owl_hold(x) = (\(c).(select2(x > 0.5, max(c - 1, 0), 256))) ~ _ : >(0);
-owl_outputs(o1, o2, o3, o4) = attach(o1,
+owl_outputs(o1, o2, o3, o4) = attach(attach(o1,
+      ((o3 + 1) / 2 : hbargraph("spline>[OWL:F]", 0, 1))),
       (o2 : owl_hold : hbargraph("gate2>[OWL:PUSH]", 0, 1))),
     o4;

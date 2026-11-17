@@ -4416,6 +4416,331 @@
    }
   },
   {
+   "model": "lorenz-rossler-chaos",
+   "description": "A chaotic oscillator: one Runge-Kutta step per sample of the Lorenz system (system below half) or of the Rössler system (upper half), its three coordinates x, y, z scaled to -1..1. speed sets the time step, so the same attractor plays from a slow, never-repeating modulation source (under 1) to a buzzing, noisy oscillator (hundreds); param_rho is the Lorenz rho (the Rössler c, mapped 4..9), drive the Lorenz sigma. Audio in 1 perturbs x (scaled by inject), audio in 2 adds to the speed (+200 per unit), so a module can push the system around. A fourth output fires on every upward zero crossing of x: an irregular clock in time with the chaos. On OWL x and y are the stereo pair, z a CV and the zero crossings a trigger (G1, D61, D65). Found while porting: with Lorenz and param_rho above about 51-55 the first excursion leaves the state's bounds, so the system restarts forever, a periodic burst (gen~ behaviour, kept).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/lorenz-rossler-chaos.faust.js",
+    "gen": "patches/lorenz-rossler-chaos.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "system",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "Lorenz (lower half of the knob) or Rössler (upper half), a threshold at 0.5",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "speed",
+     "id": "A",
+     "pid": 0,
+     "min": 0.01,
+     "max": 1000,
+     "init": 150,
+     "step": 0.01,
+     "unit": "",
+     "scale": "log",
+     "does": "the time step: how fast the attractor turns (plus 200 per unit of audio in 2)",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 150
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 150
+      }
+     }
+    },
+    {
+     "name": "drive",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 2,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "Lorenz sigma (x 10, at least 0.5): how hard x follows y",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 2,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 2,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "param_rho",
+     "id": "B",
+     "pid": 1,
+     "min": 10,
+     "max": 60,
+     "init": 28,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "Lorenz rho (Rössler c, 4..9): the shape; above about 51 in Lorenz the bursts",
+     "routes": {
+      "faust": {
+       "min": 10,
+       "max": 60,
+       "init": 28
+      },
+      "gen": {
+       "min": 10,
+       "max": 60,
+       "init": 28
+      }
+     }
+    },
+    {
+     "name": "inject",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "how much audio in 1 perturbs x (0: the input is ignored)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "speed": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "param_rho": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "system": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "inject": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "speed": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "param_rho": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "drive": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "system": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "inject": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     }
+    },
+    "Witch": {
+     "speed": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "param_rho": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "system": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "inject": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     }
+    },
+    "Magus": {
+     "speed": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "param_rho": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "drive": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "system": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "inject": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     }
+    },
+    "Lich": {
+     "speed": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "param_rho": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "system": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "inject": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   },
+   "audio": {
+    "left": [
+     1
+    ],
+    "right": [
+     2
+    ]
+   },
+   "outputs": [
+    {
+     "name": "z>",
+     "to": "F",
+     "output": 3,
+     "id": "PARAMETER_F",
+     "pid": 5,
+     "devices": {
+      "Modular": "none (no CV out)",
+      "Genius": "CV A out",
+      "Witch": "CV out 1",
+      "Magus": "Port 6 (output)",
+      "Lich": "CV out 1"
+     }
+    },
+    {
+     "name": "gate4>",
+     "to": "PUSH",
+     "output": 4,
+     "id": "PUSHBUTTON",
+     "button": 1,
+     "devices": {
+      "Modular": "Push gate out + LED",
+      "Genius": "Trigger out A",
+      "Witch": "Gate out 1",
+      "Magus": "none (no gate out)",
+      "Lich": "Gate out"
+     }
+    }
+   ]
+  },
+  {
    "model": "lp_butterworth",
    "description": "A 24 dB/octave Butterworth low-pass, one of the two filter utilities of GEN-patches: two RBJ biquad sections in series (Q 0.5412 and 1.3066, a 4th-order Butterworth response, no resonance), whose cutoff glides to freq through a one-pole of smooth milliseconds, the coefficients recomputed at every sample so that the glide is smooth. A clean, steep low-pass for isolating the bass and sub of a signal (the cutoff reaches 1 kHz at most), or for a dark, slowly closing filter; with a long smooth the cutoff sweeps gently whatever the knob or CV does. The model is mono: one in, one out. Found while porting: the gen~ export declares smooth 0..1 with a default of 100 (the Faust port's 0..1000 ms), which settles the route (D12).",
    "route": "faust",
@@ -4544,6 +4869,331 @@
      }
     }
    }
+  },
+  {
+   "model": "offset-spline-random",
+   "description": "A smooth random voltage and a sample-and-hold in one. At each trigger, a wrap of an internal phasor at frequency or a jump in an external phase on audio in 2, a random walk folded into -1..1 takes a Gaussian step scaled by range; the last six points are read through a 6-point B-spline with the phase as the fraction, so the walk glides from point to point instead of jumping. The stepped walk (the newest point) and the spline walk come out separately, and the first output adds the walk (spline or stepped, by mode, scaled by amp) to audio in 1 passed through a short feedback comb, folded to -1..1: a drifting offset on a signal, or, with nothing patched, the walk alone. Slow, it is a random modulation source; at audio rates a noisy, wandering oscillator. On OWL the mix and the stepped walk are the audio outputs, the spline walk a CV and the triggers a gate (G1, D62, D65). Found while porting: the export clamps frequency to 0..1 Hz (declared without a range), leaving the 20 Hz default out of reach on the Gen route; edited (D47, D62).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/offset-spline-random.faust.js",
+    "gen": "patches/offset-spline-random.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "amp",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 1,
+     "init": 0.2,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the walk's level in out 1, on top of audio in 1",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.2
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.2
+      }
+     }
+    },
+    {
+     "name": "trigmode",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "the trigger: the internal phasor (lower half) or audio in 2 (upper half), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "frequency",
+     "id": "A",
+     "pid": 0,
+     "min": 0.01,
+     "max": 500,
+     "init": 20,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the internal phasor's rate: the steps per second (trigmode internal)",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 500,
+       "init": 20
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 500,
+       "init": 20
+      }
+     }
+    },
+    {
+     "name": "range",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the size of each Gaussian step (0: the walk stands still)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "mode",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "the walk in out 1: stepped (lower half of the knob) or spline (upper half), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 1
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "frequency": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "range": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "amp": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "trigmode": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "frequency": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "B",
+      "text": "Encoder 1 (at load), CV B in"
+     },
+     "range": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "amp": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "mode": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "trigmode": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "frequency": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "range": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "amp": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "trigmode": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     }
+    },
+    "Magus": {
+     "frequency": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "range": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "amp": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "mode": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "trigmode": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     }
+    },
+    "Lich": {
+     "frequency": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "range": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "amp": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "mode": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "trigmode": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   },
+   "audio": {
+    "left": [
+     1
+    ],
+    "right": [
+     4
+    ]
+   },
+   "outputs": [
+    {
+     "name": "spline>",
+     "to": "F",
+     "output": 3,
+     "id": "PARAMETER_F",
+     "pid": 5,
+     "devices": {
+      "Modular": "none (no CV out; on audio out L)",
+      "Genius": "CV A out",
+      "Witch": "CV out 1",
+      "Magus": "Port 6 (output)",
+      "Lich": "CV out 1"
+     }
+    },
+    {
+     "name": "gate2>",
+     "to": "PUSH",
+     "output": 2,
+     "id": "PUSHBUTTON",
+     "button": 1,
+     "devices": {
+      "Modular": "Push gate out + LED",
+      "Genius": "Trigger out A",
+      "Witch": "Gate out 1",
+      "Magus": "none (no gate out)",
+      "Lich": "Gate out"
+     }
+    }
+   ]
   },
   {
    "model": "poisson-cloud",
@@ -7187,6 +7837,342 @@
       "text": "none (default 0)"
      },
      "unipolar": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   }
+  },
+  {
+   "model": "ufo-core-simple",
+   "description": "The phase core of the UFO LFO (gendsp/ufo-core-simple.gendsp, dsp/ufo-core-simple.dsp; ufo is the full LFO, D48): a ramp at freq, multiplied by expc, raised to the power exp1 and mapped to -1..1. exp1 bends the ramp (below 1 a fast rise and a slow top, above 1 the reverse, towards a spike); expc above 1 cuts the ramp into a steeper one that overshoots, since the core does not wrap after the power. In one-shot mode the ramp runs downward for shotnumbers cycles after a trigger and stops: an envelope. A trigger restarts the cycle. Slow, a shaped LFO or a triggered envelope; at audio rate a bright, buzzy oscillator. The source has six inputs (the frequency, four offsets added to the parameters, the trigger) and one output; on OWL the frequency and the trigger are parameters and the output is on both audio outputs (G1, D63). Found while porting: with expc above 1 the output passes full scale (+26.7 dBFS at exp1 3.5, expc 2), kept (D63, as D43).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/ufo-core-simple.faust.js",
+    "gen": "patches/ufo-core-simple.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "exp1",
+     "id": "B",
+     "pid": 1,
+     "min": 0.1,
+     "max": 20,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the curve: the power the ramp is raised to (1: a straight ramp)",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "expc",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 4,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the ramp's multiplier before the power (above 1 it overshoots full scale)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 4,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 4,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "oneshot",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "free running (lower half of the knob) or one-shot (upper half), D39",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "shotnumbers",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 128,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the cycles a one-shot runs before it stops",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 128,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 128,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "freq",
+     "id": "A",
+     "pid": 0,
+     "min": 0.01,
+     "max": 1000,
+     "init": 1,
+     "step": 0.001,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the rate of the ramp (in one-shot, of each of its cycles)",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "trig",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "the trigger as a parameter: a rise above 0.5 restarts the cycle or the one-shot",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "expc": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "shotnumbers": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "oneshot": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "freq": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "exp1": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "A",
+      "text": "Encoder 2 (at load), CV A in"
+     },
+     "expc": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "shotnumbers": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "oneshot": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "trig": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "freq": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "expc": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "shotnumbers": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "oneshot": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "freq": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "exp1": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "expc": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "shotnumbers": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "oneshot": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "trig": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     }
+    },
+    "Lich": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "expc": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "shotnumbers": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "oneshot": {
       "kind": "none",
       "text": "none (default 0)"
      },

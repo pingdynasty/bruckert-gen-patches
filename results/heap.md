@@ -24,11 +24,11 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | householder-fdn-16 | gen | 1049688 | m_d0_7 65552 | 18 | – | not offered | fits | fits | 1051376 | 0.9996 |
 | hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
-| lorenz-rossler-chaos | faust | 144 | mydsp 96 | 7 | 0 | fits | fits | fits | – | – |
+| lorenz-rossler-chaos | faust | 148 | mydsp 100 | 7 | 0 | fits | fits | fits | – | – |
 | lorenz-rossler-chaos | gen | 308 | params 220 | 2 | – | fits | fits | fits | – | – |
 | lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
-| offset-spline-random | faust | 1276 | fRec2 1024 | 14 | 0 | fits | fits | fits | – | – |
+| offset-spline-random | faust | 1280 | fRec10 1024 | 14 | 0 | fits | fits | fits | – | – |
 | offset-spline-random | gen | 892 | m_delay_fb_9 528 | 3 | – | fits | fits | fits | – | – |
 | poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | 1824 | 0.2639 |
 | poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | 3856 | 0.1196 |

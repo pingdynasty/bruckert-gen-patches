@@ -34,6 +34,12 @@
       "to": "right"
     },
     {
+      "output": 3,
+      "to": "F",
+      "name": "z>",
+      "bipolar": true
+    },
+    {
       "output": 4,
       "to": "PUSH"
     }
