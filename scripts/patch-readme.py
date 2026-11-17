@@ -58,7 +58,8 @@ def readme(model, rows, date):
     gen = p["gen"]
     dsp = open(os.path.join(d, "faust", model + ".dsp")).read()
     faust = {m.group(1): (num(m.group(3)), num(m.group(4)), num(m.group(2))) for m in WIDGET.finditer(dsp)}
-    genp = gen_params(open(os.path.join(d, "gen", gen + ".cpp")).read())
+    genc = open(os.path.join(d, "gen", gen + ".cpp")).read()
+    genp = gen_params(genc)
     old = open(os.path.join(d, "README.md")).read() if os.path.exists(os.path.join(d, "README.md")) else ""
     m = NOTES.search(old)
     notes = m.group(1) if m else "\n"
@@ -68,10 +69,12 @@ def readme(model, rows, date):
          " `dsp/%s.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`)."
          " MIT, notice kept (`LICENSE-MIT`)." % (model, model, model),
          "- `gen/%s.cpp`, `.h` (OwlProgram `GEN=%s`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches"
-         " `ref/export/`, unchanged. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for"
+         " `ref/export/`, %s. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for"
          " Export, or GPLv3; see the header of the files) and **used here under GPLv3**."
          " `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it"
-         " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`." % (gen, gen),
+         " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`."
+         % (gen, gen, "edited by hand for OWL (`scripts/prepare-patch.py` MODEL_FIXES, docs/decisions.md D47; the"
+            " changes are listed at the top of the .cpp)" if "owl-gen-patches: edited by hand" in genc else "unchanged"),
          "", "## Parameters", "",
          "The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`)."
          + (" The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`."

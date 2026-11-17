@@ -4,7 +4,8 @@
   "parameters": [
     {
       "name": "occurrences",
-      "owl": "A"
+      "owl": "A",
+      "scale": "log"
     },
     {
       "name": "interval",

@@ -218,11 +218,30 @@ MODEL_FIXES["poisson-cloud"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the pulses on the left, the activity on the right, the counter / occurrences on F, the\n"
                   "// activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two\n"
-                  "// halves (menu2); a log taper on interval.",
+                  "// halves (menu2); log tapers on interval and occurrences (D51, D53).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;\n"
-                "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval, by hand.",
+                "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval and\n"
+                "// occurrences, by hand. poisson_cloud.cpp is edited by hand: occurrences 1..1000 as on the Faust\n"
+                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8).",
     "faust": [("loop = hslider(\"loop\", 0, 0, 1, 1);\n",
                MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n")],
+    # the export declares occurrences min=1 without a max and clamps it to [1, 1]; GenPatch sets it every block,
+    # so the Gen route's bursts were always one pulse. The Faust port's range, 1..1000 (D47, D53).
+    "gen": [
+        ("#include \"poisson_cloud.h\"\n",
+         "#include \"poisson_cloud.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47, D53):\n"
+         "// occurrences is clamped to 1 .. 1000, the range of the Faust port, instead of [1, 1] (the gen~ patch\n"
+         "// declares min=1 without a max).\n"),
+        ("\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1 ? 1 : _value));\n",
+         "\t\tm_occurrences_5 = (_value < 1 ? 1 : (_value > 1000 ? 1000 : _value));\n"),
+        ("\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+         "\tpi->defaultvalue = self->m_occurrences_5;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+         "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n\tpi->outputmin = 1;\n\tpi->outputmax = 1;\n",
+         "\tpi->name = \"occurrences\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+         "\tpi->defaultvalue = self->m_occurrences_5;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+         "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n\tpi->outputmin = 1;\n\tpi->outputmax = 1000;\n"),
+    ],
     "outputs": [dict(output=1, to="left"), dict(output=3, to="right"),
                 dict(output=2, to="F", name="count>", per="occurrences"), dict(output=3, to="G", name="active>"),
                 dict(output=1, to="PUSH")],

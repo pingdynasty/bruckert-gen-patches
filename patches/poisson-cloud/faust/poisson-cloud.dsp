@@ -2,7 +2,7 @@
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // the pulses on the left, the activity on the right, the counter / occurrences on F, the
 // activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two
-// halves (menu2); a log taper on interval.
+// halves (menu2); log tapers on interval and occurrences (D51, D53).
 // POISSON-CLOUD: stochastic Poisson / Geiger pulse burst generator
 // (gen~: gendsp/poisson-cloud.gendsp)
 //
@@ -34,7 +34,7 @@ declare license "MIT";
 ma = library("maths.lib");
 g = library("genops.lib");
 
-occurrences = hslider("occurrences [OWL:A]", 16, 1, 1000, 1);
+occurrences = hslider("occurrences [OWL:A] [scale:log]", 16, 1, 1000, 1);
 interval = hslider("interval [OWL:B] [unit:ms] [scale:log]", 250, 1, 30000, 1);
 width = hslider("width [OWL:C]", 0.5, 0.01, 0.99, 0.001);
 // owl-gen-patches (D39, stepped parameters): the switch in two equal halves of the knob's travel, as

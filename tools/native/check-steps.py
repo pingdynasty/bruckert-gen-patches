@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check a model's stepped Gen parameters natively, through OwlProgram's own GenPatch (issue 0b92aa72).
 
-    tools/native/check-steps.py <model>... [--json]
+    tools/native/check-steps.py <model>... [--json] [--ranges]
 
 For each model with stepped parameters ("scale": "int", "steps": N in patches/<model>/params.json), builds
 the Gen route natively with OwlProgram (`make native`, GEN=, with tools/native/steps/PatchRun.cpp as the
@@ -15,11 +15,20 @@ parameter is swept over the 4096 positions of its 12-bit OWL parameter. Checks, 
   - its default loads exactly: on the host (the first block) and at the position the firmware stores it,
     int(v * 4096) for the 0..1 default GenPatch sets.
 
+With --ranges, also sweeps every continuous (not stepped) parameter of params.json and checks that the Gen
+route reaches the range of the Faust route's slider (faust/<model>.dsp): the minimum at position 0, the value
+of the taper at the last position (linear, or "scale": "log" as GenPatch's GEN_SCALE_LOG), and the value at
+every position within 1e-4 of the taper's, so an export that clamps a parameter tighter than the Faust
+port (poisson-cloud's occurrences, issue 98e8d8b8) fails. A model whose routes have different ranges by
+design (the butterworths' smooth, D12) fails it too, so the gate does not run it on every model.
+
 Prints one line per parameter (or JSON with --json) and exits 1 on any failure. Build output: build/steps/.
 OwlProgram is $OWLPROGRAM, else the OwlProgram worktree next to this repo.
 """
 import json
+import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -51,13 +60,54 @@ def build(model, gen):
     return os.path.join(out, "Test", "patch")
 
 
-def check(model):
+# a Faust slider: label, default, min, max
+WIDGET = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*(?:\[[^"]*)?"\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),')
+
+
+def faust_ranges(model):
+    dsp = open(os.path.join(ROOT, "patches", model, "faust", model + ".dsp")).read()
+    out = {}
+    for m in WIDGET.finditer(dsp):
+        try:
+            out[m.group(1)] = (float(m.group(3)), float(m.group(4)))
+        except ValueError:
+            pass
+    return out
+
+
+def check_range(model, p, values, faust):
+    """The Gen route's value at each of the 4096 positions against the Faust slider's range and taper."""
+    name = p["name"]
+    if name not in faust:
+        return {"model": model, "name": name, "owl": p["owl"], "ok": False,
+                "errors": ["no Faust slider %s in faust/%s.dsp" % (name, model)]}
+    lo, hi = faust[name]
+    log = p.get("scale") == "log"
+    errors = []
+    if len(values) != 4096:
+        errors.append("swept %d positions, not 4096" % len(values))
+    else:
+        want = [lo * math.exp(math.log(hi / lo) * n / 4096.0) if log else lo + (hi - lo) * n / 4096.0
+                for n in range(4096)]
+        bad = [n for n in range(4096) if abs(values[n] - want[n]) > 1e-4 * max(1.0, abs(want[n]))]
+        if bad:
+            n = bad[0]
+            errors.append("%d positions off the Faust range %g .. %g (%s): at n = %d, %g instead of %g; "
+                          "the Gen route spans %g .. %g" % (len(bad), lo, hi, "log" if log else "linear", n,
+                                                           values[n], want[n], min(values), max(values)))
+    return {"model": model, "name": name, "owl": p["owl"], "range": [lo, hi], "taper": "log" if log else "linear",
+            "first": values[0] if values else None, "last": values[-1] if values else None,
+            "ok": not errors, "errors": errors}
+
+
+def check(model, ranges=False):
     params = json.load(open(os.path.join(ROOT, "patches", model, "params.json")))
     stepped = [p for p in params["parameters"] if p.get("scale") == "int"]
-    if not stepped:
+    continuous = [p for p in params["parameters"] if p.get("scale") != "int"] if ranges else []
+    if not stepped and not continuous:
         return []
     exe = build(model, params["gen"])
-    args = ["%s:%d" % (p["name"], pid(p["owl"])) for p in stepped]
+    args = ["%s:%d" % (p["name"], pid(p["owl"])) for p in stepped + continuous]
     run = subprocess.run([exe] + args, capture_output=True, text=True)
     if run.returncode != 0:
         sys.exit("check-steps: %s: the probe failed (%d): %s" % (model, run.returncode, run.stdout[-500:]))
@@ -102,6 +152,10 @@ def check(model):
         rows.append({"model": model, "name": name, "owl": p["owl"], "steps": n, "values": entries, "share": share,
                      "default": export_default, "host_n": host_n, "device_n": device_n, "ok": not errors,
                      "errors": errors})
+    if continuous:
+        faust = faust_ranges(model)
+        for p in continuous:
+            rows.append(check_range(model, p, sweeps.get(p["name"], []), faust))
     return rows
 
 
@@ -111,12 +165,16 @@ def main(argv):
         sys.exit(__doc__)
     rows = []
     for m in models:
-        rows += check(m)
+        rows += check(m, "--ranges" in argv)
     if "--json" in argv:
         print(json.dumps(rows, indent=2))
     else:
         for r in rows:
-            if r["ok"]:
+            if r["ok"] and "range" in r:
+                print("check-steps: %s %s (%s): reaches %g .. %g (%s) on the Gen route, %g at n = 0 and %g at n = 4095: ok"
+                      % (r["model"], r["name"], r["owl"], r["range"][0], r["range"][1], r["taper"], r["first"],
+                         r["last"]))
+            elif r["ok"]:
                 print("check-steps: %s %s (%s): %d steps %s, shares %s, default %g at n = %d (device) and %d (host): ok"
                       % (r["model"], r["name"], r["owl"], r["steps"], r["values"], r["share"], r["default"],
                          r["device_n"], r["host_n"]))
