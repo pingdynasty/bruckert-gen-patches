@@ -6,8 +6,6 @@
   re-running the script never undoes a hand choice. A difference is a bug in the script.
 - A new model (no params.json) gets ids A..E, then AA, AB, ... (never F, G, H: D3), and a log taper on a Hz
   parameter spanning two decades or more (D4); [OWL:] and [scale:log] land in the Faust labels.
-The pilots curvature-shaper and erbeverb-clone carry the vendored genops.lib from before LIB_FIXES (neither
-calls keep()); they are compared with the vendored file instead until they are refreshed with --libs (STALE_LIBS).
 Skipped (exit 0) when the vendored faust-gen-patches is not here.
 """
 import filecmp
@@ -23,8 +21,6 @@ pp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(pp)
 
 fails = []
-# (model, file): committed before LIB_FIXES, must still be the vendored library unchanged
-STALE_LIBS = {("curvature-shaper", "faust/genops.lib"), ("erbeverb-clone", "faust/genops.lib")}
 
 
 def expect(cond, what):
@@ -61,12 +57,7 @@ else:
                     rel = os.path.relpath(os.path.join(dirpath, f), tmp)
                     ref = os.path.join(pdir, rel)
                     expect(os.path.isfile(ref), "patches/%s is committed" % rel)
-                    m_rel = (m, os.path.relpath(rel, m))
-                    if m_rel in STALE_LIBS:
-                        vend = os.path.join(pp.VENDOR, "dsp", os.path.basename(rel))
-                        expect(filecmp.cmp(vend, ref, shallow=False),
-                               "patches/%s is the vendored library (stale, before LIB_FIXES)" % rel)
-                    elif os.path.isfile(ref):
+                    if os.path.isfile(ref):
                         expect(filecmp.cmp(os.path.join(tmp, rel), ref, shallow=False),
                                "re-preparing writes patches/%s unchanged" % rel)
 

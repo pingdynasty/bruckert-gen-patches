@@ -13,8 +13,7 @@ under other GPL-compatible licenses, which keeps its own notices:
   the notice). The ported models so far: curvature-shaper, erbeverb-clone, zdf-diode-ladder, lp_butterworth,
   hp_butterworth (with `butterworth.lib`), precision-svf-48db, tape-hysteresis, householder-fdn-16,
   pulsar-synth, sature-delay. Their `faust/genops.lib` is adapted by `scripts/prepare-patch.py` (a float-safe
-  `keep()`, marked in the file), the MIT notice kept; curvature-shaper's and erbeverb-clone's are still the
-  vendored file, unchanged (prepared before the adaptation; neither calls `keep()`). The `.dsp` files carry the
+  `keep()`, marked in the file), the MIT notice kept. The `.dsp` files carry the
   hand changes for OWL in their header comment (ids, tapers, and the butterworths' dual-mono `process`,
   `docs/decisions.md`), the MIT notice kept. The
   project's own design docs (`docs/design-template.md`, `docs/mappings.md`, `docs/decisions.md`) are under the

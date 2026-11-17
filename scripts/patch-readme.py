@@ -5,7 +5,8 @@
 
 The README records the source commit, the licensing of each route, the parameter -> OWL id assignment (with
 each route's range and default), and the targets that build with their binary sizes (from the summary of
-scripts/build-patches.sh). Text between `<!-- notes -->` and `<!-- /notes -->` in an existing README is kept.
+scripts/build-patches.sh). Text between `<!-- notes -->` and `<!-- /notes -->` in an existing README is kept;
+when patches/<model>/DESIGN.md exists, the Parameters section links to it.
 """
 import argparse
 import datetime
@@ -73,7 +74,9 @@ def readme(model, rows, date):
          " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`." % (gen, gen),
          "", "## Parameters", "",
          "The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`)."
-         " Device-specific mappings come with `docs/mappings.md`.", "",
+         + (" The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`."
+            if os.path.exists(os.path.join(d, "DESIGN.md")) else " Device-specific mappings come with `docs/mappings.md`."),
+         "",
          "| OWL | name | Faust range | Faust default | Gen range |", "|---|---|---|---|---|"]
     for q in p["parameters"]:
         f = faust.get(q["name"], ("?", "?", "?"))
