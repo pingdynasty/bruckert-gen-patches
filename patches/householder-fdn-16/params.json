@@ -1,0 +1,30 @@
+{
+  "model": "householder-fdn-16",
+  "gen": "householder_fdn_16",
+  "parameters": [
+    {
+      "name": "size",
+      "owl": "A"
+    },
+    {
+      "name": "decay",
+      "owl": "B"
+    },
+    {
+      "name": "damping",
+      "owl": "C"
+    },
+    {
+      "name": "mod_amt",
+      "owl": "D"
+    },
+    {
+      "name": "mod_rate",
+      "owl": "E"
+    },
+    {
+      "name": "mix",
+      "owl": "AA"
+    }
+  ]
+}

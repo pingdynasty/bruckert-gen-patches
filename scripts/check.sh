@@ -29,6 +29,8 @@ bins="$(git ls-files -- '*.bin' '*.elf' '*.o' '*.a' '*.wasm' | grep -v -e '^tool
 # results: every JSON valid against its schema, every .md regenerated from its JSON; the tools' own tests
 python3 tools/results.py check || fail=1
 python3 scripts/test_tools.py || fail=1
+# prepare-patch keeps the hand choices: re-preparing every model writes the committed sources (D3 ids, D4 tapers)
+python3 scripts/test-prepare.py || fail=1
 
 # the device inventory (DEL1), the model ports (DEL2): structure and the same OWL ids on both routes, and the
 # designs (G2, DEL5): DESIGN.md sections, docs/mappings.md coverage and ids, numbered docs/decisions.md

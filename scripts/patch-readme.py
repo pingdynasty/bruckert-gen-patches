@@ -16,8 +16,8 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIDGET = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*(?:\[[^"]*)?"\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 NOTES = re.compile(r"<!-- notes -->\n(.*?)<!-- /notes -->", re.S)
-TARGETS = ["OWL2", "OWL3", "native", "test", "web"]
-OUTPUT = {"OWL2": "patch.bin", "OWL3": "patch.bin", "native": "Test/patch", "test": "Test/test",
+TARGETS = ["OWL1", "OWL2", "OWL3", "native", "test", "web"]  # DEL2's targets (docs/decisions.md D1)
+OUTPUT = {"OWL1": "patch.bin", "OWL2": "patch.bin", "OWL3": "patch.bin", "native": "Test/patch", "test": "Test/test",
           "web": "web/patch.js"}
 
 
@@ -78,8 +78,9 @@ def readme(model, rows, date):
     for q in p["parameters"]:
         f = faust.get(q["name"], ("?", "?", "?"))
         g = genp.get(q["name"])
-        L.append("| %s | %s | %s .. %s | %s | %s |" % (q["owl"], q["name"], f[0], f[1], f[2],
-                                                      ("%s .. %s" % g) if g else "0 .. 1 (no range)"))
+        log = " (log)" if q.get("scale") == "log" else ""  # D4: the same taper on both routes
+        L.append("| %s | %s | %s .. %s%s | %s | %s |" % (q["owl"], q["name"], f[0], f[1], log, f[2],
+                                                        (("%s .. %s" % g) + log) if g else "0 .. 1 (no range)"))
     L += ["", "## Builds", "",
           "`scripts/build-patches.sh -m %s` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes),"
           " %s. Size in bytes of the target's output." % (model, date), "",

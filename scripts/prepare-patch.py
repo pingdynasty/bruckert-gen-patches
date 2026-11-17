@@ -1,20 +1,32 @@
 #!/usr/bin/env python3
 """Prepare the OWL sources of both routes for a model, from the vendored faust-gen-patches.
 
-    scripts/prepare-patch.py <model> [<model>...] [--force]
+    scripts/prepare-patch.py <model> [<model>...] [--force] [--libs] [--out <dir>]
 
-For each model, writes patches/<model>/:
-  faust/<model>.dsp     the Faust port, with [OWL:<id>] metadata added to each parameter's label
+For each model, writes <dir>/<model>/ (default patches/<model>/):
+  faust/<model>.dsp     the Faust port, with [OWL:<id>] (and [scale:log]) metadata added to each parameter's label
   faust/*.lib           the faust-gen-patches libraries it imports (genops.lib, ufo.lib, ...), with the
                         single-precision adaptations of LIB_FIXES (a float-safe keep() in genops.lib)
   gen/<model_>.cpp, .h  the Max gen~ export, unchanged (dual-licensed by Cycling '74; used under GPLv3)
-  gen/GenParameterMap.h the gen~ parameter name -> OWL parameter id map (read by OwlProgram's GenPatch)
-  params.json           the assignment: parameters in the order of the Faust port's declarations, ids A, B, ...
+  gen/GenParameterMap.h the gen~ parameter name -> OWL parameter id map (read by OwlProgram's GenPatch), with
+                        GEN_SCALE_LOG on the log-taper parameters
+  params.json           the assignment: parameters in the order of the Faust port's declarations, their OWL id
+                        and, for an exponential knob, "scale": "log"
 
-Both routes get the same assignment. Existing files are kept unless --force (they may have been edited by
-hand, e.g. for a device mapping); --libs rewrites only the faust/*.lib files (for a new LIB_FIXES entry). The sources are $LOOP_ROOT/vendor/faust-gen-patches (commit 5600be9).
+The hand choices are kept: when patches/<model>/params.json exists, each parameter keeps its OWL id and scale
+from it (a parameter it does not list gets the first free id). Otherwise the ids are assigned in declaration
+order A..E, then AA, AB, ... (never F, G or H: docs/decisions.md D3), and a Hz parameter whose range spans two
+decades or more gets a log taper (D4). The per-model edits of a source (MODEL_FIXES: a narrowed range, the
+header notes of a hand choice) are applied on every run. Re-running on a prepared model writes the committed
+files again (scripts/test-prepare.py checks this for every model under patches/).
+
+Both routes get the same assignment. Existing files are kept unless --force; --libs rewrites only the
+faust/*.lib files (for a new LIB_FIXES entry). --out writes the tree somewhere else (e.g. build/) and reads the
+hand choices from patches/<model>/params.json all the same. The sources are $LOOP_ROOT/vendor/faust-gen-patches
+(commit 5600be9).
 """
 import json
+import math
 import os
 import re
 import shutil
@@ -23,9 +35,12 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VENDOR = os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/10km-bruckert")),
                       "vendor", "faust-gen-patches")
-# OWL parameter ids in order: A..H, then AA..AH, BA..BH (the names GenPatch and owl.cpp both accept)
-OWL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "AB" for b in "ABCDEFGH"]
-PID = {i: ("PARAMETER_" + i) for i in OWL_IDS}
+# OWL parameter ids GenPatch and owl.cpp both accept: A..H, then AA..AH, BA..BH
+ALL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "AB" for b in "ABCDEFGH"]
+# the order new input parameters take them: A..E, then AA, AB, ...; F, G, H are the output block (D3)
+OWL_IDS = [i for i in ALL_IDS if i not in ("F", "G", "H")]
+PID = {i: ("PARAMETER_" + i) for i in ALL_IDS}
+SCALES = ("linear", "log")
 # Adaptations of the faust-gen-patches libraries for single precision (OwlProgram FAUST= builds use
 # faust -single): (library, the vendored text, the replacement). Each must match, or prepare-patch stops.
 KEEP_NOTE = ("// owl-gen-patches (scripts/prepare-patch.py): keep() bounds with -3.0e38 instead of\n"
@@ -34,7 +49,40 @@ KEEP_NOTE = ("// owl-gen-patches (scripts/prepare-patch.py): keep() bounds with 
              "// -3.0e38 is finite in float (FLT_MAX is 3.4e38) and still below any value a port\n"
              "// passes through keep(), which stays an identity for x > -3.0e38 in both precisions.\n")
 LIB_FIXES = [("genops.lib", "keep(x) = max(x, -1e308);\n", KEEP_NOTE + "keep(x) = max(x, -3.0e38);\n")]
+# Per-model hand edits, applied on every run:
+#   faust_note  the rest of the Faust header note after "(see ../README.md)" (replaces its final ".")
+#   gen_note    comment lines added to the GenParameterMap.h header
+#   faust       (the vendored text, the replacement) edits of the Faust port; each must match once
+MODEL_FIXES = {
+    "curvature-shaper": {
+        "faust_note": "; shape and steepness moved to A\n"
+                      "// and B, a and b to C and D, by hand (owl-gen-patches docs/decisions.md D6).",
+        "gen_note": "// shape, steepness on A, B and a, b on C, D by hand (docs/decisions.md D6).",
+        "faust": [
+            ("// to [0, 1] (setparameter), gen~ in Max does not; the range here is wider.\n",
+             "// to [0, 1] (setparameter), gen~ in Max does not. The port's -10..10 is\n"
+             "// narrowed to the export's 0..1 here (owl-gen-patches docs/decisions.md D5),\n"
+             "// so that the same knob gives the same value on both OWL routes.\n"),
+            ('a = hslider("a", 0, -10, 10, 0.001);', 'a = hslider("a", 0, 0, 1, 0.001);'),
+            ('b = hslider("b", 1, -10, 10, 0.001);', 'b = hslider("b", 1, 0, 1, 0.001);'),
+        ],
+    },
+    "erbeverb-clone": {
+        "faust_note": "; mix_rev moved to D, speed,\n"
+                      "// depth and tilt to AA, AB, AC, and [scale:log] on speed, by hand (owl-gen-patches\n"
+                      "// docs/decisions.md D9).",
+        "gen_note": "// mix_rev on D, speed, depth, tilt on AA, AB, AC, GEN_SCALE_LOG on speed, by hand\n"
+                    "// (docs/decisions.md D9).",
+    },
+    "zdf-diode-ladder": {
+        "faust_note": "; [scale:log] on cutoff\n"
+                      "// added by hand (owl-gen-patches docs/decisions.md D8).",
+        "gen_note": "// GEN_SCALE_LOG on cutoff added by hand, as [scale:log] on the Faust route (docs/decisions.md D8).",
+    },
+}
 WIDGET = re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"')
+RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
+                   r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 
 
 def parameters(dsp):
@@ -42,14 +90,68 @@ def parameters(dsp):
     return [(m.group(1), m.group(2).strip()) for m in WIDGET.finditer(dsp)]
 
 
-def add_owl_metadata(dsp, ids):
+def default_scale(dsp, name):
+    """D4 for a new model: log for a Hz parameter whose range spans two decades or more, else linear."""
+    for m in RANGE.finditer(dsp):
+        if m.group(1).strip() == name:
+            try:
+                lo, hi = float(m.group(4)), float(m.group(5))
+            except ValueError:
+                return "linear"
+            if "[unit:Hz]" in m.group(2) and lo > 0 and hi / lo >= 100:
+                return "log"
+    return "linear"
+
+
+def assignment(model, dsp, names):
+    """[{name, owl[, scale]}] in declaration order: the hand choices of patches/<model>/params.json, if any."""
+    path = os.path.join(ROOT, "patches", model, "params.json")
+    old = {}
+    if os.path.exists(path):
+        old = {p["name"]: p for p in json.load(open(path))["parameters"]}
+        gone = sorted(set(old) - set(names))
+        if gone:
+            sys.exit("prepare-patch: %s: params.json lists %s, not parameters of the port" % (model, gone))
+    used = {p["owl"] for p in old.values()}
+    bad = sorted(i for i in used if i not in PID)
+    if bad or len(used) != len(old):
+        sys.exit("prepare-patch: %s: params.json has unknown or repeated OWL ids %s" % (model, bad or used))
+    free = [i for i in OWL_IDS if i not in used]
+    if len(names) - len(old) > len(free):
+        sys.exit("prepare-patch: %s has %d parameters, more than the ids left" % (model, len(names)))
+    out = []
+    for n in names:
+        if n in old:
+            p = dict(old[n])
+            if p.get("scale", "linear") not in SCALES:
+                sys.exit("prepare-patch: %s: %s: scale must be one of %s" % (model, n, SCALES))
+        else:
+            p = {"name": n, "owl": free.pop(0)}
+            if not old and default_scale(dsp, n) == "log":
+                p["scale"] = "log"
+        out.append(p)
+    return out
+
+
+def add_owl_metadata(dsp, params):
+    by = {p["name"]: p for p in params}
+
     def sub(m):
         kind, name, meta = m.group(1), m.group(2).strip(), m.group(3).strip()
         if "[OWL:" in meta:
             return m.group(0)
-        label = name + " [OWL:" + ids[name] + "]" + ((" " + meta) if meta else "")
+        p = by[name]
+        if p.get("scale", "linear") != "linear" and "[scale:" not in meta:
+            meta = (meta + " " if meta else "") + "[scale:%s]" % p["scale"]
+        label = name + " [OWL:" + p["owl"] + "]" + ((" " + meta) if meta else "")
         return '%s("%s"' % (kind, label)
     return WIDGET.sub(sub, dsp)
+
+
+def replace_once(text, old, new, where):
+    if text.count(old) != 1:
+        sys.exit("prepare-patch: %s: expected one %r to adapt" % (where, old.strip()))
+    return text.replace(old, new)
 
 
 def libraries(text):
@@ -70,75 +172,85 @@ def library_text(lib):
     text = open(os.path.join(VENDOR, "dsp", lib)).read()
     for name, old, new in LIB_FIXES:
         if name == lib:
-            if text.count(old) != 1:
-                sys.exit("prepare-patch: %s: expected one %r to adapt" % (lib, old.strip()))
-            text = text.replace(old, new)
+            text = replace_once(text, old, new, lib)
     return text
 
 
-def write(path, text, force):
+def write(path, text, force, root):
     if os.path.exists(path) and not force:
-        print("keep", os.path.relpath(path, ROOT))
+        print("keep", os.path.relpath(path, root))
         return
     with open(path, "w") as f:
         f.write(text)
-    print("write", os.path.relpath(path, ROOT))
+    print("write", os.path.relpath(path, root))
 
 
-def prepare(model, force, libs_only=False):
+def prepare(model, force, libs_only=False, out_root=None):
     src = os.path.join(VENDOR, "dsp", model + ".dsp")
     gen = model.replace("-", "_")
     exp = os.path.join(VENDOR, "ref", "export", gen)
     if not os.path.exists(src) or not os.path.exists(exp + ".cpp"):
         sys.exit("prepare-patch: no source for %s (%s, %s.cpp)" % (model, src, exp))
-    out = os.path.join(ROOT, "patches", model)
+    root = out_root or os.path.join(ROOT, "patches")
+    out = os.path.join(root, model)
     os.makedirs(os.path.join(out, "faust"), exist_ok=True)
     os.makedirs(os.path.join(out, "gen"), exist_ok=True)
     dsp = open(src).read()
-    params = parameters(dsp)
-    if len(params) > len(OWL_IDS):
-        sys.exit("prepare-patch: %s has %d parameters, more than %d ids" % (model, len(params), len(OWL_IDS)))
     if libs_only:
         for lib in libraries(dsp):
-            write(os.path.join(out, "faust", lib), library_text(lib), True)
+            write(os.path.join(out, "faust", lib), library_text(lib), True, root)
         return
-    names = [n for _, n in params]
-    ids = dict(zip(names, OWL_IDS))
+    fixes = MODEL_FIXES.get(model, {})
+    for old, new in fixes.get("faust", []):
+        dsp = replace_once(dsp, old, new, model + ".dsp")
+    names = [n for _, n in parameters(dsp)]
+    params = assignment(model, dsp, names)
     export_cpp = open(exp + ".cpp").read()
     gen_names = re.findall(r'pi->name = "([^"]*)";', export_cpp)
     if sorted(gen_names) != sorted(names):
         sys.exit("prepare-patch: %s: Faust parameters %s differ from the export's %s" % (model, names, gen_names))
     # Faust route
     note = ("// OWL: faust-gen-patches 5600be9 dsp/%s.dsp, with [OWL:] parameter ids added by\n"
-            "// owl-gen-patches scripts/prepare-patch.py (see ../README.md).\n" % model)
-    write(os.path.join(out, "faust", model + ".dsp"), note + add_owl_metadata(dsp, ids), force)
+            "// owl-gen-patches scripts/prepare-patch.py (see ../README.md)%s\n"
+            % (model, fixes.get("faust_note", ".")))
+    write(os.path.join(out, "faust", model + ".dsp"), note + add_owl_metadata(dsp, params), force, root)
     for lib in libraries(dsp):
-        write(os.path.join(out, "faust", lib), library_text(lib), force)
+        write(os.path.join(out, "faust", lib), library_text(lib), force, root)
     # Gen route
     for ext in (".cpp", ".h"):
         dst = os.path.join(out, "gen", gen + ext)
         if force or not os.path.exists(dst):
             shutil.copyfile(exp + ext, dst)
-            print("write", os.path.relpath(dst, ROOT))
+            print("write", os.path.relpath(dst, root))
     lines = ["// gen~ parameter name -> OWL parameter id, for OwlProgram's GenPatch (GenSource/GenPatch.hpp).",
-             "// Generated by scripts/prepare-patch.py; the same assignment as the Faust route's [OWL:] metadata.",
-             "// MIT, owl-gen-patches.",
-             "static const GenParameterMapping gen_parameter_map[] = {"]
-    lines += ['  {"%s", %s},' % (n, PID[ids[n]]) for n in names]
+             "// Generated by scripts/prepare-patch.py; the same assignment as the Faust route's [OWL:] metadata."]
+    if "gen_note" in fixes:
+        lines.append(fixes["gen_note"])
+    lines += ["// MIT, owl-gen-patches.",
+              "static const GenParameterMapping gen_parameter_map[] = {"]
+    for p in params:
+        scale = ", GEN_SCALE_%s" % p["scale"].upper() if p.get("scale", "linear") != "linear" else ""
+        lines.append('  {"%s", %s%s},' % (p["name"], PID[p["owl"]], scale))
     lines += ["};", ""]
-    write(os.path.join(out, "gen", "GenParameterMap.h"), "\n".join(lines), force)
+    write(os.path.join(out, "gen", "GenParameterMap.h"), "\n".join(lines), force, root)
     write(os.path.join(out, "params.json"),
-          json.dumps({"model": model, "gen": gen,
-                      "parameters": [{"name": n, "owl": ids[n]} for n in names]}, indent=2) + "\n", force)
+          json.dumps({"model": model, "gen": gen, "parameters": params}, indent=2) + "\n", force, root)
 
 
 def main(argv):
     force = "--force" in argv
+    out_root = None
+    if "--out" in argv:
+        i = argv.index("--out")
+        if i + 1 >= len(argv):
+            sys.exit(__doc__)
+        out_root = os.path.abspath(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     models = [a for a in argv if not a.startswith("--")]
     if not models:
         sys.exit(__doc__)
     for m in models:
-        prepare(m, force, "--libs" in argv)
+        prepare(m, force, "--libs" in argv, out_root)
 
 
 if __name__ == "__main__":
