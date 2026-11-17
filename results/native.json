@@ -2904,7 +2904,7 @@
    "source": {
     "path": "patches/poisson-cloud/faust/poisson-cloud.dsp",
     "repo": "owl-gen-patches",
-    "commit": "16f9348"
+    "commit": "6a34a01"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3026,11 +3026,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 9.72,
-    "rt_pct": 0.047,
-    "us_per_block": 0.622,
+    "ns_per_sample": 12.74,
+    "rt_pct": 0.061,
+    "us_per_block": 0.816,
     "block_budget_us": 1333.333,
-    "block_pct": 0.047
+    "block_pct": 0.061
    },
    "status": "ok",
    "outputs": [
@@ -3094,9 +3094,9 @@
     "numpy": "2.5.5"
    },
    "source": {
-    "path": "ref/export/poisson_cloud.cpp",
-    "repo": "faust-gen-patches",
-    "commit": "5600be9"
+    "path": "patches/poisson-cloud/gen/poisson_cloud.cpp",
+    "repo": "owl-gen-patches",
+    "commit": "6a34a01"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3218,11 +3218,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 5.54,
-    "rt_pct": 0.027,
-    "us_per_block": 0.355,
+    "ns_per_sample": 4.83,
+    "rt_pct": 0.023,
+    "us_per_block": 0.309,
     "block_budget_us": 1333.333,
-    "block_pct": 0.027
+    "block_pct": 0.023
    },
    "status": "ok",
    "outputs": [

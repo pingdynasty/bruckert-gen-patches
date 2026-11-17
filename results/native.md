@@ -26,8 +26,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | hp_butterworth | gen | ok | -0.1 | -11.0 | none | 0.000246 | -54.0 | 0 | 10.9 | 0.05 | 0.70 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | lp_butterworth | faust | ok | -6.0 | -17.0 | none | 0.000339 | -44.1 | 0 | 12.0 | 0.06 | 0.77 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | lp_butterworth | gen | ok | -6.0 | -17.0 | none | 0.000339 | -44.1 | 0 | 10.2 | 0.05 | 0.65 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| poisson-cloud | faust | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 9.7 | 0.05 | 0.62 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
-| poisson-cloud | gen | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 5.5 | 0.03 | 0.35 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| poisson-cloud | faust | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 12.7 | 0.06 | 0.82 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| poisson-cloud | gen | ok | 0.0 | -14.6 | deterministic | 0 (bit-exact) | – | 0 | 4.8 | 0.02 | 0.31 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | precision-svf-48db | faust | ok | -4.5 | -11.8 | none | 6.47e-06 | -90.5 | 0 | 86.0 | 0.41 | 5.51 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | precision-svf-48db | gen | ok | -4.5 | -11.8 | none | 6.47e-06 | -90.5 | 0 | 68.4 | 0.33 | 4.38 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | pulsar-synth | faust | ok | -0.9 | -15.4 | deterministic | 0.00108 | -43.9 | 0 | 15.1 | 0.07 | 0.96 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -51,4 +51,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 16f9348; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6614451; owl-gen-patches b5d8ea3.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 16f9348; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 6614451; owl-gen-patches 6a34a01; owl-gen-patches b5d8ea3.
