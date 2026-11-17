@@ -104,6 +104,18 @@
             }
           },
           "status": {"enum": ["ok", "silent", "not-finite"]},
+          "outputs": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object", "required": ["output", "to", "silent", "peak"], "additionalProperties": false,
+              "properties": {
+                "output": {"type": "integer", "minimum": 1},
+                "to": {"type": "string"},
+                "silent": {"type": "boolean"},
+                "peak": {"type": "number", "minimum": 0}
+              }
+            }
+          },
           "note": {"type": "string"}
         }
       }
