@@ -15,7 +15,8 @@ How to read the Control column:
   input assigned to it at load (the first two parameters in alphabetical order, D11; reassignable on the
   device).
 - `Port n (encoder k ...)`: the Magus port (0-10 V CV in, LED) of the parameter, and the encoder that adjusts it,
-  at load or by select (encoder k can select only its own block of ids, devices.md).
+  at load or by select (encoder k can select only its own block of ids, devices.md). Ports 17-20 (`BA`..`BD`)
+  are adjusted by encoder L (`encoder L at load` for `BA`, `encoder L, select` for the others).
 - `none (default x)`: no control on that device; the parameter stays at its default (D2).
 
 Platforms (D1): Modular OWL1; Genius OWL3; Witch, Magus and Lich OWL2 or OWL3 as the unit runs, with the
@@ -26,8 +27,9 @@ recorded (devices.md), not designed for.
 
 waveguide-string is not built for the Modular (D36: about 2 MB of string delays on its Gen route against the
 Modular's 1M, and over the OWL1 CPU budget by estimate), nor are householder-fdn-16, sature-delay and
-aether-drift (D45: their delays need more than the Modular's 1M of external RAM on either route): their rows are
-listed with their defaults and "not on the Modular", and no control.
+aether-drift (D45: their delays need more than the Modular's 1M of external RAM on either route), nor is
+aether-particle (its two 20 s grain buffers are 8 MB on either route; its DESIGN.md): their rows are listed
+with their defaults and "not on the Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
@@ -43,6 +45,29 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85; not on the Modular, D45) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40; not on the Modular, D45) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0; not on the Modular, D45) |
+| aether-particle | g_density | `PARAMETER_A` | none (default 4; not on the Modular) |
+| aether-particle | g_size | `PARAMETER_B` | none (default 200; not on the Modular) |
+| aether-particle | g_pos | `PARAMETER_C` | none (default 10; not on the Modular) |
+| aether-particle | g_pitch | `PARAMETER_D` | none (default 1; not on the Modular) |
+| aether-particle | g_mix | `PARAMETER_E` | none (default 50; not on the Modular) |
+| aether-particle | g_std_density | `PARAMETER_AA` | none (default 20; not on the Modular) |
+| aether-particle | g_std_size | `PARAMETER_AB` | none (default 50; not on the Modular) |
+| aether-particle | g_std_pos | `PARAMETER_AC` | none (default 5; not on the Modular) |
+| aether-particle | g_window | `PARAMETER_AD` | none (default 0.5; not on the Modular) |
+| aether-particle | g_regen | `PARAMETER_AE` | none (default 40; not on the Modular) |
+| aether-particle | g_prob | `PARAMETER_AF` | none (default 100; not on the Modular) |
+| aether-particle | r_mix | `PARAMETER_AG` | none (default 40; not on the Modular) |
+| aether-particle | freeze | `PARAMETER_AH` | none (default 0; not on the Modular) |
+| aether-particle | r_size | `PARAMETER_BA` | none (default 50; not on the Modular) |
+| aether-particle | r_decay | `PARAMETER_BB` | none (default 60; not on the Modular) |
+| aether-particle | r_tilt | `PARAMETER_BC` | none (default 0; not on the Modular) |
+| aether-particle | r_speed | `PARAMETER_BD` | none (default 1; not on the Modular) |
+| aether-particle | g_crush | `PARAMETER_BE` | none (default 30; not on the Modular) |
+| aether-particle | r_absorb | `PARAMETER_BF` | none (default 40; not on the Modular) |
+| aether-particle | r_depth | `PARAMETER_BG` | none (default 2; not on the Modular) |
+| aether-particle | g_skew | `PARAMETER_BH` | none (default 0; not on the Modular) |
+| aether-particle | clear | `PARAMETER_CA` | none (default 0; not on the Modular) |
+| aether-particle | gainout | `PARAMETER_CB` | none (default 0; not on the Modular) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -179,6 +204,29 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | Encoder (select) |
 | aether-drift | rev_damp | `PARAMETER_AF` | Encoder (select) |
 | aether-drift | gainout | `PARAMETER_AG` | Encoder (select) |
+| aether-particle | g_density | `PARAMETER_A` | Encoder 1 (at load) |
+| aether-particle | g_size | `PARAMETER_B` | Encoder 2 (at load) |
+| aether-particle | g_pos | `PARAMETER_C` | Encoder (select) |
+| aether-particle | g_pitch | `PARAMETER_D` | Encoder (select) |
+| aether-particle | g_mix | `PARAMETER_E` | Encoder (select) |
+| aether-particle | g_std_density | `PARAMETER_AA` | Encoder (select) |
+| aether-particle | g_std_size | `PARAMETER_AB` | Encoder (select) |
+| aether-particle | g_std_pos | `PARAMETER_AC` | Encoder (select) |
+| aether-particle | g_window | `PARAMETER_AD` | Encoder (select) |
+| aether-particle | g_regen | `PARAMETER_AE` | Encoder (select) |
+| aether-particle | g_prob | `PARAMETER_AF` | Encoder (select) |
+| aether-particle | r_mix | `PARAMETER_AG` | Encoder (select) |
+| aether-particle | freeze | `PARAMETER_AH` | Encoder (select), CV B in |
+| aether-particle | r_size | `PARAMETER_BA` | Encoder (select) |
+| aether-particle | r_decay | `PARAMETER_BB` | Encoder (select) |
+| aether-particle | r_tilt | `PARAMETER_BC` | Encoder (select) |
+| aether-particle | r_speed | `PARAMETER_BD` | Encoder (select) |
+| aether-particle | g_crush | `PARAMETER_BE` | Encoder (select) |
+| aether-particle | r_absorb | `PARAMETER_BF` | Encoder (select) |
+| aether-particle | r_depth | `PARAMETER_BG` | Encoder (select) |
+| aether-particle | g_skew | `PARAMETER_BH` | Encoder (select) |
+| aether-particle | clear | `PARAMETER_CA` | Encoder (select), CV A in |
+| aether-particle | gainout | `PARAMETER_CB` | Encoder (select) |
 | curvature-shaper | shape | `PARAMETER_A` | Encoder 1 (at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Encoder 2 (at load) |
 | curvature-shaper | a | `PARAMETER_C` | Encoder (select), CV A in |
@@ -315,6 +363,29 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
+| aether-particle | g_density | `PARAMETER_A` | Knob 1 + CV in 1 |
+| aether-particle | g_size | `PARAMETER_B` | Knob 2 + CV in 2 |
+| aether-particle | g_pos | `PARAMETER_C` | Knob 3 + CV in 3 |
+| aether-particle | g_pitch | `PARAMETER_D` | Knob 4 + CV in 4 |
+| aether-particle | g_mix | `PARAMETER_E` | Knob 5 |
+| aether-particle | g_std_density | `PARAMETER_AA` | none (default 20) |
+| aether-particle | g_std_size | `PARAMETER_AB` | none (default 50) |
+| aether-particle | g_std_pos | `PARAMETER_AC` | none (default 5) |
+| aether-particle | g_window | `PARAMETER_AD` | none (default 0.5) |
+| aether-particle | g_regen | `PARAMETER_AE` | none (default 40) |
+| aether-particle | g_prob | `PARAMETER_AF` | none (default 100) |
+| aether-particle | r_mix | `PARAMETER_AG` | none (default 40) |
+| aether-particle | freeze | `PARAMETER_AH` | none (default 0) |
+| aether-particle | r_size | `PARAMETER_BA` | none (default 50) |
+| aether-particle | r_decay | `PARAMETER_BB` | none (default 60) |
+| aether-particle | r_tilt | `PARAMETER_BC` | none (default 0) |
+| aether-particle | r_speed | `PARAMETER_BD` | none (default 1) |
+| aether-particle | g_crush | `PARAMETER_BE` | none (default 30) |
+| aether-particle | r_absorb | `PARAMETER_BF` | none (default 40) |
+| aether-particle | r_depth | `PARAMETER_BG` | none (default 2) |
+| aether-particle | g_skew | `PARAMETER_BH` | none (default 0) |
+| aether-particle | clear | `PARAMETER_CA` | none (default 0) |
+| aether-particle | gainout | `PARAMETER_CB` | none (default 0) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob 1 + CV in 1 |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob 2 + CV in 2 |
 | curvature-shaper | a | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -451,6 +522,29 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | aether-drift | rev_damp | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | aether-drift | gainout | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| aether-particle | g_density | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| aether-particle | g_size | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| aether-particle | g_pos | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| aether-particle | g_pitch | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| aether-particle | g_mix | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| aether-particle | g_std_density | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| aether-particle | g_std_size | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| aether-particle | g_std_pos | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| aether-particle | g_window | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| aether-particle | g_regen | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| aether-particle | g_prob | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| aether-particle | r_mix | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| aether-particle | freeze | `PARAMETER_AH` | Port 16 (encoder 4, select) |
+| aether-particle | r_size | `PARAMETER_BA` | Port 17 (encoder L at load) |
+| aether-particle | r_decay | `PARAMETER_BB` | Port 18 (encoder L, select) |
+| aether-particle | r_tilt | `PARAMETER_BC` | Port 19 (encoder L, select) |
+| aether-particle | r_speed | `PARAMETER_BD` | Port 20 (encoder L, select) |
+| aether-particle | g_crush | `PARAMETER_BE` | none (default 30) |
+| aether-particle | r_absorb | `PARAMETER_BF` | none (default 40) |
+| aether-particle | r_depth | `PARAMETER_BG` | none (default 2) |
+| aether-particle | g_skew | `PARAMETER_BH` | none (default 0) |
+| aether-particle | clear | `PARAMETER_CA` | none (default 0) |
+| aether-particle | gainout | `PARAMETER_CB` | none (default 0) |
 | curvature-shaper | shape | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | curvature-shaper | a | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -587,6 +681,29 @@ listed with their defaults and "not on the Modular", and no control.
 | aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
 | aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
 | aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
+| aether-particle | g_density | `PARAMETER_A` | Knob + CV A |
+| aether-particle | g_size | `PARAMETER_B` | Knob + CV B |
+| aether-particle | g_pos | `PARAMETER_C` | Knob + CV C |
+| aether-particle | g_pitch | `PARAMETER_D` | Knob + CV D |
+| aether-particle | g_mix | `PARAMETER_E` | none (default 50) |
+| aether-particle | g_std_density | `PARAMETER_AA` | none (default 20) |
+| aether-particle | g_std_size | `PARAMETER_AB` | none (default 50) |
+| aether-particle | g_std_pos | `PARAMETER_AC` | none (default 5) |
+| aether-particle | g_window | `PARAMETER_AD` | none (default 0.5) |
+| aether-particle | g_regen | `PARAMETER_AE` | none (default 40) |
+| aether-particle | g_prob | `PARAMETER_AF` | none (default 100) |
+| aether-particle | r_mix | `PARAMETER_AG` | none (default 40) |
+| aether-particle | freeze | `PARAMETER_AH` | none (default 0) |
+| aether-particle | r_size | `PARAMETER_BA` | none (default 50) |
+| aether-particle | r_decay | `PARAMETER_BB` | none (default 60) |
+| aether-particle | r_tilt | `PARAMETER_BC` | none (default 0) |
+| aether-particle | r_speed | `PARAMETER_BD` | none (default 1) |
+| aether-particle | g_crush | `PARAMETER_BE` | none (default 30) |
+| aether-particle | r_absorb | `PARAMETER_BF` | none (default 40) |
+| aether-particle | r_depth | `PARAMETER_BG` | none (default 2) |
+| aether-particle | g_skew | `PARAMETER_BH` | none (default 0) |
+| aether-particle | clear | `PARAMETER_CA` | none (default 0) |
+| aether-particle | gainout | `PARAMETER_CB` | none (default 0) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |

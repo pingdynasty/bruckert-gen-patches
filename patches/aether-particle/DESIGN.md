@@ -103,9 +103,10 @@ the amount, g_mix on port 5 (at load), g_regen on port 13 and g_prob on port 14 
 share and freeze, r_mix on port 15 and freeze on port 16 (select; a gate on port 16 freezes, at over 5 V with the
 encoder at zero); encoder L the reverb, r_size on port 17 (at load), r_decay on port 18, r_tilt on port 19 and
 r_speed on port 20 (select). The six least needed, g_crush, r_absorb, r_depth, g_skew, clear and gainout
-(`BE`..`BH`, `CA`, `CB`), have no port: on the Magus (OWL2, 40 parameters) encoder L reaches them by select (encoder
-R), on a Magus3 (20 parameters, `A`..`BD`) they stay at their defaults. The 0-10 V CV moves each ported one up
-from the encoder's setting.
+(`BE`..`BH`, `CA`, `CB`), have no port and stay at their defaults: a Magus3 (20 parameters, `A`..`BD`) cannot
+reach them at all, and the mapping follows the 20 ports (devices.md), though on a Magus (OWL2, 40 parameters)
+encoder L can still select them with encoder R. The 0-10 V CV moves each ported one up from the encoder's
+setting.
 
 ### Lich
 
@@ -133,15 +134,14 @@ and gates unused.
 | r_decay | BB | none (default 60; not on the Modular) | Encoder (select) | none (default 60) | Port 18 (encoder L, select) | none (default 60) |
 | r_tilt | BC | none (default 0; not on the Modular) | Encoder (select) | none (default 0) | Port 19 (encoder L, select) | none (default 0) |
 | r_speed | BD | none (default 1; not on the Modular) | Encoder (select) | none (default 1) | Port 20 (encoder L, select) | none (default 1) |
-| g_crush | BE | none (default 30; not on the Modular) | Encoder (select) | none (default 30) | Encoder L (select) | none (default 30) |
-| r_absorb | BF | none (default 40; not on the Modular) | Encoder (select) | none (default 40) | Encoder L (select) | none (default 40) |
-| r_depth | BG | none (default 2; not on the Modular) | Encoder (select) | none (default 2) | Encoder L (select) | none (default 2) |
-| g_skew | BH | none (default 0; not on the Modular) | Encoder (select) | none (default 0) | Encoder L (select) | none (default 0) |
-| clear | CA | none (default 0; not on the Modular) | Encoder (select), CV A in | none (default 0) | Encoder L (select) | none (default 0) |
-| gainout | CB | none (default 0; not on the Modular) | Encoder (select) | none (default 0) | Encoder L (select) | none (default 0) |
+| g_crush | BE | none (default 30; not on the Modular) | Encoder (select) | none (default 30) | none (default 30) | none (default 30) |
+| r_absorb | BF | none (default 40; not on the Modular) | Encoder (select) | none (default 40) | none (default 40) | none (default 40) |
+| r_depth | BG | none (default 2; not on the Modular) | Encoder (select) | none (default 2) | none (default 2) | none (default 2) |
+| g_skew | BH | none (default 0; not on the Modular) | Encoder (select) | none (default 0) | none (default 0) | none (default 0) |
+| clear | CA | none (default 0; not on the Modular) | Encoder (select), CV A in | none (default 0) | none (default 0) | none (default 0) |
+| gainout | CB | none (default 0; not on the Modular) | Encoder (select) | none (default 0) | none (default 0) | none (default 0) |
 
-"Encoder L (select)" on the Magus: no port, reached by encoder L once encoder R selects it, on the Magus (OWL2)
-only; on a Magus3 (20 parameters) these six stay at their defaults.
+Magus ports 17-20 are adjusted by encoder L (it selects `BA` at load; encoder R selects its parameter).
 
 ## Adaptations
 
