@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `ufo-core-simple` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -24,8 +24,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 50220 | 50220 | 48828 | 151176 | 150280 | 57957 |
-| gen | 20268 | 20268 | 18620 | 151384 | 133976 | 56067 |
+| faust | 50220 | 50220 | 48828 | 151176 | 150280 | 58017 |
+| gen | 20268 | 20268 | 18620 | 151384 | 133976 | 56256 |
 
 ## Notes
 
