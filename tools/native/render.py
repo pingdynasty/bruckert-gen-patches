@@ -30,7 +30,8 @@ than 2 outputs to the OWL's 2 audio channels, output parameters and gate outputs
 also rendered as the OWL program runs it: each route's outputs through that routing, as OwlProgram's GenPatch
 does it (an audio channel: the sum of its outputs; an output parameter: each block's mean, divided by the "per"
 parameter's value; a gate: high for a block whose maximum is over 0.5), and on the Faust route its adapted
-`process` itself (its 2 audio outputs). Each row's `outputs` lists every routed output, and the program's
+`process` itself (its 2 audio outputs). Each row's `outputs` lists every routed output (a channel that sums
+several outputs once, its `output` the list of them), and the program's
 audio outputs ("process:left", "process:right") on the Faust row, with its peak over the signals and whether
 it is silent on all of them; a silent one makes the row's status "silent". --faust-dir patches/<model>/faust
 gives the Faust route the adapted program.
@@ -334,9 +335,17 @@ def adapted(y, outs, block, per):
     """Each routed output as the OWL program gives it: [(to, signal)] (a parameter or gate: one value per block)."""
     nb = len(y) // block
     out = []
+    # an audio channel that sums several outputs (delays-delays) is one entry, its "output" the list of them
+    summed = {to: [o["output"] for o in outs if o["to"] == to] for to in ("left", "right")}
+    summed = {to: ks for to, ks in summed.items() if len(ks) > 1}
     for o in outs:
         x = np.where(np.isfinite(y[:, o["output"] - 1]), y[:, o["output"] - 1], 0.0)
         to = o["to"]
+        if to in summed:
+            if o["output"] == summed[to][0]:
+                z = y[:, [k - 1 for k in summed[to]]]
+                out.append((summed[to], to, np.where(np.isfinite(z), z, 0.0).sum(axis=1)))
+            continue
         if to in ("left", "right"):
             v = x
         else:
@@ -359,12 +368,14 @@ def output_levels(per_signal):
     for sig in per_signal:
         for o, to, v in sig:
             pk = float(np.max(np.abs(v))) if len(v) else 0.0
-            r = rows.setdefault((o, to), dict(output=o, to=to, peak=0.0))
+            key = (tuple(o) if isinstance(o, list) else o, to)
+            r = rows.setdefault(key, dict(output=o, to=to, peak=0.0))
             r["peak"] = max(r["peak"], pk)
     for r in rows.values():
         r["silent"] = r["peak"] <= 10 ** (SILENT_DB / 20)
         r["peak"] = round(r["peak"], 9)
-    return [rows[k] for k in sorted(rows, key=lambda k: (k[0], k[1]))]
+    first = lambda k: k[0][0] if isinstance(k[0], tuple) else k[0]  # noqa: E731
+    return [rows[k] for k in sorted(rows, key=lambda k: (first(k), k[1]))]
 
 
 def run_model(name, args):
@@ -374,6 +385,11 @@ def run_model(name, args):
     nin, sites = m["inputs"], list(m.get("sites", []))
     nnoise = sum(sites)
     ref_args = list(m.get("ref_args", []))
+    # --buffer NAME=FILE is faust-gen-patches' gen_ref option for a Buffer the export reads undeclared; gen_host
+    # has none: an owl-gen-patches export declares its buffer content itself (delays-delays' buf_taps, D47)
+    while "--buffer" in ref_args:
+        i = ref_args.index("--buffer")
+        del ref_args[i:i + 2]
     sigs = ["none"] if nin == 0 else args.signals
     sets = dict(args.set)
 

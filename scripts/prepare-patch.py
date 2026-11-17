@@ -744,6 +744,89 @@ MODEL_FIXES["ufo-core-simple"] = {
     ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UCS_PARAMS]
       + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UCS_PARAMS)],
 }
+# PH4 batch 3 (adapted-batch3, cycle 9). delays-delays (2 in / 20 out): a 32-tap delay whose stereo mode puts its
+# sums on out1, out2 and whose 16-channel mode (mc_mode) pans each tap on a ring of out1..out16. Mixed down to 2:
+# the odd ring outputs on the left, the even ones on the right (in stereo mode out3..out16 are 0, so left and right
+# are the port's out1 and out2; in 16-channel mode neighbouring ring positions alternate sides). The tap hit pulse
+# (out18) on PUSH, the input onset trigger (out17) on B2 and B6, the last hit tap's amplitude (out20) on F; the
+# index of that tap (out19, 0..31) is not routed (an output parameter is 0..1). clear (tested > 0) and f_direction
+# (compared with 0, 1, 2) are stepped (D39); mc_mode is a crossfade of the two modes, left continuous. Log tapers
+# on f_start and f_end (20..16000 Hz, D4). Both routes: the three delay lines are 1500000 samples (31 s) in the
+# port, 24 MB on the Gen route and as much on the Faust route, over every OWL's heap; the taps read at most
+# 5000 ms + 250 ms (the spread) back, 252000 samples at 48 kHz, so 262143 (a 262144-sample ring) is the same
+# output in 1 MB a line. The Gen export is edited (D47): buf_taps, which Max 9.2.1 reads without declaring it
+# (the export does not compile), is the content the patch loads (the Faust port's constants, read from
+# faust-gen-patches' ref/buffers), the shorter lines, and the Faust ranges (the export clamps every Param to 0..1).
+_DD_RANGES = [  # name, State member, parameter index, Faust min, Faust max (the others are 0..1 on both routes)
+    ("f_direction", "m_f_direction_4", 2, "0", "3"), ("f_end", "m_f_end_5", 3, "20", "16000"),
+    ("f_mix", "m_f_mix_2", 4, "0", "100"), ("f_start", "m_f_start_6", 5, "20", "16000"),
+    ("f_type", "m_f_type_7", 6, "0", "2"), ("feedback", "m_feedback_3", 7, "0", "100"),
+    ("gain", "m_gain_13", 9, "0", "5"), ("res", "m_res_1", 16, "0", "100"), ("spread", "m_spread_12", 19, "-100", "100")]
+
+
+def _dd_taps():
+    """buf_taps as the delays-delays patch loads it, from faust-gen-patches' ref/buffers (32 frames: ms, amp)."""
+    rows = [l.split() for l in open(os.path.join(VENDOR, "ref", "buffers", "delays_delays.buf_taps.txt"))
+            if l.strip() and not l.startswith("#")]
+    return "".join("\t{%sf, %sf},\n" % (t, a) for t, a in rows)
+
+
+_DD_MENUS = (MENU2 + "// f_direction in four equal segments of the knob's travel (D39), as pulsar-synth's menu4 (D26).\n"
+             "menu4(x) = min(3, floor(x * 4 / 3));\n")
+MODEL_FIXES["delays-delays"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// the odd outputs on the left, the even ones on the right, the tap hit on the gate output PUSH,\n"
+                  "// the input onset on B2 and B6, the hit tap's amplitude on F (owl_outputs, ../README.md); the\n"
+                  "// delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in\n"
+                  "// two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by\n"
+                  "// importance (mix, feedback, f_mix, f_end, spread on A..E).",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1, out3 .. out15 left, out2, out4 .. out16 right, out18 on PUSHBUTTON, out17\n"
+                "// on BUTTON_B and BUTTON_F, out20 on F, out19 not routed; clear in two halves and f_direction in four,\n"
+                "// GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,\n"
+                "// feedback, f_mix, f_end, spread on A..E, by hand. delays_delays.cpp is edited by hand (D47): buf_taps\n"
+                "// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), and every\n"
+                "// parameter clamped to the Faust range instead of 0 .. 1.",
+    "faust": [
+        ("DMAXD = 1500000;   // Delay dL(1500000), dR(1500000), dS(1500000)\n"
+         "MAXD = 1500000;    // compile-time bound of the Faust lines\n",
+         "// owl-gen-patches: 1500000 in the port (31 s, 18 MB of lines on the Faust route, 24 MB on the Gen route).\n"
+         "// The taps read at most 5000 + 250 ms back (252000 samples at the OWL's 48 kHz): a 262144-sample ring,\n"
+         "// npow2(DMAXD), holds them, and 2 * MAXD + 2 = 262142 bounds its reads (the Gen export is edited alike).\n"
+         "DMAXD = 262143;   // Delay dL(262143), dR(262143), dS(262143) in the edited export\n"
+         "MAXD = 131070;    // compile-time bound of the Faust lines\n"),
+        ("clear = hslider(\"clear\", 0, 0, 1, 1);\n", _DD_MENUS + "clear = hslider(\"clear\", 0, 0, 1, 1) : menu2;\n"),
+        ("f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1);\n",
+         "f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1)"
+         " : menu4;\n"),
+    ],
+    "gen": [
+        ("#include \"delays_delays.h\"\n",
+         "#include \"delays_delays.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47):\n"
+         "// buf_taps, read but not declared by the export, is the content the patch loads; the three delay lines\n"
+         "// are 262143 samples (the taps read at most 252000 back at 48 kHz) instead of 1500000; every parameter\n"
+         "// is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+        ("Noise noise;\n",
+         "Noise noise;\n\n"
+         "// owl-gen-patches: buf_taps (`buffer~ ---buf_taps @samps 32 @chans 2` in the maxpat) as the patch loads it\n"
+         "// (faust-gen-patches scripts/delays_delays_buffer.py): channel 0 the tap times (ms), 1 the amplitudes\n"
+         "static const float owl_buf_taps_frames[32][2] = {\n" + _dd_taps() + "};\n"
+         "struct OwlBufTaps {\n\tint dim, channels;\n"
+         "\tinline t_sample read(long i, long c) const { return owl_buf_taps_frames[i][c]; }\n};\n"
+         "static const OwlBufTaps owl_buf_taps = {32, 2};\n"),
+        ("int buf_taps_dim = buf_taps.dim;", "int buf_taps_dim = owl_buf_taps.dim;"),
+        ("int buf_taps_channels = buf_taps.channels;", "int buf_taps_channels = owl_buf_taps.channels;"),
+        ("buf_taps.read(i, 0)", "owl_buf_taps.read(i, 0)"),
+        ("buf_taps.read(i, 1)", "owl_buf_taps.read(i, 1)"),
+    ] + [("\t\t%s.reset(\"%s\", ((int)1500000));\n" % (d, d), "\t\t%s.reset(\"%s\", ((int)262143));\n" % (d, d))
+         for d in ("m_dS_36", "m_dR_37", "m_dL_38")]
+      + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, i, lo, hi in _DD_RANGES]
+      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for n, m, i, lo, hi in _DD_RANGES],
+    "outputs": [dict(output=k, to="left") for k in range(1, 16, 2)]
+               + [dict(output=k, to="right") for k in range(2, 17, 2)]
+               + [dict(output=18, to="PUSH"), dict(output=17, to="B2"), dict(output=17, to="B6", name="gate17f>"),
+                  dict(output=20, to="F", name="hit_amp>")],
+}
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 
