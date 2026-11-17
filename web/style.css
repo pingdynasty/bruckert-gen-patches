@@ -35,6 +35,8 @@ main { display: grid; grid-template-columns: minmax(280px, 460px) 1fr; gap: 28px
 svg.panel { height: min(78vh, 720px); max-width: 100%; user-select: none; touch-action: none;
   filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
 .note { color: var(--muted); font-size: 13px; }
+.note.warn { color: var(--warn); }
+.mapping tr.unquantized td:first-child::after { content: " *"; color: var(--warn); }
 .info h2 { margin: 0 0 4px; font-family: var(--mono); font-size: 20px; color: var(--accent); }
 .desc { margin-top: 0; }
 table.mapping { border-collapse: collapse; width: 100%; font-size: 13px; }

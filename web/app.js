@@ -111,6 +111,15 @@ function draw() {
   $("offNote").textContent = off.length
     ? `Not on the ${state.device}: ${off.map((p) => `${p.name} (stays at ${format(p, positionOf(p, p.init))})`).join(", ")}. The page keeps them at their default too.`
     : `Every parameter has a control on the ${state.device}.`;
+  // menus this route does not quantize (data: `unquantized`, from scripts/web-data.py): as on the device
+  const uq = m.parameters.filter((p) => (p.unquantized || []).includes(state.route));
+  $("routeNote").hidden = !uq.length;
+  $("routeNote").textContent = uq.length
+    ? `On the ${state.route === "gen" ? "Gen" : "Faust"} route, the menu${uq.length > 1 ? "s" : ""} ${uq.map((p) => p.name).join(" and ")} ${uq.length > 1 ? "are" : "is"} not quantized, as on a device: OwlProgram maps the knob linearly and the patch compares the value with whole numbers, so most positions select the wrong entry (marked * in the table; docs/decisions.md D26, issue 0b92aa72). The other route quantizes ${uq.length > 1 ? "them" : "it"}.`
+    : "";
+  for (const tr of tb.children) {
+    if (uq.some((p) => p.pid === +tr.dataset.pid)) { tr.classList.add("unquantized"); tr.title = `${tr.title} (not quantized on this route)`.trim(); }
+  }
   update();
 }
 

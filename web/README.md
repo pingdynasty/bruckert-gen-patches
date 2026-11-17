@@ -37,6 +37,11 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   gives both (`routes` per parameter, the Gen side read from `patches/<model>/gen/<gen>.cpp`); loading a
   patch or switching its route sets every parameter to that route's default and shows values in its range.
   [scripts/check-web.py](../scripts/check-web.py) checks the files and that the data matches docs/mappings.md.
+- **Menus as the route quantizes them.** Neither OwlProgram route quantizes a stepped parameter; where the Faust
+  program quantizes a menu by hand (`hslider(...) : menu4`, docs/decisions.md D26), the Gen route, which runs
+  the gen~ export unchanged, does not (issue 0b92aa72). The data marks such a parameter (`unquantized:
+  ["gen"]`) and the page plays the Gen route as the device does, with a note and the parameter marked `*`.
+  Today: pulsar-synth's wave_shape and win_type (its chosen route is Faust, D29).
 
 ## Add a model
 
@@ -45,6 +50,9 @@ Once a model has its mappings in docs/mappings.md for the five devices:
     scripts/web-data.py --build     # builds the missing web builds (scripts/build-patches.sh -t web)
     scripts/check-web.py
 
-and commit `web/data/models.json` and the new `web/patches/*.js`. A new kind of control text in
+and commit `web/data/models.json` and the new `web/patches/*.js`. Without `--build`, web-data.py only uses the
+builds already under `build/patches/`, and refuses (writing nothing) if there are none or if a model on the page
+has none. The gate runs `scripts/check-web.py --strict`: a model mapped on every device must be on the page, so
+the task that maps a model also runs `scripts/web-data.py --build`. A new kind of control text in
 docs/mappings.md needs a rule in `CONTROL_FORMS` (web-data.py) and, if it is a new control, a drawing in
 `devices.js`.
