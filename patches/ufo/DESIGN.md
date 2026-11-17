@@ -128,12 +128,15 @@ Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 an
 
 ## Route
 
-**Faust** (D43). With the new inputs the routes are bit-exact in float32 at the defaults and at the settings
-checked (random smooth at 3.7 Hz; square, inverted, unipolar, gain 0.6, offset 10; random at 200 Hz with the
-curves), and cost the same on the host (19.9 against 19.0 ns/sample, under 0.1% of real time). The Faust route
-is the only one whose menus reach every entry on a device (D40) and whose trigger is on a button (GenPatch maps
-a gen~ parameter to a button only by the names `Push`, `ButtonA` ...), and it fits every platform (OWL1 59548
-bytes at -O3). How the Gen route would use OwlProgram's stepped Gen parameter (task gen-menus-batch5, issue
-0b92aa72): lfosel as a six-step and oneshot, invert and unipolar as two-step entries of `gen/GenParameterMap.h`,
-which give the export's int(x + 1) the integers 0..5 and 0, 1 over equal segments of the knob, as `menu6` and
-`menu2` do; with that, and a button mapping for trig, the Gen route could be reconsidered.
+**Faust**, proposed to the Curator in the task report (ufo-design, cycle 7). With freq and trig as parameters
+and the menus stepped, the routes are bit-exact in float32 (`results/native.md`: at the defaults, and checked
+at random smooth at 3.7 Hz; square, inverted, unipolar, gain 0.6, offset 10; random at 200 Hz with exp1 3 and
+exp2 0.5), and `tools/native/check-steps.py ufo` gives the same entry on both at every knob position. On the
+host they cost 14.0 (Faust) against 18.6 (Gen) ns/sample, under 0.1% of real time; on the Genius (v22.4.0,
+block 128, `results/device-genius.md`) 7% and 6% CPU. Both fit every platform: Faust 59548 bytes on OWL1 and
+OWL2 and 55476 on OWL3, Gen 29844 and 27428 (limits 64K, 144K, 512K); the heap is a few hundred bytes
+(`results/heap.md`). What decides is the trigger: the Faust route also puts it on the first button
+(`[OWL:B1]`), the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's
+and Lich's button 1; GenPatch maps a gen~ parameter to a button only by the names `Push`, `ButtonA` ..., so on
+the Gen route trig is a parameter only. Renaming the export's trig to such a name would let the Gen route
+reconsider; until then the choice is settled.
