@@ -68,7 +68,7 @@ def faust_heap(model, tmp):
         return None
     src = os.path.join(ROOT, "patches", model, "faust")
     out = os.path.join(tmp, model + ".cpp")
-    r = subprocess.run([FAUST, "-inpl", "-mem", "-I", src, os.path.join(src, model + ".dsp"), "-o", out],
+    r = subprocess.run([FAUST, "-t", "0", "-inpl", "-mem", "-I", src, os.path.join(src, model + ".dsp"), "-o", out],
                        capture_output=True, text=True)
     if r.returncode != 0:
         raise SystemExit("check-heap: faust failed on %s:\n%s" % (model, r.stderr.strip()))

@@ -136,7 +136,8 @@ class Builder:
         deps += sorted(glob.glob(os.path.join(self.faust_dir, "*.lib")))
         if not newer(exe, *deps):
             # faust searches the last -I first: the program's own libraries before the vendored ones
-            cmd = [FAUST, "-lang", "cpp", "-single", "-a", arch, "-I", VENDOR + "/dsp", "-I", self.faust_dir]
+            # -t 0: no compile timeout (faust stops at 120 s by default; ufo takes about 4 minutes)
+            cmd = [FAUST, "-lang", "cpp", "-single", "-t", "0", "-a", arch, "-I", VENDOR + "/dsp", "-I", self.faust_dir]
             if defn != "process":
                 cmd += ["-pn", defn]
             run(cmd + [self.dsp, "-o", cpp])

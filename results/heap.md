@@ -28,6 +28,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | sature-delay | gen | 1114940 | m_delayR_24 524304 | 8 | – | **over** | fits | fits | 1116584 | 0.9996 |
 | tape-hysteresis | faust | 188 | mydsp 124 | 9 | 0 | fits | fits | fits | 1728 | 0.3917 |
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
+| ufo | faust | 256 | mydsp 160 | 13 | 0 | fits | fits | fits | – | – |
+| ufo | gen | 576 | params 440 | 2 | – | fits | fits | fits | – | – |
 | volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | – | – |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | – | – |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | – | – |

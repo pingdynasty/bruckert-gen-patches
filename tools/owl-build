@@ -32,8 +32,11 @@ case "$platform" in
   OWL3) limit=524288 ;;
   *) echo "owl-build: platform must be OWL1, OWL2 or OWL3" >&2; exit 1 ;;
 esac
+# Faust: no compile timeout (faust's default is 120 s; ufo's Faust port takes about 4 minutes), else OwlProgram's
+# FAUSTFLAGS (-light). FAUST_TIMEOUT sets the timeout in seconds.
+mkargs=()
 case "$kind" in
-  faust) var=FAUST ;;
+  faust) var=FAUST; mkargs=(FAUSTFLAGS="-light -t ${FAUST_TIMEOUT:-0}") ;;
   gen)   var=GEN ;;
   *) echo "owl-build: kind must be faust or gen" >&2; exit 1 ;;
 esac
@@ -46,7 +49,7 @@ for t in $targets; do
     rm -f "$out/patch.opt"
     log="$out/patch-O3.log"
     status=0
-    make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t" > "$log" 2>&1 || status=$?
+    make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" ${mkargs[@]+"${mkargs[@]}"} "$t" > "$log" 2>&1 || status=$?
     cat "$log"
     if [ "$status" -eq 0 ] && fits "$out"; then
       rm -rf "$out/Os"
@@ -58,7 +61,7 @@ for t in $targets; do
     echo "owl-build: the OWL1 build does not fit 64K at OwlProgram's -O3; building it again at -Os (D23)"
     rm -f "$out/patch.bin" "$out/patch.elf"
     rm -rf "$out/Os"; mkdir -p "$out/Os"
-    CPPFLAGS="$os_flags" make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out/Os" "$var=$name" "$t"
+    CPPFLAGS="$os_flags" make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out/Os" "$var=$name" ${mkargs[@]+"${mkargs[@]}"} "$t"
     if ! fits "$out/Os"; then
       echo "owl-build: the OWL1 build does not fit 64K at -Os either" >&2; exit 1
     fi
@@ -67,7 +70,7 @@ for t in $targets; do
     echo "owl-build: $out/patch.bin built at -Os, $(wc -c < "$out/patch.bin" | tr -d ' ') bytes (patch.opt)"
     continue
   fi
-  make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" "$t"
+  make -s PLATFORM="$platform" PATCHSOURCE="$src" BUILD="$out" "$var=$name" ${mkargs[@]+"${mkargs[@]}"} "$t"
   if [ "$t" = patch ] && ! fits "$out"; then
     echo "owl-build: $out/patch.bin is $(wc -c < "$out/patch.bin" | tr -d ' ') bytes, over the $platform limit of $limit" >&2
     rm -f "$out/patch.bin"; exit 1

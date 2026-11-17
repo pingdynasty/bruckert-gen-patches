@@ -28,6 +28,8 @@ Each model renders three fixed inputs (impulse, noise burst, sine sweep; `none` 
 | sature-delay | gen | ok | -4.6 | -12.8 | deterministic | 0.0097 | -10.2 | 0 | 57.6 | 0.28 | 3.69 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | tape-hysteresis | faust | ok | 1.5 | -2.8 | none | 3.97e-05 | -68.0 | 0 | 33.6 | 0.16 | 2.15 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | tape-hysteresis | gen | ok | 1.5 | -2.8 | none | 3.97e-05 | -68.0 | 0 | 36.1 | 0.17 | 2.31 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| ufo | faust | ok | 0.0 | -0.0 | deterministic | 0 (bit-exact) | – | 0 | 13.2 | 0.06 | 0.85 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
+| ufo | gen | ok | 0.0 | -0.0 | deterministic | 0 (bit-exact) | – | 0 | 17.4 | 0.08 | 1.11 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | faust | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 68.9 | 0.33 | 4.41 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-drama | gen | ok | -5.6 | -13.0 | none | 0.000764 | -46.0 | 0 | 61.9 | 0.30 | 3.96 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
 | volt-syphon | faust | ok | -9.1 | -14.8 | deterministic | 0.00142 | -42.2 | 0 | 59.1 | 0.28 | 3.79 (64) | defaults | 2026-11-17 | arm64 Apple M1 Pro |  |
@@ -41,4 +43,4 @@ Hosts and tools:
 
 - Apple M1 Pro (arm64, Darwin 25.6.0): FAUST Version 2.88.0; Apple clang version 21.0.0 (clang-2100.3.34.2); Python 3.14.0, numpy 2.5.5
 
-Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches e589239.
+Sources: faust-gen-patches 5600be9; owl-gen-patches 0c0937c; owl-gen-patches 2215f6c; owl-gen-patches 224b88f; owl-gen-patches 2b29781; owl-gen-patches e589239.

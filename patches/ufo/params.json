@@ -1,0 +1,46 @@
+{
+  "model": "ufo",
+  "gen": "ufo",
+  "parameters": [
+    {
+      "name": "lfosel",
+      "owl": "A"
+    },
+    {
+      "name": "exp1",
+      "owl": "B"
+    },
+    {
+      "name": "expc",
+      "owl": "C"
+    },
+    {
+      "name": "exp2",
+      "owl": "D"
+    },
+    {
+      "name": "oneshot",
+      "owl": "E"
+    },
+    {
+      "name": "shotnumbers",
+      "owl": "AA"
+    },
+    {
+      "name": "gain",
+      "owl": "AB"
+    },
+    {
+      "name": "offset",
+      "owl": "AC"
+    },
+    {
+      "name": "invert",
+      "owl": "AD"
+    },
+    {
+      "name": "unipolar",
+      "owl": "AE"
+    }
+  ]
+}
