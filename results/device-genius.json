@@ -865,8 +865,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 3,
-   "memory_bytes": 1744,
-   "binary_bytes": 50340,
+   "memory_bytes": 1792,
+   "binary_bytes": 52004,
    "params": [
     "probability",
     "trigmode",
@@ -875,8 +875,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54)"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54) and ButtonA (BUTTON_A) ORed into the external trigger, a rising edge of in1 through 0.1 (issue a13e3dbd)"
   },
   {
    "model": "bernoulli-gate",
@@ -887,8 +887,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 2,
-   "memory_bytes": 3696,
-   "binary_bytes": 19436,
+   "memory_bytes": 3768,
+   "binary_bytes": 19692,
    "params": [
     "probability",
     "trigmode",
@@ -897,8 +897,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54)"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54) and ButtonA (BUTTON_A) ORed into the external trigger, a rising edge of in1 through 0.1 (issue a13e3dbd)"
   },
   {
    "model": "poisson-cloud",
@@ -909,8 +909,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 3,
-   "memory_bytes": 1824,
-   "binary_bytes": 54188,
+   "memory_bytes": 1896,
+   "binary_bytes": 50804,
    "params": [
     "interval",
     "jitter",
@@ -922,8 +922,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with the D55 ids"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with the D55 ids, ButtonA starting and ButtonB stopping the burst (issue a13e3dbd)"
   },
   {
    "model": "poisson-cloud",
@@ -934,8 +934,8 @@
    "date": "2026-11-17",
    "status": "ok",
    "cpu_pct": 2,
-   "memory_bytes": 3856,
-   "binary_bytes": 20236,
+   "memory_bytes": 4008,
+   "binary_bytes": 20492,
    "params": [
     "interval",
     "jitter",
@@ -947,8 +947,8 @@
    ],
    "params_registered": true,
    "seconds": 5,
-   "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; occurrences 1..1000 (D53); with the D55 ids"
+   "session": "cycle9-worker3-u7cv4h2r",
+   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; occurrences 1..1000 (D53); with the D55 ids, ButtonA starting and ButtonB stopping the burst (issue a13e3dbd)"
   },
   {
    "model": "cswitch-tremolo",

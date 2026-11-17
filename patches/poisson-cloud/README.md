@@ -3,7 +3,7 @@
 OWL sources of Max Bruckert's `poisson-cloud` gen~ model, from both routes.
 
 - `faust/poisson-cloud.dsp` (OwlProgram `FAUST=poisson-cloud`): Stéphane Letz's Faust port, faust-gen-patches commit `5600be9`, `dsp/poisson-cloud.dsp`, with `[OWL:<id>]` metadata on the parameters (by `scripts/prepare-patch.py`). MIT, notice kept (`LICENSE-MIT`).
-- `gen/poisson_cloud.cpp`, `.h` (OwlProgram `GEN=poisson_cloud`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, edited by hand for OWL (`scripts/prepare-patch.py` MODEL_FIXES, docs/decisions.md D47; the changes are listed at the top of the .cpp). Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for Export, or GPLv3; see the header of the files) and **used here under GPLv3**. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
+- `gen/poisson_cloud.cpp`, `.h` (OwlProgram `GEN=poisson_cloud`): the C++ Max 9 exports from the gen~ patch, faust-gen-patches `ref/export/`, edited by hand by `scripts/prepare-patch.py` (MODEL_FIXES "gen", `docs/decisions.md` D47, the edits marked at the top of the file). Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for Export, or GPLv3; see the header of the files) and **used here under GPLv3**. `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`.
 
 ## Parameters
 
@@ -23,8 +23,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 55964 | 55964 | 54188 | 151192 | 150296 | 59735 |
-| gen | 19324 | 19324 | 20236 | 151432 | 134024 | 56031 |
+| faust | 53924 | 53924 | 50804 | 151192 | 150312 | 60390 |
+| gen | 19900 | 19900 | 20492 | 151432 | 134024 | 56820 |
 
 ## Notes
 
@@ -32,7 +32,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 Adaptation (G1, 2 in / 3 out to 2 / 2, D51, routing D49): the pulse stream (out1) on the left, sample-exact,
 and on the gate output PUSH; the activity (out3, 1 while a burst runs) on the right and on output parameter G
 (`active>`); the counter (out2, 1..occurrences) on output parameter F as count / occurrences (`count>`, the
-burst's progress, 0..1). The start and stop triggers stay the left and right inputs. loop (0/1, compared with
+burst's progress, 0..1). The start and stop triggers stay the left and right inputs, ORed with the device's
+buttons and gate ins (issue a13e3dbd): a rising edge of `ButtonA` (`BUTTON_A`) also starts a burst and
+`ButtonB` (`BUTTON_B`) held also stops it (`[OWL:B1]`, `[OWL:B2]` on the Faust route; export parameters added
+through MODEL_FIXES "gen" that GenPatch maps by their names; params.json `"buttons"`). loop (0/1, compared with
 0.5) is stepped (D39, menu2 / GEN_SCALE_INT, 2); interval (1..30000 ms) gets a log taper by hand (D51: D4
 covers Hz parameters only; linear, the default 250 ms would sit at 0.8 % of the knob).
 
@@ -56,5 +59,6 @@ button LED elsewhere; B6: the Witch's gate out 2, D54). Each device's jack per o
 
 Native check (`tools/native-render poisson-cloud --faust-dir patches/poisson-cloud/faust --gen-dir patches/poisson-cloud/gen`, results/native.*): every routed output
 and the adapted Faust `process`'s two audio outputs are finite and not silent over the three signals; heap
-(`scripts/check-heap.py`, `results/heap.md`): Faust 152 bytes, Gen 312 bytes. Route: Gen (DESIGN.md, D55).
+(`scripts/check-heap.py`, `results/heap.md`): Faust 176 bytes, Gen 412 bytes. Route: Gen (DESIGN.md, D55).
+The routes are bit-exact, also with the buttons pressed (`--set ButtonA=1`, `ButtonB=1`).
 <!-- /notes -->

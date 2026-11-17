@@ -16,7 +16,9 @@ delete web/patches/*.js). Nothing about a model is written by hand: for each one
   docs/mappings.md                       the control of each parameter on each device
 
 An adapted model also gets its routed outputs (params.json "outputs" and the output rows of docs/mappings.md,
-D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right). It
+D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right); a model
+that reads the device buttons its `buttons` (params.json "buttons" and the button rows of docs/mappings.md,
+issue a13e3dbd: each with its control per device). It
 copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
 web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
 an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
@@ -54,10 +56,12 @@ def routed_outputs(pj):
             if o["to"] not in ("left", "right")]
 
 
-def parse_mappings(path, outputs=False):
+def parse_mappings(path, outputs=False, buttons=False):
     """{device: [(model, parameter, id, control)]}, the rows of docs/mappings.md's per-device tables. A row whose
     name ends with '>' is a routed output (its id PARAMETER_F ..., PUSHBUTTON, BUTTON_B or BUTTON_F, its control
-    the jack): with outputs=True only those, as (model, output, OwlProgram id, jack); otherwise only the rest."""
+    the jack): with outputs=True only those, as (model, output, OwlProgram id, jack). A row with a BUTTON_ id and
+    no '>' is a button the model reads (params.json "buttons", issue a13e3dbd): with buttons=True only those, as
+    (model, button, OwlProgram id, control). Otherwise only the rest, the parameters."""
     tables, device = {}, None
     for line in open(path, encoding="utf-8"):
         h = re.match(r"^## (\S+)\s*$", line)
@@ -75,6 +79,12 @@ def parse_mappings(path, outputs=False):
                     tables.setdefault(device, []).append((cells[0], cells[1], cells[2].strip("`"), cells[3]))
                 continue
             if outputs:
+                continue
+            if re.fullmatch(r"`BUTTON_[A-H]`", cells[2]):
+                if buttons:
+                    tables.setdefault(device, []).append((cells[0], cells[1], cells[2].strip("`"), cells[3]))
+                continue
+            if buttons:
                 continue
             m = re.fullmatch(r"`PARAMETER_([A-D]?[A-H])`", cells[2])
             if not m:
@@ -264,6 +274,33 @@ def model_outputs(model, pj, jacks):
     return outs
 
 
+# the buttons a model reads (params.json "buttons", issue a13e3dbd): the OwlProgram id of each "owl", and its
+# button number (OpenWareMidiControl.h: BUTTON_A..D 4..7), which the device drawings' buttons press
+BUTTON_IDS = {"B1": "BUTTON_A", "B2": "BUTTON_B", "B3": "BUTTON_C", "B4": "BUTTON_D"}
+
+
+def model_buttons(model, pj, rows):
+    """The buttons a model reads, for the page: name, OwlProgram id, button number and the control on each
+    device (docs/mappings.md's button rows, parse_mappings(buttons=True))."""
+    out = []
+    for b in pj.get("buttons", []):
+        bid = BUTTON_IDS.get(b["owl"])
+        if not bid:
+            raise SystemExit(f"web-data: {model}: button {b}")
+        e = {"name": b["name"], "id": bid, "button": 4 + "ABCD".index(bid[-1]), "devices": {}}
+        for d in DEVICES:
+            got = [r for r in rows.get(d, []) if r[0] == model and r[1] == b["name"]]
+            if len(got) != 1 or got[0][2] != bid:
+                raise SystemExit(f"web-data: {model} on {d}: mappings.md has {got} for button {b['name']} ({bid})")
+            e["devices"][d] = got[0][3]
+        out.append(e)
+    for d in DEVICES:
+        extra = sorted({r[1] for r in rows.get(d, []) if r[0] == model} - {b["name"] for b in out})
+        if extra:
+            raise SystemExit(f"web-data: {model} on {d}: mappings.md has buttons {extra} that params.json does not list")
+    return out
+
+
 def web_build(model, route):
     return os.path.join(ROOT, "build", "patches", model, route, "web", "web", "patch.js")
 
@@ -275,6 +312,7 @@ def main():
 
     tables = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"))
     jacks = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), outputs=True)
+    btn_rows = parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), buttons=True)
     mapped = None
     for d in DEVICES:
         ms = {row[0] for row in tables.get(d, [])}
@@ -351,6 +389,9 @@ def main():
         if pj.get("outputs"):
             entry["audio"] = {side: [o["output"] for o in pj["outputs"] if o["to"] == side] for side in ("left", "right")}
             entry["outputs"] = outs
+        btns = model_buttons(m, pj, btn_rows)
+        if btns:
+            entry["buttons"] = btns
         out_models.append(entry)
 
     keep = {os.path.basename(f) for mm in out_models for f in mm["files"].values()}

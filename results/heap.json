@@ -91,30 +91,30 @@
   {
    "model": "bernoulli-gate",
    "route": "faust",
-   "heap_bytes": 148,
+   "heap_bytes": 168,
    "largest": {
     "name": "mydsp",
-    "bytes": 100
+    "bytes": 112
    },
-   "allocations": 7,
+   "allocations": 8,
    "static_bytes": 0,
    "platforms": {
     "OWL1": "fits",
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "1a7b9c686dc63ad06a92ff88e2c5902c53879c22189b2ae2a1b41965d52a476f",
-   "genius_bytes": 1744,
+   "sources_sha256": "dbe3116e4e206d0c20e1bed1523053c09b012f08478d58585783901ef50b643a",
+   "genius_bytes": 1792,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.2984
+   "genius_ratio": 0.3088
   },
   {
    "model": "bernoulli-gate",
    "route": "gen",
-   "heap_bytes": 216,
+   "heap_bytes": 268,
    "largest": {
     "name": "params",
-    "bytes": 132
+    "bytes": 176
    },
    "allocations": 2,
    "static_bytes": null,
@@ -123,10 +123,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "2c596a8d3815ac3ad57740b8ee5387b4ed7c700bc20600cff826919eba63adba",
-   "genius_bytes": 3696,
+   "sources_sha256": "5e34f0111a3aa189bcd1b73f001eaaab69f31605ae52b6e34eecd6533abc27dc",
+   "genius_bytes": 3768,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.0882
+   "genius_ratio": 0.1063
   },
   {
    "model": "cswitch-tremolo",
@@ -491,30 +491,30 @@
   {
    "model": "poisson-cloud",
    "route": "faust",
-   "heap_bytes": 152,
+   "heap_bytes": 176,
    "largest": {
     "name": "mydsp",
-    "bytes": 104
+    "bytes": 120
    },
-   "allocations": 7,
+   "allocations": 8,
    "static_bytes": 0,
    "platforms": {
     "OWL1": "fits",
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "8db9d26f272d4787d2dbd272e24daa997b8c442e6a4b3e94f2f20b618acde83d",
-   "genius_bytes": 1824,
+   "sources_sha256": "e0d63f4e4bc47f6085fdfcb0e001ea0258c6a6f2705202939cd2dfe4646c3932",
+   "genius_bytes": 1896,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.2639
+   "genius_ratio": 0.2716
   },
   {
    "model": "poisson-cloud",
    "route": "gen",
-   "heap_bytes": 312,
+   "heap_bytes": 412,
    "largest": {
     "name": "params",
-    "bytes": 220
+    "bytes": 308
    },
    "allocations": 2,
    "static_bytes": null,
@@ -523,10 +523,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "145306becd8a618135393cff031b3e1e1fb27796790889e9831e47e9813318df",
-   "genius_bytes": 3856,
+   "sources_sha256": "d929a4408ee0ff647632f39f9ac69bf5ffc96a071240beb3b3a2fa0fb5a43c95",
+   "genius_bytes": 4008,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.1196
+   "genius_ratio": 0.1493
   },
   {
    "model": "precision-svf-48db",

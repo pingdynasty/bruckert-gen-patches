@@ -13,6 +13,9 @@
   '>', the "to" as OWL id) and in docs/mappings.md on every device (OwlProgram id PARAMETER_F ..., PUSHBUTTON,
   BUTTON_B, BUTTON_F), with the same jack; a jack must be one the device writes (docs/devices.md), and on the
   Genius the first two output parameters take CV A out and CV B out, in the order params.json lists them.
+- The buttons a model reads (params.json "buttons": B1 ..., issue a13e3dbd) have a row each in its Mapping table
+  (the GenPatch name, ButtonA ..., and the "owl" id) and in docs/mappings.md on every device (BUTTON_A ...), with
+  the same control, one that sets that button on the device (docs/devices.md), or "none (...)".
 - Every model (params.json, with or without a DESIGN.md): a parameter on BA..BD starts within 0.05 of 0.53 of its
   travel on both routes, the Witch's default CV in 1-4 attenuation, which the parameter's default overwrites at
   load (issue 7adb8c30, docs/devices.md Witch).
@@ -55,6 +58,19 @@ WRITES = {
     "Witch": {"PARAMETER_F", "PARAMETER_G", "PUSHBUTTON", "BUTTON_B", "BUTTON_F"},
     "Magus": READS["Magus"],
     "Lich": {"PARAMETER_F", "PARAMETER_G", "PUSHBUTTON", "BUTTON_B"},
+}
+
+
+# The buttons a model reads (params.json "buttons", issue a13e3dbd): the OwlProgram id of each "owl" (FaustSource
+# [OWL:B1] is BUTTON_A, ...), and the buttons each device's buttons and gate inputs set (docs/devices.md, "Buttons a
+# patch reads").
+BUTTON_IDS = {"B1": "BUTTON_A", "B2": "BUTTON_B", "B3": "BUTTON_C", "B4": "BUTTON_D"}
+BUTTON_READS = {
+    "Modular": {"PUSHBUTTON", "BUTTON_A"},
+    "Genius": {"PUSHBUTTON", "BUTTON_A", "BUTTON_B"},
+    "Witch": {"PUSHBUTTON", "BUTTON_A", "BUTTON_B", "BUTTON_C", "BUTTON_D"},
+    "Magus": set(),
+    "Lich": {"PUSHBUTTON", "BUTTON_A", "BUTTON_B"},
 }
 
 
@@ -239,7 +255,7 @@ def check_outputs(dev, model, outs, mapping, seen):
 
 
 def check_mappings(designs):
-    """designs: {model: (params, mapping of the DESIGN.md, routed outputs)}"""
+    """designs: {model: (params, mapping of the DESIGN.md, routed outputs, buttons)}"""
     errors = []
     text = read(os.path.join(ROOT, "docs", "mappings.md"))
     secs = sections(text, 2)
@@ -260,8 +276,22 @@ def check_mappings(designs):
             if (model, name) in seen:
                 errors.append("mappings.md: %s: %s %s listed twice" % (dev, model, name))
             seen[(model, name)] = (pid, control)
-        for model, (params, mapping, outs) in sorted(designs.items()):
+        for model, (params, mapping, outs, btns) in sorted(designs.items()):
             errors += check_outputs(dev, model, outs, mapping, seen)
+            for name, owl in btns:
+                if (model, name) not in seen:
+                    errors.append("mappings.md: %s: no row for %s button %s" % (dev, model, name))
+                    continue
+                pid, control = seen[(model, name)]
+                if pid != BUTTON_IDS[owl]:
+                    errors.append("mappings.md: %s: %s button %s is %s, params.json has %s (%s)"
+                                  % (dev, model, name, pid, owl, BUTTON_IDS[owl]))
+                if not control.startswith("none") and pid not in BUTTON_READS[dev]:
+                    errors.append("mappings.md: %s: %s button %s: the %s does not read %s"
+                                  % (dev, model, name, dev, pid))
+                if mapping.get(name, {}).get(dev) != control:
+                    errors.append("mappings.md: %s: %s button %s control %r, DESIGN.md has %r"
+                                  % (dev, model, name, control, mapping.get(name, {}).get(dev)))
             names = sorted(p["name"] for p in params)
             if dev == "Genius":
                 cv = dict(zip(names[:2], ("CV A in", "CV B in")))
@@ -342,12 +372,15 @@ def main():
             params, outs = pj["parameters"], routed_outputs(pj)
             if any(to not in OUT_IDS for _, to in outs):
                 raise ValueError("an output to %s" % [to for _, to in outs if to not in OUT_IDS])
+            btns = [(b["name"], b["owl"]) for b in pj.get("buttons", [])]
+            if any(owl not in BUTTON_IDS for _, owl in btns):
+                raise ValueError("a button %s" % [owl for _, owl in btns if owl not in BUTTON_IDS])
         except (OSError, ValueError, KeyError) as e:
             errors.append("%s: params.json: %s" % (model, e))
             continue
-        errs, mapping, text = check_design(model, params, h2, h3, outs)
+        errs, mapping, text = check_design(model, params, h2, h3, outs + btns)
         errors += ["%s: DESIGN.md: %s" % (model, e) for e in errs]
-        designs[model] = (params, mapping, outs)
+        designs[model] = (params, mapping, outs, btns)
         cited |= {("patches/%s/DESIGN.md" % model, int(n)) for n in CITE.findall(text)}
     for doc in ("mappings.md", "design-template.md"):
         cited |= {("docs/" + doc, int(n)) for n in CITE.findall(read(os.path.join(ROOT, "docs", doc)))}

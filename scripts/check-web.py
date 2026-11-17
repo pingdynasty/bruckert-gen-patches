@@ -15,6 +15,8 @@
 - an adapted model's routed outputs (params.json "outputs", D49) are in the data with their jack on every
   device, as docs/mappings.md's output rows give them (scripts/web-data.py model_outputs), and its audio
   routing (which port outputs the page plays on left and right);
+- the buttons a model reads (params.json "buttons", issue a13e3dbd) are in the data with their control on every
+  device, as docs/mappings.md's button rows give them (scripts/web-data.py model_buttons);
 - web/patches/ holds no file the data does not use.
 
 A model that docs/mappings.md maps on every device but that is not on the page yet is reported; with --strict
@@ -65,6 +67,7 @@ def main():
 
     tables = wd.parse_mappings(os.path.join(ROOT, "docs", "mappings.md"))
     jacks = wd.parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), outputs=True)
+    btn_rows = wd.parse_mappings(os.path.join(ROOT, "docs", "mappings.md"), buttons=True)
     used = set()
     page = set()
     for m in data.get("models", []):
@@ -84,6 +87,13 @@ def main():
             want_outs = m.get("outputs")
         if m.get("outputs") != want_outs:
             errs.append(f"{where}: outputs {m.get('outputs')}, params.json and docs/mappings.md give {want_outs}")
+        try:
+            want_btns = wd.model_buttons(name, pjall, btn_rows) or None
+        except SystemExit as e:
+            errs.append(f"{where}: {e}")
+            want_btns = m.get("buttons")
+        if m.get("buttons") != want_btns:
+            errs.append(f"{where}: buttons {m.get('buttons')}, params.json and docs/mappings.md give {want_btns}")
         if pjall.get("outputs"):
             audio = {side: [o["output"] for o in pjall["outputs"] if o["to"] == side] for side in ("left", "right")}
             if m.get("audio") != audio:

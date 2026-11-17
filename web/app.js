@@ -120,8 +120,42 @@ function draw() {
   for (const tr of tb.children) {
     if (uq.some((p) => p.pid === +tr.dataset.pid)) { tr.classList.add("unquantized"); tr.title = `${tr.title} (not quantized on this route)`.trim(); }
   }
+  drawButtons();
   drawOutputs();
   update();
+}
+
+// the device buttons a model reads (data: `buttons`, issue a13e3dbd): the control that sets each on this device;
+// the drawing's buttons press the same OwlProgram buttons, so they drive the model's triggers here too
+function drawButtons() {
+  const bs = state.model.buttons || [];
+  $("buttonsBox").hidden = !bs.length;
+  const tb = $("buttons");
+  tb.textContent = "";
+  for (const b of bs) {
+    const ctl = b.devices[state.device];
+    const tr = document.createElement("tr");
+    if (ctl.startsWith("none")) tr.className = "none";
+    for (const s of [b.name, b.id, ctl, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    tb.appendChild(tr);
+  }
+  $("buttonsNote").textContent = bs.length
+    ? "Press the button on the drawing to trigger; on the device its gate input does the same, read once per block."
+    : "";
+  updateButtons();
+}
+
+function updateButtons() {
+  const bs = state.model.buttons || [];
+  const rows = $("buttons").children;
+  bs.forEach((b, i) => {
+    const td = rows[i] && rows[i].lastChild;
+    if (!td) return;
+    const on = (state.buttons & (1 << b.button)) !== 0;
+    td.textContent = on ? "pressed" : "";
+    td.classList.toggle("lit", on);
+  });
 }
 
 // an adapted model's routed outputs (data: `outputs`, `audio`; docs/decisions.md D49, D54, D56): the jack each
@@ -237,6 +271,7 @@ function message(m) {
     }
     if (m.buttons !== state.buttons) { state.buttons = m.buttons; update(); }
     if (m.values) state.outValues = m.values;
+    updateButtons();
     updateOutputs();
   }
 }
