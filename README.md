@@ -94,7 +94,9 @@ one patch (`<out-dir>/patch.bin`, `Test/patch`, `web/patch.js`) and fails one ov
 `scripts/build-patches.sh [-m model] [-r faust|gen] [-t target]` builds every model, route and target into
 `build/patches/`. The Gen route's name is the export's (`params.json` `"gen"`).
 
-`make check` runs the repository's checks (`scripts/check.sh`): no hardware, a few minutes.
+The native harness, `tools/native-render <model>` (both routes on the host, their agreement and cost), also needs a
+checkout of faust-gen-patches (`FAUST_GEN_PATCHES`, for the export's genlib) and a Python with numpy
+(`NATIVE_PYTHON`). `make check` runs the repository's checks (`scripts/check.sh`): no hardware, a few minutes.
 
 ## Loading and playing a patch on an OWL
 
@@ -115,7 +117,8 @@ of both routes ([web/README.md](web/README.md)). It must be served over http:
 
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
-then open http://127.0.0.1:8770/ and press **Play**.
+then open http://127.0.0.1:8770/ and press **Play**. Tested in Chrome (`tools/webtest`, headless); Firefox and Safari
+are not tested yet.
 
 ## Results
 
