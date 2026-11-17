@@ -423,3 +423,15 @@ a crossfade). No hand fix is needed.
 
 None is provisional: the Genius rows of batch 3 (task genius-web, cycle 5) can confirm them, or reopen
 frost-machine if the Gen route is much cheaper on the device.
+
+Confirmed by the Genius rows (v22.4.0, OWL3, block 128, cycle 5; they predate D32's ids): waveguide-string Gen 26%
+against Faust 28%, volt-drama Gen 21% against Faust 25%, frost-machine Faust 10% against Gen 9%. frost-machine's
+Gen route is not much cheaper on the device, so its route stays Faust.
+
+## D38. The web page plays a route as the device does, faults included (2026-11-17)
+
+Proposed by task genius-web (cycle 5), numbered by the Curator. A menu that the Faust program quantizes by hand
+(`hslider(...) : menu<N>`, D26) and the Gen route does not (issue 0b92aa72) stays playable on the Gen route of
+the page, with a note derived from the data (`unquantized: ["gen"]` in `web/data/models.json`, checked by
+`scripts/check-web.py`) and the parameter marked `*`, rather than being hidden. Today: pulsar-synth's wave_shape
+and win_type (its chosen route is Faust, D29).
