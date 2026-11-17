@@ -2,6 +2,8 @@
 """Estimate the heap each prepared model allocates at load, per route, and check it against the device RAM.
 
     scripts/check-heap.py [--write] [<model>...]
+    scripts/check-heap.py --check
+
 
 A patch's delay lines and tables are allocated on the heap when it loads, in the device's external RAM: 1M on
 OWL1 (the Modular), 8M on OWL2 and OWL3 (OwlProgram Source/owl1.ld, owl2.ld, owl3.ld; docs/devices.md). The
@@ -25,7 +27,15 @@ A route fails when its estimate exceeds a platform's RAM, unless the model's REA
 it is not offered there: a line with "not offered on OWL1" (or "on the Modular"; OWL2, OWL3 likewise). The
 exit status is 1 then (0 when everything fits or is recorded). --write writes results/heap.json and regenerates
 results/heap.md (tools/results.py). Standard library only; needs `faust` for the Faust route (skipped without).
+
+Each row records `sources_sha256`, a hash of what its estimate is made from: this script, and the route's
+sources (every file of patches/<model>/faust/, or the Gen export's .cpp and params.json). --check, the gate's
+cheap check (no faust, under a second), compares results/heap.json with the sources instead of estimating:
+every model has both rows and no other model is listed, each row's hash matches, each row's platforms follow
+from its heap_bytes and the model's "not offered" lines today, and no route is over a platform's RAM. When it
+fails, regenerate with the full run, `scripts/check-heap.py --write` (about 4 minutes, ufo's Faust compile).
 """
+import hashlib
 import json
 import os
 import re
@@ -158,6 +168,67 @@ def gen_heap(model):
             "allocations": len(allocs), "static_bytes": None}
 
 
+def sources_sha256(model, route):
+    """The hash of what a route's estimate is made from (this script and the route's sources)."""
+    d = os.path.join(ROOT, "patches", model)
+    if route == "faust":
+        files = [os.path.join(d, "faust", f) for f in sorted(os.listdir(os.path.join(d, "faust")))]
+    else:
+        gen = json.load(open(os.path.join(d, "params.json")))["gen"]
+        files = [os.path.join(d, "gen", gen + ".cpp"), os.path.join(d, "params.json")]
+    h = hashlib.sha256()
+    for f in [os.path.abspath(__file__)] + files:
+        if os.path.isfile(f):
+            h.update(os.path.relpath(f, ROOT).encode() + b"\0")
+            h.update(open(f, "rb").read())
+            h.update(b"\0")
+    return h.hexdigest()
+
+
+def check(argv):
+    """The cheap check of results/heap.json against the sources (--check); 0 if it is current and fits."""
+    regen = "regenerate it with scripts/check-heap.py --write (the full run, about 4 minutes)"
+    path = os.path.join(results.RESULTS, "heap.json")
+    if not os.path.exists(path):
+        print("check-heap: results/heap.json is missing; " + regen)
+        return 1
+    d = json.load(open(path))
+    errs = []
+    if d.get("ram_bytes") != RAM or d.get("sample_rate") != SR:
+        errs.append("ram_bytes or sample_rate differ from this script's")
+    rows = {(r["model"], r["route"]): r for r in d["rows"]}
+    want = {(m, route) for m in models() for route in ("faust", "gen")}
+    for k in sorted(want - set(rows)):
+        errs.append("%s %s: no row" % k)
+    for k in sorted(set(rows) - want):
+        errs.append("%s %s: a row for a model that is not under patches/" % k)
+    stale = []
+    for k in sorted(want & set(rows)):
+        r, (m, route) = rows[k], k
+        if r.get("sources_sha256") != sources_sha256(m, route):
+            stale.append("%s %s" % k)
+            continue
+        off = not_offered(m)
+        for p in RAM:
+            s = "not-offered" if off[p] else ("fits" if r["heap_bytes"] <= RAM[p] else "over")
+            if r["platforms"][p] != s:
+                errs.append("%s %s: %s is %s in heap.json, %s by the model's README/DESIGN today" % (
+                    m, route, p, r["platforms"][p], s))
+            elif s == "over":
+                errs.append("%s %s: %d bytes, over the %s RAM of %d, and the model does not say it is not offered"
+                            " there (\"not offered on %s\")" % (m, route, r["heap_bytes"], p, RAM[p],
+                                                               "the Modular" if p == "OWL1" else p))
+    if stale:
+        errs.append("sources changed since the estimate (%s)" % ", ".join(stale))
+    for e in errs:
+        print("check-heap: FAIL", e)
+    if errs:
+        print("check-heap: results/heap.json is not current; " + regen)
+        return 1
+    print("check-heap: results/heap.json current (%d rows)" % len(rows))
+    return 0
+
+
 def not_offered(model):
     text = ""
     for f in ("README.md", "DESIGN.md"):
@@ -196,6 +267,7 @@ def rows_for(names):
                        for p in RAM}
                 g = meas.get((m, route))
                 rows.append(dict(model=m, route=route, **est, platforms=fit,
+                                 sources_sha256=sources_sha256(m, route),
                                  genius_bytes=g, genius_idle_bytes=idle if g is not None else None,
                                  genius_ratio=(round(est["heap_bytes"] / (g - idle), 4)
                                                if g is not None and idle is not None and g > idle else None)))
@@ -203,6 +275,8 @@ def rows_for(names):
 
 
 def main(argv):
+    if "--check" in argv:
+        return check(argv)
     write = "--write" in argv
     names = [a for a in argv if not a.startswith("--")] or models()
     rows = rows_for(names)

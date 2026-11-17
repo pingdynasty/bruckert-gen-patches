@@ -11,6 +11,632 @@
  ],
  "models": [
   {
+   "model": "aether-drift",
+   "description": "A parallel cloud echo and reverb. A stereo delay of up to 2 s (del_time, glided, with one-pole damping and a DC blocker in its feedback) and an allpass reverb run side by side: the dry mono sum and part of the echoes go through eight fixed allpasses into a cross-coupled \"cloud\" tank of allpass pairs, damped and sine-modulated delays, whose feedback is rev_size. Echoes and reverb are summed, mixed with the dry signal, gained, soft-clipped by tanh and DC-blocked. For ambient washes, long drifting echoes into a diffuse tail, and self-oscillating clouds at full feedback. Found while porting: the Faust delay was sized for 192 kHz (D31); the 2-second stereo delay alone is 1 MB, so the model is not offered on the Modular (D45); the modulation only shortens the tank delays (a gen~ quirk the port keeps).",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/aether-drift.faust.js",
+    "gen": "patches/aether-drift.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "mix",
+     "id": "A",
+     "pid": 0,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry (0) to effect (100)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "gainout",
+     "id": "AG",
+     "pid": 14,
+     "min": -60,
+     "max": 12,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "the level into the final tanh (D43)",
+     "routes": {
+      "faust": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      },
+      "gen": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "del_vol",
+     "id": "AC",
+     "pid": 10,
+     "min": -60,
+     "max": 6,
+     "init": -6,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "the echoes' level",
+     "routes": {
+      "faust": {
+       "min": -60,
+       "max": 6,
+       "init": -6
+      },
+      "gen": {
+       "min": -60,
+       "max": 6,
+       "init": -6
+      }
+     }
+    },
+    {
+     "name": "del_time",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the delay time, in percent of 2 s, glided (D19)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    },
+    {
+     "name": "del_fb",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 100,
+     "init": 60,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the echoes' feedback (100: endless, self-sustaining)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 60
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 60
+      }
+     }
+    },
+    {
+     "name": "del_damp",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 100,
+     "init": 30,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "one-pole damping of the echoes",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 30
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 30
+      }
+     }
+    },
+    {
+     "name": "del_to_rev",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "how much of the echoes feeds the reverb",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "rev_vol",
+     "id": "AD",
+     "pid": 11,
+     "min": -60,
+     "max": 6,
+     "init": -6,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "the reverb's level",
+     "routes": {
+      "faust": {
+       "min": -60,
+       "max": 6,
+       "init": -6
+      },
+      "gen": {
+       "min": -60,
+       "max": 6,
+       "init": -6
+      }
+     }
+    },
+    {
+     "name": "rev_size",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 99,
+     "init": 85,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the tank's feedback: the length of the tail",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 99,
+       "init": 85
+      },
+      "gen": {
+       "min": 0,
+       "max": 99,
+       "init": 85
+      }
+     }
+    },
+    {
+     "name": "rev_diff",
+     "id": "AE",
+     "pid": 12,
+     "min": 0,
+     "max": 100,
+     "init": 85,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the tank's allpass diffusion",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 85
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 85
+      }
+     }
+    },
+    {
+     "name": "rev_damp",
+     "id": "AF",
+     "pid": 13,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the tank's damping",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    },
+    {
+     "name": "rev_mod",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the tank's modulation depth: the drift",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 40
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "mix": {
+      "kind": "none",
+      "text": "none (default 50; not on the Modular, D45)"
+     },
+     "del_time": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular, D45)"
+     },
+     "del_fb": {
+      "kind": "none",
+      "text": "none (default 60; not on the Modular, D45)"
+     },
+     "rev_size": {
+      "kind": "none",
+      "text": "none (default 85; not on the Modular, D45)"
+     },
+     "rev_mod": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular, D45)"
+     },
+     "del_damp": {
+      "kind": "none",
+      "text": "none (default 30; not on the Modular, D45)"
+     },
+     "del_to_rev": {
+      "kind": "none",
+      "text": "none (default 50; not on the Modular, D45)"
+     },
+     "del_vol": {
+      "kind": "none",
+      "text": "none (default -6; not on the Modular, D45)"
+     },
+     "rev_vol": {
+      "kind": "none",
+      "text": "none (default -6; not on the Modular, D45)"
+     },
+     "rev_diff": {
+      "kind": "none",
+      "text": "none (default 85; not on the Modular, D45)"
+     },
+     "rev_damp": {
+      "kind": "none",
+      "text": "none (default 40; not on the Modular, D45)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0; not on the Modular, D45)"
+     }
+    },
+    "Genius": {
+     "mix": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "del_time": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "del_fb": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "rev_size": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rev_mod": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "del_damp": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "del_to_rev": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "del_vol": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rev_vol": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rev_diff": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rev_damp": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "gainout": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "mix": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "del_time": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "del_fb": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "rev_size": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "rev_mod": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "del_damp": {
+      "kind": "none",
+      "text": "none (default 30)"
+     },
+     "del_to_rev": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "del_vol": {
+      "kind": "none",
+      "text": "none (default -6)"
+     },
+     "rev_vol": {
+      "kind": "none",
+      "text": "none (default -6)"
+     },
+     "rev_diff": {
+      "kind": "none",
+      "text": "none (default 85)"
+     },
+     "rev_damp": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "mix": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "del_time": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "del_fb": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "rev_size": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "rev_mod": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "del_damp": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "del_to_rev": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "del_vol": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "rev_vol": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     },
+     "rev_diff": {
+      "kind": "port",
+      "port": 13,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 13 (encoder 3, select)"
+     },
+     "rev_damp": {
+      "kind": "port",
+      "port": 14,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 14 (encoder 3, select)"
+     },
+     "gainout": {
+      "kind": "port",
+      "port": 15,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 15 (encoder 4, select)"
+     }
+    },
+    "Lich": {
+     "mix": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "del_time": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "del_fb": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "rev_size": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "rev_mod": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "del_damp": {
+      "kind": "none",
+      "text": "none (default 30)"
+     },
+     "del_to_rev": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "del_vol": {
+      "kind": "none",
+      "text": "none (default -6)"
+     },
+     "rev_vol": {
+      "kind": "none",
+      "text": "none (default -6)"
+     },
+     "rev_diff": {
+      "kind": "none",
+      "text": "none (default 85)"
+     },
+     "rev_damp": {
+      "kind": "none",
+      "text": "none (default 40)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   }
+  },
+  {
    "model": "curvature-shaper",
    "description": "A symmetric S-curve and its exact inverse, as a signal processor. Input 1 is a phase, 0 to 1; the model bends it along a dual-power curve: shape above 0 eases in on the first half and out on the second (an S-curve), 0 is a straight line, below 0 is the exact inverse of the S-curve (steep in the middle, flat at the ends). The exponent is 2^(shape x steepness), so steepness sets how far the extreme settings go. Input 2 adds to shape at audio rate. Output 2 is the curve, 0 to 1; output 1 is the same curve scaled from a to b.",
    "route": "faust",
@@ -1470,32 +2096,28 @@
    "devices": {
     "Modular": {
      "size": {
-      "kind": "knob",
-      "knob": "A",
-      "text": "Knob + CV A"
+      "kind": "none",
+      "text": "none (default 1; not on the Modular, D45)"
      },
      "decay": {
-      "kind": "knob",
-      "knob": "B",
-      "text": "Knob + CV B"
+      "kind": "none",
+      "text": "none (default 4.5; not on the Modular, D45)"
      },
      "damping": {
-      "kind": "knob",
-      "knob": "C",
-      "text": "Knob + CV C"
+      "kind": "none",
+      "text": "none (default 0.35; not on the Modular, D45)"
      },
      "mix": {
-      "kind": "knob",
-      "knob": "D",
-      "text": "Knob + CV D"
+      "kind": "none",
+      "text": "none (default 50; not on the Modular, D45)"
      },
      "mod_amt": {
       "kind": "none",
-      "text": "none (default 3)"
+      "text": "none (default 3; not on the Modular, D45)"
      },
      "mod_rate": {
       "kind": "none",
-      "text": "none (default 0.7)"
+      "text": "none (default 0.7; not on the Modular, D45)"
      }
     },
     "Genius": {
@@ -2957,44 +3579,40 @@
    "devices": {
     "Modular": {
      "time": {
-      "kind": "knob",
-      "knob": "A",
-      "text": "Knob + CV A"
+      "kind": "none",
+      "text": "none (default 250; not on the Modular, D45)"
      },
      "fb": {
-      "kind": "knob",
-      "knob": "B",
-      "text": "Knob + CV B"
+      "kind": "none",
+      "text": "none (default 0.5; not on the Modular, D45)"
      },
      "crush": {
-      "kind": "knob",
-      "knob": "C",
-      "text": "Knob + CV C"
+      "kind": "none",
+      "text": "none (default 0; not on the Modular, D45)"
      },
      "mix_bal": {
-      "kind": "knob",
-      "knob": "D",
-      "text": "Knob + CV D"
+      "kind": "none",
+      "text": "none (default 0.5; not on the Modular, D45)"
      },
      "tilt": {
       "kind": "none",
-      "text": "none (default 0)"
+      "text": "none (default 0; not on the Modular, D45)"
      },
      "mode": {
       "kind": "none",
-      "text": "none (default 0)"
+      "text": "none (default 0; not on the Modular, D45)"
      },
      "freq": {
       "kind": "none",
-      "text": "none (default 1000)"
+      "text": "none (default 1000; not on the Modular, D45)"
      },
      "diff": {
       "kind": "none",
-      "text": "none (default 0)"
+      "text": "none (default 0; not on the Modular, D45)"
      },
      "pingpong": {
       "kind": "none",
-      "text": "none (default 0)"
+      "text": "none (default 0; not on the Modular, D45)"
      }
     },
     "Genius": {
@@ -4802,6 +5420,823 @@
      "uni_width": {
       "kind": "none",
       "text": "none (default 100)"
+     }
+    }
+   }
+  },
+  {
+   "model": "volt-syphon",
+   "description": "A \"starving battery\" ring modulator. Two internal carriers, a fixed sine and a sine whose pitch follows the loudness of audio in 1 between freq_min and freq_max, are crossfaded by autofollow and switched off while the input is silent. Each channel's input envelope opens a gate (threshold gate, jittered by instability noise), sags (sag, a tanh drop of the envelope), is smoothed and multiplies the carrier, into which selfmod mixes the input itself. An envelope compressor with makeup, gainout into a tanh, a DC blocker and the dry/wet mix follow. For sputtering, voltage-starved ring modulation: tones that stutter and drop out with the input, pitch that tracks the playing, broken-radio textures. Found while porting: nothing to fix; the output passes full scale only through gainout (D43).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/volt-syphon.faust.js",
+    "gen": "patches/volt-syphon.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "freq_main",
+     "id": "A",
+     "pid": 0,
+     "min": 20,
+     "max": 5000,
+     "init": 800,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the fixed carrier's frequency",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 5000,
+       "init": 800
+      },
+      "gen": {
+       "min": 20,
+       "max": 5000,
+       "init": 800
+      }
+     }
+    },
+    {
+     "name": "freq_main_amp",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1,
+     "init": 0.05,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the fixed carrier's level",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0.05
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0.05
+      }
+     }
+    },
+    {
+     "name": "freq_min",
+     "id": "AA",
+     "pid": 8,
+     "min": 20,
+     "max": 2000,
+     "init": 80,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the following carrier's pitch at silence",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 2000,
+       "init": 80
+      },
+      "gen": {
+       "min": 20,
+       "max": 2000,
+       "init": 80
+      }
+     }
+    },
+    {
+     "name": "freq_max",
+     "id": "AB",
+     "pid": 9,
+     "min": 20,
+     "max": 5000,
+     "init": 800,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the following carrier's pitch at full level",
+     "routes": {
+      "faust": {
+       "min": 20,
+       "max": 5000,
+       "init": 800
+      },
+      "gen": {
+       "min": 20,
+       "max": 5000,
+       "init": 800
+      }
+     }
+    },
+    {
+     "name": "autofollow",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "fixed carrier (0) to the input-following carrier (100)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "mix",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 100,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry (0) to wet (100)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 100
+      }
+     }
+    },
+    {
+     "name": "gate",
+     "id": "AC",
+     "pid": 10,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the gate threshold (0: open, and a larger output scale)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "sag",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "how far the envelope sags when the gate opens: the dying battery",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "tone",
+     "id": "AE",
+     "pid": 12,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "smoothing of the envelope",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "instability",
+     "id": "AD",
+     "pid": 11,
+     "min": 0,
+     "max": 100,
+     "init": 20,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "noise on the gate threshold",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 20
+      }
+     }
+    },
+    {
+     "name": "compression",
+     "id": "AF",
+     "pid": 13,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the envelope compressor, with makeup",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 50
+      }
+     }
+    },
+    {
+     "name": "selfmod",
+     "id": "AG",
+     "pid": 14,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the input mixed into the carrier",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "gainout",
+     "id": "AH",
+     "pid": 15,
+     "min": -60,
+     "max": 12,
+     "init": 0,
+     "step": 0.01,
+     "unit": "dB",
+     "scale": "linear",
+     "does": "the level into the final tanh (D43)",
+     "routes": {
+      "faust": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      },
+      "gen": {
+       "min": -60,
+       "max": 12,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "rise",
+     "id": "BA",
+     "pid": 16,
+     "min": 2,
+     "max": 2000,
+     "init": 2,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "log",
+     "does": "the envelope's rise time (D42)",
+     "routes": {
+      "faust": {
+       "min": 2,
+       "max": 2000,
+       "init": 2
+      },
+      "gen": {
+       "min": 2,
+       "max": 2000,
+       "init": 2
+      }
+     }
+    },
+    {
+     "name": "fall",
+     "id": "BB",
+     "pid": 17,
+     "min": 2,
+     "max": 2000,
+     "init": 500,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "log",
+     "does": "the envelope's fall time (D42)",
+     "routes": {
+      "faust": {
+       "min": 2,
+       "max": 2000,
+       "init": 500
+      },
+      "gen": {
+       "min": 2,
+       "max": 2000,
+       "init": 500
+      }
+     }
+    },
+    {
+     "name": "gate_gainin",
+     "id": "BC",
+     "pid": 18,
+     "min": 0,
+     "max": 15,
+     "init": 3,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the input gain into the envelopes and the pitch follower",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 15,
+       "init": 3
+      },
+      "gen": {
+       "min": 0,
+       "max": 15,
+       "init": 3
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "freq_main": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "freq_main_amp": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "autofollow": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "sag": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mix": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "freq_min": {
+      "kind": "none",
+      "text": "none (default 80)"
+     },
+     "freq_max": {
+      "kind": "none",
+      "text": "none (default 800)"
+     },
+     "gate": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "instability": {
+      "kind": "none",
+      "text": "none (default 20)"
+     },
+     "tone": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "compression": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "selfmod": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rise": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "fall": {
+      "kind": "none",
+      "text": "none (default 500)"
+     },
+     "gate_gainin": {
+      "kind": "none",
+      "text": "none (default 3)"
+     }
+    },
+    "Genius": {
+     "freq_main": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "freq_main_amp": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "autofollow": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "sag": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mix": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "freq_min": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "freq_max": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "gate": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "instability": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "tone": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "compression": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "selfmod": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "gainout": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "rise": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "fall": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "gate_gainin": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "freq_main": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "freq_main_amp": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "autofollow": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "sag": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "mix": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "freq_min": {
+      "kind": "none",
+      "text": "none (default 80)"
+     },
+     "freq_max": {
+      "kind": "none",
+      "text": "none (default 800)"
+     },
+     "gate": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "instability": {
+      "kind": "none",
+      "text": "none (default 20)"
+     },
+     "tone": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "compression": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "selfmod": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rise": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "fall": {
+      "kind": "none",
+      "text": "none (default 500)"
+     },
+     "gate_gainin": {
+      "kind": "none",
+      "text": "none (default 3)"
+     }
+    },
+    "Magus": {
+     "freq_main": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "freq_main_amp": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "autofollow": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "sag": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "mix": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "freq_min": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "freq_max": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "gate": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "instability": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     },
+     "tone": {
+      "kind": "port",
+      "port": 13,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 13 (encoder 3, select)"
+     },
+     "compression": {
+      "kind": "port",
+      "port": 14,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 14 (encoder 3, select)"
+     },
+     "selfmod": {
+      "kind": "port",
+      "port": 15,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 15 (encoder 4, select)"
+     },
+     "gainout": {
+      "kind": "port",
+      "port": 16,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 16 (encoder 4, select)"
+     },
+     "rise": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "fall": {
+      "kind": "none",
+      "text": "none (default 500)"
+     },
+     "gate_gainin": {
+      "kind": "none",
+      "text": "none (default 3)"
+     }
+    },
+    "Lich": {
+     "freq_main": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "freq_main_amp": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "autofollow": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "sag": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "mix": {
+      "kind": "none",
+      "text": "none (default 100)"
+     },
+     "freq_min": {
+      "kind": "none",
+      "text": "none (default 80)"
+     },
+     "freq_max": {
+      "kind": "none",
+      "text": "none (default 800)"
+     },
+     "gate": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "instability": {
+      "kind": "none",
+      "text": "none (default 20)"
+     },
+     "tone": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "compression": {
+      "kind": "none",
+      "text": "none (default 50)"
+     },
+     "selfmod": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "gainout": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "rise": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "fall": {
+      "kind": "none",
+      "text": "none (default 500)"
+     },
+     "gate_gainin": {
+      "kind": "none",
+      "text": "none (default 3)"
      }
     }
    }

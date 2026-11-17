@@ -7,25 +7,25 @@ OWL sources of Max Bruckert's `volt-syphon` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
 | A | freq_main | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
 | B | freq_main_amp | 0 .. 1 | 0.05 | 0 .. 1 |
-| C | freq_min | 20 .. 2000 (log) | 80 | 20 .. 2000 (log) |
-| D | freq_max | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
-| E | autofollow | 0 .. 100 | 0 | 0 .. 100 |
-| AA | mix | 0 .. 100 | 100 | 0 .. 100 |
-| AB | gate | 0 .. 100 | 0 | 0 .. 100 |
-| AC | sag | 0 .. 100 | 0 | 0 .. 100 |
-| AD | tone | 0 .. 100 | 50 | 0 .. 100 |
-| AE | instability | 0 .. 100 | 20 | 0 .. 100 |
+| AA | freq_min | 20 .. 2000 (log) | 80 | 20 .. 2000 (log) |
+| AB | freq_max | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
+| C | autofollow | 0 .. 100 | 0 | 0 .. 100 |
+| E | mix | 0 .. 100 | 100 | 0 .. 100 |
+| AC | gate | 0 .. 100 | 0 | 0 .. 100 |
+| D | sag | 0 .. 100 | 0 | 0 .. 100 |
+| AE | tone | 0 .. 100 | 50 | 0 .. 100 |
+| AD | instability | 0 .. 100 | 20 | 0 .. 100 |
 | AF | compression | 0 .. 100 | 50 | 0 .. 100 |
 | AG | selfmod | 0 .. 100 | 0 | 0 .. 100 |
 | AH | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| BA | rise | 2 .. 2000 | 2 | 2 .. 2000 |
-| BB | fall | 2 .. 2000 | 500 | 2 .. 2000 |
+| BA | rise | 2 .. 2000 (log) | 2 | 2 .. 2000 (log) |
+| BB | fall | 2 .. 2000 (log) | 500 | 2 .. 2000 (log) |
 | BC | gate_gainin | 0 .. 15 | 3 | 0 .. 15 |
 
 ## Builds
@@ -34,20 +34,20 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 55204 | 55204 | 54708 | 151240 | 150344 | 74444 |
-| gen | 26444 | 26444 | 23900 | 151384 | 150488 | 70481 |
+| faust | 55268 | 55268 | 54644 | 151240 | 150344 | 74516 |
+| gen | 27164 | 27164 | 24612 | 151384 | 150488 | 71383 |
 
 ## Notes
 
 <!-- notes -->
 - Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, AA..AH, then BA..BC; never F, G, H).
   16 parameters: the last three (`rise`, `fall`, `gate_gainin`) are on BA..BC, which few device controls
-  reach; the device design (DESIGN.md, next) chooses which parameters get knobs.
+  reach; the device design (DESIGN.md) chooses which parameters get knobs, and the ids are by importance (D42).
 - Log taper (D4, by `prepare-patch.py`): `freq_main` (20 .. 5000 Hz), `freq_min` (20 .. 2000 Hz), `freq_max`
-  (20 .. 5000 Hz). `rise` and `fall` (2 .. 2000 ms) are envelope times, not Hz: linear by D4, though they span
-  three decades; a log taper for them is a design choice. No menu parameters (issue 0b92aa72 does not apply).
+  (20 .. 5000 Hz); and `rise` and `fall` (2 .. 2000 ms, three decades), by the design (D42). No menu parameters
+  (issue 0b92aa72 does not apply).
 - Memory: a few hundred bytes on both routes, no delay lines (`results/heap.md`); fits every platform. OWL1
-  `patch.bin`: Faust 55204, Gen 26444 bytes, both at -O3.
+  `patch.bin`: Faust 55268, Gen 27164 bytes, both at -O3.
 - Both routes register the parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines are identical on the two routes).
 - Single precision (backlog: Precision): both routes render finite and not silent in float32

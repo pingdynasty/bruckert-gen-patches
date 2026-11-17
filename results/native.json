@@ -18,9 +18,9 @@
     "numpy": "2.5.5"
    },
    "source": {
-    "path": "patches/aether-drift/faust/aether-drift.dsp",
-    "repo": "owl-gen-patches",
-    "commit": "e589239"
+    "path": "dsp/aether-drift.dsp",
+    "repo": "faust-gen-patches",
+    "commit": "5600be9"
    },
    "sr": 48000,
    "precision": "float32",
@@ -130,11 +130,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 51.89,
-    "rt_pct": 0.249,
-    "us_per_block": 3.321,
+    "ns_per_sample": 55.59,
+    "rt_pct": 0.267,
+    "us_per_block": 3.558,
     "block_budget_us": 1333.333,
-    "block_pct": 0.249
+    "block_pct": 0.267
    },
    "status": "ok"
   },
@@ -266,9 +266,9 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 57.9,
+    "ns_per_sample": 57.87,
     "rt_pct": 0.278,
-    "us_per_block": 3.706,
+    "us_per_block": 3.704,
     "block_budget_us": 1333.333,
     "block_pct": 0.278
    },
@@ -3778,9 +3778,9 @@
     "numpy": "2.5.5"
    },
    "source": {
-    "path": "patches/volt-syphon/faust/volt-syphon.dsp",
-    "repo": "owl-gen-patches",
-    "commit": "e589239"
+    "path": "dsp/volt-syphon.dsp",
+    "repo": "faust-gen-patches",
+    "commit": "5600be9"
    },
    "sr": 48000,
    "precision": "float32",
@@ -3890,11 +3890,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 59.14,
-    "rt_pct": 0.284,
-    "us_per_block": 3.785,
+    "ns_per_sample": 58.71,
+    "rt_pct": 0.282,
+    "us_per_block": 3.758,
     "block_budget_us": 1333.333,
-    "block_pct": 0.284
+    "block_pct": 0.282
    },
    "status": "ok"
   },
@@ -4026,11 +4026,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 66.24,
-    "rt_pct": 0.318,
-    "us_per_block": 4.239,
+    "ns_per_sample": 65.26,
+    "rt_pct": 0.313,
+    "us_per_block": 4.176,
     "block_budget_us": 1333.333,
-    "block_pct": 0.318
+    "block_pct": 0.313
    },
    "status": "ok"
   },

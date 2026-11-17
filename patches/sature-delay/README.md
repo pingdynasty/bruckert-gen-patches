@@ -33,8 +33,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Route: **Gen** (DESIGN.md, docs/decisions.md D29): it fits the Modular at OwlProgram's flags; the routes
-  differ by single precision only (D28).
+- Route: **Gen** (DESIGN.md, docs/decisions.md D29): its patch fits OWL1's 64K at OwlProgram's flags; the
+  routes differ by single precision only (D28). Not offered on the Modular: the heap of either route is over its
+  1M (D45).
 - Ids by importance (docs/decisions.md D27), by hand: crush on `C`, mix_bal on `D`, tilt on `E`, then mode,
   freq, diff, pingpong on `AA`..`AD` (`scripts/prepare-patch.py` had given them in declaration order).
   `mode` is a 2-way switch compared with 0.5, so any knob position works.

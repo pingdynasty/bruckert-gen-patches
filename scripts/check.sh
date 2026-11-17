@@ -37,6 +37,9 @@ python3 scripts/test-prepare.py || fail=1
 python3 scripts/check_devices.py || fail=1
 python3 scripts/check-patches.py || fail=1
 python3 scripts/check-design.py || fail=1
+# the heap (results/heap.json): current against every model's sources, every route within its platform's
+# RAM or the model says it is not offered there; the cheap check, the full estimate is scripts/check-heap.py --write
+python3 scripts/check-heap.py --check || fail=1
 # the web page (DEL6): its files, the data of every model on every device, matching docs/mappings.md; strict:
 # a model mapped on every device must be on the page (the task that maps it runs scripts/web-data.py --build)
 python3 scripts/check-web.py --strict || fail=1

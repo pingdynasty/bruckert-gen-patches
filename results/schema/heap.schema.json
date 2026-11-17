@@ -24,7 +24,7 @@
       "items": {
         "type": "object",
         "required": ["model", "route", "heap_bytes", "largest", "allocations", "static_bytes", "platforms",
-                     "genius_bytes", "genius_idle_bytes", "genius_ratio"],
+                     "sources_sha256", "genius_bytes", "genius_idle_bytes", "genius_ratio"],
         "additionalProperties": false,
         "properties": {
           "model": {"type": "string"},
@@ -48,6 +48,7 @@
               "OWL3": {"enum": ["fits", "over", "not-offered"]}
             }
           },
+          "sources_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
           "genius_bytes": {"type": ["integer", "null"], "minimum": 0},
           "genius_idle_bytes": {"type": ["integer", "null"], "minimum": 0},
           "genius_ratio": {"type": ["number", "null"], "minimum": 0}

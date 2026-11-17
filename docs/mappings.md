@@ -25,11 +25,24 @@ recorded (devices.md), not designed for.
 ## Modular
 
 waveguide-string is not built for the Modular (D36: about 2 MB of string delays on its Gen route against the
-Modular's 1M, and over the OWL1 CPU budget by estimate): its rows are listed with their defaults and "not on the
-Modular", and no control.
+Modular's 1M, and over the OWL1 CPU budget by estimate), nor are householder-fdn-16, sature-delay and
+aether-drift (D45: their delays need more than the Modular's 1M of external RAM on either route): their rows are
+listed with their defaults and "not on the Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
+| aether-drift | mix | `PARAMETER_A` | none (default 50; not on the Modular, D45) |
+| aether-drift | del_time | `PARAMETER_B` | none (default 40; not on the Modular, D45) |
+| aether-drift | del_fb | `PARAMETER_C` | none (default 60; not on the Modular, D45) |
+| aether-drift | rev_size | `PARAMETER_D` | none (default 85; not on the Modular, D45) |
+| aether-drift | rev_mod | `PARAMETER_E` | none (default 40; not on the Modular, D45) |
+| aether-drift | del_damp | `PARAMETER_AA` | none (default 30; not on the Modular, D45) |
+| aether-drift | del_to_rev | `PARAMETER_AB` | none (default 50; not on the Modular, D45) |
+| aether-drift | del_vol | `PARAMETER_AC` | none (default -6; not on the Modular, D45) |
+| aether-drift | rev_vol | `PARAMETER_AD` | none (default -6; not on the Modular, D45) |
+| aether-drift | rev_diff | `PARAMETER_AE` | none (default 85; not on the Modular, D45) |
+| aether-drift | rev_damp | `PARAMETER_AF` | none (default 40; not on the Modular, D45) |
+| aether-drift | gainout | `PARAMETER_AG` | none (default 0; not on the Modular, D45) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -54,12 +67,12 @@ Modular", and no control.
 | frost-machine | p_fuzz_hz | `PARAMETER_AD` | none (default 800) |
 | frost-machine | p_pump_db | `PARAMETER_AE` | none (default -30) |
 | frost-machine | p_release_ms | `PARAMETER_AF` | none (default 2000) |
-| householder-fdn-16 | size | `PARAMETER_A` | Knob + CV A |
-| householder-fdn-16 | decay | `PARAMETER_B` | Knob + CV B |
-| householder-fdn-16 | damping | `PARAMETER_C` | Knob + CV C |
-| householder-fdn-16 | mix | `PARAMETER_D` | Knob + CV D |
-| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3) |
-| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7) |
+| householder-fdn-16 | size | `PARAMETER_A` | none (default 1; not on the Modular, D45) |
+| householder-fdn-16 | decay | `PARAMETER_B` | none (default 4.5; not on the Modular, D45) |
+| householder-fdn-16 | damping | `PARAMETER_C` | none (default 0.35; not on the Modular, D45) |
+| householder-fdn-16 | mix | `PARAMETER_D` | none (default 50; not on the Modular, D45) |
+| householder-fdn-16 | mod_amt | `PARAMETER_E` | none (default 3; not on the Modular, D45) |
+| householder-fdn-16 | mod_rate | `PARAMETER_AA` | none (default 0.7; not on the Modular, D45) |
 | hp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
 | hp_butterworth | smooth | `PARAMETER_B` | Knob + CV B |
 | lp_butterworth | freq | `PARAMETER_A` | Knob + CV A |
@@ -79,15 +92,15 @@ Modular", and no control.
 | pulsar-synth | wave_shape | `PARAMETER_E` | none (default 0) |
 | pulsar-synth | win_type | `PARAMETER_AA` | none (default 1) |
 | pulsar-synth | pan_spread | `PARAMETER_AB` | none (default 0.5) |
-| sature-delay | time | `PARAMETER_A` | Knob + CV A |
-| sature-delay | fb | `PARAMETER_B` | Knob + CV B |
-| sature-delay | crush | `PARAMETER_C` | Knob + CV C |
-| sature-delay | mix_bal | `PARAMETER_D` | Knob + CV D |
-| sature-delay | tilt | `PARAMETER_E` | none (default 0) |
-| sature-delay | mode | `PARAMETER_AA` | none (default 0) |
-| sature-delay | freq | `PARAMETER_AB` | none (default 1000) |
-| sature-delay | diff | `PARAMETER_AC` | none (default 0) |
-| sature-delay | pingpong | `PARAMETER_AD` | none (default 0) |
+| sature-delay | time | `PARAMETER_A` | none (default 250; not on the Modular, D45) |
+| sature-delay | fb | `PARAMETER_B` | none (default 0.5; not on the Modular, D45) |
+| sature-delay | crush | `PARAMETER_C` | none (default 0; not on the Modular, D45) |
+| sature-delay | mix_bal | `PARAMETER_D` | none (default 0.5; not on the Modular, D45) |
+| sature-delay | tilt | `PARAMETER_E` | none (default 0; not on the Modular, D45) |
+| sature-delay | mode | `PARAMETER_AA` | none (default 0; not on the Modular, D45) |
+| sature-delay | freq | `PARAMETER_AB` | none (default 1000; not on the Modular, D45) |
+| sature-delay | diff | `PARAMETER_AC` | none (default 0; not on the Modular, D45) |
+| sature-delay | pingpong | `PARAMETER_AD` | none (default 0; not on the Modular, D45) |
 | tape-hysteresis | drive | `PARAMETER_A` | Knob + CV A |
 | tape-hysteresis | bias | `PARAMETER_B` | Knob + CV B |
 | tape-hysteresis | coercivity | `PARAMETER_C` | Knob + CV C |
@@ -118,6 +131,22 @@ Modular", and no control.
 | volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
 | volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
 | volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| volt-syphon | freq_main | `PARAMETER_A` | Knob + CV A |
+| volt-syphon | freq_main_amp | `PARAMETER_B` | Knob + CV B |
+| volt-syphon | autofollow | `PARAMETER_C` | Knob + CV C |
+| volt-syphon | sag | `PARAMETER_D` | Knob + CV D |
+| volt-syphon | mix | `PARAMETER_E` | none (default 100) |
+| volt-syphon | freq_min | `PARAMETER_AA` | none (default 80) |
+| volt-syphon | freq_max | `PARAMETER_AB` | none (default 800) |
+| volt-syphon | gate | `PARAMETER_AC` | none (default 0) |
+| volt-syphon | instability | `PARAMETER_AD` | none (default 20) |
+| volt-syphon | tone | `PARAMETER_AE` | none (default 50) |
+| volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
+| volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
+| volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
+| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | none (default 110; not on the Modular, D36) |
 | waveguide-string | detune | `PARAMETER_B` | none (default 5; not on the Modular, D36) |
 | waveguide-string | decay_time | `PARAMETER_C` | none (default 3.5; not on the Modular, D36) |
@@ -138,6 +167,18 @@ Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
+| aether-drift | mix | `PARAMETER_A` | Encoder 1 (at load) |
+| aether-drift | del_time | `PARAMETER_B` | Encoder 2 (at load) |
+| aether-drift | del_fb | `PARAMETER_C` | Encoder (select), CV B in |
+| aether-drift | rev_size | `PARAMETER_D` | Encoder (select) |
+| aether-drift | rev_mod | `PARAMETER_E` | Encoder (select) |
+| aether-drift | del_damp | `PARAMETER_AA` | Encoder (select), CV A in |
+| aether-drift | del_to_rev | `PARAMETER_AB` | Encoder (select) |
+| aether-drift | del_vol | `PARAMETER_AC` | Encoder (select) |
+| aether-drift | rev_vol | `PARAMETER_AD` | Encoder (select) |
+| aether-drift | rev_diff | `PARAMETER_AE` | Encoder (select) |
+| aether-drift | rev_damp | `PARAMETER_AF` | Encoder (select) |
+| aether-drift | gainout | `PARAMETER_AG` | Encoder (select) |
 | curvature-shaper | shape | `PARAMETER_A` | Encoder 1 (at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Encoder 2 (at load) |
 | curvature-shaper | a | `PARAMETER_C` | Encoder (select), CV A in |
@@ -226,6 +267,22 @@ Modular", and no control.
 | volt-drama | uni_mix | `PARAMETER_AD` | Encoder (select) |
 | volt-drama | uni_detune | `PARAMETER_AE` | Encoder (select) |
 | volt-drama | uni_width | `PARAMETER_AF` | Encoder (select) |
+| volt-syphon | freq_main | `PARAMETER_A` | Encoder 1 (at load) |
+| volt-syphon | freq_main_amp | `PARAMETER_B` | Encoder 2 (at load) |
+| volt-syphon | autofollow | `PARAMETER_C` | Encoder (select), CV A in |
+| volt-syphon | sag | `PARAMETER_D` | Encoder (select) |
+| volt-syphon | mix | `PARAMETER_E` | Encoder (select) |
+| volt-syphon | freq_min | `PARAMETER_AA` | Encoder (select) |
+| volt-syphon | freq_max | `PARAMETER_AB` | Encoder (select) |
+| volt-syphon | gate | `PARAMETER_AC` | Encoder (select) |
+| volt-syphon | instability | `PARAMETER_AD` | Encoder (select) |
+| volt-syphon | tone | `PARAMETER_AE` | Encoder (select) |
+| volt-syphon | compression | `PARAMETER_AF` | Encoder (select), CV B in |
+| volt-syphon | selfmod | `PARAMETER_AG` | Encoder (select) |
+| volt-syphon | gainout | `PARAMETER_AH` | Encoder (select) |
+| volt-syphon | rise | `PARAMETER_BA` | Encoder (select) |
+| volt-syphon | fall | `PARAMETER_BB` | Encoder (select) |
+| volt-syphon | gate_gainin | `PARAMETER_BC` | Encoder (select) |
 | waveguide-string | freq | `PARAMETER_A` | Encoder 1 (at load) |
 | waveguide-string | detune | `PARAMETER_B` | Encoder 2 (at load) |
 | waveguide-string | decay_time | `PARAMETER_C` | Encoder (select), CV B in |
@@ -246,6 +303,18 @@ Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
+| aether-drift | mix | `PARAMETER_A` | Knob 1 + CV in 1 |
+| aether-drift | del_time | `PARAMETER_B` | Knob 2 + CV in 2 |
+| aether-drift | del_fb | `PARAMETER_C` | Knob 3 + CV in 3 |
+| aether-drift | rev_size | `PARAMETER_D` | Knob 4 + CV in 4 |
+| aether-drift | rev_mod | `PARAMETER_E` | Knob 5 |
+| aether-drift | del_damp | `PARAMETER_AA` | none (default 30) |
+| aether-drift | del_to_rev | `PARAMETER_AB` | none (default 50) |
+| aether-drift | del_vol | `PARAMETER_AC` | none (default -6) |
+| aether-drift | rev_vol | `PARAMETER_AD` | none (default -6) |
+| aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
+| aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
+| aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob 1 + CV in 1 |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob 2 + CV in 2 |
 | curvature-shaper | a | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -334,6 +403,22 @@ Modular", and no control.
 | volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
 | volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
 | volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| volt-syphon | freq_main | `PARAMETER_A` | Knob 1 + CV in 1 |
+| volt-syphon | freq_main_amp | `PARAMETER_B` | Knob 2 + CV in 2 |
+| volt-syphon | autofollow | `PARAMETER_C` | Knob 3 + CV in 3 |
+| volt-syphon | sag | `PARAMETER_D` | Knob 4 + CV in 4 |
+| volt-syphon | mix | `PARAMETER_E` | Knob 5 |
+| volt-syphon | freq_min | `PARAMETER_AA` | none (default 80) |
+| volt-syphon | freq_max | `PARAMETER_AB` | none (default 800) |
+| volt-syphon | gate | `PARAMETER_AC` | none (default 0) |
+| volt-syphon | instability | `PARAMETER_AD` | none (default 20) |
+| volt-syphon | tone | `PARAMETER_AE` | none (default 50) |
+| volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
+| volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
+| volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
+| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | waveguide-string | detune | `PARAMETER_B` | Knob 2 + CV in 2 |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -354,6 +439,18 @@ Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
+| aether-drift | mix | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| aether-drift | del_time | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| aether-drift | del_fb | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| aether-drift | rev_size | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| aether-drift | rev_mod | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| aether-drift | del_damp | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| aether-drift | del_to_rev | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| aether-drift | del_vol | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| aether-drift | rev_vol | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| aether-drift | rev_diff | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| aether-drift | rev_damp | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| aether-drift | gainout | `PARAMETER_AG` | Port 15 (encoder 4, select) |
 | curvature-shaper | shape | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | curvature-shaper | steepness | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | curvature-shaper | a | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -442,6 +539,22 @@ Modular", and no control.
 | volt-drama | uni_mix | `PARAMETER_AD` | Port 12 (encoder 2, select) |
 | volt-drama | uni_detune | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | volt-drama | uni_width | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| volt-syphon | freq_main | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| volt-syphon | freq_main_amp | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| volt-syphon | autofollow | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| volt-syphon | sag | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| volt-syphon | mix | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| volt-syphon | freq_min | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| volt-syphon | freq_max | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| volt-syphon | gate | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| volt-syphon | instability | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| volt-syphon | tone | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| volt-syphon | compression | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| volt-syphon | selfmod | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| volt-syphon | gainout | `PARAMETER_AH` | Port 16 (encoder 4, select) |
+| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | waveguide-string | detune | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | waveguide-string | decay_time | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -462,6 +575,18 @@ Modular", and no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
+| aether-drift | mix | `PARAMETER_A` | Knob + CV A |
+| aether-drift | del_time | `PARAMETER_B` | Knob + CV B |
+| aether-drift | del_fb | `PARAMETER_C` | Knob + CV C |
+| aether-drift | rev_size | `PARAMETER_D` | Knob + CV D |
+| aether-drift | rev_mod | `PARAMETER_E` | none (default 40) |
+| aether-drift | del_damp | `PARAMETER_AA` | none (default 30) |
+| aether-drift | del_to_rev | `PARAMETER_AB` | none (default 50) |
+| aether-drift | del_vol | `PARAMETER_AC` | none (default -6) |
+| aether-drift | rev_vol | `PARAMETER_AD` | none (default -6) |
+| aether-drift | rev_diff | `PARAMETER_AE` | none (default 85) |
+| aether-drift | rev_damp | `PARAMETER_AF` | none (default 40) |
+| aether-drift | gainout | `PARAMETER_AG` | none (default 0) |
 | curvature-shaper | shape | `PARAMETER_A` | Knob + CV A |
 | curvature-shaper | steepness | `PARAMETER_B` | Knob + CV B |
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
@@ -550,6 +675,22 @@ Modular", and no control.
 | volt-drama | uni_mix | `PARAMETER_AD` | none (default 50) |
 | volt-drama | uni_detune | `PARAMETER_AE` | none (default 30) |
 | volt-drama | uni_width | `PARAMETER_AF` | none (default 100) |
+| volt-syphon | freq_main | `PARAMETER_A` | Knob + CV A |
+| volt-syphon | freq_main_amp | `PARAMETER_B` | Knob + CV B |
+| volt-syphon | autofollow | `PARAMETER_C` | Knob + CV C |
+| volt-syphon | sag | `PARAMETER_D` | Knob + CV D |
+| volt-syphon | mix | `PARAMETER_E` | none (default 100) |
+| volt-syphon | freq_min | `PARAMETER_AA` | none (default 80) |
+| volt-syphon | freq_max | `PARAMETER_AB` | none (default 800) |
+| volt-syphon | gate | `PARAMETER_AC` | none (default 0) |
+| volt-syphon | instability | `PARAMETER_AD` | none (default 20) |
+| volt-syphon | tone | `PARAMETER_AE` | none (default 50) |
+| volt-syphon | compression | `PARAMETER_AF` | none (default 50) |
+| volt-syphon | selfmod | `PARAMETER_AG` | none (default 0) |
+| volt-syphon | gainout | `PARAMETER_AH` | none (default 0) |
+| volt-syphon | rise | `PARAMETER_BA` | none (default 2) |
+| volt-syphon | fall | `PARAMETER_BB` | none (default 500) |
+| volt-syphon | gate_gainin | `PARAMETER_BC` | none (default 3) |
 | waveguide-string | freq | `PARAMETER_A` | Knob + CV A |
 | waveguide-string | detune | `PARAMETER_B` | Knob + CV B |
 | waveguide-string | decay_time | `PARAMETER_C` | Knob + CV C |
