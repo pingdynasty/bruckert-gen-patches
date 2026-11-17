@@ -36,3 +36,4 @@ under other GPL-compatible licenses, which keeps its own notices:
     committed web assets the page needs. Each links OwlProgram (GPLv3) with the model's route: the Faust program
     (MIT) through OwlProgram's Faust architecture, or the Max export (used under GPLv3) with genlib (MIT); the
     whole is distributed under GPLv3.
+  - `tools/webtest`: the page's headless test (Chrome over the DevTools protocol), the project's own code, GPLv3.

@@ -43,6 +43,16 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   ["gen"]`) and the page plays the Gen route as the device does, with a note and the parameter marked `*`.
   Today: pulsar-synth's wave_shape and win_type (its chosen route is Faust, D29).
 
+## Test it
+
+    tools/webtest [--model M]... [--route faust|gen]... [--device D]...
+
+runs the page in headless Chrome (CHROME=<path> if it is not in the usual place; Node 22 or later) on every
+model, route and device view: the build loads and registers every parameter with the page's default, the panel
+draws, a mapped control moves its parameter in the patch and a double-click restores it, and the output is above
+-80 dBFS. It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
+`build/webtest/results.json`; about ten seconds per model and route. Not part of `make check` (it needs Chrome).
+
 ## Add a model
 
 Once a model has its mappings in docs/mappings.md for the five devices:
