@@ -500,7 +500,8 @@ def run_model(name, args):
             status="ok" if finite and not silent else ("not-finite" if not finite else "silent")))
         if r in routed:
             rows[-1]["outputs"] = routed[r]
-            quiet = [f"{o['to']} (out{o['output']})" for o in routed[r] if o["silent"]]
+            quiet = [f"{o['to']} (out{'+'.join(map(str, o['output'])) if isinstance(o['output'], list) else o['output']})"
+                     for o in routed[r] if o["silent"]]
             if quiet:
                 notes.append("silent routed outputs: " + ", ".join(quiet))
                 if rows[-1]["status"] == "ok":

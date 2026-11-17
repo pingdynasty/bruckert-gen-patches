@@ -183,6 +183,57 @@ for bad in (dict(output=4, to="PUSH", bipolar=True), dict(output=1, to="left", b
     except SystemExit:
         pass
 
+# summed audio channels (delays-delays): several outputs to one side are added on both routes, and rendered as
+# one entry whose "output" lists them; a routing with one output a side is unchanged
+summ = [dict(output=1, to="left"), dict(output=3, to="left"), dict(output=2, to="right"),
+        dict(output=4, to="right"), dict(output=5, to="PUSH")]
+prepare_patch.check_outputs("m", summ, 5)
+fo = prepare_patch.faust_outputs(summ, 5)
+expect("o1 + o3," in fo and fo.rstrip().endswith("o2 + o4;"), "prepare-patch: a summed Faust channel adds its outputs")
+go = prepare_patch.gen_outputs(summ)
+expect(all(e in go for e in ("  {NULL, 0, GEN_OUTPUT_AUDIO, 0},", "  {NULL, 2, GEN_OUTPUT_AUDIO, 0},",
+                             "  {NULL, 1, GEN_OUTPUT_AUDIO, 1},", "  {NULL, 3, GEN_OUTPUT_AUDIO, 1},")),
+       "prepare-patch: a summed Gen channel maps each output to it (GenPatch adds them)")
+row = copy.deepcopy(d["rows"][0])
+row["outputs"] = [dict(output=[1, 3], to="left", silent=False, peak=0.5), dict(output=5, to="PUSH", silent=True,
+                                                                               peak=0.0)]
+expect(results.validate(row, schema["properties"]["rows"]["items"]) == [], "the native schema takes a summed output")
+for o, what in [([1], "a summed output of one"), ([1, "3"], "a summed output with a non-integer"), (0, "output 0")]:
+    bad = copy.deepcopy(row)
+    bad["outputs"][0]["output"] = o
+    expect(results.validate(bad, schema["properties"]["rows"]["items"]) != [], f"the native schema rejects {what}")
+# tools/native/render.py needs numpy: run its part with the loop's Python (as scripts/check.sh's native smoke test)
+npy = os.environ.get("NATIVE_PYTHON") or os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser(
+    "~/devel/10km-bruckert")), "vendor", "venv", "bin", "python")
+RENDER_TEST = r'''
+import importlib.util, json, sys
+import numpy as np
+spec = importlib.util.spec_from_file_location("render", sys.argv[1])
+render = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(render)
+y = np.arange(40, dtype=np.float64).reshape(8, 5) / 100
+y[2, 2] = np.nan
+summ = json.loads(sys.argv[2])
+got = render.adapted(y, summ, 4, {})
+ok = [o for o, to, v in got] == [[1, 3], [2, 4], 5] and [to for o, to, v in got] == ["left", "right", "PUSH"]
+ok = ok and np.array_equal(got[0][2], np.where(np.isfinite(y[:, 0] + y[:, 2]), y[:, 0] + y[:, 2], y[:, 0]))
+ok = ok and np.array_equal(got[1][2], y[:, 1] + y[:, 3])
+pair = [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=5, to="F")]
+two = render.adapted(y, pair, 4, {})
+ok = ok and [o for o, to, v in two] == [1, 2, 5] and np.array_equal(two[0][2], y[:, 0])
+ok = ok and np.allclose(two[2][2], y[:, 4].reshape(2, 4).mean(axis=1))
+lv = render.output_levels([got, got])
+ok = ok and [r["output"] for r in lv] == [[1, 3], [2, 4], 5] and lv[0]["peak"] == round(float(np.nanmax(y[:, 0] + y[:, 2])), 9)
+sys.exit(0 if ok else 1)
+'''
+if os.access(npy, os.X_OK) and subprocess.run([npy, "-c", "import numpy"], capture_output=True).returncode == 0:
+    r = subprocess.run([npy, "-c", RENDER_TEST, os.path.join(ROOT, "tools", "native", "render.py"), json.dumps(summ)],
+                       capture_output=True, text=True)
+    expect(r.returncode == 0, "render.py: a summed channel is one entry, the sum of its outputs; one output a side "
+                              "is unchanged" + (": " + r.stderr.strip()[-300:] if r.stderr.strip() else ""))
+else:
+    print("test_tools: render.py summing test skipped (no numpy)")
+
 for f in fails:
     print("test_tools: FAIL:", f)
 print("test_tools:", "ok" if not fails else f"{len(fails)} failure(s)")
