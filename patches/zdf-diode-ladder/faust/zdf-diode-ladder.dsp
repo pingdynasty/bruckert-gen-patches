@@ -1,5 +1,6 @@
 // OWL: faust-gen-patches 5600be9 dsp/zdf-diode-ladder.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md); [scale:log] on cutoff
+// added by hand (owl-gen-patches docs/decisions.md D8).
 // ZDF-DIODE-LADDER: stereo zero-delay-feedback TB-303 style diode ladder
 // (gen~: gendsp/zdf-diode-ladder.gendsp)
 //
@@ -26,7 +27,7 @@ declare license "MIT";
 ma = library("maths.lib");
 gn = library("genops.lib");
 
-cutoff = hslider("cutoff [OWL:A] [unit:Hz]", 1200, 20, 20000, 0.01);
+cutoff = hslider("cutoff [OWL:A] [unit:Hz] [scale:log]", 1200, 20, 20000, 0.01);
 resonance = hslider("resonance [OWL:B]", 0.75, 0, 1.2, 0.001);
 drive = hslider("drive [OWL:C] [unit:%]", 20, 0, 100, 0.01);
 env_mod = hslider("env_mod [OWL:D] [unit:%]", 0, -100, 100, 0.01);

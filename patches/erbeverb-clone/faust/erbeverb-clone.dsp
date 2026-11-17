@@ -1,5 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/erbeverb-clone.dsp, with [OWL:] parameter ids added by
-// owl-gen-patches scripts/prepare-patch.py (see ../README.md).
+// owl-gen-patches scripts/prepare-patch.py (see ../README.md); mix_rev moved to D, speed,
+// depth and tilt to AA, AB, AC, and [scale:log] on speed, by hand (owl-gen-patches
+// docs/decisions.md D9).
 // ERBEVERB-CLONE: Tom Erbe inspired 4x4 unitary FDN reverb (gen~: gendsp/erbeverb-clone.gendsp)
 //
 // Loose implementation of the Make Noise / Tom Erbe Erbe-Verb: the mono sum
@@ -30,11 +32,11 @@ si = library("signals.lib");
 size = hslider("size [OWL:A] [unit:%]", 50, 0.5, 100, 0.01);
 decay = hslider("decay [OWL:B] [unit:%]", 60, 0, 110, 0.01);
 absorb = hslider("absorb [OWL:C] [unit:%]", 40, 0, 100, 0.01);
-tilt = hslider("tilt [OWL:D]", 0, -1, 1, 0.001);
+tilt = hslider("tilt [OWL:AC]", 0, -1, 1, 0.001);
 predelay = hslider("predelay [OWL:E] [unit:ms]", 10, 0, 100, 0.01);
-speed = hslider("speed [OWL:F] [unit:Hz]", 1, 0.1, 10, 0.001);
-depth = hslider("depth [OWL:G]", 2, 0, 20, 0.001);
-mix_rev = hslider("mix_rev [OWL:H] [unit:%]", 50, 0, 100, 0.01);
+speed = hslider("speed [OWL:AA] [unit:Hz] [scale:log]", 1, 0.1, 10, 0.001);
+depth = hslider("depth [OWL:AB]", 2, 0, 20, 0.001);
+mix_rev = hslider("mix_rev [OWL:D] [unit:%]", 50, 0, 100, 0.01);
 
 // the export's inlined clamp: (v <= lo) ? lo : ((v >= hi) ? hi : v)
 tclamp = g.clip;
