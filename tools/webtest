@@ -10,7 +10,9 @@
 //     the default; a view where the model has no mapped control (waveguide-string on the Modular, D36) is
 //     recorded as such, not as a failure;
 //   - the audio runs and the output peak over `--seconds` (default 1) is above -80 dBFS, on the bass loop
-//     (the phase ramp for curvature-shaper);
+//     (the phase ramp for curvature-shaper, the clock for the trigger-driven bernoulli-gate and poisson-cloud);
+//   - an adapted model's output parameters (data: outputs) register with their names, and its outputs table
+//     shows a row per output with the device's jack and a value (outputs_seen: those not 0 or off at a read);
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device) and a summary on stdout. Default DIR:
 // build/webtest. --shots also saves a PNG of each device panel, DIR/<model>.<route>.<device>.png. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
@@ -30,6 +32,8 @@ const { spawn, execFileSync } = require("child_process");
 const ROOT = path.dirname(__dirname);
 const WEB = path.join(ROOT, "web");
 const HOST = "127.0.0.1";
+// the page's input for a model whose audio input is not audio (default: the bass loop)
+const SOURCES = { "curvature-shaper": "ramp", "bernoulli-gate": "clock", "poisson-cloud": "clock" };
 
 // ---------------------------------------------------------------- arguments
 
@@ -179,7 +183,14 @@ const PAGE_LOAD = (source, route, timeoutMs) => `(async () => {
     const page = clamp(pos(p, p.init)), build = s.loaded.values[p.pid];
     if (!(Math.abs(clamp(build) - page) <= 1 / 4096)) problems.push(p.name + ": build starts at " + build.toFixed(4) + ", page default " + page.toFixed(4));
   }
-  const extra = Object.keys(s.loaded.names).filter((pid) => !s.model.parameters.some((p) => p.pid === +pid));
+  // an adapted model's output parameters (data: outputs, D49, D54) register too, under their own names
+  for (const o of s.model.outputs || []) {
+    if (o.pid === undefined) continue;
+    const name = s.loaded.names[o.pid];
+    if (name !== o.name) problems.push(o.id + " (output) registered as " + name + ", the data says " + o.name);
+  }
+  const extra = Object.keys(s.loaded.names).filter((pid) => !s.model.parameters.some((p) => p.pid === +pid)
+    && !(s.model.outputs || []).some((o) => o.pid === +pid));
   if (extra.length) problems.push("registered but not in the data: " + extra.map((pid) => s.loaded.names[pid]).join(", "));
   return { ok: !problems.length, problems, patch: s.loaded.name, params: s.model.parameters.length,
     status: document.getElementById("status").textContent, state: s.ctx.state };
@@ -230,7 +241,28 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     }
   }
   window.__wt.peak = 0;
-  await sleep(${Math.round(seconds * 1000)});
+  // an adapted model's outputs table (D56): a row per routed output with its jack on this device, its value
+  // read from the build while the audio runs (seen: an output parameter above 0, or a gate on, at any read)
+  const outs = s.model.outputs || [], seen = new Set();
+  const t1 = Date.now();
+  while (Date.now() - t1 < ${Math.round(seconds * 1000)}) {
+    await sleep(25);
+    [...document.getElementById("outputs").children].forEach((tr, i) => {
+      const v = tr.lastChild.textContent;
+      if (outs[i] && v && v !== "off" && +v !== 0) seen.add(outs[i].name);
+    });
+  }
+  if (outs.length) {
+    const rows = [...document.getElementById("outputs").children];
+    if (document.getElementById("outputsBox").hidden) out.problems.push("the outputs table is hidden");
+    if (rows.length !== outs.length) out.problems.push(rows.length + " output rows, the data has " + outs.length);
+    rows.forEach((tr, i) => {
+      const o = outs[i], jack = o && o.devices[${JSON.stringify(dev)}];
+      if (o && tr.children[2].textContent !== jack) out.problems.push(o.name + ": jack " + tr.children[2].textContent + ", the data says " + jack);
+      if (!tr.lastChild.textContent) out.problems.push((o ? o.name : i) + ": no value shown");
+    });
+    out.outputs_seen = [...seen];
+  }
   out.peak_dbfs = window.__wt.peak > 0 ? +(20 * Math.log10(window.__wt.peak)).toFixed(1) : null;
   out.audio = s.ctx.state;
   if (s.ctx.state !== "running") out.problems.push("audio context " + s.ctx.state);
@@ -296,7 +328,7 @@ async function main() {
     for (const m of models) {
       for (const route of routes) {
         errors = [];
-        const source = m.model === "curvature-shaper" ? "ramp" : "bass";
+        const source = SOURCES[m.model] || "bass";
         const url = `http://${HOST}:${webPort}/#device=${encodeURIComponent(devices[0])}&patch=${encodeURIComponent(m.model)}&route=${route}`;
         await cdp.send("Page.navigate", { url: "about:blank" }, sessionId);
         await cdp.send("Page.navigate", { url }, sessionId);

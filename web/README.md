@@ -20,8 +20,13 @@ then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari
   evaluates a patch's code in an AudioWorklet with its own emscripten `Module`, and calls `WEB_processBlock`
   every 128 frames (the AudioWorklet quantum and the Genius block size) at 48 kHz. After the patch, for
   listening only: a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS.
-- **Inputs**: built-in test signals (a bass loop, a drum loop, a 0..1 phase ramp for curvature-shaper, a sine,
-  noise), the microphone, or an audio file.
+- **Inputs**: built-in test signals (a bass loop, a drum loop, a 0..1 phase ramp for curvature-shaper, a 4 Hz
+  clock on input 1 for the trigger inputs of bernoulli-gate and poisson-cloud, a sine, noise), the microphone,
+  or an audio file.
+- **Outputs** (D56): the audio outputs play what the device's do. An adapted model's CV and gate outputs (D49)
+  are not mixed in: a table under the mapping lists each, the jack it drives on the chosen device
+  (docs/mappings.md, D54) and its live value; a gate set in any block shows until the next meter update (20 Hz),
+  and lights a button LED it drives.
 - **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
   each device's layout and proportions after Rebel Technology's panel drawings (the Modular 20HP, the Genius
   10HP, the Magus 20HP, the Witch a 119.5 x 94 mm desktop box; positions in millimetres from the drill files and

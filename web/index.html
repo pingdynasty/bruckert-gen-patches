@@ -33,6 +33,7 @@
         <option value="bass">Bass loop</option>
         <option value="drums">Drum loop</option>
         <option value="ramp">Phase ramp 0..1 (curvature-shaper)</option>
+        <option value="clock">Clock 4 Hz on input 1 (bernoulli-gate, poisson-cloud)</option>
         <option value="sine">Sine 220 Hz</option>
         <option value="noise">Noise</option>
         <option value="mic">Microphone</option>
@@ -58,6 +59,13 @@
         <tbody id="mapping"></tbody>
       </table>
       <p id="offNote" class="note"></p>
+      <div id="outputsBox" hidden>
+        <table class="mapping outputs">
+          <thead><tr><th>Output</th><th>OwlProgram id</th><th>Jack on this device</th><th>Value</th></tr></thead>
+          <tbody id="outputs"></tbody>
+        </table>
+        <p id="audioNote" class="note"></p>
+      </div>
       <p id="routeNote" class="note warn" hidden></p>
       <p id="status" class="status">press Play to start the audio</p>
       <p class="note">Drag a knob or encoder up and down, scroll on it, or focus it and use the arrow keys (shift:

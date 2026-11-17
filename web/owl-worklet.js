@@ -65,6 +65,13 @@ class Source {
           w = 0;
           break;
         }
+        case "clock": {
+          // a 1 ms pulse at 1 on input 1, 4 times a second; silence on input 2 (the trigger input of
+          // bernoulli-gate and the start trigger of poisson-cloud, whose input 2 would stop it)
+          v = (this.t % (sr / 4)) < sr / 1000 ? 1 : 0;
+          w = 0;
+          break;
+        }
         case "sine": {
           this.phase = (this.phase + 220 / sr) % 1;
           v = w = 0.5 * Math.sin(2 * Math.PI * this.phase);
@@ -172,6 +179,8 @@ class OwlProcessor extends AudioWorkletProcessor {
       this.source.fill(inL, inR, n);
     }
     p.Module._WEB_processBlock(p.ins, p.outs);
+    // the buttons a patch set in any block since the last meter message, so a gate output of a few ms shows
+    this.gates = (this.gates || 0) | p.Module._WEB_getButtons();
     const o = [p.view(p.bufs[2]), p.view(p.bufs[3])];
     const lim = Math.pow(10, -2 / 20);
     for (let c = 0; c < 2; c++) {
@@ -192,7 +201,8 @@ class OwlProcessor extends AudioWorkletProcessor {
     }
     this.frames += n;
     if (this.frames >= sampleRate / 20) {
-      const buttons = p.Module._WEB_getButtons();
+      const buttons = this.gates | p.Module._WEB_getButtons();
+      this.gates = 0;
       const outsv = {};
       for (let pid = 0; pid < 40; pid++) outsv[pid] = p.Module._WEB_getParameter(pid);
       this.port.postMessage({ type: "meter", peak: this.peak.slice(), buttons, values: outsv });

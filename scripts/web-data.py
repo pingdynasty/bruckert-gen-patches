@@ -15,7 +15,9 @@ delete web/patches/*.js). Nothing about a model is written by hand: for each one
   patches/<model>/DESIGN.md              the description (## Model), what each parameter does, the route chosen
   docs/mappings.md                       the control of each parameter on each device
 
-and copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
+An adapted model also gets its routed outputs (params.json "outputs" and the output rows of docs/mappings.md,
+D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right). It
+copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
 web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
 an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
 scripts/check-web.py checks the result against docs/mappings.md without rebuilding. Needs faust; standard
@@ -141,7 +143,7 @@ def faust_params(model):
         for i in items:
             if "items" in i:
                 walk(i["items"])
-            elif "min" in i:
+            elif "min" in i and "init" in i:  # an input widget (an output bargraph has no init: D49)
                 meta = {k: v for d in i.get("meta", []) for k, v in d.items()}
                 out[i["label"]] = {"min": i["min"], "max": i["max"], "init": i["init"], "step": i.get("step"),
                                    "unit": meta.get("unit", ""), "scale": meta.get("scale", "linear"),

@@ -664,3 +664,8 @@ its live value from the build (an output parameter's 0..1, a gate on or off), an
 left and right audio carry. `scripts/web-data.py` writes them (`outputs`, `audio` in data/models.json) and
 `scripts/check-web.py` checks them against params.json and mappings.md. Why: a trigger or a slow CV mixed into
 the audio would be heard as clicks and offsets the device does not make; shown, the player sees the jacks work.
+The worklet keeps a gate set in any block until the next meter update (20 Hz), so a 5 ms trigger shows. The
+page also gets a clock source, a 1 ms pulse on input 1 four times a second and silence on input 2, for the
+trigger inputs of bernoulli-gate and poisson-cloud (the stereo loops drive poisson-cloud's start and stop at
+once, which keeps it stopped, as on a device fed the same signal on both inputs); `tools/webtest` plays them
+with it.

@@ -46,6 +46,8 @@ table.mapping { border-collapse: collapse; width: 100%; font-size: 13px; }
 .mapping td:nth-child(2), .mapping td.val { font-family: var(--mono); }
 .mapping td.val { text-align: right; white-space: nowrap; }
 .mapping tr.none td { color: var(--muted); }
+table.outputs { margin-top: 12px; }
+.outputs td.val.lit { color: #ff453a; font-weight: 600; }
 .status { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 .status.bad { color: var(--warn); }
 footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom: 30px; border-top: 1px solid var(--line); }
