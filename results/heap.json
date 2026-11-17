@@ -143,7 +143,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "74374d1927106c12516abfd339c9a91b38d9b8b743e6203bf4c971d3bf83b532",
+   "sources_sha256": "f121f3a3db88cd5e6845f2122f58535154b22098bfc51de78b3ee1a4bbe6cc30",
    "genius_bytes": 2128,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.2682
@@ -163,7 +163,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "04db757e65eef9dc037407a4af0b1acdf7340a91e20b10bb9e64ce3c9e56f204",
+   "sources_sha256": "edef8ef3299249cf0234ef0050f6cc992792f67822e92b2211006c8b8fa7aafc",
    "genius_bytes": 5416,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.1488
@@ -423,10 +423,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "2bd140308f17219e9b0bcccf0fb2ee17097cd95a402da054b65527448bdf2fd3",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "8db9d26f272d4787d2dbd272e24daa997b8c442e6a4b3e94f2f20b618acde83d",
+   "genius_bytes": 1824,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2639
   },
   {
    "model": "poisson-cloud",
@@ -443,10 +443,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "0a4cc3d2758349a5b7d10623f8008cd26c9a1379544c9654748342921de21c7f",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "145306becd8a618135393cff031b3e1e1fb27796790889e9831e47e9813318df",
+   "genius_bytes": 3856,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.1196
   },
   {
    "model": "precision-svf-48db",

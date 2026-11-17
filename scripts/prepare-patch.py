@@ -220,11 +220,12 @@ MODEL_FIXES["poisson-cloud"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the pulses on the left, the activity on the right, the counter / occurrences on F, the\n"
                   "// activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two\n"
-                  "// halves (menu2); log tapers on interval and occurrences (D51, D53).",
+                  "// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out3 right, out2 / occurrences on F, out3 on G, out1 on PUSHBUTTON;\n"
                 "// loop in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); GEN_SCALE_LOG on interval and\n"
                 "// occurrences, by hand. poisson_cloud.cpp is edited by hand: occurrences 1..1000 as on the Faust\n"
-                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8).",
+                "// route, where the export clamped it to [1, 1] (docs/decisions.md D53, issue 98e8d8b8). interval,\n"
+                "// jitter, occurrences, loop, width on A..E (D55).",
     "faust": [("loop = hslider(\"loop\", 0, 0, 1, 1);\n",
                MENU2 + "loop = hslider(\"loop\", 0, 0, 1, 1) : menu2;\n")],
     # the export declares occurrences min=1 without a max and clamps it to [1, 1]; GenPatch sets it every block,
@@ -253,7 +254,7 @@ MODEL_FIXES["cswitch-tremolo"] = {
                   "// the audio on left and right, the envelope on F, the grain start on the gate output PUSH\n"
                   "// (owl_outputs, ../README.md); reset in two halves (menu2); the ids by importance (D55).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on F, out3 on PUSHBUTTON; reset in two halves,\n"
-                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route); rate, depth, pwm, slope, filter_depth on A..E and\n"
+                "// GEN_SCALE_INT, 2 (as menu2 on the Faust route); rate, depth, pwm, filter_depth, slope on A..E and\n"
                 "// the rest on AA..AF, by hand (docs/decisions.md D55).",
     "faust": [("reset = hslider(\"reset\", 0, 0, 1, 1);\n",
                MENU2 + "reset = hslider(\"reset\", 0, 0, 1, 1) : menu2;\n")],

@@ -4,17 +4,17 @@
   "parameters": [
     {
       "name": "occurrences",
-      "owl": "A",
+      "owl": "C",
       "scale": "log"
     },
     {
       "name": "interval",
-      "owl": "B",
+      "owl": "A",
       "scale": "log"
     },
     {
       "name": "width",
-      "owl": "C"
+      "owl": "E"
     },
     {
       "name": "loop",
@@ -24,7 +24,7 @@
     },
     {
       "name": "jitter",
-      "owl": "E"
+      "owl": "B"
     }
   ],
   "outputs": [

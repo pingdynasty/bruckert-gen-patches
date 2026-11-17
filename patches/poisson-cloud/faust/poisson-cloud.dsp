@@ -2,7 +2,7 @@
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // the pulses on the left, the activity on the right, the counter / occurrences on F, the
 // activity on G, the pulses on the gate output PUSH (owl_outputs, ../README.md); loop in two
-// halves (menu2); log tapers on interval and occurrences (D51, D53).
+// halves (menu2); log tapers on interval and occurrences (D51, D53); the ids by importance (D55).
 // POISSON-CLOUD: stochastic Poisson / Geiger pulse burst generator
 // (gen~: gendsp/poisson-cloud.gendsp)
 //
@@ -34,14 +34,14 @@ declare license "MIT";
 ma = library("maths.lib");
 g = library("genops.lib");
 
-occurrences = hslider("occurrences [OWL:A] [scale:log]", 16, 1, 1000, 1);
-interval = hslider("interval [OWL:B] [unit:ms] [scale:log]", 250, 1, 30000, 1);
-width = hslider("width [OWL:C]", 0.5, 0.01, 0.99, 0.001);
+occurrences = hslider("occurrences [OWL:C] [scale:log]", 16, 1, 1000, 1);
+interval = hslider("interval [OWL:A] [unit:ms] [scale:log]", 250, 1, 30000, 1);
+width = hslider("width [OWL:E]", 0.5, 0.01, 0.99, 0.001);
 // owl-gen-patches (D39, stepped parameters): the switch in two equal halves of the knob's travel, as
 // GEN_SCALE_INT, 2 on the Gen route.
 menu2(x) = min(1, floor(x * 2));
 loop = hslider("loop [OWL:D]", 0, 0, 1, 1) : menu2;
-jitter = hslider("jitter [OWL:E]", 0, 0, 1, 0.001);
+jitter = hslider("jitter [OWL:B]", 0, 0, 1, 0.001);
 
 cloud(in1, in2, nz_start, nz_loop, nz_next) = _frame ~ (_, _, _, _) : outsel
 with {

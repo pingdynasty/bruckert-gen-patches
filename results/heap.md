@@ -26,8 +26,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
 | lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
-| poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | – | – |
-| poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | – | – |
+| poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | 1824 | 0.2639 |
+| poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | 3856 | 0.1196 |
 | precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
 | precision-svf-48db | gen | 608 | params 352 | 2 | – | fits | fits | fits | 2112 | 0.7037 |
 | pulsar-synth | faust | 140 | mydsp 100 | 6 | 0 | fits | fits | fits | 1672 | 0.3302 |
