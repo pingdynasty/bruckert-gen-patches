@@ -5,7 +5,9 @@
   committed sources (the Faust port and its libraries, the export, GenParameterMap.h, params.json), so
   re-running the script never undoes a hand choice. A difference is a bug in the script.
 - A new model (no params.json) gets ids A..E, then AA, AB, ... (never F, G, H: D3), and a log taper on a Hz
-  parameter spanning two decades or more (D4); [OWL:] and [scale:log] land in the Faust labels.
+  parameter spanning two decades or more (D4); [OWL:] and [scale:log] land in the Faust labels, and a stepped
+  parameter ("scale": "int", issue 0b92aa72) gets no [scale:] there (pulsar-synth's idempotence covers its
+  GEN_SCALE_INT line).
 Skipped (exit 0) when the vendored faust-gen-patches is not here.
 """
 import filecmp
@@ -40,6 +42,10 @@ expect([p["name"] for p in params if p.get("scale") == "log"] == ["f"],
 labelled = pp.add_owl_metadata(dsp, params)
 expect('hslider("f [OWL:AC] [unit:Hz] [scale:log]"' in labelled, "[OWL:] and [scale:log] in the Faust label")
 expect('hslider("r [OWL:AD] [unit:Hz]"' in labelled, "no taper on a narrow Hz range")
+# a stepped parameter (issue 0b92aa72) quantizes the Gen route only: no [scale:int] in the Faust label
+stepped = pp.add_owl_metadata('m = hslider("m", 1, 0, 3, 1) : menu4;\n',
+                              [{"name": "m", "owl": "E", "scale": "int", "steps": 4}])
+expect('hslider("m [OWL:E]", 1, 0, 3, 1) : menu4;' in stepped, "no [scale:] on a stepped Faust widget (got %r)" % stepped)
 
 # idempotence on every prepared model
 pdir = os.path.join(ROOT, "patches")

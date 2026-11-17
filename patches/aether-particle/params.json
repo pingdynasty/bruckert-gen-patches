@@ -1,0 +1,100 @@
+{
+  "model": "aether-particle",
+  "gen": "aether_particle",
+  "parameters": [
+    {
+      "name": "gainout",
+      "owl": "A"
+    },
+    {
+      "name": "clear",
+      "owl": "B"
+    },
+    {
+      "name": "freeze",
+      "owl": "C"
+    },
+    {
+      "name": "g_mix",
+      "owl": "D"
+    },
+    {
+      "name": "g_prob",
+      "owl": "E"
+    },
+    {
+      "name": "g_density",
+      "owl": "AA",
+      "scale": "log"
+    },
+    {
+      "name": "g_std_density",
+      "owl": "AB"
+    },
+    {
+      "name": "g_pos",
+      "owl": "AC"
+    },
+    {
+      "name": "g_std_pos",
+      "owl": "AD"
+    },
+    {
+      "name": "g_size",
+      "owl": "AE"
+    },
+    {
+      "name": "g_std_size",
+      "owl": "AF"
+    },
+    {
+      "name": "g_pitch",
+      "owl": "AG"
+    },
+    {
+      "name": "g_window",
+      "owl": "AH"
+    },
+    {
+      "name": "g_crush",
+      "owl": "BA"
+    },
+    {
+      "name": "g_regen",
+      "owl": "BB"
+    },
+    {
+      "name": "g_skew",
+      "owl": "BC"
+    },
+    {
+      "name": "r_mix",
+      "owl": "BD"
+    },
+    {
+      "name": "r_size",
+      "owl": "BE"
+    },
+    {
+      "name": "r_decay",
+      "owl": "BF"
+    },
+    {
+      "name": "r_absorb",
+      "owl": "BG"
+    },
+    {
+      "name": "r_tilt",
+      "owl": "BH"
+    },
+    {
+      "name": "r_speed",
+      "owl": "CA",
+      "scale": "log"
+    },
+    {
+      "name": "r_depth",
+      "owl": "CB"
+    }
+  ]
+}

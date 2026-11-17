@@ -18,11 +18,15 @@
     },
     {
       "name": "wave_shape",
-      "owl": "E"
+      "owl": "E",
+      "scale": "int",
+      "steps": 4
     },
     {
       "name": "win_type",
-      "owl": "AA"
+      "owl": "AA",
+      "scale": "int",
+      "steps": 4
     },
     {
       "name": "masking",

@@ -33,10 +33,14 @@ case "$platform" in
   *) echo "owl-build: platform must be OWL1, OWL2 or OWL3" >&2; exit 1 ;;
 esac
 # Faust: no compile timeout (faust's default is 120 s; ufo's Faust port takes about 4 minutes), else OwlProgram's
-# FAUSTFLAGS (-light). FAUST_TIMEOUT sets the timeout in seconds.
+# FAUSTFLAGS (-light). FAUST_TIMEOUT sets the timeout in seconds. A <source-dir>/faustflags file adds the model's
+# own faust options (aether-particle: -dlt 4096, delay lines sized exactly rather than to a power of two, so
+# that its 20 s grain buffers fit the 8M of OWL2/OWL3; patches/aether-particle/README.md).
 mkargs=()
 case "$kind" in
-  faust) var=FAUST; mkargs=(FAUSTFLAGS="-light -t ${FAUST_TIMEOUT:-0}") ;;
+  faust) var=FAUST
+         extra=""; [ -f "$src/faustflags" ] && extra=" $(tr '\n' ' ' < "$src/faustflags")"
+         mkargs=(FAUSTFLAGS="-light -t ${FAUST_TIMEOUT:-0}$extra") ;;
   gen)   var=GEN ;;
   *) echo "owl-build: kind must be faust or gen" >&2; exit 1 ;;
 esac

@@ -25,8 +25,8 @@ the program, which an OWL parameter never gives exactly (D26).
 | formant_f | B | 20 .. 8000 | Hz | 650 | log | the pulsaret's frequency: the formant, the vowel |
 | duty_ratio | C | 0.01 .. 1 | | 0.3 | linear | the part of each period the pulsaret fills: short is bright and clicky |
 | masking | D | 0 .. 1 | | 0 | linear | the probability that a period is silent: stochastic rhythm |
-| wave_shape | E | 0 .. 3 | | 0 | linear | the pulsaret's waveform: sine, triangle, chirp, harmonics (four equal segments, D26) |
-| win_type | AA | 0 .. 3 | | 1 | linear | the pulsaret's window: rectangle, Hann, Gaussian, exponential decay (four segments, D26) |
+| wave_shape | E | 0 .. 3 | | 0 | int | the pulsaret's waveform: sine, triangle, chirp, harmonics (four equal segments, D26) |
+| win_type | AA | 0 .. 3 | | 1 | int | the pulsaret's window: rectangle, Hann, Gaussian, exponential decay (four segments, D26) |
 | pan_spread | AB | 0 .. 1 | | 0.5 | linear | how far the pulses alternate left and right |
 
 f0 and formant_f span more than two decades and have a log taper on both routes (D4, by
@@ -91,8 +91,12 @@ pan_spread at their defaults. Buttons and gates unused.
 - wave_shape and win_type in four equal segments of their travel on the Faust route (`menu4`, D26): the program
   compares them to 0, 1 and 2, and an OWL parameter (n/4096 of the range) never gives an exact 1 or 2, so
   without it nearly every knob position chose the last entry and the default Hann window loaded as exponential
-  decay (1365/4096 x 3 = 0.99976). An integer value stays itself, so the native renders are unchanged. The Gen
-  route, not chosen, keeps the export's comparisons (recorded, not fixed: it needs an OwlProgram change).
+  decay (1365/4096 x 3 = 0.99976). An integer value stays itself, so the native renders are unchanged. On the
+  Gen route, the same four segments by OwlProgram's stepped Gen parameter (`GEN_SCALE_INT, 4` in
+  `gen/GenParameterMap.h`, `"scale": "int", "steps": 4` in `params.json`, the taper `int` above; issue
+  0b92aa72, cycle 6): `tools/native/check-steps.py` runs the Gen build's own GenPatch natively and finds each
+  entry on 1024 of the 4096 knob positions, at the same positions as `menu4`, and both defaults (sine, Hann)
+  exact.
 - f0 and formant_f log (D4). Ranges and defaults unchanged.
 
 ## Route
@@ -101,8 +105,10 @@ pan_spread at their defaults. Buttons and gates unused.
 settings they agree less (rectangle window +10 dB, chirp -1.6 dB): those are the waveforms with hard edges,
 where single precision moves an edge by a sample; a double-precision render of the Faust program differs from
 each float32 route by as much (max 0.86) as the two differ from each other, and faust-gen-patches reports -239 dB in double.
-The Gen route is smaller (26764 bytes on OWL1 against 54476) and cheaper on the host (9.3 against 15.1
+The Gen route is smaller (27420 bytes on OWL1 against 54476) and cheaper on the host (9.3 against 15.1
 ns/sample; Faust computes every waveform and window where gen~ runs only the branch taken), but its menus do
 not work on a device (D26) without an OwlProgram change, while the Faust route's do, and both fit every
 platform. The Genius rows (task genius-web) measure the cost on the device; only if the Faust route is too dear
-there, or OwlProgram's Gen route learns stepped parameters, revisit.
+there, or OwlProgram's Gen route learns stepped parameters, revisit. Cycle 6: it has (`GEN_SCALE_INT`, issue
+0b92aa72), and the Gen route's menus now select the same entries as the Faust route's; the choice is not
+revisited here.

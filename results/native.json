@@ -275,6 +275,278 @@
    "status": "ok"
   },
   {
+   "model": "aether-particle",
+   "route": "faust",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/aether-particle/faust/aether-particle.dsp",
+    "repo": "owl-gen-patches",
+    "commit": "6614451"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "deterministic",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.291312635,
+      0.291312635
+     ],
+     "rms": [
+      0.00133142,
+      0.00133142
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.155446231,
+      0.159598097
+     ],
+     "rms": [
+      0.027063849,
+      0.027642239
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.221487239,
+      0.197974533
+     ],
+     "rms": [
+      0.090938075,
+      0.090323972
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -10.71,
+   "rms_db": -20.83,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 6.44755e-06,
+    "err_db_rms": -82.93,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.01166e-07,
+       1.63913e-07
+      ],
+      "err_db_rms": [
+       -102.58,
+       -104.54
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       4.70504e-06,
+       6.44755e-06
+      ],
+      "err_db_rms": [
+       -85.72,
+       -82.93
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 121.99,
+    "rt_pct": 0.586,
+    "us_per_block": 7.807,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.586
+   },
+   "status": "ok"
+  },
+  {
+   "model": "aether-particle",
+   "route": "gen",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/aether-particle/gen/aether_particle.cpp",
+    "repo": "owl-gen-patches",
+    "commit": "6614451"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "deterministic",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.291312635,
+      0.291312635
+     ],
+     "rms": [
+      0.00133142,
+      0.00133142
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.155446365,
+      0.159598127
+     ],
+     "rms": [
+      0.027063848,
+      0.027642238
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.221487224,
+      0.197974607
+     ],
+     "rms": [
+      0.090938074,
+      0.090323971
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -10.71,
+   "rms_db": -20.83,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 6.44755e-06,
+    "err_db_rms": -82.93,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       2.01166e-07,
+       1.63913e-07
+      ],
+      "err_db_rms": [
+       -102.58,
+       -104.54
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       4.70504e-06,
+       6.44755e-06
+      ],
+      "err_db_rms": [
+       -85.72,
+       -82.93
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 59.18,
+    "rt_pct": 0.284,
+    "us_per_block": 3.787,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.284
+   },
+   "status": "ok"
+  },
+  {
    "model": "curvature-shaper",
    "route": "faust",
    "date": "2026-11-17",
