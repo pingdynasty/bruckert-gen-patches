@@ -284,4 +284,27 @@ By D10's order (agreement, then the platform limits, then CPU), with agreement e
   -Os (D23). The host CPU is the same (55.3 against 57.6 ns/sample).
 
 None is provisional: the Genius rows of batch 2 (task genius-web, cycle 4) can confirm them, or reopen one whose
-other route is much cheaper on the device.
+other route is much cheaper on the device. Confirmed by the Curator (cycle 4) from `results/device-genius.md`
+(v22.4.0, OWL3, block 128): householder-fdn-16 Gen 51% against Faust 53%, sature-delay Gen 19% against Faust
+23%, pulsar-synth Faust 6% (Gen 3%, both far under the limit). The pulsar-synth rows were measured before D25 and
+D26 were applied (old ids, no menu4); the menu4 change adds a few operations per block, not a new route.
+
+## D30. The web page plays each route with its own ranges and defaults (2026-11-17)
+
+Proposed by task genius-web (cycle 4), numbered by the Curator. The page sets each parameter to the range and
+default of the route it plays, as the device does on loading that build: the Faust route's from the Faust
+program, the Gen route's from the gen~ export (`outputmin`, `outputmax` and the initial value, which OwlProgram's
+GenPatch uses), not the Faust port's for both. `scripts/web-data.py` writes both per parameter
+(`routes.faust`, `routes.gen`) and `scripts/check-web.py` checks each against its source. Today they differ only in
+the butterworths' `smooth` (Faust 0..1000 ms, Gen 0..1, D13).
+
+## D31. Faust delay bounds may be sized for the OWL's 48 kHz (2026-11-17)
+
+Proposed by task prepare-batch3 (cycle 4), numbered by the Curator. A Faust port may size a delay's static bound
+for the OWL's fixed 48 kHz and the ring it actually reads, by a MODEL_FIXES entry in `scripts/prepare-patch.py`,
+when the native render stays bit-identical to the vendored port at the defaults and at the maximum delay settings.
+Why: `genops.lib` bounds each delay at 2*MAXD+2, twice the ring it serves, and ports sized for 96 kHz allocate
+more than the device RAM (waveguide-string 8.03 MB against 8M on OWL2/OWL3; volt-drama 1040 KB against 1M on
+OWL1). Applied to waveguide-string (MAXD 65534, 2 MB) and volt-drama (DBUF 32766, 528 KB). A generic fix in
+`genops.lib` and a heap check against device RAM are backlog item 10d9e002. Whether waveguide-string, still about
+2 MB on both routes, is built for the Modular is a design choice for its DESIGN.md.

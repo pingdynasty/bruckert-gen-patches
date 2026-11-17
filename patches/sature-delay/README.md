@@ -13,13 +13,13 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 |---|---|---|---|---|
 | A | time | 1 .. 2000 | 250 | 1 .. 2000 |
 | B | fb | 0 .. 1.2 | 0.5 | 0 .. 1.2 |
-| C | tilt | -1 .. 1 | 0 | -1 .. 1 |
-| D | freq | 40 .. 15000 (log) | 1000 | 40 .. 15000 (log) |
-| E | diff | 0 .. 1 | 0 | 0 .. 1 |
-| AA | crush | 0 .. 1 | 0 | 0 .. 1 |
-| AB | mode | 0 .. 1 | 0 | 0 .. 1 |
-| AC | pingpong | 0 .. 1 | 0 | 0 .. 1 |
-| AD | mix_bal | 0 .. 1 | 0.5 | 0 .. 1 |
+| E | tilt | -1 .. 1 | 0 | -1 .. 1 |
+| AB | freq | 40 .. 15000 (log) | 1000 | 40 .. 15000 (log) |
+| AC | diff | 0 .. 1 | 0 | 0 .. 1 |
+| C | crush | 0 .. 1 | 0 | 0 .. 1 |
+| AA | mode | 0 .. 1 | 0 | 0 .. 1 |
+| AD | pingpong | 0 .. 1 | 0 | 0 .. 1 |
+| D | mix_bal | 0 .. 1 | 0.5 | 0 .. 1 |
 
 ## Builds
 
@@ -27,7 +27,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | **fails** | 67316 | 65732 | 151240 | 150376 | 80650 |
+| faust | 26100 | 67380 | 65796 | 151240 | 150376 | 80640 |
 | gen | 30020 | 30020 | 27004 | 151560 | 150680 | 67153 |
 
 ## Notes

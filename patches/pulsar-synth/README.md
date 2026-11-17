@@ -14,9 +14,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | A | f0 | 0.1 .. 500 (log) | 25 | 0.1 .. 500 (log) |
 | B | formant_f | 20 .. 8000 (log) | 650 | 20 .. 8000 (log) |
 | C | duty_ratio | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
-| D | wave_shape | 0 .. 3 | 0 | 0 .. 3 |
-| E | win_type | 0 .. 3 | 1 | 0 .. 3 |
-| AA | masking | 0 .. 1 | 0 | 0 .. 1 |
+| E | wave_shape | 0 .. 3 | 0 | 0 .. 3 |
+| AA | win_type | 0 .. 3 | 1 | 0 .. 3 |
+| D | masking | 0 .. 1 | 0 | 0 .. 1 |
 | AB | pan_spread | 0 .. 1 | 0.5 | 0 .. 1 |
 
 ## Builds
@@ -25,7 +25,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 54476 | 54476 | 52508 | 151256 | 150392 | 69549 |
+| faust | 54476 | 54476 | 52444 | 151256 | 150392 | 69643 |
 | gen | 26764 | 26764 | 24668 | 151448 | 134040 | 64671 |
 
 ## Notes

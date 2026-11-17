@@ -14,9 +14,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | A | size | 0.1 .. 2 | 1 | 0.1 .. 2 |
 | B | decay | 0.1 .. 30 | 4.5 | 0.1 .. 30 |
 | C | damping | 0 .. 1 | 0.35 | 0 .. 1 |
-| D | mod_amt | 0 .. 20 | 3 | 0 .. 20 |
-| E | mod_rate | 0.1 .. 5 | 0.7 | 0.1 .. 5 |
-| AA | mix | 0 .. 100 | 50 | 0 .. 100 |
+| E | mod_amt | 0 .. 20 | 3 | 0 .. 20 |
+| AA | mod_rate | 0.1 .. 5 | 0.7 | 0.1 .. 5 |
+| D | mix | 0 .. 100 | 50 | 0 .. 100 |
 
 ## Builds
 
@@ -24,7 +24,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 61884 | 61884 | 60876 | 151208 | 150328 | 82256 |
+| faust | 61948 | 61948 | 60940 | 151208 | 150328 | 82256 |
 | gen | 27668 | 27668 | 25948 | 151736 | 150840 | 73079 |
 
 ## Notes

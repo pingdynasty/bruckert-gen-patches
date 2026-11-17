@@ -31,7 +31,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 ## Notes
 
 <!-- notes -->
-- Route: **Faust, provisional** (DESIGN.md, docs/decisions.md D18).
+- Route: **Faust** (DESIGN.md, docs/decisions.md D18, settled in D21).
 - Both routes register the parameters with the ids above, with the same defaults (the `test` target's
   `Register parameter` and `Set parameter` lines; `I`, `J` are OwlProgram's names for `AA`, `AB`).
 - Ids by importance and per D3 (docs/decisions.md D16): gainout on D and mix_pct on E, remanence and
