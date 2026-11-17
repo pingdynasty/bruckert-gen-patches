@@ -23,7 +23,8 @@ OUTPUT = {"OWL1": "patch.bin", "OWL2": "patch.bin", "OWL3": "patch.bin", "native
 
 
 def num(s):
-    s = s.strip()
+    # an export literal's cast goes: ((t_sample)0.01) is 0.01
+    s = re.sub(r"^\(\((?:int|t_sample|t_param|double|float)\)\s*([^()]+)\)$", r"\1", s.strip())
     try:
         v = float(s)
         return ("%g" % v)
@@ -58,8 +59,11 @@ def readme(model, rows, date):
     gen = p["gen"]
     dsp = open(os.path.join(d, "faust", model + ".dsp")).read()
     faust = {m.group(1): (num(m.group(3)), num(m.group(4)), num(m.group(2))) for m in WIDGET.finditer(dsp)}
-    genc = open(os.path.join(d, "gen", gen + ".cpp")).read()
-    genp = gen_params(genc)
+    cpp = open(os.path.join(d, "gen", gen + ".cpp")).read()
+    genp = gen_params(cpp)
+    # an export edited by scripts/prepare-patch.py (MODEL_FIXES "gen", docs/decisions.md D47) says so at its top
+    export = ("edited by hand by `scripts/prepare-patch.py` (MODEL_FIXES \"gen\", `docs/decisions.md` D47, the"
+              " edits marked at the top of the file)" if "owl-gen-patches: edited by hand" in cpp else "unchanged")
     old = open(os.path.join(d, "README.md")).read() if os.path.exists(os.path.join(d, "README.md")) else ""
     m = NOTES.search(old)
     notes = m.group(1) if m else "\n"
@@ -72,9 +76,7 @@ def readme(model, rows, date):
          " `ref/export/`, %s. Dual-licensed by Cycling '74 (Cycling '74 License for Max-Generated Code for"
          " Export, or GPLv3; see the header of the files) and **used here under GPLv3**."
          " `gen/GenParameterMap.h` (MIT) maps its parameter names to OWL ids; it"
-         " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`."
-         % (gen, gen, "edited by hand for OWL (`scripts/prepare-patch.py` MODEL_FIXES, docs/decisions.md D47; the"
-            " changes are listed at the top of the .cpp)" if "owl-gen-patches: edited by hand" in genc else "unchanged"),
+         " needs OwlProgram's `GenParameterMap.h` support in `GenSource/GenPatch.hpp`." % (gen, gen, export),
          "", "## Parameters", "",
          "The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`)."
          + (" The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`."

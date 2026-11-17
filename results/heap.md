@@ -24,8 +24,12 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | householder-fdn-16 | gen | 1049688 | m_d0_7 65552 | 18 | – | not offered | fits | fits | 1051376 | 0.9996 |
 | hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
+| lorenz-rossler-chaos | faust | 144 | mydsp 96 | 7 | 0 | fits | fits | fits | – | – |
+| lorenz-rossler-chaos | gen | 308 | params 220 | 2 | – | fits | fits | fits | – | – |
 | lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
+| offset-spline-random | faust | 1276 | fRec2 1024 | 14 | 0 | fits | fits | fits | – | – |
+| offset-spline-random | gen | 892 | m_delay_fb_9 528 | 3 | – | fits | fits | fits | – | – |
 | poisson-cloud | faust | 152 | mydsp 104 | 7 | 0 | fits | fits | fits | 1824 | 0.2639 |
 | poisson-cloud | gen | 312 | params 220 | 2 | – | fits | fits | fits | 3856 | 0.1196 |
 | precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
@@ -38,6 +42,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | ufo | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | 2160 | 0.2939 |
 | ufo | gen | 672 | params 528 | 2 | – | fits | fits | fits | 2320 | 0.6269 |
+| ufo-core-simple | faust | 100 | mydsp 76 | 4 | 0 | fits | fits | fits | – | – |
+| ufo-core-simple | gen | 348 | params 264 | 2 | – | fits | fits | fits | – | – |
 | volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543016 | 0.9990 |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | 592488 | 0.9992 |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | 2376 | 0.2979 |

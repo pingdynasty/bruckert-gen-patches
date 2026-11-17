@@ -286,6 +286,52 @@ MODEL_FIXES["frost-machine"] = {
     "gen_note": "// p_fuzz_db on C, p_mix_pct on D, p_gain_wet_db on E, p_mod_ms, p_mod_hz, p_damp_hz, p_fuzz_hz,\n"
                 "// p_pump_db, p_release_ms on AA..AF, by hand (docs/decisions.md D32).",
 }
+# PH4 batch 2 (adapted-batch2, cycle 8), adapted to 2 / 2 (G1, D49).
+# lorenz-rossler-chaos (2 in / 4 out): the inputs stay audio in (in1 the injection on x, in2 the speed CV, both
+# signals a module or a line feeds); x on the left, y on the right, the zero-crossing trigger on PUSH. z is not
+# routed: an output parameter is 0..1 and z is bipolar (half of it would be lost). The ids by importance and a log
+# taper on speed (0.01..1000, five decades; linear, its default 150 sat at 15% of the knob).
+MODEL_FIXES["lorenz-rossler-chaos"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// x on the left, y on the right, the trigger on the gate output PUSH, z not routed (owl_outputs,\n"
+                  "// ../README.md); speed on A with [scale:log], param_rho on B, drive on C, system on D, inject on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out2 right, out4 on PUSHBUTTON, out3 not routed; speed on A with\n"
+                "// GEN_SCALE_LOG, param_rho on B, drive on C, system on D, inject on E, by hand.",
+    # det stays the port's four outputs (the comparison with the export), process gets owl_outputs
+    "faust": [("process = chaos;\ndet = process;\n", "process = chaos;\ndet = chaos;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=2, to="right"), dict(output=4, to="PUSH")],
+}
+# offset-spline-random (2 in / 4 out): the inputs stay audio in (in1 the signal through the comb, in2 the external
+# phase / clock of trigmode, as poisson-cloud's triggers, D51); out1 (the mix) on the left, the stepped walk (out4)
+# on the right, the trigger (out2) on PUSH; the spline walk (out3) is not routed (bipolar, as lorenz-rossler-chaos's
+# z; out1 carries it with mode on, the default). trigmode and mode are switches tested for nonzero: stepped (D39).
+# The export declares frequency without a range, so it clamps it to 0..1 Hz (its default 20 Hz out of reach):
+# the "gen" edits give it the Faust port's 0.01..500 Hz (D47), and both routes a log taper (D4).
+_OSR_FREQ = ("\tpi->name = \"frequency\";\n\tpi->paramtype = GENLIB_PARAMTYPE_FLOAT;\n"
+             "\tpi->defaultvalue = self->m_frequency_12;\n\tpi->defaultref = 0;\n\tpi->hasinputminmax = false;\n"
+             "\tpi->inputmin = 0;\n\tpi->inputmax = 1;\n\tpi->hasminmax = true;\n")
+MODEL_FIXES["offset-spline-random"] = {
+    "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
+                  "// the mix on the left, the stepped walk on the right, the trigger on the gate output PUSH, the\n"
+                  "// spline walk not routed (owl_outputs, ../README.md); trigmode and mode in two halves (menu2);\n"
+                  "// frequency on A with [scale:log], range on B, amp on C, mode on D, trigmode on E.",
+    "gen_note": "// Adapted to 2 / 2 (G1): out1 left, out4 right, out2 on PUSHBUTTON, out3 not routed; trigmode and mode\n"
+                "// in two halves, GEN_SCALE_INT, 2 (as menu2 on the Faust route); frequency on A with GEN_SCALE_LOG,\n"
+                "// range on B, amp on C, mode on D, trigmode on E, by hand. offset_spline_random.cpp is edited by\n"
+                "// hand: frequency has the Faust range 0.01..500 Hz instead of 0..1 (docs/decisions.md D47).",
+    "faust": [("trigmode = hslider(\"trigmode\", 0, 0, 1, 1);\n",
+               MENU2 + "trigmode = hslider(\"trigmode\", 0, 0, 1, 1) : menu2;\n"),
+              ("mode = hslider(\"mode\", 1, 0, 1, 1);\n", "mode = hslider(\"mode\", 1, 0, 1, 1) : menu2;\n")],
+    "gen": [("#include \"offset_spline_random.h\"\n",
+             "#include \"offset_spline_random.h\"\n\n"
+             "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; docs/decisions.md D47):\n"
+             "// frequency is clamped to the Faust port's 0.01..500 Hz instead of 0..1.\n"),
+            ("\t\tm_frequency_12 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));\n",
+             "\t\tm_frequency_12 = (_value < ((t_sample)0.01) ? ((t_sample)0.01) : (_value > 500 ? 500 : _value));\n"),
+            (_OSR_FREQ + "\tpi->outputmin = 0;\n\tpi->outputmax = 1;\n",
+             _OSR_FREQ + "\tpi->outputmin = ((t_sample)0.01);\n\tpi->outputmax = 500;\n")],
+    "outputs": [dict(output=1, to="left"), dict(output=4, to="right"), dict(output=2, to="PUSH")],
+}
 OUT_AUDIO = {"left": 0, "right": 1}
 OUT_PARAMS = ("F", "G", "H")
 OUT_BUTTONS = {"PUSH": "PUSHBUTTON", "B2": "BUTTON_B", "B6": "BUTTON_F"}
@@ -458,6 +504,82 @@ MODEL_FIXES["ufo"] = {
          _ufo_set("unipolar", "m_unipolar_10", "0", "1") + "".join(_ufo_set(*p) for p in _UFO_NEW)),
     ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UFO_PARAMS]
       + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UFO_PARAMS)],
+}
+# ufo-core-simple (adapted-batch2, cycle 8): ufo's phase core, 6 in / 1 out. As ufo (D46): its frequency (in1) and
+# trigger (in6) become the parameters freq (0.01..1000 Hz, log) and trig (0/1, also button B1 on the Faust route),
+# and in2..in5, which add to exp1, expc, oneshot and shotnumbers, are 0 (the knobs give the whole ranges); out 2
+# repeats out 1. oneshot is stepped (D39: int(oneshot + 1) >= 2 needs exactly 1). The export is edited as ufo's: the
+# two parameters, no input read (GenPatch gives a patch 2 input buffers, the export dereferenced 6), the second
+# output, and every parameter clamped to the Faust range instead of 0..1 (D47). gen_kernel_numins stays 6, the
+# export's interface for tools/native-render (faust-gen-patches' model metadata).
+_UCS_PARAMS = [("exp1", "m_exp1_1", "((t_sample)0.1)", "20"), ("expc", "m_expc_2", "0", "4"),
+               ("oneshot", "m_oneshot_4", "0", "1"), ("shotnumbers", "m_shotnumbers_3", "0", "128")]
+_UCS_NEW = [("freq", "m_freq_7", "((t_sample)0.01)", "1000"), ("trig", "m_trig_8", "0", "1")]
+_UCS_INS = "".join("\t\tconst t_sample * __in%d = __ins[%d];\n" % (i + 1, i) for i in range(6))
+MODEL_FIXES["ufo-core-simple"] = {
+    "faust_note": ". By hand: freq and trig as\n"
+                  "// parameters instead of audio in 1 and 6, trig also on button B1, in 2..5 (added to exp1, expc,\n"
+                  "// oneshot, shotnumbers) not used, out 1 and out 2 both the phase (G1, owl-gen-patches\n"
+                  "// docs/decisions.md D46), oneshot in two halves (menu2, D39), the ids by importance (D3).",
+    "gen_note": "// freq on A (GEN_SCALE_LOG), exp1 on B, expc on C, shotnumbers on D, oneshot on E (GEN_SCALE_INT, 2,\n"
+                "// as menu2 on the Faust route), trig on AA, by hand (docs/decisions.md D3, D39). ufo_core_simple.cpp\n"
+                "// is edited by hand: freq and trig replace audio in 1 and 6, in 2..5 are 0, out 2 repeats out 1,\n"
+                "// and every parameter has the Faust range (G1, D46, D47).",
+    "faust": [
+        ("shotnumbers = hslider(\"shotnumbers\", 1, 0, 128, 0.01);\n",
+         "shotnumbers = hslider(\"shotnumbers\", 1, 0, 128, 0.01);\n"
+         "// owl-gen-patches (G1, D46): the frequency and the trigger are parameters (the OWL cannot feed them as\n"
+         "// audio), the trigger also the first button (B1: the pushbutton, gate or trigger in A where a device\n"
+         "// has one); inlets 2..5, added to exp1, expc, oneshot and shotnumbers, are not used.\n"
+         "freq = hslider(\"freq [unit:Hz]\", 1, 0.01, 1000, 0.001);\n"
+         "trig = hslider(\"trig\", 0, 0, 1, 1);\n"
+         "trigger = max(trig, button(\"trig button [OWL:B1]\"));\n"),
+        ("oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1);\n",
+         MENU2 + "oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1) : menu2;\n"),
+        ("process(f, i2, i3, i4, i5, trig) = u.core(f, trig, exp1 + i2, i3 + expc, i4 + oneshot, i5 + shotnumbers);\n"
+         "// no noise: det is the process\n"
+         "det = process;\n",
+         "core = u.core(freq, trigger, exp1, expc, oneshot, shotnumbers);\n"
+         "// owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the phase\n"
+         "process = !, ! : (core <: _, _);\n"
+         "// the program with the port's 6 inputs (not used), for tools/native-render\n"
+         "det = !, !, !, !, !, ! : (core <: _, _);\n"),
+    ],
+    "gen": [
+        ("#include \"ufo_core_simple.h\"\n",
+         "#include \"ufo_core_simple.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D46, D47):\n"
+         "// the parameters freq and trig replace audio in 1 and 6, in 2..5 are 0 (no input is read), out 2\n"
+         "// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+        ("\tt_sample m_expc_2;\n", "\tt_sample m_expc_2;\n\tt_sample m_freq_7;\n\tt_sample m_trig_8;\n"),
+        ("\t\tm_oneshot_4 = ((int)0);\n", "\t\tm_oneshot_4 = ((int)0);\n\t\tm_freq_7 = ((int)1);\n\t\tm_trig_8 = ((int)0);\n"),
+        (_UCS_INS + "\t\tt_sample * __out1 = __outs[0];\n",
+         "\t\tt_sample * __out1 = __outs[0];\n\t\tt_sample * __out2 = __outs[1];\n"),
+        ("( (__in1 == 0) || (__in2 == 0) || (__in3 == 0) || (__in4 == 0) || (__in5 == 0) || (__in6 == 0) || (__out1 == 0) )",
+         "( (__out1 == 0) || (__out2 == 0) )"),
+        ("".join("\t\t\tconst t_sample in%d = (*(__in%d++));\n" % (i, i) for i in range(1, 7)),
+         "\t\t\tconst t_sample in1 = m_freq_7;\n"
+         + "".join("\t\t\tconst t_sample in%d = 0;\n" % i for i in range(2, 6))
+         + "\t\t\tconst t_sample in6 = m_trig_8;\n"),
+        ("\t\t\t(*(__out1++)) = out1;\n", "\t\t\t(*(__out1++)) = out1;\n\t\t\t(*(__out2++)) = out1;\n"),
+        ("int gen_kernel_numouts = 1;\n", "int gen_kernel_numouts = 2;\n"),
+        ("int num_params() { return 4; }\n", "int num_params() { return 6; }\n"),
+        ("const char *gen_kernel_outnames[] = { \"out1\" };\n", "const char *gen_kernel_outnames[] = { \"out1\", \"out1\" };\n"),
+        ("\t\tcase 3: self->set_shotnumbers(value); break;\n",
+         "\t\tcase 3: self->set_shotnumbers(value); break;\n\t\tcase 4: self->set_freq(value); break;\n"
+         "\t\tcase 5: self->set_trig(value); break;\n"),
+        ("\t\tcase 3: *value = self->m_shotnumbers_3; break;\n",
+         "\t\tcase 3: *value = self->m_shotnumbers_3; break;\n\t\tcase 4: *value = self->m_freq_7; break;\n"
+         "\t\tcase 5: *value = self->m_trig_8; break;\n"),
+        ("genlib_sysmem_newptr(4 * sizeof(ParamInfo));\n\tself->__commonstate.numparams = 4;\n",
+         "genlib_sysmem_newptr(6 * sizeof(ParamInfo));\n\tself->__commonstate.numparams = 6;\n"),
+        (_ufo_info(3, "shotnumbers", "m_shotnumbers_3", "0", "1") + "\t\n\treturn self;\n",
+         _ufo_info(3, "shotnumbers", "m_shotnumbers_3", "0", "1")
+         + "".join(_ufo_info(4 + i, *p) for i, p in enumerate(_UCS_NEW)) + "\t\n\treturn self;\n"),
+        (_ufo_set("oneshot", "m_oneshot_4", "0", "1"),
+         _ufo_set("oneshot", "m_oneshot_4", "0", "1") + "".join(_ufo_set(*p) for p in _UCS_NEW)),
+    ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UCS_PARAMS]
+      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UCS_PARAMS)],
 }
 RANGE = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]\s*)*)"\s*,'
                    r'\s*([^,]+),\s*([^,]+),\s*([^,]+),')

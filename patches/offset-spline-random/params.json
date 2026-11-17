@@ -1,0 +1,45 @@
+{
+  "model": "offset-spline-random",
+  "gen": "offset_spline_random",
+  "parameters": [
+    {
+      "name": "amp",
+      "owl": "C"
+    },
+    {
+      "name": "trigmode",
+      "owl": "E",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "frequency",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "range",
+      "owl": "B"
+    },
+    {
+      "name": "mode",
+      "owl": "D",
+      "scale": "int",
+      "steps": 2
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 4,
+      "to": "right"
+    },
+    {
+      "output": 2,
+      "to": "PUSH"
+    }
+  ]
+}

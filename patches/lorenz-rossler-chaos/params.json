@@ -1,0 +1,41 @@
+{
+  "model": "lorenz-rossler-chaos",
+  "gen": "lorenz_rossler_chaos",
+  "parameters": [
+    {
+      "name": "system",
+      "owl": "D"
+    },
+    {
+      "name": "speed",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "drive",
+      "owl": "C"
+    },
+    {
+      "name": "param_rho",
+      "owl": "B"
+    },
+    {
+      "name": "inject",
+      "owl": "E"
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 2,
+      "to": "right"
+    },
+    {
+      "output": 4,
+      "to": "PUSH"
+    }
+  ]
+}

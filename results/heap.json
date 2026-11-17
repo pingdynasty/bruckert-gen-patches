@@ -369,6 +369,46 @@
    "genius_ratio": 0.8214
   },
   {
+   "model": "lorenz-rossler-chaos",
+   "route": "faust",
+   "heap_bytes": 144,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 96
+   },
+   "allocations": 7,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "b2fa29c997e69fe888ba38f4a079b9caa3242b79b5f86a1e9bf4038046c93d71",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "lorenz-rossler-chaos",
+   "route": "gen",
+   "heap_bytes": 308,
+   "largest": {
+    "name": "params",
+    "bytes": 220
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "45c5fef17dbe2f88a3b0f65165e85c35f00f32ee144383225545223b12e004ab",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
    "model": "lp_butterworth",
    "route": "faust",
    "heap_bytes": 196,
@@ -407,6 +447,46 @@
    "genius_bytes": 1472,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.8214
+  },
+  {
+   "model": "offset-spline-random",
+   "route": "faust",
+   "heap_bytes": 1276,
+   "largest": {
+    "name": "fRec2",
+    "bytes": 1024
+   },
+   "allocations": 14,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "de389c5858957488682b4ed090e8043ca64d1e2483c900af40c73303926ddaea",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "offset-spline-random",
+   "route": "gen",
+   "heap_bytes": 892,
+   "largest": {
+    "name": "m_delay_fb_9",
+    "bytes": 528
+   },
+   "allocations": 3,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "2b51da9ba61288031f07ca3bd2265fed7f885186846d3b1842940497ac32977b",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
   },
   {
    "model": "poisson-cloud",
@@ -647,6 +727,46 @@
    "genius_bytes": 2320,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.6269
+  },
+  {
+   "model": "ufo-core-simple",
+   "route": "faust",
+   "heap_bytes": 100,
+   "largest": {
+    "name": "mydsp",
+    "bytes": 76
+   },
+   "allocations": 4,
+   "static_bytes": 0,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "a230f6190f2b9f3a0ef83e41bd096fc3f7b92f2ca7d976ab01a7547fb8262820",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
+  },
+  {
+   "model": "ufo-core-simple",
+   "route": "gen",
+   "heap_bytes": 348,
+   "largest": {
+    "name": "params",
+    "bytes": 264
+   },
+   "allocations": 2,
+   "static_bytes": null,
+   "platforms": {
+    "OWL1": "fits",
+    "OWL2": "fits",
+    "OWL3": "fits"
+   },
+   "sources_sha256": "868da3e2489e4e541fd87bfec69f43f4eccf622d693c3cf77970fe9c67c4159a",
+   "genius_bytes": null,
+   "genius_idle_bytes": null,
+   "genius_ratio": null
   },
   {
    "model": "volt-drama",

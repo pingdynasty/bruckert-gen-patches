@@ -13,8 +13,8 @@ under other GPL-compatible licenses, which keeps its own notices:
   the notice). The ported models so far: curvature-shaper, erbeverb-clone, zdf-diode-ladder, lp_butterworth,
   hp_butterworth (with `butterworth.lib`), precision-svf-48db, tape-hysteresis, householder-fdn-16,
   pulsar-synth, sature-delay, waveguide-string, frost-machine, volt-drama, ufo (with `ufo.lib`), aether-drift,
-  volt-syphon, aether-particle, and, adapted to 2 in / 2 out (G1), bernoulli-gate, poisson-cloud and
-  cswitch-tremolo (their `owl_outputs` stage, written by `scripts/prepare-patch.py`, MIT). Their `faust/genops.lib` is
+  volt-syphon, aether-particle, ufo-core-simple (with `ufo.lib`), and, adapted to 2 in / 2 out (G1), bernoulli-gate, poisson-cloud,
+  cswitch-tremolo, lorenz-rossler-chaos and offset-spline-random (their `owl_outputs` stage, written by `scripts/prepare-patch.py`, MIT). Their `faust/genops.lib` is
   adapted by `scripts/prepare-patch.py` (a float-safe `keep()`, marked in the file), the MIT notice kept. The
   `.dsp` files carry the hand changes for OWL in their header comment (ids, tapers, the butterworths'
   dual-mono `process`, `docs/decisions.md`, and the delay bounds of waveguide-string, volt-drama, aether-drift and
@@ -28,7 +28,8 @@ under other GPL-compatible licenses, which keeps its own notices:
   top of each `.cpp`; they stay under GPLv3.
 - **OWL**: [OwlProgram](https://github.com/RebelTechnology/OwlProgram) and
   [OpenWare](https://github.com/RebelTechnology/OpenWare), Rebel Technology, GPLv3. Every OWL and web build links
-  OwlProgram. OwlProgram's `GenSource/genlib` is MIT (Cycling '74, 2012). Its Faust architecture file
+  OwlProgram. OwlProgram's `GenSource/genlib` is MIT (Cycling '74, 2012); its `spline6_interp` (OwlProgram commit
+  `f872cb7d`, for offset-spline-random) is copied from Max 9's genlib, MIT, Cycling '74, notice kept. Its Faust architecture file
   (`FaustSource/owl.cpp`) is GPLv3 with an exception for larger works. `tools/native/steps/PatchRun.cpp` (the
   stepped-parameter probe of `tools/native/check-steps.py`) follows OwlProgram's `TestPatches/PatchRun.cpp` and
   is GPLv3; the check copies OwlProgram's `TestPatches/DummyPatch.hpp` and `fileio.h` into `build/` only.
