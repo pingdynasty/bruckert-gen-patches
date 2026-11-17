@@ -1,0 +1,224 @@
+// owl-gen-patches web page (DEL6): choose a device and a patch, and play the patch on a drawing of the device.
+// GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
+//
+// Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
+// run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
+import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
+
+const $ = (id) => document.getElementById(id);
+const state = {
+  data: null, model: null, device: "Genius", route: null, values: {}, buttons: 0,
+  ctx: null, node: null, playing: false, loadId: 0, panel: null, source: "bass",
+  inputNode: null, mic: null, fileEl: null, fileNode: null,
+};
+
+function modelOf(id) { return state.data.models.find((m) => m.model === id) || state.data.models[0]; }
+
+function defaults(model) {
+  const v = {};
+  for (const p of model.parameters) v[p.pid] = Math.min(1, Math.max(0, positionOf(p, p.init)));
+  return v;
+}
+
+// ---------------------------------------------------------------- the menus
+
+function fillMenus() {
+  const dev = $("device"), pat = $("patch");
+  dev.textContent = ""; pat.textContent = "";
+  for (const d of state.data.devices) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
+  for (const m of state.data.models) pat.add(new Option(m.model, m.model));
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get("device") && DEVICES[h.get("device")]) state.device = h.get("device");
+  state.model = modelOf(h.get("patch") || state.data.models[0].model);
+  state.route = h.get("route") === "faust" || h.get("route") === "gen" ? h.get("route") : state.model.route;
+  dev.value = state.device; pat.value = state.model.model;
+  dev.onchange = () => { state.device = dev.value; draw(); };
+  pat.onchange = () => { state.model = modelOf(pat.value); state.route = state.model.route; state.values = defaults(state.model); draw(); load(); };
+  for (const r of document.querySelectorAll("input[name=route]")) {
+    r.onchange = () => { if (r.checked) { state.route = r.value; draw(); load(); } };
+  }
+  $("source").onchange = () => setSource($("source").value);
+  $("master").oninput = () => {
+    $("masterVal").textContent = `${(+$("master").value).toFixed(1)} dB`;
+    post({ type: "gain", db: +$("master").value });
+  };
+  $("master").ondblclick = () => { $("master").value = -6; $("master").oninput(); };
+  $("play").onclick = () => (state.playing ? stop() : start());
+  $("file").onchange = () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    state.fileEl.src = URL.createObjectURL(f);
+    $("source").value = "file";
+    setSource("file");
+  };
+}
+
+function hash() {
+  const h = new URLSearchParams({ device: state.device, patch: state.model.model });
+  if (state.route !== state.model.route) h.set("route", state.route);
+  history.replaceState(null, "", "#" + h.toString());
+}
+
+// ---------------------------------------------------------------- the view
+
+function draw() {
+  const m = state.model, d = DEVICES[state.device];
+  hash();
+  $("modelName").textContent = m.model;
+  $("modelDesc").textContent = m.description || "";
+  for (const r of document.querySelectorAll("input[name=route]")) {
+    r.checked = r.value === state.route;
+    r.parentElement.querySelector(".chosen").textContent = r.value === m.route && m.route_chosen ? " (chosen)" : "";
+  }
+  $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
+  state.panel = renderDevice($("panel"), state.device, m, {
+    values: () => state.values,
+    set: (p, v) => setParam(p, v),
+    button: (ids, down) => post({ type: "button", ids, value: down }),
+    touched: () => update(),
+  });
+  // the mapping table: every parameter, its id and its control on this device (docs/mappings.md)
+  const tb = $("mapping");
+  tb.textContent = "";
+  const map = m.devices[state.device];
+  for (const p of m.parameters) {
+    const c = map[p.name];
+    const tr = document.createElement("tr");
+    if (c.kind === "none") tr.className = "none";
+    const cells = [p.name, `PARAMETER_${p.id}`, c.text, ""];
+    for (const s of cells) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    tr.title = p.does || "";
+    tr.dataset.pid = p.pid;
+    tb.appendChild(tr);
+  }
+  const off = m.parameters.filter((p) => map[p.name].kind === "none");
+  $("offNote").textContent = off.length
+    ? `Not on the ${state.device}: ${off.map((p) => `${p.name} (stays at ${format(p, positionOf(p, p.init))})`).join(", ")}. The page keeps them at their default too.`
+    : `Every parameter has a control on the ${state.device}.`;
+  update();
+}
+
+function update() {
+  if (!state.panel) return;
+  state.panel.update(state.values, state.buttons);
+  for (const tr of $("mapping").children) {
+    const p = state.model.parameters.find((q) => q.pid === +tr.dataset.pid);
+    tr.lastChild.textContent = format(p, state.values[p.pid] ?? 0);
+  }
+}
+
+function setParam(p, v) {
+  state.values[p.pid] = v;
+  post({ type: "param", pid: p.pid, value: v });
+  update();
+}
+
+// ---------------------------------------------------------------- audio
+
+function post(m) { if (state.node) state.node.port.postMessage(m); }
+
+async function start() {
+  try {
+    if (!state.ctx) {
+      state.ctx = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+      await state.ctx.audioWorklet.addModule("owl-worklet.js");
+      state.node = new AudioWorkletNode(state.ctx, "owl-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+      state.node.connect(state.ctx.destination);
+      state.node.port.onmessage = (e) => message(e.data);
+      state.fileEl = state.fileEl || new Audio();
+      state.fileEl.loop = true;
+      post({ type: "gain", db: +$("master").value });
+      await load();
+      setSource($("source").value);
+    }
+    await state.ctx.resume();
+    state.playing = true;
+    if (state.source === "file" && state.fileEl.src) state.fileEl.play();
+    $("play").textContent = "Stop";
+    $("play").classList.add("on");
+  } catch (err) {
+    status(`audio could not start: ${err.message || err}`, true);
+  }
+}
+
+async function stop() {
+  if (state.ctx) await state.ctx.suspend();
+  if (state.fileEl) state.fileEl.pause();
+  state.playing = false;
+  $("play").textContent = "Play";
+  $("play").classList.remove("on");
+}
+
+async function load() {
+  if (!state.node) return;
+  const id = ++state.loadId;
+  const m = state.model, route = state.route;
+  status(`loading ${m.model} (${route})...`);
+  const code = await (await fetch(m.files[route])).text();
+  if (id !== state.loadId) return;
+  post({ type: "load", id, code, values: state.values });
+}
+
+function message(m) {
+  if (m.type === "ready") {
+    if (m.id !== state.loadId) return;
+    status(`${state.model.model}: the ${state.route === "gen" ? "Gen (Max export)" : "Faust"} route, OwlProgram web build, 48 kHz, block 128`);
+  } else if (m.type === "error") {
+    status(`could not load the patch: ${m.message}`, true);
+  } else if (m.type === "meter") {
+    const db = (x) => (x > 0 ? 20 * Math.log10(x) : -99);
+    for (const c of [0, 1]) {
+      const w = Math.max(0, Math.min(100, (db(m.peak[c]) + 60) / 60 * 100));
+      $(`meter${c}`).style.width = `${w}%`;
+    }
+    if (m.buttons !== state.buttons) { state.buttons = m.buttons; update(); }
+  }
+}
+
+async function setSource(kind) {
+  state.source = kind;
+  if (!state.ctx) return;
+  if (state.inputNode) { try { state.inputNode.disconnect(state.node); } catch (e) { /* not connected */ } state.inputNode = null; }
+  if (state.fileEl) state.fileEl.pause();
+  if (kind === "mic") {
+    try {
+      if (!state.mic) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        state.mic = state.ctx.createMediaStreamSource(stream);
+      }
+      state.inputNode = state.mic;
+    } catch (err) {
+      status(`no microphone: ${err.message || err}`, true);
+      return;
+    }
+  } else if (kind === "file") {
+    if (!state.fileEl.src) { $("file").click(); return; }
+    state.fileNode = state.fileNode || state.ctx.createMediaElementSource(state.fileEl);
+    state.inputNode = state.fileNode;
+    if (state.playing) state.fileEl.play();
+  }
+  if (state.inputNode) state.inputNode.connect(state.node);
+  post({ type: "source", kind: state.inputNode ? "input" : kind });
+}
+
+function status(text, bad = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("bad", bad);
+}
+
+// ---------------------------------------------------------------- start
+
+async function main() {
+  if (location.protocol === "file:") {
+    status("This page must be served over http (the AudioWorklet and the patches are fetched): run `python3 -m http.server --bind 127.0.0.1 8770` in web/ and open http://127.0.0.1:8770/.", true);
+  }
+  state.data = await (await fetch("data/models.json")).json();
+  fillMenus();
+  state.values = defaults(state.model);
+  $("master").oninput();
+  draw();
+  window.owlPage = state; // for tests and the console
+}
+
+main().catch((err) => status(`could not start the page: ${err.message || err}`, true));

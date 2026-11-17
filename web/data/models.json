@@ -1,0 +1,806 @@
+{
+ "schema": "owl-gen-patches/web/1",
+ "generated_by": "scripts/web-data.py",
+ "notice": "The model data (parameters, descriptions) derives from Max Bruckert's GEN-patches and GRAME's Faust ports (faust-gen-patches), MIT: see ../LICENSE-MIT and ../ATTRIBUTIONS.md.",
+ "devices": [
+  "Modular",
+  "Genius",
+  "Witch",
+  "Magus",
+  "Lich"
+ ],
+ "models": [
+  {
+   "model": "curvature-shaper",
+   "description": "A symmetric S-curve and its exact inverse, as a signal processor. Input 1 is a phase, 0 to 1; the model bends it along a dual-power curve: shape above 0 eases in on the first half and out on the second (an S-curve), 0 is a straight line, below 0 is the exact inverse of the S-curve (steep in the middle, flat at the ends). The exponent is 2^(shape x steepness), so steepness sets how far the extreme settings go. Input 2 adds to shape at audio rate. Output 2 is the curve, 0 to 1; output 1 is the same curve scaled from a to b.",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/curvature-shaper.faust.js",
+    "gen": "patches/curvature-shaper.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "a",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "output 1 at the start of the curve"
+    },
+    {
+     "name": "b",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "output 1 at the end of the curve"
+    },
+    {
+     "name": "shape",
+     "id": "A",
+     "pid": 0,
+     "min": -1,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "the curve: S-curve above 0, linear at 0, inverse S below 0"
+    },
+    {
+     "name": "steepness",
+     "id": "B",
+     "pid": 1,
+     "min": 0.5,
+     "max": 10,
+     "init": 4,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "how far the curve bends at the extremes of shape (exponent 2^(shape x steepness))"
+    },
+    {
+     "name": "clamp_in",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 1,
+     "init": 1,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "clamps the phase to 0..1; no audible effect (D7)"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "shape": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "steepness": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "a": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "b": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "clamp_in": {
+      "kind": "none",
+      "text": "none (default 1)"
+     }
+    },
+    "Genius": {
+     "shape": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "steepness": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "a": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "b": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "clamp_in": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "shape": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "steepness": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "a": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "b": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "clamp_in": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     }
+    },
+    "Magus": {
+     "shape": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "steepness": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "a": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "b": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "clamp_in": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     }
+    },
+    "Lich": {
+     "shape": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "steepness": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "a": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "b": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "clamp_in": {
+      "kind": "none",
+      "text": "none (default 1)"
+     }
+    }
+   }
+  },
+  {
+   "model": "erbeverb-clone",
+   "description": "A reverb in the spirit of the Make Noise / Tom Erbe Erbe-Verb: the mono sum of the inputs goes through a predelay and two allpasses into a 4x4 feedback delay network (delays of 1531 to 4453 samples times size, sine-modulated by speed and depth), mixed by a normalised Hadamard matrix, damped by one-pole low-passes, fed back through a tanh (decay, 100% is unity, up to 110% for a self-sustaining, saturating tail) and DC-blocked. The stereo wet signal goes through a tilt EQ and a dry/wet mix. Large, dark-to-bright spaces, with a modulated, chorused tail; past 100% decay it grows into drones.",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/erbeverb-clone.faust.js",
+    "gen": "patches/erbeverb-clone.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "size",
+     "id": "A",
+     "pid": 0,
+     "min": 0.5,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "the delay lengths: room size"
+    },
+    {
+     "name": "decay",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 110,
+     "init": 60,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "feedback; 100% is unity, above sustains and saturates"
+    },
+    {
+     "name": "absorb",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 100,
+     "init": 40,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "damping of the high frequencies in the loop"
+    },
+    {
+     "name": "tilt",
+     "id": "AC",
+     "pid": 10,
+     "min": -1,
+     "max": 1,
+     "init": 0,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "tilt EQ on the wet signal: dark below 0, bright above"
+    },
+    {
+     "name": "predelay",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 10,
+     "step": 0.01,
+     "unit": "ms",
+     "scale": "linear",
+     "does": "delay before the reverb"
+    },
+    {
+     "name": "speed",
+     "id": "AA",
+     "pid": 8,
+     "min": 0.1,
+     "max": 10,
+     "init": 1,
+     "step": 0.001,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "rate of the delay modulation"
+    },
+    {
+     "name": "depth",
+     "id": "AB",
+     "pid": 9,
+     "min": 0,
+     "max": 20,
+     "init": 2,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "depth of the delay modulation (+-5 x depth samples)"
+    },
+    {
+     "name": "mix_rev",
+     "id": "D",
+     "pid": 3,
+     "min": 0,
+     "max": 100,
+     "init": 50,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "dry/wet mix (gen's `mix_rev`, shown as \"mix\" in Max)"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "size": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "absorb": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "predelay": {
+      "kind": "none",
+      "text": "none (default 10)"
+     },
+     "speed": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "mix_rev": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     }
+    },
+    "Genius": {
+     "size": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "decay": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": "B",
+      "text": "Encoder 2 (at load), CV B in"
+     },
+     "absorb": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "tilt": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "predelay": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "speed": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "depth": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "mix_rev": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "size": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "absorb": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "predelay": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "speed": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "mix_rev": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     }
+    },
+    "Magus": {
+     "size": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "decay": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "absorb": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "tilt": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "predelay": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "speed": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "depth": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "mix_rev": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     }
+    },
+    "Lich": {
+     "size": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "decay": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "absorb": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "tilt": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "predelay": {
+      "kind": "none",
+      "text": "none (default 10)"
+     },
+     "speed": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "depth": {
+      "kind": "none",
+      "text": "none (default 2)"
+     },
+     "mix_rev": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     }
+    }
+   }
+  },
+  {
+   "model": "zdf-diode-ladder",
+   "description": "A stereo TB-303 style diode ladder low-pass: per channel a 4-pole zero-delay-feedback ladder with unequal stage gains (G, 0.9 G, 0.8 G, 0.7 G), a tanh input drive, a tanh in the feedback and a ~40 Hz high-pass on the output. An envelope follower on the louder input (1.5 ms attack, 55 ms release) sweeps the cutoff by up to +-5 octaves and adds an accent: a cutoff punch, more resonance and more drive. Resonance goes up to self-oscillation (k up to 4.9). A filter for bass lines and drums, squelchy at high resonance and env_mod.",
+   "route": "gen",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/zdf-diode-ladder.faust.js",
+    "gen": "patches/zdf-diode-ladder.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "cutoff",
+     "id": "A",
+     "pid": 0,
+     "min": 20,
+     "max": 20000,
+     "init": 1200,
+     "step": 0.01,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the ladder's cutoff, before the envelope"
+    },
+    {
+     "name": "resonance",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 1.2,
+     "init": 0.75,
+     "step": 0.001,
+     "unit": "",
+     "scale": "linear",
+     "does": "feedback, k = 4.2 x resonance; self-oscillates near the top"
+    },
+    {
+     "name": "drive",
+     "id": "C",
+     "pid": 2,
+     "min": 0,
+     "max": 100,
+     "init": 20,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "input gain into the tanh, 1 + 0.08 x drive"
+    },
+    {
+     "name": "env_mod",
+     "id": "D",
+     "pid": 3,
+     "min": -100,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "envelope sweep of the cutoff, up to +-5 octaves"
+    },
+    {
+     "name": "accent",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "envelope-driven cutoff punch and resonance, and static extra drive"
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "cutoff": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "resonance": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "env_mod": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "accent": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "cutoff": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": "B",
+      "text": "Encoder 1 (at load), CV B in"
+     },
+     "resonance": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "drive": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "env_mod": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "accent": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     }
+    },
+    "Witch": {
+     "cutoff": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "resonance": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "env_mod": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "accent": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     }
+    },
+    "Magus": {
+     "cutoff": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "resonance": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "drive": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "env_mod": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "accent": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     }
+    },
+    "Lich": {
+     "cutoff": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "resonance": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "drive": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "env_mod": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "accent": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   }
+  }
+ ]
+}
