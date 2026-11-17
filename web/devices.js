@@ -239,7 +239,7 @@ function assignment(device, model) {
       const mine = all.filter((p) => map[p.name].encoder === k);
       a.encoders[k] = { choices: mine, initial: mine.find((p) => map[p.name].at_load) || mine[0] || null };
     }
-    a.encoders.L = { choices: all, initial: all[0] || null };
+    a.encoders.L = { choices: all, initial: all.find((p) => map[p.name].encoder === "L" && map[p.name].at_load) || all[0] || null };
     for (const p of all) a.ports[map[p.name].port] = p;
   }
   return a;

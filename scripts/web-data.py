@@ -82,7 +82,12 @@ CONTROL_FORMS = {
     "Magus": [(r"Port (\d+) \(encoder ([1-4]) at load\)",
                lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": int(m.group(2)), "at_load": True}),
               (r"Port (\d+) \(encoder ([1-4]), select\)",
-               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": int(m.group(2)), "at_load": False})],
+               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": int(m.group(2)), "at_load": False}),
+              # ports 17-20 (BA..BD): encoder L, which selects BA at load (devices.md)
+              (r"Port (1[7-9]|20) \(encoder L at load\)",
+               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": "L", "at_load": True}),
+              (r"Port (1[7-9]|20) \(encoder L, select\)",
+               lambda m: {"kind": "port", "port": int(m.group(1)), "encoder": "L", "at_load": False})],
 }
 
 
