@@ -10,4 +10,5 @@ Work in progress, built by a [10km](https://github.com/pingdynasty/10km) agent l
 - OWL builds from both sources: Stéphane Letz's Faust ports and the C++ that Max exports from the gen~ patches;
 - a playable web page, with a choice of device and patch.
 
-See [ATTRIBUTIONS.md](ATTRIBUTIONS.md) for the sources and their licenses.
+Licensed under GPLv3 ([LICENSE](LICENSE)). The models and the Faust ports are MIT ([LICENSE-MIT](LICENSE-MIT)); see
+[ATTRIBUTIONS.md](ATTRIBUTIONS.md) for the sources and their licenses.

@@ -4,7 +4,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 fail=0
-for f in README.md LICENSE ATTRIBUTIONS.md tools/owl-build tools/owl-bench; do
+for f in README.md LICENSE LICENSE-MIT ATTRIBUTIONS.md tools/owl-build tools/owl-bench; do
   [ -e "$f" ] || { echo "check: missing $f"; fail=1; }
 done
 bash -n tools/owl-build tools/owl-bench || fail=1
