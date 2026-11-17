@@ -1,7 +1,7 @@
 // OWL: faust-gen-patches 5600be9 dsp/bernoulli-gate.dsp, with [OWL:] parameter ids added by
 // owl-gen-patches scripts/prepare-patch.py (see ../README.md). By hand (adapted to 2 / 2, G1):
 // pulse A on the left, pulse B on the right, the latched state on F, pulse A and B on the gate
-// outputs PUSH and B2 (see owl_outputs and ../README.md); trigmode in two halves (menu2).
+// outputs PUSH, and B2 and B6 (see owl_outputs and ../README.md); trigmode in two halves (menu2).
 // BERNOULLI-GATE: probabilistic clock and gate router (gen~: gendsp/bernoulli-gate.gendsp)
 //
 // On each trigger (in1 crossing zero upward or falling, or the internal clock),
@@ -44,8 +44,9 @@ det(in1, nz) = gate(nz, in1);
 // parameters and gate outputs (scripts/prepare-patch.py, params.json "outputs", ../README.md). A gate
 // output's pulse is held 256 samples, so that the bargraph's value at the end of a block sees it.
 owl_hold(x) = (\(c).(select2(x > 0.5, max(c - 1, 0), 256))) ~ _ : >(0);
-owl_outputs(o1, o2, o3) = attach(attach(attach(o1,
+owl_outputs(o1, o2, o3) = attach(attach(attach(attach(o1,
       (o3 : hbargraph("state>[OWL:F]", 0, 1))),
       (o1 : owl_hold : hbargraph("gate1>[OWL:PUSH]", 0, 1))),
       (o2 : owl_hold : hbargraph("gate2>[OWL:B2]", 0, 1))),
+      (o2 : owl_hold : hbargraph("gate2f>[OWL:B6]", 0, 1))),
     o2;

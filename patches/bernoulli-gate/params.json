@@ -39,6 +39,11 @@
     {
       "output": 2,
       "to": "B2"
+    },
+    {
+      "output": 2,
+      "to": "B6",
+      "name": "gate2f>"
     }
   ]
 }

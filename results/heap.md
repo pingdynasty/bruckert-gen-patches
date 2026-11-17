@@ -10,8 +10,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | aether-drift | gen | 1277436 | m_delay_R_25 524304 | 21 | – | not offered | fits | fits | 1279392 | 0.9994 |
 | aether-particle | faust | 8041780 | fVec2 3840000 | 74 | 0 | not offered | fits | fits | – | – |
 | aether-particle | gen | 8025940 | m_g_bufferR_56 3840016 | 11 | – | not offered | fits | fits | – | – |
-| bernoulli-gate | faust | 144 | mydsp 96 | 7 | 0 | fits | fits | fits | – | – |
-| bernoulli-gate | gen | 216 | params 132 | 2 | – | fits | fits | fits | – | – |
+| bernoulli-gate | faust | 148 | mydsp 100 | 7 | 0 | fits | fits | fits | 1720 | 0.3136 |
+| bernoulli-gate | gen | 216 | params 132 | 2 | – | fits | fits | fits | 3688 | 0.0885 |
 | cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | – | – |
 | cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | – | – |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |

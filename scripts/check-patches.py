@@ -57,7 +57,7 @@ def check_outputs(d, model, gen, pj, dsp):
     got_f = sorted((i, n) for n, i in BARGRAPH.findall(dsp))
     if want_f != got_f:
         errors.append("faust: output widgets %s, params.json has %s" % (got_f, want_f))
-    ids = {"0": "left", "1": "right", "PUSHBUTTON": "PUSH", "BUTTON_B": "B2"}
+    ids = {"0": "left", "1": "right", "PUSHBUTTON": "PUSH", "BUTTON_B": "B2", "BUTTON_F": "B6"}
     want_g = sorted((o["output"] - 1, o["to"], o.get("per")) for o in outs)
     got_g = sorted((int(i), ids.get(t, t.replace("PARAMETER_", "")), per or None)
                    for _, i, _, t, per in OUTMAP.findall(gmap))
