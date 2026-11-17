@@ -171,3 +171,20 @@ By D10's order (agreement, then the platform limits, then CPU):
 - tape-hysteresis: **Faust, provisional**. Agreement -68.0 dB; both fit OWL1 (Faust 52380 bytes, Gen 22564);
   Faust is slightly cheaper on the host (33.6 against 36.1 ns/sample). The Genius rows of both routes settle it:
   choose Gen if it is cheaper on the device.
+
+## D19. Delay times keep a linear taper (2026-11-17)
+
+Proposed by task prepare-batch2 (cycle 3), numbered by the Curator. D4's log taper covers frequencies and rates
+(a `[unit:Hz]` parameter spanning two decades or more, as `scripts/prepare-patch.py` applies it). Delay times are
+not covered: sature-delay's time (1..2000 ms) stays linear on both routes. A later model whose delay time needs a
+log taper says so in its DESIGN.md and gets a new decision.
+
+## D20. The web page plays the OwlProgram web build (2026-11-17)
+
+Proposed by task genius-web (cycle 3), numbered by the Curator. DEL6 (the web page, `web/`) plays each patch's
+OwlProgram web build (emscripten, `web/patches/<model>.<route>.js`), not Faust WebAssembly. Why: it is the C++ the
+device runs, with the same parameter ids, 0..1 scaling and tapers (OwlParameter, GenPatch, `GEN_SCALE_LOG`),
+buttons and block processing; it is the only option that plays the Gen route too, so the page shows each model's
+chosen route and Gen-only models play; and DEL2 already builds it for every route (55 to 77 KB of JavaScript per
+route, no separate wasm file). The cost: OwlProgram's web build is asm.js (`WASM=0` in `web.mk`), slower than
+wasm, and runs in an AudioWorklet with its own Module scope and shims (`web/owl-worklet.js`).
