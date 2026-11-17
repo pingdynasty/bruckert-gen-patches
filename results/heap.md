@@ -42,6 +42,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | ufo | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | 2160 | 0.2939 |
 | ufo | gen | 672 | params 528 | 2 | – | fits | fits | fits | 2320 | 0.6269 |
+| ufo-core-simple | faust | 100 | mydsp 76 | 4 | 0 | fits | fits | fits | – | – |
+| ufo-core-simple | gen | 348 | params 264 | 2 | – | fits | fits | fits | – | – |
 | volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543016 | 0.9990 |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | 592488 | 0.9992 |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | 2376 | 0.2979 |

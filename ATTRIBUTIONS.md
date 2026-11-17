@@ -13,7 +13,7 @@ under other GPL-compatible licenses, which keeps its own notices:
   the notice). The ported models so far: curvature-shaper, erbeverb-clone, zdf-diode-ladder, lp_butterworth,
   hp_butterworth (with `butterworth.lib`), precision-svf-48db, tape-hysteresis, householder-fdn-16,
   pulsar-synth, sature-delay, waveguide-string, frost-machine, volt-drama, ufo (with `ufo.lib`), aether-drift,
-  volt-syphon, aether-particle, and, adapted to 2 in / 2 out (G1), bernoulli-gate, poisson-cloud,
+  volt-syphon, aether-particle, ufo-core-simple (with `ufo.lib`), and, adapted to 2 in / 2 out (G1), bernoulli-gate, poisson-cloud,
   cswitch-tremolo, lorenz-rossler-chaos and offset-spline-random (their `owl_outputs` stage, written by `scripts/prepare-patch.py`, MIT). Their `faust/genops.lib` is
   adapted by `scripts/prepare-patch.py` (a float-safe `keep()`, marked in the file), the MIT notice kept. The
   `.dsp` files carry the hand changes for OWL in their header comment (ids, tapers, the butterworths'

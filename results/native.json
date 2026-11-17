@@ -5363,6 +5363,278 @@
    "status": "ok"
   },
   {
+   "model": "ufo-core-simple",
+   "route": "faust",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/ufo-core-simple/faust/ufo-core-simple.dsp",
+    "repo": "owl-gen-patches",
+    "commit": "f3e978d"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999997377,
+      0.999997377
+     ],
+     "rms": [
+      0.577720158,
+      0.577720158
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999997377,
+      0.999997377
+     ],
+     "rms": [
+      0.577720158,
+      0.577720158
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999998569,
+      0.999998569
+     ],
+     "rms": [
+      0.577368151,
+      0.577368151
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -0.0,
+   "rms_db": -4.77,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.0,
+    "err_db_rms": null,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 5.55,
+    "rt_pct": 0.027,
+    "us_per_block": 0.355,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.027
+   },
+   "status": "ok"
+  },
+  {
+   "model": "ufo-core-simple",
+   "route": "gen",
+   "date": "2026-11-17",
+   "host": {
+    "os": "Darwin 25.6.0",
+    "machine": "arm64",
+    "cpu": "Apple M1 Pro"
+   },
+   "tools": {
+    "faust": "FAUST Version 2.88.0",
+    "cxx": "Apple clang version 21.0.0 (clang-2100.3.34.2)",
+    "python": "3.14.0",
+    "numpy": "2.5.5"
+   },
+   "source": {
+    "path": "patches/ufo-core-simple/gen/ufo_core_simple.cpp",
+    "repo": "owl-gen-patches",
+    "commit": "f3e978d"
+   },
+   "sr": 48000,
+   "precision": "float32",
+   "block": 64,
+   "params": {},
+   "noise": "none",
+   "signals": [
+    {
+     "name": "impulse",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999997377,
+      0.999997377
+     ],
+     "rms": [
+      0.577720158,
+      0.577720158
+     ]
+    },
+    {
+     "name": "burst",
+     "frames": 48000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999997377,
+      0.999997377
+     ],
+     "rms": [
+      0.577720158,
+      0.577720158
+     ]
+    },
+    {
+     "name": "sweep",
+     "frames": 120000,
+     "finite": true,
+     "first_nonfinite": null,
+     "silent": false,
+     "peak": [
+      0.999998569,
+      0.999998569
+     ],
+     "rms": [
+      0.577368151,
+      0.577368151
+     ]
+    }
+   ],
+   "finite": true,
+   "silent": false,
+   "peak_db": -0.0,
+   "rms_db": -4.77,
+   "agreement": {
+    "reference": "gen",
+    "mode": "sample",
+    "align_max": 0,
+    "lag": 0,
+    "max_abs_err": 0.0,
+    "err_db_rms": null,
+    "comparable": true,
+    "signals": [
+     {
+      "name": "impulse",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "burst",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     },
+     {
+      "name": "sweep",
+      "lag": 0,
+      "max_abs_err": [
+       0.0,
+       0.0
+      ],
+      "err_db_rms": [
+       null,
+       null
+      ]
+     }
+    ]
+   },
+   "cpu": {
+    "flags": "-O3 -ffast-math",
+    "block": 64,
+    "reps": 7,
+    "frames": 48000,
+    "ns_per_sample": 8.77,
+    "rt_pct": 0.042,
+    "us_per_block": 0.561,
+    "block_budget_us": 1333.333,
+    "block_pct": 0.042
+   },
+   "status": "ok"
+  },
+  {
    "model": "volt-drama",
    "route": "faust",
    "date": "2026-11-17",

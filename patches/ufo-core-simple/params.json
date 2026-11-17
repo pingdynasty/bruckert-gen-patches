@@ -1,0 +1,33 @@
+{
+  "model": "ufo-core-simple",
+  "gen": "ufo_core_simple",
+  "parameters": [
+    {
+      "name": "exp1",
+      "owl": "B"
+    },
+    {
+      "name": "expc",
+      "owl": "C"
+    },
+    {
+      "name": "oneshot",
+      "owl": "E",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "shotnumbers",
+      "owl": "D"
+    },
+    {
+      "name": "freq",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "trig",
+      "owl": "AA"
+    }
+  ]
+}
