@@ -91,6 +91,8 @@ function draw() {
     set: (p, v) => setParam(p, v),
     button: (ids, down) => post({ type: "button", ids, value: down }),
     touched: () => update(),
+    // pointing at a mapped control (or its legend row) highlights its parameter's row here, and back (issue 818e719a)
+    hover: (pid) => { for (const tr of $("mapping").children) tr.classList.toggle("hl", pid !== null && +tr.dataset.pid === pid); },
   });
   // the mapping table: every parameter, its id and its control on this device (docs/mappings.md)
   const tb = $("mapping");
@@ -105,6 +107,8 @@ function draw() {
     tr.lastChild.className = "val";
     tr.title = p.does || "";
     tr.dataset.pid = p.pid;
+    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(p.pid); };
+    tr.onpointerleave = () => { tr.classList.remove("hl"); state.panel.highlight(null); };
     tb.appendChild(tr);
   }
   const off = m.parameters.filter((p) => map[p.name].kind === "none");
