@@ -7,7 +7,7 @@ OWL sources of Max Bruckert's `delays-delays` gen~ model, from both routes.
 
 ## Parameters
 
-The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). Device-specific mappings come with `docs/mappings.md`.
+The same OWL parameter on both routes, in the order of the Faust port's declarations (`params.json`). The design, the device mappings and the route chosen: [DESIGN.md](DESIGN.md), `docs/mappings.md`.
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
@@ -61,8 +61,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   bytes, three 1 MB delay lines): not offered on the Modular (D45). OWL2/OWL3 (8M): fits.
 - **Faust OWL1, OWL2 builds fail on flash:** the Faust `patch.bin` is 197244 bytes on OWL3 (32 taps unrolled),
   over OWL2's 144K at -O3 (by 52680 bytes); at `-Os -ffast-math` (as D23 does for OWL1) it is 121052 bytes and
-  fits OWL2, but owl-build uses -Os for OWL1 only, so the OWL2 Faust build fails (a decision is proposed). The
-  Gen route builds for every platform (OWL1 33156 bytes).
+  fits OWL2, but owl-build uses -Os for OWL1 only, so the OWL2 Faust build fails. The design keeps it so: the
+  Faust route is not built for OWL2 and the Witch, Magus and Lich get the Gen route, which builds for every
+  platform (OWL1 33156 bytes); an OWL2 Faust build could not run on a 168 MHz F427 anyway (DESIGN.md, Route).
 - **Native (float32, `results/native.md`, 2026-11-18):** both routes finite and not silent on every routed
   output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 5.2 %, Gen 6.7 % of real time (Apple M1
   Pro). Faust vs Gen: the error is at most 0.0021 (absolute) on any output, at the first sample of each tap's
@@ -71,6 +72,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   fraction quantized to the float32 ulp of the 262144-sample ring index (1/64 sample; the port's 2^21 ring had
   1/4); the same with `mc_mode` 1, `offset` 0.3, `spread` 40 (max 0.0021 on every ring output, so the MC bus
   rewrite routes the taps as the export does). Not a port error.
+- **Over every device's CPU (design, cycle 12):** the native cost, 5.2 % (Faust) and 6.7 % (Gen) of real time on
+  the host, is an estimated 150..600 % of a Genius (the other models run at 30..90 times their host % there), so
+  neither route was loaded (`results/device-genius.md`: not run). Route Gen, provisional, until a lighter
+  adaptation runs on a device (DESIGN.md).
 - `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal
   shares with their defaults; every continuous parameter reaches the Faust range on the Gen route.
 <!-- /notes -->
