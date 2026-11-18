@@ -63,4 +63,14 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   over OWL2's 144K at -O3 (by 52680 bytes); at `-Os -ffast-math` (as D23 does for OWL1) it is 121052 bytes and
   fits OWL2, but owl-build uses -Os for OWL1 only, so the OWL2 Faust build fails (a decision is proposed). The
   Gen route builds for every platform (OWL1 33156 bytes).
+- **Native (float32, `results/native.md`, 2026-11-18):** both routes finite and not silent on every routed
+  output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 5.2 %, Gen 6.7 % of real time (Apple M1
+  Pro). Faust vs Gen: the error is at most 0.0021 (absolute) on any output, at the first sample of each tap's
+  arrival only (9 of 48000 samples of the impulse; the next sample agrees to 1e-5): -6.8 dB re the impulse's
+  small RMS, -30 dB on the burst, -42 dB (left) and -111 dB (right) on the sweep. Its size matches a read
+  fraction quantized to the float32 ulp of the 262144-sample ring index (1/64 sample; the port's 2^21 ring had
+  1/4); the same with `mc_mode` 1, `offset` 0.3, `spread` 40 (max 0.0021 on every ring output, so the MC bus
+  rewrite routes the taps as the export does). Not a port error.
+- `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal
+  shares with their defaults; every continuous parameter reaches the Faust range on the Gen route.
 <!-- /notes -->

@@ -128,7 +128,7 @@ Each result is JSON with a Markdown table generated from it ([results/README.md]
 formats and how they are measured). Results from different devices are never mixed.
 
 <!-- readme.py:results -->
-- **Native** ([results/native.md](results/native.md)): 23 models, 46 rows (model and route), 46 ok (finite, not silent); the two routes bit-exact on 6 models. Host: Apple M1 Pro.
+- **Native** ([results/native.md](results/native.md)): 24 models, 48 rows (model and route), 48 ok (finite, not silent); the two routes bit-exact on 6 models. Host: Apple M1 Pro.
 - **Genius** (OWL3, [results/device-genius.md](results/device-genius.md)): 23 models, 46 rows, 46 ok; CPU 1..61 %; firmware Genius v22.4.0, block size 128.
 - No device results yet for: Modular, Witch, Magus, Lich.
 - **Memory** ([results/heap.md](results/heap.md)): 25 models, the heap each route allocates at load against each platform's RAM; none over; not offered on OWL1 (the Modular, 1M): aether-drift, aether-particle, delays-delays, householder-fdn-16, sature-delay, waveguide-string.
