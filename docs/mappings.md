@@ -43,8 +43,9 @@ recorded (devices.md), not designed for.
 waveguide-string is not built for the Modular (D36: about 2 MB of string delays on its Gen route against the
 Modular's 1M, and over the OWL1 CPU budget by estimate), nor are householder-fdn-16, sature-delay and
 aether-drift (D45: their delays need more than the Modular's 1M of external RAM on either route), nor is
-aether-particle (its two 20 s grain buffers are 8 MB on either route; its DESIGN.md): their rows are listed
-with their defaults and "not on the Modular", and no control.
+aether-particle (its two 20 s grain buffers are 8 MB on either route; its DESIGN.md), nor is delays-delays (D71:
+three 1 MB delay lines on either route): their rows are listed with their defaults and "not on the Modular", and
+no control.
 
 | Model | Parameter | OwlProgram id | Control |
 |---|---|---|---|
@@ -109,6 +110,25 @@ with their defaults and "not on the Modular", and no control.
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
 | curvature-shaper | b | `PARAMETER_D` | Knob + CV D |
 | curvature-shaper | clamp_in | `PARAMETER_E` | none (default 1) |
+| delays-delays | mix | `PARAMETER_A` | none (default 0.5; not on the Modular, D71) |
+| delays-delays | feedback | `PARAMETER_B` | none (default 0; not on the Modular, D71) |
+| delays-delays | f_mix | `PARAMETER_C` | none (default 0; not on the Modular, D71) |
+| delays-delays | f_end | `PARAMETER_D` | none (default 800; not on the Modular, D71) |
+| delays-delays | spread | `PARAMETER_E` | none (default 0; not on the Modular, D71) |
+| delays-delays | f_type | `PARAMETER_AA` | none (default 0; not on the Modular, D71) |
+| delays-delays | res | `PARAMETER_AB` | none (default 0; not on the Modular, D71) |
+| delays-delays | f_start | `PARAMETER_AC` | none (default 16000; not on the Modular, D71) |
+| delays-delays | f_direction | `PARAMETER_AD` | none (default 0; not on the Modular, D71) |
+| delays-delays | gain | `PARAMETER_AE` | none (default 1; not on the Modular, D71) |
+| delays-delays | ducking | `PARAMETER_AF` | none (default 0; not on the Modular, D71) |
+| delays-delays | mc_mode | `PARAMETER_AG` | none (default 0; not on the Modular, D71) |
+| delays-delays | clear | `PARAMETER_AH` | none (default 0; not on the Modular, D71) |
+| delays-delays | offset | `PARAMETER_BE` | none (default 0; not on the Modular, D71) |
+| delays-delays | smooth_time | `PARAMETER_BF` | none (default 0.9; not on the Modular, D71) |
+| delays-delays | gate18> | `PUSHBUTTON` | none (not on the Modular, D71) |
+| delays-delays | gate17> | `BUTTON_B` | none (not on the Modular, D71) |
+| delays-delays | gate17f> | `BUTTON_F` | none (not on the Modular, D71) |
+| delays-delays | hit_amp> | `PARAMETER_F` | none (not on the Modular, D71) |
 | erbeverb-clone | size | `PARAMETER_A` | Knob + CV A |
 | erbeverb-clone | decay | `PARAMETER_B` | Knob + CV B |
 | erbeverb-clone | absorb | `PARAMETER_C` | Knob + CV C |
@@ -319,6 +339,25 @@ with their defaults and "not on the Modular", and no control.
 | curvature-shaper | a | `PARAMETER_C` | Encoder (select), CV A in |
 | curvature-shaper | b | `PARAMETER_D` | Encoder (select), CV B in |
 | curvature-shaper | clamp_in | `PARAMETER_E` | Encoder (select) |
+| delays-delays | mix | `PARAMETER_A` | Encoder 1 (at load) |
+| delays-delays | feedback | `PARAMETER_B` | Encoder 2 (at load) |
+| delays-delays | f_mix | `PARAMETER_C` | Encoder (select) |
+| delays-delays | f_end | `PARAMETER_D` | Encoder (select) |
+| delays-delays | spread | `PARAMETER_E` | Encoder (select) |
+| delays-delays | f_type | `PARAMETER_AA` | Encoder (select) |
+| delays-delays | res | `PARAMETER_AB` | Encoder (select) |
+| delays-delays | f_start | `PARAMETER_AC` | Encoder (select) |
+| delays-delays | f_direction | `PARAMETER_AD` | Encoder (select) |
+| delays-delays | gain | `PARAMETER_AE` | Encoder (select) |
+| delays-delays | ducking | `PARAMETER_AF` | Encoder (select), CV B in |
+| delays-delays | mc_mode | `PARAMETER_AG` | Encoder (select) |
+| delays-delays | clear | `PARAMETER_AH` | Encoder (select), CV A in |
+| delays-delays | offset | `PARAMETER_BE` | Encoder (select) |
+| delays-delays | smooth_time | `PARAMETER_BF` | Encoder (select) |
+| delays-delays | gate18> | `PUSHBUTTON` | Trigger out A |
+| delays-delays | gate17> | `BUTTON_B` | Trigger out B |
+| delays-delays | gate17f> | `BUTTON_F` | none (on trigger out B) |
+| delays-delays | hit_amp> | `PARAMETER_F` | CV A out |
 | erbeverb-clone | size | `PARAMETER_A` | Encoder 1 (at load) |
 | erbeverb-clone | decay | `PARAMETER_B` | Encoder 2 (at load), CV B in |
 | erbeverb-clone | absorb | `PARAMETER_C` | Encoder (select), CV A in |
@@ -529,6 +568,25 @@ with their defaults and "not on the Modular", and no control.
 | curvature-shaper | a | `PARAMETER_C` | Knob 3 + CV in 3 |
 | curvature-shaper | b | `PARAMETER_D` | Knob 4 + CV in 4 |
 | curvature-shaper | clamp_in | `PARAMETER_E` | Knob 5 |
+| delays-delays | mix | `PARAMETER_A` | Knob 1 + CV in 1 |
+| delays-delays | feedback | `PARAMETER_B` | Knob 2 + CV in 2 |
+| delays-delays | f_mix | `PARAMETER_C` | Knob 3 + CV in 3 |
+| delays-delays | f_end | `PARAMETER_D` | Knob 4 + CV in 4 |
+| delays-delays | spread | `PARAMETER_E` | Knob 5 |
+| delays-delays | f_type | `PARAMETER_AA` | none (default 0) |
+| delays-delays | res | `PARAMETER_AB` | none (default 0) |
+| delays-delays | f_start | `PARAMETER_AC` | none (default 16000) |
+| delays-delays | f_direction | `PARAMETER_AD` | none (default 0) |
+| delays-delays | gain | `PARAMETER_AE` | none (default 1) |
+| delays-delays | ducking | `PARAMETER_AF` | none (default 0) |
+| delays-delays | mc_mode | `PARAMETER_AG` | none (default 0) |
+| delays-delays | clear | `PARAMETER_AH` | none (default 0) |
+| delays-delays | offset | `PARAMETER_BE` | none (default 0) |
+| delays-delays | smooth_time | `PARAMETER_BF` | none (default 0.9) |
+| delays-delays | gate18> | `PUSHBUTTON` | Gate out 1 |
+| delays-delays | gate17> | `BUTTON_B` | Button 2 LED |
+| delays-delays | gate17f> | `BUTTON_F` | Gate out 2 |
+| delays-delays | hit_amp> | `PARAMETER_F` | CV out 1 |
 | erbeverb-clone | size | `PARAMETER_A` | Knob 1 + CV in 1 |
 | erbeverb-clone | decay | `PARAMETER_B` | Knob 2 + CV in 2 |
 | erbeverb-clone | absorb | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -739,6 +797,25 @@ with their defaults and "not on the Modular", and no control.
 | curvature-shaper | a | `PARAMETER_C` | Port 3 (encoder 2 at load) |
 | curvature-shaper | b | `PARAMETER_D` | Port 4 (encoder 2, select) |
 | curvature-shaper | clamp_in | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| delays-delays | mix | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| delays-delays | feedback | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| delays-delays | f_mix | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| delays-delays | f_end | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| delays-delays | spread | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| delays-delays | f_type | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| delays-delays | res | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| delays-delays | f_start | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| delays-delays | f_direction | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| delays-delays | gain | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| delays-delays | ducking | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| delays-delays | mc_mode | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| delays-delays | clear | `PARAMETER_AH` | Port 16 (encoder 4, select) |
+| delays-delays | offset | `PARAMETER_BE` | none (default 0) |
+| delays-delays | smooth_time | `PARAMETER_BF` | none (default 0.9) |
+| delays-delays | gate18> | `PUSHBUTTON` | none (no gate out) |
+| delays-delays | gate17> | `BUTTON_B` | none (no gate out) |
+| delays-delays | gate17f> | `BUTTON_F` | none (no gate out) |
+| delays-delays | hit_amp> | `PARAMETER_F` | Port 6 (output) |
 | erbeverb-clone | size | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | erbeverb-clone | decay | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | erbeverb-clone | absorb | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -949,6 +1026,25 @@ with their defaults and "not on the Modular", and no control.
 | curvature-shaper | a | `PARAMETER_C` | Knob + CV C |
 | curvature-shaper | b | `PARAMETER_D` | Knob + CV D |
 | curvature-shaper | clamp_in | `PARAMETER_E` | none (default 1) |
+| delays-delays | mix | `PARAMETER_A` | Knob + CV A |
+| delays-delays | feedback | `PARAMETER_B` | Knob + CV B |
+| delays-delays | f_mix | `PARAMETER_C` | Knob + CV C |
+| delays-delays | f_end | `PARAMETER_D` | Knob + CV D |
+| delays-delays | spread | `PARAMETER_E` | none (default 0) |
+| delays-delays | f_type | `PARAMETER_AA` | none (default 0) |
+| delays-delays | res | `PARAMETER_AB` | none (default 0) |
+| delays-delays | f_start | `PARAMETER_AC` | none (default 16000) |
+| delays-delays | f_direction | `PARAMETER_AD` | none (default 0) |
+| delays-delays | gain | `PARAMETER_AE` | none (default 1) |
+| delays-delays | ducking | `PARAMETER_AF` | none (default 0) |
+| delays-delays | mc_mode | `PARAMETER_AG` | none (default 0) |
+| delays-delays | clear | `PARAMETER_AH` | none (default 0) |
+| delays-delays | offset | `PARAMETER_BE` | none (default 0) |
+| delays-delays | smooth_time | `PARAMETER_BF` | none (default 0.9) |
+| delays-delays | gate18> | `PUSHBUTTON` | Gate out |
+| delays-delays | gate17> | `BUTTON_B` | Button 2 LED |
+| delays-delays | gate17f> | `BUTTON_F` | none (on the button 2 LED) |
+| delays-delays | hit_amp> | `PARAMETER_F` | CV out 1 |
 | erbeverb-clone | size | `PARAMETER_A` | Knob + CV A |
 | erbeverb-clone | decay | `PARAMETER_B` | Knob + CV B |
 | erbeverb-clone | absorb | `PARAMETER_C` | Knob + CV C |
