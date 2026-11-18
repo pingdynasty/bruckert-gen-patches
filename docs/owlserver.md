@@ -135,6 +135,7 @@ outputs are 2 and 2 for every model.
 | bernoulli-gate | 3: 0 probability, 1 trigmode, 2 frequency | 5 state> | 81 output gate2>, 85 output gate2f>, 80 input ButtonA | - | 0 / 0 | out1 to PUSH |
 | cswitch-tremolo | 11: 0 rate, 8 time_rand, 2 pwm, 4 slope, 1 depth, 9 rand_pan, 3 filter_depth, 10 min_freq, 11 max_freq, 12 q, 13 reset | 5 env> | - | - | 6 / 0 | out3 to PUSH |
 | curvature-shaper | 5: 2 a, 3 b, 0 shape, 1 steepness, 4 clamp_in | - | - | - | 0 / 0 | - |
+| delays-delays | 15: 0 mix, 14 mc_mode, 12 gain, 4 spread, 20 offset, 13 ducking, 21 smooth_time, 15 clear, 8 f_type, 10 f_start, 3 f_end, 11 f_direction, 1 feedback, 2 f_mix, 9 res | 5 hit_amp> | 81 output gate17>, 85 output gate17f> | - | 10 / 0 | out18 to PUSH |
 | erbeverb-clone | 8: 0 size, 1 decay, 2 absorb, 10 tilt, 4 predelay, 8 speed, 9 depth, 3 mix_rev | - | - | - | 3 / 0 | - |
 | frost-machine | 11: 0 p_size, 1 p_decay_pct, 10 p_damp_hz, 8 p_mod_ms, 9 p_mod_hz, 2 p_fuzz_db, 11 p_fuzz_hz, 12 p_pump_db, 13 p_release_ms, 4 p_gain_wet_db, 3 p_mix_pct | - | - | - | 6 / 0 | - |
 | householder-fdn-16 | 6: 0 size, 1 decay, 2 damping, 4 mod_amt, 8 mod_rate, 3 mix | - | - | - | 1 / 0 | - |
@@ -148,7 +149,7 @@ outputs are 2 and 2 for every model.
 | sature-delay | 9: 0 time, 1 fb, 4 tilt, 9 freq, 10 diff, 2 crush, 8 mode, 11 pingpong, 3 mix_bal | - | - | - | 4 / 0 | - |
 | tape-hysteresis | 7: 0 drive, 1 bias, 2 coercivity, 8 remanence, 9 speed_khz, 4 mix_pct, 3 gainout | - | - | - | 2 / 0 | - |
 | ufo | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | - | - | 7 / 0 | - |
-| ufo-core | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | - | - | 7 / 0 | - |
+| ufo-core | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | 80 input ButtonA | - | 7 / 0 | - |
 | ufo-core-simple | 6: 1 exp1, 2 expc, 4 oneshot, 3 shotnumbers, 0 freq, 8 trig | - | - | - | 1 / 0 | - |
 | volt-drama | 11: 0 drive, 8 shape, 2 feedback, 3 time, 10 spread, 1 cutoff, 4 mix_global, 9 gainout, 11 uni_mix, 12 uni_detune, 13 uni_width | - | - | - | 6 / 0 | - |
 | volt-syphon | 16: 0 freq_main, 1 freq_main_amp, 8 freq_min, 9 freq_max, 2 autofollow, 4 mix, 10 gate, 3 sag, 12 tone, 11 instability, 13 compression, 14 selfmod, 15 gainout, 20 rise, 21 fall, 22 gate_gainin | - | - | - | 11 / 0 | - |
