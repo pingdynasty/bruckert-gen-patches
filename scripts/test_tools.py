@@ -204,7 +204,7 @@ for o, what in [([1], "a summed output of one"), ([1, "3"], "a summed output wit
     expect(results.validate(bad, schema["properties"]["rows"]["items"]) != [], f"the native schema rejects {what}")
 # tools/native/render.py needs numpy: run its part with the loop's Python (as scripts/check.sh's native smoke test)
 npy = os.environ.get("NATIVE_PYTHON") or os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser(
-    "~/devel/10km-bruckert")), "vendor", "venv", "bin", "python")
+    "~/devel/bruckert-10km")), "vendor", "venv", "bin", "python")
 RENDER_TEST = r'''
 import importlib.util, json, sys
 import numpy as np
