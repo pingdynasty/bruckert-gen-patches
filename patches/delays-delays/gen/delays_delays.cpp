@@ -3,7 +3,8 @@
 // owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47):
 // buf_taps, read but not declared by the export, is the content the patch loads; the three delay lines
 // are 262143 samples (the taps read at most 252000 back at 48 kHz) instead of 1500000; every parameter
-// is clamped to the range of the Faust port instead of 0 .. 1.
+// is clamped to the range of the Faust port instead of 0 .. 1; perform() is the lighter adaptation of
+// the Faust route (backlog a653ddb0).
 
 namespace delays_delays {
 
@@ -104,11 +105,44 @@ static const float owl_buf_taps_frames[32][2] = {
 	{4621.6064453125f, 0.1829427033662796f},
 	{5000.0f, 0.0f},
 };
-struct OwlBufTaps {
-	int dim, channels;
-	inline t_sample read(long i, long c) const { return owl_buf_taps_frames[i][c]; }
-};
-static const OwlBufTaps owl_buf_taps = {32, 2};
+
+// owl-gen-patches (backlog a653ddb0): the lighter adaptation, as the Faust route (../faust/delays-delays.dsp,
+// core): the 8 taps of the 32 it keeps, tanh as the [3/2] Pade approximant, the delay reads in exact
+// arithmetic, the ring position's share of the even outputs.
+static const int owl_taps[8] = {0, 4, 9, 13, 18, 22, 27, 31};
+static inline t_sample owl_tanh(t_sample x) {
+	t_sample y = (x > t_sample(-3)) ? x : t_sample(-3);
+	y = (y < t_sample(3)) ? y : t_sample(3);
+	return y * (t_sample(27) + y * y) / (t_sample(27) + t_sample(9) * (y * y));
+}
+static inline bool owl_even(t_sample x) { return (int(x) % 2) == 0; }
+static inline t_sample owl_wrap15(t_sample x) { return x - t_sample(15) * floor(x * t_sample(1.0 / 15)); }
+static inline t_sample owl_wl(t_sample off, t_sample spr, int j) {
+	t_sample step = (spr < 0) ? (t_sample(0.4838709677419355) + (spr * t_sample(0.01)) * 2)
+	                          : (t_sample(0.4838709677419355) * (1 + spr * t_sample(0.01)));
+	t_sample pos = owl_wrap15((off * 15) + (j * step));
+	t_sample idx = floor(pos);
+	t_sample fr = pos - idx;
+	t_sample idx2 = (idx >= 14) ? t_sample(0) : (idx + 1);
+	return (owl_even(idx) ? (1 - fr) : t_sample(0)) + (owl_even(idx2) ? fr : t_sample(0));
+}
+// genlib's Delay read_linear, read_step: the index and the fraction from the delay d (1 .. 262142)
+static inline t_sample owl_read_linear(const Delay &dl, t_sample d) {
+	t_sample c = (d > t_sample(1)) ? d : t_sample(1);
+	c = (c < t_sample(262142)) ? c : t_sample(262142);
+	long n = long(c);
+	t_sample f = c - t_sample(n);
+	long r = dl.reader + dl.size;
+	return dl.memory[(r - n) & dl.wrap] * (1 - f) + dl.memory[(r - n - 1) & dl.wrap] * f;
+}
+static inline t_sample owl_read_step(const Delay &dl, t_sample d) {
+	t_sample c = (d - t_sample(0.5) > t_sample(1)) ? (d - t_sample(0.5)) : t_sample(1);
+	c = (c < t_sample(262142)) ? c : t_sample(262142);
+	return dl.memory[(dl.reader + dl.size - long(ceil(c))) & dl.wrap];
+}
+static inline t_sample owl_fcut(t_sample fmin, t_sample fmax, t_sample m, t_sample sr) {
+	return (fmin * exp(m * log(fmax / fmin)) * 2) / sr;
+}
 static const int GENLIB_LOOPCOUNT_BAIL = 100000;
 
 
@@ -164,6 +198,15 @@ typedef struct State {
 	t_sample m_s_spr_24;
 	t_sample m_s_off_25;
 	t_sample m_s_mx_22;
+	// owl-gen-patches (the lighter adaptation): each kept tap's smoothed cutoff coefficient, ladder state and
+	// left share of the ring, the smoothed dry and wet gains, the onset line's last value, the right ring's
+	// DC blocker
+	t_sample m_owl_fc[8];
+	t_sample m_owl_lad[8][4];
+	t_sample m_owl_wl[8];
+	t_sample m_owl_dry, m_owl_wet;
+	int m_owl_ws;
+	DCBlock m_owl_dcblock_R;
 	// re-initialize all member variables;
 	inline void reset(t_param __sr, int __vs) {
 		__exception = 0;
@@ -214,6 +257,16 @@ typedef struct State {
 		__m_dcblock_98.reset();
 		__m_dcblock_99.reset();
 		__m_dcblock_101.reset();
+		for (int i = 0; i < 8; i++) {
+			int j = owl_taps[i];
+			m_owl_fc[i] = owl_fcut(800, 16000, 1 - j * ((t_sample)0.032258064516129031), samplerate);
+			m_owl_wl[i] = owl_wl(0, 0, j);
+			for (int k = 0; k < 4; k++) m_owl_lad[i][k] = 0;
+		}
+		m_owl_dry = 1;
+		m_owl_wet = 0;
+		m_owl_ws = 0;
+		m_owl_dcblock_R.reset();
 		genlib_reset_complete(this);
 		
 	};
@@ -250,37 +303,36 @@ typedef struct State {
 			return __exception;
 			
 		};
-		__loopcount = (__n * GENLIB_LOOPCOUNT_BAIL);
+		// owl-gen-patches: the lighter adaptation (backlog a653ddb0), as the Faust route's core
+		const t_sample msr = (samplerate * 0.001);
 		t_sample v_45 = (m_f_mix_2 * ((t_sample)0.01));
-		t_sample tmp_clamp_1017 = ((v_45 <= ((int)0)) ? ((int)0) : ((v_45 >= ((int)1)) ? ((int)1) : v_45));
-		t_sample tmp_clamp_1019 = ((m_f_type_7 <= ((int)0)) ? ((int)0) : ((m_f_type_7 >= ((int)2)) ? ((int)2) : m_f_type_7));
-		t_sample tmp_clamp_1023 = ((m_gain_13 <= ((int)0)) ? ((int)0) : ((m_gain_13 >= ((int)5)) ? ((int)5) : m_gain_13));
-		t_sample tmp_clamp_1025 = ((m_mix_15 <= ((int)0)) ? ((int)0) : ((m_mix_15 >= ((int)1)) ? ((int)1) : m_mix_15));
-		t_sample tmp_clamp_1028 = ((m_f_start_6 <= ((int)20)) ? ((int)20) : ((m_f_start_6 >= ((int)16000)) ? ((int)16000) : m_f_start_6));
-		t_sample tmp_clamp_1030 = ((m_f_end_5 <= ((int)20)) ? ((int)20) : ((m_f_end_5 >= ((int)16000)) ? ((int)16000) : m_f_end_5));
+		t_sample fmx_t = ((v_45 <= ((int)0)) ? ((int)0) : ((v_45 >= ((int)1)) ? ((int)1) : v_45));
+		t_sample ftype_t = ((m_f_type_7 <= ((int)0)) ? ((int)0) : ((m_f_type_7 >= ((int)2)) ? ((int)2) : m_f_type_7));
+		t_sample gn_t = ((m_gain_13 <= ((int)0)) ? ((int)0) : ((m_gain_13 >= ((int)5)) ? ((int)5) : m_gain_13));
+		t_sample mix_c = ((m_mix_15 <= ((int)0)) ? ((int)0) : ((m_mix_15 >= ((int)1)) ? ((int)1) : m_mix_15));
+		t_sample fs_c = ((m_f_start_6 <= ((int)20)) ? ((int)20) : ((m_f_start_6 >= ((int)16000)) ? ((int)16000) : m_f_start_6));
+		t_sample fe_c = ((m_f_end_5 <= ((int)20)) ? ((int)20) : ((m_f_end_5 >= ((int)16000)) ? ((int)16000) : m_f_end_5));
 		t_sample v_46 = (m_res_1 * ((t_sample)0.01));
-		t_sample tmp_add_1032 = (((t_sample)0.59999999999999998) + (((v_46 <= ((int)0)) ? ((int)0) : ((v_46 >= ((int)1)) ? ((int)1) : v_46)) * ((t_sample)0.38)));
+		t_sample res_t = (((t_sample)0.59999999999999998) + (((v_46 <= ((int)0)) ? ((int)0) : ((v_46 >= ((int)1)) ? ((int)1) : v_46)) * ((t_sample)0.38)));
 		t_sample v_47 = (m_feedback_3 * ((t_sample)0.01));
 		t_sample fb_amt = (safepow(((v_47 <= ((int)0)) ? ((int)0) : ((v_47 >= ((int)1)) ? ((int)1) : v_47)), ((t_sample)1.2)) * ((t_sample)0.75));
-		int cond_95 = (m_clear_8 > ((int)0));
-		int mute = (cond_95 ? ((int)0) : ((int)1));
-		int out_table_dim = m_out_table_33.dim;
-		int out_table_channels = m_out_table_33.channels;
-		bool index_ignore_107 = (((int)1) >= out_table_dim);
-		bool index_ignore_108 = (((int)2) >= out_table_dim);
-		bool index_ignore_109 = (((int)3) >= out_table_dim);
-		bool index_ignore_110 = (((int)4) >= out_table_dim);
-		bool index_ignore_111 = (((int)5) >= out_table_dim);
-		bool index_ignore_112 = (((int)6) >= out_table_dim);
-		bool index_ignore_113 = (((int)7) >= out_table_dim);
-		bool index_ignore_114 = (((int)8) >= out_table_dim);
-		bool index_ignore_115 = (((int)9) >= out_table_dim);
-		bool index_ignore_116 = (((int)10) >= out_table_dim);
-		bool index_ignore_117 = (((int)11) >= out_table_dim);
-		bool index_ignore_118 = (((int)12) >= out_table_dim);
-		bool index_ignore_119 = (((int)13) >= out_table_dim);
-		bool index_ignore_120 = (((int)14) >= out_table_dim);
-		bool index_ignore_121 = (((int)15) >= out_table_dim);
+		int mute = ((m_clear_8 > ((int)0)) ? ((int)0) : ((int)1));
+		t_sample angle = (mix_c * ((t_sample)1.57079632679));
+		t_sample dry_t = cos(angle);
+		t_sample wet_t = sin(angle);
+		// the cutoffs and the ring's left shares, once a block
+		t_sample f_min = ((fe_c < fs_c) ? fe_c : fs_c);
+		t_sample f_max = ((fs_c < fe_c) ? fe_c : fs_c);
+		t_sample fc_t[8], wl_t[8];
+		for (int i = 0; i < 8; i++) {
+			int j = owl_taps[i];
+			t_sample t_amp = owl_buf_taps_frames[j][1];
+			t_sample mod = (m_f_direction_4 == ((int)0)) ? (((int)1) - (j * ((t_sample)0.032258064516129031)))
+				: ((m_f_direction_4 == ((int)1)) ? (j * ((t_sample)0.032258064516129031))
+				: ((m_f_direction_4 == ((int)2)) ? fract((sin((j * ((t_sample)12.98))) * ((int)43758))) : t_amp));
+			fc_t[i] = owl_fcut(f_min, f_max, mod, samplerate);
+			wl_t[i] = owl_wl(m_offset_11, m_spread_12, j);
+		}
 		// the main sample loop;
 		while ((__n--)) {
 			const t_sample in1 = (*(__in1++));
@@ -290,7 +342,7 @@ typedef struct State {
 			t_sample in_abs = ((fabs(in1_c) + fabs(in2_c)) * ((t_sample)0.5));
 			if ((((in_abs > ((t_sample)0.0050000000000000001)) && (m_prev_in_30 == ((int)0))) && (m_trig_timer_16 == ((int)0)))) {
 				m_trig_timer_16 = ((int)4800);
-				
+
 			};
 			int ui_master_trig = (m_trig_timer_16 > ((int)0));
 			t_sample maxb_41 = (m_trig_timer_16 - ((int)1));
@@ -298,404 +350,120 @@ typedef struct State {
 			m_prev_in_30 = (in_abs > ((t_sample)0.0050000000000000001));
 			int cond_42 = (in_abs > m_env_fol_29);
 			t_sample tmp_switch_1013 = (cond_42 ? ((t_sample)0.20000000000000001) : ((t_sample)0.00080000000000000004));
-			t_sample tmp_mix_1012 = (m_env_fol_29 + (tmp_switch_1013 * (in_abs - m_env_fol_29)));
-			m_env_fol_29 = tmp_mix_1012;
+			m_env_fol_29 = (m_env_fol_29 + (tmp_switch_1013 * (in_abs - m_env_fol_29)));
 			t_sample v_43 = (m_env_fol_29 * ((int)5));
-			t_sample tmp_sub_1015 = (((int)1) - (safepow(((v_43 <= ((int)0)) ? ((int)0) : ((v_43 >= ((int)1)) ? ((int)1) : v_43)), ((t_sample)1.5)) * ((t_sample)0.94999999999999996)));
-			t_sample tmp_mix_1014 = (((int)1) + (m_ducking_10 * (tmp_sub_1015 - ((int)1))));
-			t_sample duck = tmp_mix_1014;
-			// for loop initializer;
-			int k = ((int)0);
-			// for loop condition;
-			// abort processing if an infinite loop is suspected;
-			if (((__loopcount--) <= 0)) {
-				__exception = GENLIB_ERR_LOOP_OVERFLOW;
-				break ;
-				
-			};
-			while ((k < ((int)16))) {
-				// abort processing if an infinite loop is suspected;
-				if (((__loopcount--) <= 0)) {
-					__exception = GENLIB_ERR_LOOP_OVERFLOW;
-					break ;
-					
-				};
-				int mc_bus_dim = m_mc_bus_34.dim;
-				int mc_bus_channels = m_mc_bus_34.channels;
-				bool index_ignore_44 = ((k >= mc_bus_dim) || (k < 0));
-				if ((!index_ignore_44)) {
-					m_mc_bus_34.write(((int)0), k, 0);
-					
-				};
-				// for loop increment;
-				k = (k + ((int)1));
-				
-			};
-			t_sample tmp_mix_1016 = (m_s_f_mx_27 + (((t_sample)0.050000000000000003) * (tmp_clamp_1017 - m_s_f_mx_27)));
-			m_s_f_mx_27 = tmp_mix_1016;
-			t_sample tmp_mix_1018 = (m_s_f_type_26 + (((t_sample)0.050000000000000003) * (tmp_clamp_1019 - m_s_f_type_26)));
-			m_s_f_type_26 = tmp_mix_1018;
-			t_sample tmp_mix_1020 = (m_s_off_25 + (((t_sample)0.10000000000000001) * (m_offset_11 - m_s_off_25)));
-			m_s_off_25 = tmp_mix_1020;
-			t_sample tmp_mix_1021 = (m_s_spr_24 + (((t_sample)0.10000000000000001) * (m_spread_12 - m_s_spr_24)));
-			m_s_spr_24 = tmp_mix_1021;
-			t_sample tmp_mix_1022 = (m_s_gn_23 + (((t_sample)0.10000000000000001) * (tmp_clamp_1023 - m_s_gn_23)));
-			m_s_gn_23 = tmp_mix_1022;
-			t_sample tmp_mix_1024 = (m_s_mx_22 + (((t_sample)0.10000000000000001) * (tmp_clamp_1025 - m_s_mx_22)));
-			m_s_mx_22 = tmp_mix_1024;
-			t_sample tmp_mix_1026 = (m_s_mode_28 + (((t_sample)0.10000000000000001) * (m_mc_mode_14 - m_s_mode_28)));
-			m_s_mode_28 = tmp_mix_1026;
-			t_sample tmp_mix_1027 = (m_s_f_st_21 + (((t_sample)0.050000000000000003) * (tmp_clamp_1028 - m_s_f_st_21)));
-			m_s_f_st_21 = tmp_mix_1027;
-			t_sample tmp_mix_1029 = (m_s_f_ed_20 + (((t_sample)0.050000000000000003) * (tmp_clamp_1030 - m_s_f_ed_20)));
-			m_s_f_ed_20 = tmp_mix_1029;
-			t_sample tmp_mix_1031 = (m_s_res_19 + (((t_sample)0.050000000000000003) * (tmp_add_1032 - m_s_res_19)));
-			m_s_res_19 = tmp_mix_1031;
-			t_sample angle = (m_s_mx_22 * ((t_sample)1.57079632679));
-			t_sample dry_v = cos(angle);
-			t_sample wet_v = sin(angle);
-			int cond_48 = (m_s_spr_24 < ((int)0));
-			t_sample iftrue_49 = (((t_sample)0.4838709677419355) * (((int)1) + (m_s_spr_24 * ((t_sample)0.01))));
-			t_sample iffalse_50 = (((t_sample)0.4838709677419355) + ((m_s_spr_24 * ((t_sample)0.01)) * ((int)2)));
-			t_sample mc_step = (cond_48 ? iftrue_49 : iffalse_50);
-			t_sample f_min = ((m_s_f_ed_20 < m_s_f_st_21) ? m_s_f_ed_20 : m_s_f_st_21);
-			t_sample f_max = ((m_s_f_st_21 < m_s_f_ed_20) ? m_s_f_ed_20 : m_s_f_st_21);
-			t_sample log_ratio = log(safediv(f_max, f_min));
+			t_sample b_env = ((v_43 <= ((int)0)) ? ((int)0) : ((v_43 >= ((int)1)) ? ((int)1) : v_43));
+			t_sample duck = (((int)1) + (m_ducking_10 * ((((int)1) - ((b_env * sqrt(b_env)) * ((t_sample)0.94999999999999996))) - ((int)1))));
+			m_s_f_mx_27 = (m_s_f_mx_27 + (((t_sample)0.050000000000000003) * (fmx_t - m_s_f_mx_27)));
+			m_s_f_type_26 = (m_s_f_type_26 + (((t_sample)0.050000000000000003) * (ftype_t - m_s_f_type_26)));
+			m_s_spr_24 = (m_s_spr_24 + (((t_sample)0.10000000000000001) * (m_spread_12 - m_s_spr_24)));
+			m_s_gn_23 = (m_s_gn_23 + (((t_sample)0.10000000000000001) * (gn_t - m_s_gn_23)));
+			m_s_mode_28 = (m_s_mode_28 + (((t_sample)0.10000000000000001) * (m_mc_mode_14 - m_s_mode_28)));
+			m_s_res_19 = (m_s_res_19 + (((t_sample)0.050000000000000003) * (res_t - m_s_res_19)));
+			m_owl_dry = (m_owl_dry + (((t_sample)0.10000000000000001) * (dry_t - m_owl_dry)));
+			m_owl_wet = (m_owl_wet + (((t_sample)0.10000000000000001) * (wet_t - m_owl_wet)));
+			t_sample k_res = (((int)4) * m_s_res_19);
+			int ws = (ui_master_trig * mute);
+			int wse = (ws && (m_owl_ws == 0));
+			m_owl_ws = ws;
+			// f_type's morph and f_mix as the weights of x, l1 .. l4
+			t_sample ft = m_s_f_type_26;
+			t_sample u = (((ft - 1) <= ((int)0)) ? ((int)0) : (((ft - 1) >= ((int)1)) ? ((int)1) : (ft - 1)));
+			t_sample a0, a1, a2, a3, a4;
+			if (ft < ((int)1)) {
+				a0 = ft; a1 = ft * -4; a2 = ft * 6; a3 = ft * -4; a4 = ft + (1 - ft);
+			} else {
+				a0 = (1 - u); a1 = (1 - u) * -4; a2 = (1 - u) * 6 + u * 2; a3 = (1 - u) * -4; a4 = (1 - u) + u * -2;
+			}
+			t_sample fmx = m_s_f_mx_27;
+			t_sample b0 = fmx * a0, b1 = fmx * a1, b2 = fmx * a2, b3 = fmx * a3, b4 = fmx * a4;
+			t_sample spr_ms = ((((m_s_spr_24 + ((int)100)) * ((t_sample)0.0050000000000000001)) * ((int)250)));
 			t_sample sumL = ((int)0);
 			t_sample sumR = ((int)0);
+			t_sample mcL = ((int)0);
+			t_sample mcR = ((int)0);
 			int tap_hit_pulse = ((int)0);
-			// for loop initializer;
-			int i = ((int)0);
-			// for loop condition;
-			while ((i < ((int)32))) {
-				// abort processing if an infinite loop is suspected;
-				if (((__loopcount--) <= 0)) {
-					__exception = GENLIB_ERR_LOOP_OVERFLOW;
-					break ;
-					
-				};
-				int buf_taps_dim = owl_buf_taps.dim;
-				int buf_taps_channels = owl_buf_taps.channels;
-				bool index_ignore_51 = ((i >= buf_taps_dim) || (i < 0));
-				// samples buf_taps channel 1;
-				t_sample t_target = (index_ignore_51 ? 0 : owl_buf_taps.read(i, 0));
-				bool index_ignore_52 = ((i >= buf_taps_dim) || (i < 0));
-				// samples buf_taps channel 1;
-				bool chan_ignore_53 = ((1 < 0) || (1 >= buf_taps_channels));
-				t_sample t_amp = ((chan_ignore_53 || index_ignore_52) ? 0 : owl_buf_taps.read(i, 1));
-				int smooth_ms_dim = m_smooth_ms_32.dim;
-				int smooth_ms_channels = m_smooth_ms_32.channels;
-				bool index_ignore_54 = ((i >= smooth_ms_dim) || (i < 0));
-				// samples smooth_ms channel 1;
-				t_sample p_ms = (index_ignore_54 ? 0 : m_smooth_ms_32.read(i, 0));
-				if ((p_ms <= ((int)0))) {
-					p_ms = t_target;
-					
-				};
-				t_sample tmp_sub_1034 = (((int)1) - ((m_smooth_time_9 <= ((int)0)) ? ((int)0) : ((m_smooth_time_9 >= ((t_sample)0.999)) ? ((t_sample)0.999) : m_smooth_time_9)));
-				t_sample tmp_mix_1033 = (p_ms + (tmp_sub_1034 * (t_target - p_ms)));
-				t_sample c_ms = tmp_mix_1033;
-				bool index_ignore_55 = ((i >= smooth_ms_dim) || (i < 0));
-				if ((!index_ignore_55)) {
-					m_smooth_ms_32.write(c_ms, i, 0);
-					
-				};
-				t_sample t_samp = (c_ms * (samplerate * 0.001));
-				t_sample sigL = m_dL_38.read_linear(t_samp);
-				t_sample tmp_div_1036 = ((m_s_spr_24 + ((int)100)) * ((t_sample)0.0050000000000000001));
-				t_sample tmp_mix_1035 = (((int)0) + (tmp_div_1036 * ((int)250)));
-				t_sample sigR = m_dR_37.read_linear((t_samp + ((tmp_mix_1035 * (i * ((t_sample)0.032258064516129031))) * (samplerate * 0.001))));
-				int cond_56 = (m_f_direction_4 == ((int)0));
-				t_sample iftrue_57 = (((int)1) - (i * ((t_sample)0.032258064516129031)));
-				int cond_58 = (m_f_direction_4 == ((int)1));
-				t_sample iftrue_59 = (i * ((t_sample)0.032258064516129031));
-				int cond_60 = (m_f_direction_4 == ((int)2));
-				t_sample iftrue_61 = fract((sin((i * ((t_sample)12.98))) * ((int)43758)));
-				t_sample iffalse_62 = (cond_60 ? iftrue_61 : t_amp);
-				t_sample iffalse_63 = (cond_58 ? iftrue_59 : iffalse_62);
-				t_sample mod = (cond_56 ? iftrue_57 : iffalse_63);
-				t_sample cutoff = (f_min * exp((mod * log_ratio)));
-				t_sample f_coeff = safediv((cutoff * ((int)2)), samplerate);
-				t_sample k_res = (((int)4) * m_s_res_19);
-				int filt_mem_dim = m_filt_mem_35.dim;
-				int filt_mem_channels = m_filt_mem_35.channels;
-				bool index_ignore_64 = ((((i * ((int)8)) + ((int)0)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)0)) < 0));
-				// samples filt_mem channel 1;
-				t_sample l1 = (index_ignore_64 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)0)), 0));
-				bool index_ignore_65 = ((((i * ((int)8)) + ((int)1)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)1)) < 0));
-				// samples filt_mem channel 1;
-				t_sample l2 = (index_ignore_65 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)1)), 0));
-				bool index_ignore_66 = ((((i * ((int)8)) + ((int)2)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)2)) < 0));
-				// samples filt_mem channel 1;
-				t_sample l3 = (index_ignore_66 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)2)), 0));
-				bool index_ignore_67 = ((((i * ((int)8)) + ((int)3)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)3)) < 0));
-				// samples filt_mem channel 1;
-				t_sample l4 = (index_ignore_67 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)3)), 0));
-				t_sample l_in = (sigL - (k_res * tanh(l4)));
-				t_sample tmp_l1_148 = (l1 + (f_coeff * (l_in - l1)));
-				t_sample tmp_l2_149 = (l2 + (f_coeff * (tmp_l1_148 - l2)));
-				t_sample tmp_l3_150 = (l3 + (f_coeff * (tmp_l2_149 - l3)));
-				t_sample tmp_l4_151 = (l4 + (f_coeff * (tmp_l3_150 - l4)));
-				bool index_ignore_68 = ((((i * ((int)8)) + ((int)0)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)0)) < 0));
-				if ((!index_ignore_68)) {
-					m_filt_mem_35.write(tmp_l1_148, ((i * ((int)8)) + ((int)0)), 0);
-					
-				};
-				bool index_ignore_69 = ((((i * ((int)8)) + ((int)1)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)1)) < 0));
-				if ((!index_ignore_69)) {
-					m_filt_mem_35.write(tmp_l2_149, ((i * ((int)8)) + ((int)1)), 0);
-					
-				};
-				bool index_ignore_70 = ((((i * ((int)8)) + ((int)2)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)2)) < 0));
-				if ((!index_ignore_70)) {
-					m_filt_mem_35.write(tmp_l3_150, ((i * ((int)8)) + ((int)2)), 0);
-					
-				};
-				bool index_ignore_71 = ((((i * ((int)8)) + ((int)3)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)3)) < 0));
-				if ((!index_ignore_71)) {
-					m_filt_mem_35.write(tmp_l4_151, ((i * ((int)8)) + ((int)3)), 0);
-					
-				};
-				bool index_ignore_72 = ((((i * ((int)8)) + ((int)4)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)4)) < 0));
-				// samples filt_mem channel 1;
-				t_sample r1 = (index_ignore_72 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)4)), 0));
-				bool index_ignore_73 = ((((i * ((int)8)) + ((int)5)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)5)) < 0));
-				// samples filt_mem channel 1;
-				t_sample r2 = (index_ignore_73 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)5)), 0));
-				bool index_ignore_74 = ((((i * ((int)8)) + ((int)6)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)6)) < 0));
-				// samples filt_mem channel 1;
-				t_sample r3 = (index_ignore_74 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)6)), 0));
-				bool index_ignore_75 = ((((i * ((int)8)) + ((int)7)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)7)) < 0));
-				// samples filt_mem channel 1;
-				t_sample r4 = (index_ignore_75 ? 0 : m_filt_mem_35.read(((i * ((int)8)) + ((int)7)), 0));
-				t_sample r_in = (sigR - (k_res * tanh(r4)));
-				t_sample tmp_r1_156 = (r1 + (f_coeff * (r_in - r1)));
-				t_sample tmp_r2_157 = (r2 + (f_coeff * (tmp_r1_156 - r2)));
-				t_sample tmp_r3_158 = (r3 + (f_coeff * (tmp_r2_157 - r3)));
-				t_sample tmp_r4_159 = (r4 + (f_coeff * (tmp_r3_158 - r4)));
-				bool index_ignore_76 = ((((i * ((int)8)) + ((int)4)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)4)) < 0));
-				if ((!index_ignore_76)) {
-					m_filt_mem_35.write(tmp_r1_156, ((i * ((int)8)) + ((int)4)), 0);
-					
-				};
-				bool index_ignore_77 = ((((i * ((int)8)) + ((int)5)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)5)) < 0));
-				if ((!index_ignore_77)) {
-					m_filt_mem_35.write(tmp_r2_157, ((i * ((int)8)) + ((int)5)), 0);
-					
-				};
-				bool index_ignore_78 = ((((i * ((int)8)) + ((int)6)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)6)) < 0));
-				if ((!index_ignore_78)) {
-					m_filt_mem_35.write(tmp_r3_158, ((i * ((int)8)) + ((int)6)), 0);
-					
-				};
-				bool index_ignore_79 = ((((i * ((int)8)) + ((int)7)) >= filt_mem_dim) || (((i * ((int)8)) + ((int)7)) < 0));
-				if ((!index_ignore_79)) {
-					m_filt_mem_35.write(tmp_r4_159, ((i * ((int)8)) + ((int)7)), 0);
-					
-				};
-				t_sample tmp_add_1038 = ((((sigL - (((int)4) * tmp_l1_148)) + (((int)6) * tmp_l2_149)) - (((int)4) * tmp_l3_150)) + tmp_l4_151);
-				t_sample tmp_mix_1037 = (tmp_l4_151 + (m_s_f_type_26 * (tmp_add_1038 - tmp_l4_151)));
-				t_sample tmp_add_1040 = ((((sigL - (((int)4) * tmp_l1_148)) + (((int)6) * tmp_l2_149)) - (((int)4) * tmp_l3_150)) + tmp_l4_151);
-				t_sample tmp_mul_1041 = ((tmp_l2_149 - tmp_l4_151) * ((int)2));
-				t_sample v_80 = (m_s_f_type_26 - ((int)1));
-				t_sample tmp_clamp_1042 = ((v_80 <= ((int)0)) ? ((int)0) : ((v_80 >= ((int)1)) ? ((int)1) : v_80));
-				t_sample tmp_mix_1039 = (tmp_add_1040 + (tmp_clamp_1042 * (tmp_mul_1041 - tmp_add_1040)));
-				int cond_81 = (m_s_f_type_26 < ((int)1));
-				t_sample resL = (cond_81 ? tmp_mix_1037 : tmp_mix_1039);
-				t_sample tmp_add_1044 = ((((sigR - (((int)4) * tmp_r1_156)) + (((int)6) * tmp_r2_157)) - (((int)4) * tmp_r3_158)) + tmp_r4_159);
-				t_sample tmp_mix_1043 = (tmp_r4_159 + (m_s_f_type_26 * (tmp_add_1044 - tmp_r4_159)));
-				t_sample tmp_add_1046 = ((((sigR - (((int)4) * tmp_r1_156)) + (((int)6) * tmp_r2_157)) - (((int)4) * tmp_r3_158)) + tmp_r4_159);
-				t_sample tmp_mul_1047 = ((tmp_r2_157 - tmp_r4_159) * ((int)2));
-				t_sample v_82 = (m_s_f_type_26 - ((int)1));
-				t_sample tmp_clamp_1048 = ((v_82 <= ((int)0)) ? ((int)0) : ((v_82 >= ((int)1)) ? ((int)1) : v_82));
-				t_sample tmp_mix_1045 = (tmp_add_1046 + (tmp_clamp_1048 * (tmp_mul_1047 - tmp_add_1046)));
-				int cond_83 = (m_s_f_type_26 < ((int)1));
-				t_sample resR = (cond_83 ? tmp_mix_1043 : tmp_mix_1045);
-				t_sample tmp_mix_1049 = (sigL + (m_s_f_mx_27 * (resL - sigL)));
-				t_sample fL = (tmp_mix_1049 * t_amp);
-				t_sample tmp_mix_1050 = (sigR + (m_s_f_mx_27 * (resR - sigR)));
-				t_sample fR = (tmp_mix_1050 * t_amp);
+			for (int i = 0; i < 8; i++) {
+				int j = owl_taps[i];
+				t_sample t_target = owl_buf_taps_frames[j][0];
+				t_sample t_amp = owl_buf_taps_frames[j][1];
+				t_sample t_samp = (t_target * msr);
+				t_sample sigL = owl_read_linear(m_dL_38, t_samp);
+				t_sample sigR = owl_read_linear(m_dR_37, (t_samp + ((spr_ms * (j * ((t_sample)0.032258064516129031))) * msr)));
+				m_owl_fc[i] = (m_owl_fc[i] + (((t_sample)0.050000000000000003) * (fc_t[i] - m_owl_fc[i])));
+				t_sample f = m_owl_fc[i];
+				t_sample x = ((sigL + sigR) * ((t_sample)0.5));
+				t_sample *l = m_owl_lad[i];
+				t_sample l_in = (x - (k_res * owl_tanh(l[3])));
+				t_sample l1 = (l[0] + (f * (l_in - l[0])));
+				t_sample l2 = (l[1] + (f * (l1 - l[1])));
+				t_sample l3 = (l[2] + (f * (l2 - l[2])));
+				t_sample l4 = (l[3] + (f * (l3 - l[3])));
+				l[0] = l1; l[1] = l2; l[2] = l3; l[3] = l4;
+				t_sample flt = ((((b0 * x) + (b1 * l1)) + (b2 * l2)) + (b3 * l3)) + (b4 * l4);
+				t_sample fL = (((sigL * (1 - fmx)) + flt) * t_amp);
+				t_sample fR = (((sigR * (1 - fmx)) + flt) * t_amp);
 				sumL = (sumL + fL);
 				sumR = (sumR + fR);
-				t_sample mono = ((fL + fR) * ((t_sample)0.5));
-				t_sample pos = wrap(((m_s_off_25 * ((int)15)) + (i * mc_step)), ((int)0), ((int)15));
-				t_sample idx = floor(pos);
-				t_sample fr = fract(pos);
-				t_sample idx2 = wrap((idx + ((int)1)), ((int)0), ((int)15));
-				int mc_bus_dim = m_mc_bus_34.dim;
-				int mc_bus_channels = m_mc_bus_34.channels;
-				int index_trunc_84 = fixnan(floor(idx));
-				bool index_ignore_85 = ((index_trunc_84 >= mc_bus_dim) || (index_trunc_84 < 0));
-				// samples mc_bus channel 1;
-				t_sample tmp_peek_140 = (index_ignore_85 ? 0 : m_mc_bus_34.read(index_trunc_84, 0));
-				t_sample tmp_peek_141 = idx;
-				int index_trunc_86 = fixnan(floor(idx));
-				bool index_ignore_87 = ((index_trunc_86 >= mc_bus_dim) || (index_trunc_86 < 0));
-				if ((!index_ignore_87)) {
-					m_mc_bus_34.write((tmp_peek_140 + (mono * (((int)1) - fr))), index_trunc_86, 0);
-					
-				};
-				int index_trunc_88 = fixnan(floor(idx2));
-				bool index_ignore_89 = ((index_trunc_88 >= mc_bus_dim) || (index_trunc_88 < 0));
-				// samples mc_bus channel 1;
-				t_sample tmp_peek_142 = (index_ignore_89 ? 0 : m_mc_bus_34.read(index_trunc_88, 0));
-				t_sample tmp_peek_143 = idx2;
-				int index_trunc_90 = fixnan(floor(idx2));
-				bool index_ignore_91 = ((index_trunc_90 >= mc_bus_dim) || (index_trunc_90 < 0));
-				if ((!index_ignore_91)) {
-					m_mc_bus_34.write((tmp_peek_142 + (mono * fr)), index_trunc_90, 0);
-					
-				};
-				t_sample maxb_92 = (c_ms - ((int)5));
-				t_sample sS = m_dS_36.read_step((((((int)0) < maxb_92) ? maxb_92 : ((int)0)) * (samplerate * 0.001)));
-				int is_hit = (sS > ((t_sample)0.5));
-				int last_sync_state_dim = m_last_sync_state_31.dim;
-				int last_sync_state_channels = m_last_sync_state_31.channels;
-				bool index_ignore_93 = ((i >= last_sync_state_dim) || (i < 0));
-				// samples last_sync_state channel 1;
-				t_sample tmp_peek_144 = (index_ignore_93 ? 0 : m_last_sync_state_31.read(i, 0));
-				t_sample tmp_peek_145 = i;
-				if ((is_hit && (tmp_peek_144 == ((int)0)))) {
+				m_owl_wl[i] = (m_owl_wl[i] + (((t_sample)0.10000000000000001) * (wl_t[i] - m_owl_wl[i])));
+				t_sample mfl = ((fL + fR) * ((t_sample)0.5));
+				mcL = (mcL + (mfl * m_owl_wl[i]));
+				mcR = (mcR + (mfl * (1 - m_owl_wl[i])));
+				t_sample maxb_92 = (t_target - ((int)5));
+				if (owl_read_step(m_dS_36, (((((int)0) < maxb_92) ? maxb_92 : ((int)0)) * msr)) > ((t_sample)0.5)) {
 					tap_hit_pulse = ((int)1);
-					m_h_idx_18 = i;
+					m_h_idx_18 = j;
 					m_h_amp_17 = t_amp;
-					
+
 				};
-				bool index_ignore_94 = ((i >= last_sync_state_dim) || (i < 0));
-				if ((!index_ignore_94)) {
-					m_last_sync_state_31.write(is_hit, i, 0);
-					
-				};
-				// for loop increment;
-				i = (i + ((int)1));
-				
+
 			};
-			m_dL_38.write(((in1_c + ((__m_dcblock_96(tanh((sumL * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
-			m_dR_37.write(((in2_c + ((__m_dcblock_97(tanh((sumR * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
-			m_dS_36.write((ui_master_trig * mute));
-			t_sample gn = (((m_s_gn_23 * duck) * wet_v) * mute);
-			t_sample dry = (dry_v * mute);
-			t_sample s_L = ((in1 * dry) + (__m_dcblock_98(tanh((sumL * ((t_sample)0.10000000000000001)))) * gn));
-			t_sample s_R = ((in2 * dry) + (__m_dcblock_99(tanh((sumR * ((t_sample)0.10000000000000001)))) * gn));
-			// for loop initializer;
-			int n = ((int)0);
-			// for loop condition;
-			while ((n < ((int)16))) {
-				// abort processing if an infinite loop is suspected;
-				if (((__loopcount--) <= 0)) {
-					__exception = GENLIB_ERR_LOOP_OVERFLOW;
-					break ;
-					
-				};
-				int mc_bus_dim = m_mc_bus_34.dim;
-				int mc_bus_channels = m_mc_bus_34.channels;
-				bool index_ignore_100 = ((n >= mc_bus_dim) || (n < 0));
-				// samples mc_bus channel 1;
-				t_sample tmp_peek_146 = (index_ignore_100 ? 0 : m_mc_bus_34.read(n, 0));
-				t_sample tmp_peek_147 = n;
-				t_sample mc = (__m_dcblock_101(tanh((tmp_peek_146 * ((t_sample)0.25)))) * gn);
-				if ((n < ((int)2))) {
-					int cond_102 = (n == ((int)0));
-					mc = (mc + ((cond_102 ? in1 : in2) * dry));
-					
-				};
-				int cond_103 = (n == ((int)0));
-				int cond_104 = (n == ((int)1));
-				t_sample iffalse_105 = (cond_104 ? s_R : ((int)0));
-				t_sample tmp_switch_1052 = (cond_103 ? s_L : iffalse_105);
-				t_sample tmp_mix_1051 = (tmp_switch_1052 + (m_s_mode_28 * (mc - tmp_switch_1052)));
-				int out_table_dim = m_out_table_33.dim;
-				int out_table_channels = m_out_table_33.channels;
-				bool index_ignore_106 = ((n >= out_table_dim) || (n < 0));
-				if ((!index_ignore_106)) {
-					m_out_table_33.write(tmp_mix_1051, n, 0);
-					
-				};
-				// for loop increment;
-				n = (n + ((int)1));
-				
-			};
-			// samples out_table channel 1;
-			t_sample tmp_expr_169 = m_out_table_33.read(0, 0);
-			// samples out_table channel 1;
-			t_sample tmp_expr_170 = (index_ignore_107 ? 0 : m_out_table_33.read(((int)1), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_171 = (index_ignore_108 ? 0 : m_out_table_33.read(((int)2), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_172 = (index_ignore_109 ? 0 : m_out_table_33.read(((int)3), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_173 = (index_ignore_110 ? 0 : m_out_table_33.read(((int)4), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_174 = (index_ignore_111 ? 0 : m_out_table_33.read(((int)5), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_175 = (index_ignore_112 ? 0 : m_out_table_33.read(((int)6), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_176 = (index_ignore_113 ? 0 : m_out_table_33.read(((int)7), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_177 = (index_ignore_114 ? 0 : m_out_table_33.read(((int)8), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_178 = (index_ignore_115 ? 0 : m_out_table_33.read(((int)9), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_179 = (index_ignore_116 ? 0 : m_out_table_33.read(((int)10), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_180 = (index_ignore_117 ? 0 : m_out_table_33.read(((int)11), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_181 = (index_ignore_118 ? 0 : m_out_table_33.read(((int)12), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_182 = (index_ignore_119 ? 0 : m_out_table_33.read(((int)13), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_183 = (index_ignore_120 ? 0 : m_out_table_33.read(((int)14), 0));
-			// samples out_table channel 1;
-			t_sample tmp_expr_184 = (index_ignore_121 ? 0 : m_out_table_33.read(((int)15), 0));
-			int tmp_expr_185 = ui_master_trig;
-			int tmp_expr_186 = tap_hit_pulse;
-			t_sample tmp_expr_187 = m_h_idx_18;
-			t_sample tmp_expr_188 = m_h_amp_17;
-			t_sample out20 = tmp_expr_188;
-			t_sample out19 = tmp_expr_187;
-			t_sample out18 = tmp_expr_186;
-			t_sample out17 = tmp_expr_185;
-			t_sample out13 = tmp_expr_181;
-			t_sample out16 = tmp_expr_184;
-			t_sample out15 = tmp_expr_183;
-			t_sample out14 = tmp_expr_182;
-			t_sample out12 = tmp_expr_180;
-			t_sample out11 = tmp_expr_179;
-			t_sample out10 = tmp_expr_178;
-			t_sample out9 = tmp_expr_177;
-			t_sample out8 = tmp_expr_176;
-			t_sample out7 = tmp_expr_175;
-			t_sample out6 = tmp_expr_174;
-			t_sample out5 = tmp_expr_173;
-			t_sample out4 = tmp_expr_172;
-			t_sample out3 = tmp_expr_171;
-			t_sample out2 = tmp_expr_170;
-			t_sample out1 = tmp_expr_169;
+			// the sums at the 32 taps' power: 2 = sqrt(32 / 8)
+			sumL = (sumL * ((int)2));
+			sumR = (sumR * ((int)2));
+			mcL = (mcL * ((int)2));
+			mcR = (mcR * ((int)2));
+			m_dL_38.write(((in1_c + ((__m_dcblock_96(owl_tanh((sumL * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
+			m_dR_37.write(((in2_c + ((__m_dcblock_97(owl_tanh((sumR * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
+			m_dS_36.write(wse);
+			t_sample gn = (((m_s_gn_23 * duck) * m_owl_wet) * mute);
+			t_sample dry = (m_owl_dry * mute);
+			t_sample s_L = ((in1 * dry) + (__m_dcblock_98(owl_tanh((sumL * ((t_sample)0.10000000000000001)))) * gn));
+			t_sample s_R = ((in2 * dry) + (__m_dcblock_99(owl_tanh((sumR * ((t_sample)0.10000000000000001)))) * gn));
+			// the folded ring: one saturation and one DC blocker a side
+			t_sample m_L = ((__m_dcblock_101(owl_tanh((mcL * ((t_sample)0.25)))) * gn) + (in1 * dry));
+			t_sample m_R = ((m_owl_dcblock_R(owl_tanh((mcR * ((t_sample)0.25)))) * gn) + (in2 * dry));
+			t_sample out1 = (s_L + (m_s_mode_28 * (m_L - s_L)));
+			t_sample out2 = (s_R + (m_s_mode_28 * (m_R - s_R)));
+			t_sample out17 = ui_master_trig;
+			t_sample out18 = tap_hit_pulse;
+			t_sample out19 = m_h_idx_18;
+			t_sample out20 = m_h_amp_17;
 			m_dS_36.step();
 			m_dR_37.step();
 			m_dL_38.step();
 			// assign results to output buffer;
 			(*(__out1++)) = out1;
 			(*(__out2++)) = out2;
-			(*(__out3++)) = out3;
-			(*(__out4++)) = out4;
-			(*(__out5++)) = out5;
-			(*(__out6++)) = out6;
-			(*(__out7++)) = out7;
-			(*(__out8++)) = out8;
-			(*(__out9++)) = out9;
-			(*(__out10++)) = out10;
-			(*(__out11++)) = out11;
-			(*(__out12++)) = out12;
-			(*(__out13++)) = out13;
-			(*(__out14++)) = out14;
-			(*(__out15++)) = out15;
-			(*(__out16++)) = out16;
+			(*(__out3++)) = 0;
+			(*(__out4++)) = 0;
+			(*(__out5++)) = 0;
+			(*(__out6++)) = 0;
+			(*(__out7++)) = 0;
+			(*(__out8++)) = 0;
+			(*(__out9++)) = 0;
+			(*(__out10++)) = 0;
+			(*(__out11++)) = 0;
+			(*(__out12++)) = 0;
+			(*(__out13++)) = 0;
+			(*(__out14++)) = 0;
+			(*(__out15++)) = 0;
+			(*(__out16++)) = 0;
 			(*(__out17++)) = out17;
 			(*(__out18++)) = out18;
 			(*(__out19++)) = out19;
 			(*(__out20++)) = out20;
-			
+
 		};
 		return __exception;
 		

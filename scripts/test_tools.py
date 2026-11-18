@@ -224,13 +224,26 @@ ok = ok and [o for o, to, v in two] == [1, 2, 5] and np.array_equal(two[0][2], y
 ok = ok and np.allclose(two[2][2], y[:, 4].reshape(2, 4).mean(axis=1))
 lv = render.output_levels([got, got])
 ok = ok and [r["output"] for r in lv] == [[1, 3], [2, 4], 5] and lv[0]["peak"] == round(float(np.nanmax(y[:, 0] + y[:, 2])), 9)
+# a host is reused only when built from the same sources: paths and contents (issue 5a631e71)
+import os, tempfile
+with tempfile.TemporaryDirectory() as t:
+    a, b, exe = os.path.join(t, "a.dsp"), os.path.join(t, "b.dsp"), os.path.join(t, "host")
+    for p in (a, b, exe):
+        open(p, "w").write("x")
+    k = render.build_key([["faust", a]], [a])
+    ok = ok and not render.fresh(exe, k)
+    render.stamp(exe, k)
+    ok = ok and render.fresh(exe, k) and render.build_key([["faust", a]], [a]) == k
+    ok = ok and render.build_key([["faust", b]], [b]) != k
+    open(a, "w").write("y")
+    ok = ok and not render.fresh(exe, render.build_key([["faust", a]], [a]))
 sys.exit(0 if ok else 1)
 '''
 if os.access(npy, os.X_OK) and subprocess.run([npy, "-c", "import numpy"], capture_output=True).returncode == 0:
     r = subprocess.run([npy, "-c", RENDER_TEST, os.path.join(ROOT, "tools", "native", "render.py"), json.dumps(summ)],
                        capture_output=True, text=True)
     expect(r.returncode == 0, "render.py: a summed channel is one entry, the sum of its outputs; one output a side "
-                              "is unchanged" + (": " + r.stderr.strip()[-300:] if r.stderr.strip() else ""))
+                              "is unchanged; a host build is keyed on its sources" + (": " + r.stderr.strip()[-300:] if r.stderr.strip() else ""))
 else:
     print("test_tools: render.py summing test skipped (no numpy)")
 

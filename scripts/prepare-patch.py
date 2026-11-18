@@ -795,6 +795,424 @@ def _dd_taps():
 
 _DD_MENUS = (MENU2 + "// f_direction in four equal segments of the knob's travel (D39), as pulsar-synth's menu4 (D26).\n"
              "menu4(x) = min(3, floor(x * 4 / 3));\n")
+
+
+def _dd_region(path, start, end, digest):
+    """The vendored text from `start` through `end` (a file of faust-gen-patches 5600be9), checked against its
+    sha256 (the first 16 hex digits), so that the lite rewrite below replaces exactly the code it was written for."""
+    import hashlib
+    text = open(os.path.join(VENDOR, path)).read()
+    a = text.index(start)
+    b = text.index(end, a) + len(end)
+    got = hashlib.sha256(text[a:b].encode()).hexdigest()[:16]
+    if got != digest:
+        sys.exit("prepare-patch: delays-delays: %s changed between %r and %r (sha256 %s, not %s)"
+                 % (path, start, end, got, digest))
+    return text[a:b]
+
+
+# The lighter adaptation (backlog a653ddb0, task delays-lite, cycle 13): the port as ported (D70) costs about
+# 1100 ns a sample on the host, 1.5 to 6 times a Genius. Profiled on the host (Faust route, -O3 -ffast-math):
+# the 16 x 32 ring scatter (mcbank) was 38% of it, the 64 ladders 31% (their tanh 8%), the 32 hit reads 6%,
+# the 32 exp under 2%; the cost goes with the taps. The rewrite keeps every parameter, id, input and output
+# (params.json, docs/mappings.md unchanged) and the character: a multi-tap echo on buf_taps's curve and window,
+# each tap filtered with its own cutoff on the sweep, the saturated feedback, the ducking, the onset and the
+# tap hits; 16-channel mode folded to stereo as before. What changes (DESIGN.md, Adaptations):
+#   - 8 taps of the 32 (0, 4, 9, 13, 18, 22, 27, 31: the curve re-sampled), each with its tap's time,
+#     amplitude, cutoff position, spread offset and ring position in the 32, the tap sums times 2 (sqrt(32 / 8):
+#     the wet level and the feedback at the 32 taps' power);
+#   - one ladder a tap, on the tap's mono (the mean of its L and R reads), f_mix's share of it on both sides;
+#     the shape (f_type) and f_mix as five weights a frame;
+#   - the cutoffs once a block from the parameters (each tap's coefficient smoothed, not f_start and f_end),
+#     the dry/wet gains (cos, sin) once a block and smoothed, pow(b, 1.5) as b * sqrt(b);
+#   - the ring folded to stereo per tap (its share of the even ring outputs on the left, the odd ones on the
+#     right; the positions once a block, each tap's share smoothed), one saturation and DC blocker a side;
+#   - tanh as the [3/2] Pade approximant clamped at +-3 (otanh, within 0.024);
+#   - the tap times constant (the glide is the identity with a constant buf_taps: c_ms = t_target from the
+#     first frame), and the reads in exact arithmetic (no float32 ring position: the routes agree closely);
+#   - the onset line carries ws's rising edges, so a tap's hit is what it reads (the same hits).
+_DD_LITE_FAUST = r"""// owl-gen-patches (backlog a653ddb0): the lighter adaptation, so that the model plays on an OWL: eight of
+// the 32 taps (tj: 0, 4, 9, 13, 18, 22, 27, 31, the curve re-sampled), each with the time, amplitude, cutoff
+// position, spread offset and ring position of its tap in the 32; one ladder a tap, on the tap's mono; the
+// cutoffs once a block; the ring folded to stereo per tap; tanh a rational approximation (otanh). The Gen
+// export is edited alike (scripts/prepare-patch.py MODEL_FIXES, ../../DESIGN.md Adaptations).
+NTL = 8;
+TG = 2;
+tj(i) = ba.take(i + 1, (0, 4, 9, 13, 18, 22, 27, 31));
+// tanh: the [3/2] Pade approximant on [-3, 3] (exact at 0, 1 with a zero slope at 3, within 0.024), 1 beyond
+otanh(x) = y * (27 + y * y) / (27 + 9 * (y * y)) with { y = min(max(x, -3), 3); };
+even(x) = (int(x) % 2) == 0;
+// wrap to [0, 15) (the ring positions), by floor
+wrap15(x) = x - 15 * floor(x * (1.0 / 15));
+// the ring position of tap tj(i) and its share of the even positions (the port's out1, out3 ..): on idx
+// (1 - fr) and idx2 (fr) as the port puts it
+wlw(off, spr, i) = select2(even(idx), 0, 1 - fr) + select2(even(idx2), 0, fr)
+with {
+    step = select2(spr < 0, 0.4838709677419355 + (spr * 0.01) * 2, 0.4838709677419355 * (1 + spr * 0.01));
+    pos = wrap15((off * 15) + (tj(i) * step));
+    idx = floor(pos);
+    fr = pos - idx;
+    idx2 = select2(idx >= 14, idx + 1, 0);
+};
+// the delay lines' reads, genlib's Delay read_linear and read_step in exact arithmetic: the index and the
+// fraction from the delay itself, not from a float32 ring position (whose ulp quantized the fraction, D70).
+// xd is the line's input of the frame before, so a delay of d >= 1 samples is xd @ (d - 1).
+rdl(xd, d) = xd @ (n - 1) * (1 - f) + xd @ n * f
+with { c = min(max(d, 1), DMAXD - 1); n = int(c); f = c - float(n); };
+rds(xd, d) = xd @ (int(ceil(min(max(d - 0.5, 1), DMAXD - 1))) - 1);
+
+// one frame: the L, R and onset delay inputs fed back (delayed by one sample), the audio inputs -> the
+// delay inputs written, the 20 outputs (out3 .. out16 silent: the ring is folded on out1, out2)
+core(wLd, wRd, wSd, in1, in2) = wL, wR, wse, outs, ui_master_trig, tap_hit_pulse, h_idx, h_amp
+with {
+    in1_c = g.dcblock(in1);
+    in2_c = g.dcblock(in2);
+    in_abs = (abs(in1_c) + abs(in2_c)) * 0.5;
+
+    // master UI trigger, 100 ms lockout
+    above = in_abs > 0.005;
+    prev_in = above';
+    arm(tp) = select2(above & (prev_in == 0) & (tp == 0), tp, 4800);
+    trig_timer = (\(tp).(max(0, arm(tp) - 1))) ~ _;
+    ui_master_trig = arm(trig_timer') > 0;
+
+    env_fol = (\(e).(e + select2(in_abs > e, 0.0008, 0.2) * (in_abs - e))) ~ _;
+    // pow(b, 1.5) as b * sqrt(b)
+    duck = 1 + ducking * ((1 - (b * sqrt(b)) * 0.95) - 1) with { b = g.clamp(0, 1, env_fol * 5); };
+
+    s_f_mx = smoothed(0.05, 0, g.clamp(0, 1, f_mix * 0.01));
+    s_f_type = smoothed(0.05, 0, g.clamp(0, 2, f_type));
+    s_spr = smoothed(0.1, 0, spread);
+    s_gn = smoothed(0.1, 0, g.clamp(0, 5, gain));
+    s_mode = smoothed(0.1, 0, mc_mode);
+    s_res = smoothed(0.05, 0.5, 0.6 + g.clamp(0, 1, res * 0.01) * 0.38);
+
+    // the constant-power mix: cos and sin of the parameter once a block, the gains smoothed (not the angle)
+    angle = g.clamp(0, 1, mix) * 1.57079632679;
+    dry_v = smoothed(0.1, 1, cos(angle));
+    wet_v = smoothed(0.1, 0, sin(angle));
+    fb_amt = g.safepow(g.clamp(0, 1, feedback * 0.01), 1.2) * 0.75;
+    k_res = 4 * s_res;
+    mute = select2(clear > 0, 1, 0);
+    ws = ui_master_trig * mute;
+    // the onset line carries ws's rising edges: a tap reads its hit (the port reads ws and finds the edge)
+    wse = ws & (ws' == 0);
+
+    // f_type's morph LP (l4) -> HP -> BP (2 (l2 - l4)) and f_mix, as weights of x, l1 .. l4 once a frame
+    hpw = (1, -4, 6, -4, 1);
+    aw(k) = select2(s_f_type < 1,
+                (1 - u) * ba.take(k + 1, hpw) + u * ba.take(k + 1, (0, 0, 2, 0, -2)),
+                s_f_type * ba.take(k + 1, hpw) + (1 - s_f_type) * (k == 4))
+    with { u = g.clamp(0, 1, s_f_type - 1); };
+    bw(k) = s_f_mx * aw(k);
+
+    // ---- tap i (of NTL), tap tj(i) of the 32, at its time (constant: the port's glide is the identity)
+    t_target(i) = ba.take(tj(i) + 1, buf_t);
+    t_amp(i) = ba.take(tj(i) + 1, buf_a);
+    t_samp(i) = t_target(i) * (ma.SR * 0.001);
+    sigL(i) = rdl(wLd, t_samp(i));
+    sigR(i) = rdl(wRd, t_samp(i) + ((((s_spr + 100) * 0.005) * 250) * (tj(i) * I31)) * (ma.SR * 0.001));
+
+    // the cutoffs from the parameters only, so once a block; each coefficient smoothed (0.05 a sample, from
+    // the defaults': 16000 .. 800 Hz descending)
+    rnd(i) = g.fract(sin(tj(i) * 12.98) * 43758);
+    mod(i) = select2(f_direction == 0,
+                select2(f_direction == 1,
+                    select2(f_direction == 2, t_amp(i), rnd(i)),
+                    tj(i) * I31),
+                1 - tj(i) * I31);
+    fs_c = g.clamp(20, 16000, f_start);
+    fe_c = g.clamp(20, 16000, f_end);
+    fcut(fmin, fmax, m) = (fmin * exp(m * log(fmax / fmin)) * 2) / ma.SR;
+    f_coeff(i) = smoothed(0.05, fcut(800, 16000, 1 - tj(i) * I31), fcut(min(fs_c, fe_c), max(fs_c, fe_c), mod(i)));
+
+    // 4 one-poles with tanh feedback; outputs l1..l4 of the frame
+    ladder(f, x) = (\(p1, p2, p3, p4).(st(f, x, p1, p2, p3, p4))) ~ (_, _, _, _)
+    with {
+        st(f, x, p1, p2, p3, p4) = l1, l2, l3, l4
+        with {
+            l_in = x - k_res * otanh(p4);
+            l1 = p1 + f * (l_in - p1);
+            l2 = p2 + f * (l1 - p2);
+            l3 = p3 + f * (l2 - p3);
+            l4 = p4 + f * (l3 - p4);
+        };
+    };
+    // tap i's mono (its two reads' mean) through its ladder, f_mix's share of it on each side's read
+    lad(i, x) = ladder(f_coeff(i), x) : \(l1, l2, l3, l4).(bw(0) * x + bw(1) * l1 + bw(2) * l2 + bw(3) * l3 + bw(4) * l4);
+    flt(i) = lad(i, (sigL(i) + sigR(i)) * 0.5);
+    fL(i) = (sigL(i) * (1 - s_f_mx) + flt(i)) * t_amp(i);
+    fR(i) = (sigR(i) * (1 - s_f_mx) + flt(i)) * t_amp(i);
+
+    // MC spatialisation folded: tap i's mono, its left share wl(i) (the positions from the parameters once a
+    // block, each share smoothed 0.1 a sample, as the port smooths offset and spread)
+    wl(i) = smoothed(0.1, wlw(0, 0, i), wlw(offset, spread, i));
+    mfl(i) = (fL(i) + fR(i)) * 0.5;
+    mcL = TG * lsum(\(i).(mfl(i) * wl(i)), NTL - 1);
+    mcR = TG * lsum(\(i).(mfl(i) * (1 - wl(i))), NTL - 1);
+
+    // elastic sync: the onset line read 5 ms ahead (step)
+    hit(i) = rds(wSd, max(0, t_target(i) - 5) * (ma.SR * 0.001)) > 0.5;
+    tap_hit_pulse = lsum(hit, NTL - 1) > 0;
+    hsel(v, prev, 0) = select2(hit(0), prev, v(0));
+    hsel(v, prev, n) = select2(hit(n), hsel(v, prev, n - 1), v(n));
+    h_idx = (\(p).(hsel(tj, p, NTL - 1))) ~ g.init(-1);
+    h_amp = (\(p).(hsel(t_amp, p, NTL - 1))) ~ _;
+
+    // the sums at the 32 taps' power: TG = sqrt(32 / 8)
+    sumL = TG * lsum(fL, NTL - 1);
+    sumR = TG * lsum(fR, NTL - 1);
+
+    // FB & writing
+    wL = (in1_c + (g.dcblock(otanh(sumL * 0.05)) * fb_amt) * duck) * mute;
+    wR = (in2_c + (g.dcblock(otanh(sumR * 0.05)) * fb_amt) * duck) * mute;
+
+    gn = ((s_gn * duck) * wet_v) * mute;
+    dry = dry_v * mute;
+    s_L = (in1 * dry) + g.dcblock(otanh(sumL * 0.1)) * gn;
+    s_R = (in2 * dry) + g.dcblock(otanh(sumR * 0.1)) * gn;
+
+    // the folded ring: one saturation and one DC blocker a side, the dry input on the side of out1, out2
+    m_L = g.dcblock(otanh(mcL * 0.25)) * gn + in1 * dry;
+    m_R = g.dcblock(otanh(mcR * 0.25)) * gn + in2 * dry;
+    // smooth_time attached: the parameter stays on the device (faust drops an unused widget), with no effect
+    // (the port's glide is the identity with constant tap times)
+    outs = attach(g.mix(s_L, m_L, s_mode), smooth_time), g.mix(s_R, m_R, s_mode), par(n, NC - 2, 0);
+};
+
+delays = core ~ (_, _, _) : !, !, !, par(n, 20, _);
+"""
+
+# The Gen route alike: the export's perform() body from its parameters' clamps to its return, written by hand
+# as the Faust core above (the same arithmetic in the same order, in the export's State).
+_DD_LITE_GEN_HELPERS = r"""
+// owl-gen-patches (backlog a653ddb0): the lighter adaptation, as the Faust route (../faust/delays-delays.dsp,
+// core): the 8 taps of the 32 it keeps, tanh as the [3/2] Pade approximant, the delay reads in exact
+// arithmetic, the ring position's share of the even outputs.
+static const int owl_taps[8] = {0, 4, 9, 13, 18, 22, 27, 31};
+static inline t_sample owl_tanh(t_sample x) {
+	t_sample y = (x > t_sample(-3)) ? x : t_sample(-3);
+	y = (y < t_sample(3)) ? y : t_sample(3);
+	return y * (t_sample(27) + y * y) / (t_sample(27) + t_sample(9) * (y * y));
+}
+static inline bool owl_even(t_sample x) { return (int(x) % 2) == 0; }
+static inline t_sample owl_wrap15(t_sample x) { return x - t_sample(15) * floor(x * t_sample(1.0 / 15)); }
+static inline t_sample owl_wl(t_sample off, t_sample spr, int j) {
+	t_sample step = (spr < 0) ? (t_sample(0.4838709677419355) + (spr * t_sample(0.01)) * 2)
+	                          : (t_sample(0.4838709677419355) * (1 + spr * t_sample(0.01)));
+	t_sample pos = owl_wrap15((off * 15) + (j * step));
+	t_sample idx = floor(pos);
+	t_sample fr = pos - idx;
+	t_sample idx2 = (idx >= 14) ? t_sample(0) : (idx + 1);
+	return (owl_even(idx) ? (1 - fr) : t_sample(0)) + (owl_even(idx2) ? fr : t_sample(0));
+}
+// genlib's Delay read_linear, read_step: the index and the fraction from the delay d (1 .. 262142)
+static inline t_sample owl_read_linear(const Delay &dl, t_sample d) {
+	t_sample c = (d > t_sample(1)) ? d : t_sample(1);
+	c = (c < t_sample(262142)) ? c : t_sample(262142);
+	long n = long(c);
+	t_sample f = c - t_sample(n);
+	long r = dl.reader + dl.size;
+	return dl.memory[(r - n) & dl.wrap] * (1 - f) + dl.memory[(r - n - 1) & dl.wrap] * f;
+}
+static inline t_sample owl_read_step(const Delay &dl, t_sample d) {
+	t_sample c = (d - t_sample(0.5) > t_sample(1)) ? (d - t_sample(0.5)) : t_sample(1);
+	c = (c < t_sample(262142)) ? c : t_sample(262142);
+	return dl.memory[(dl.reader + dl.size - long(ceil(c))) & dl.wrap];
+}
+static inline t_sample owl_fcut(t_sample fmin, t_sample fmax, t_sample m, t_sample sr) {
+	return (fmin * exp(m * log(fmax / fmin)) * 2) / sr;
+}
+"""
+
+_DD_LITE_GEN_MEMBERS = r"""	// owl-gen-patches (the lighter adaptation): each kept tap's smoothed cutoff coefficient, ladder state and
+	// left share of the ring, the smoothed dry and wet gains, the onset line's last value, the right ring's
+	// DC blocker
+	t_sample m_owl_fc[8];
+	t_sample m_owl_lad[8][4];
+	t_sample m_owl_wl[8];
+	t_sample m_owl_dry, m_owl_wet;
+	int m_owl_ws;
+	DCBlock m_owl_dcblock_R;
+"""
+
+_DD_LITE_GEN_RESET = r"""		for (int i = 0; i < 8; i++) {
+			int j = owl_taps[i];
+			m_owl_fc[i] = owl_fcut(800, 16000, 1 - j * ((t_sample)0.032258064516129031), samplerate);
+			m_owl_wl[i] = owl_wl(0, 0, j);
+			for (int k = 0; k < 4; k++) m_owl_lad[i][k] = 0;
+		}
+		m_owl_dry = 1;
+		m_owl_wet = 0;
+		m_owl_ws = 0;
+		m_owl_dcblock_R.reset();
+"""
+
+_DD_LITE_GEN_PERFORM = r"""		// owl-gen-patches: the lighter adaptation (backlog a653ddb0), as the Faust route's core
+		const t_sample msr = (samplerate * 0.001);
+		t_sample v_45 = (m_f_mix_2 * ((t_sample)0.01));
+		t_sample fmx_t = ((v_45 <= ((int)0)) ? ((int)0) : ((v_45 >= ((int)1)) ? ((int)1) : v_45));
+		t_sample ftype_t = ((m_f_type_7 <= ((int)0)) ? ((int)0) : ((m_f_type_7 >= ((int)2)) ? ((int)2) : m_f_type_7));
+		t_sample gn_t = ((m_gain_13 <= ((int)0)) ? ((int)0) : ((m_gain_13 >= ((int)5)) ? ((int)5) : m_gain_13));
+		t_sample mix_c = ((m_mix_15 <= ((int)0)) ? ((int)0) : ((m_mix_15 >= ((int)1)) ? ((int)1) : m_mix_15));
+		t_sample fs_c = ((m_f_start_6 <= ((int)20)) ? ((int)20) : ((m_f_start_6 >= ((int)16000)) ? ((int)16000) : m_f_start_6));
+		t_sample fe_c = ((m_f_end_5 <= ((int)20)) ? ((int)20) : ((m_f_end_5 >= ((int)16000)) ? ((int)16000) : m_f_end_5));
+		t_sample v_46 = (m_res_1 * ((t_sample)0.01));
+		t_sample res_t = (((t_sample)0.59999999999999998) + (((v_46 <= ((int)0)) ? ((int)0) : ((v_46 >= ((int)1)) ? ((int)1) : v_46)) * ((t_sample)0.38)));
+		t_sample v_47 = (m_feedback_3 * ((t_sample)0.01));
+		t_sample fb_amt = (safepow(((v_47 <= ((int)0)) ? ((int)0) : ((v_47 >= ((int)1)) ? ((int)1) : v_47)), ((t_sample)1.2)) * ((t_sample)0.75));
+		int mute = ((m_clear_8 > ((int)0)) ? ((int)0) : ((int)1));
+		t_sample angle = (mix_c * ((t_sample)1.57079632679));
+		t_sample dry_t = cos(angle);
+		t_sample wet_t = sin(angle);
+		// the cutoffs and the ring's left shares, once a block
+		t_sample f_min = ((fe_c < fs_c) ? fe_c : fs_c);
+		t_sample f_max = ((fs_c < fe_c) ? fe_c : fs_c);
+		t_sample fc_t[8], wl_t[8];
+		for (int i = 0; i < 8; i++) {
+			int j = owl_taps[i];
+			t_sample t_amp = owl_buf_taps_frames[j][1];
+			t_sample mod = (m_f_direction_4 == ((int)0)) ? (((int)1) - (j * ((t_sample)0.032258064516129031)))
+				: ((m_f_direction_4 == ((int)1)) ? (j * ((t_sample)0.032258064516129031))
+				: ((m_f_direction_4 == ((int)2)) ? fract((sin((j * ((t_sample)12.98))) * ((int)43758))) : t_amp));
+			fc_t[i] = owl_fcut(f_min, f_max, mod, samplerate);
+			wl_t[i] = owl_wl(m_offset_11, m_spread_12, j);
+		}
+		// the main sample loop;
+		while ((__n--)) {
+			const t_sample in1 = (*(__in1++));
+			const t_sample in2 = (*(__in2++));
+			t_sample in1_c = __m_dcblock_39(in1);
+			t_sample in2_c = __m_dcblock_40(in2);
+			t_sample in_abs = ((fabs(in1_c) + fabs(in2_c)) * ((t_sample)0.5));
+			if ((((in_abs > ((t_sample)0.0050000000000000001)) && (m_prev_in_30 == ((int)0))) && (m_trig_timer_16 == ((int)0)))) {
+				m_trig_timer_16 = ((int)4800);
+
+			};
+			int ui_master_trig = (m_trig_timer_16 > ((int)0));
+			t_sample maxb_41 = (m_trig_timer_16 - ((int)1));
+			m_trig_timer_16 = ((((int)0) < maxb_41) ? maxb_41 : ((int)0));
+			m_prev_in_30 = (in_abs > ((t_sample)0.0050000000000000001));
+			int cond_42 = (in_abs > m_env_fol_29);
+			t_sample tmp_switch_1013 = (cond_42 ? ((t_sample)0.20000000000000001) : ((t_sample)0.00080000000000000004));
+			m_env_fol_29 = (m_env_fol_29 + (tmp_switch_1013 * (in_abs - m_env_fol_29)));
+			t_sample v_43 = (m_env_fol_29 * ((int)5));
+			t_sample b_env = ((v_43 <= ((int)0)) ? ((int)0) : ((v_43 >= ((int)1)) ? ((int)1) : v_43));
+			t_sample duck = (((int)1) + (m_ducking_10 * ((((int)1) - ((b_env * sqrt(b_env)) * ((t_sample)0.94999999999999996))) - ((int)1))));
+			m_s_f_mx_27 = (m_s_f_mx_27 + (((t_sample)0.050000000000000003) * (fmx_t - m_s_f_mx_27)));
+			m_s_f_type_26 = (m_s_f_type_26 + (((t_sample)0.050000000000000003) * (ftype_t - m_s_f_type_26)));
+			m_s_spr_24 = (m_s_spr_24 + (((t_sample)0.10000000000000001) * (m_spread_12 - m_s_spr_24)));
+			m_s_gn_23 = (m_s_gn_23 + (((t_sample)0.10000000000000001) * (gn_t - m_s_gn_23)));
+			m_s_mode_28 = (m_s_mode_28 + (((t_sample)0.10000000000000001) * (m_mc_mode_14 - m_s_mode_28)));
+			m_s_res_19 = (m_s_res_19 + (((t_sample)0.050000000000000003) * (res_t - m_s_res_19)));
+			m_owl_dry = (m_owl_dry + (((t_sample)0.10000000000000001) * (dry_t - m_owl_dry)));
+			m_owl_wet = (m_owl_wet + (((t_sample)0.10000000000000001) * (wet_t - m_owl_wet)));
+			t_sample k_res = (((int)4) * m_s_res_19);
+			int ws = (ui_master_trig * mute);
+			int wse = (ws && (m_owl_ws == 0));
+			m_owl_ws = ws;
+			// f_type's morph and f_mix as the weights of x, l1 .. l4
+			t_sample ft = m_s_f_type_26;
+			t_sample u = (((ft - 1) <= ((int)0)) ? ((int)0) : (((ft - 1) >= ((int)1)) ? ((int)1) : (ft - 1)));
+			t_sample a0, a1, a2, a3, a4;
+			if (ft < ((int)1)) {
+				a0 = ft; a1 = ft * -4; a2 = ft * 6; a3 = ft * -4; a4 = ft + (1 - ft);
+			} else {
+				a0 = (1 - u); a1 = (1 - u) * -4; a2 = (1 - u) * 6 + u * 2; a3 = (1 - u) * -4; a4 = (1 - u) + u * -2;
+			}
+			t_sample fmx = m_s_f_mx_27;
+			t_sample b0 = fmx * a0, b1 = fmx * a1, b2 = fmx * a2, b3 = fmx * a3, b4 = fmx * a4;
+			t_sample spr_ms = ((((m_s_spr_24 + ((int)100)) * ((t_sample)0.0050000000000000001)) * ((int)250)));
+			t_sample sumL = ((int)0);
+			t_sample sumR = ((int)0);
+			t_sample mcL = ((int)0);
+			t_sample mcR = ((int)0);
+			int tap_hit_pulse = ((int)0);
+			for (int i = 0; i < 8; i++) {
+				int j = owl_taps[i];
+				t_sample t_target = owl_buf_taps_frames[j][0];
+				t_sample t_amp = owl_buf_taps_frames[j][1];
+				t_sample t_samp = (t_target * msr);
+				t_sample sigL = owl_read_linear(m_dL_38, t_samp);
+				t_sample sigR = owl_read_linear(m_dR_37, (t_samp + ((spr_ms * (j * ((t_sample)0.032258064516129031))) * msr)));
+				m_owl_fc[i] = (m_owl_fc[i] + (((t_sample)0.050000000000000003) * (fc_t[i] - m_owl_fc[i])));
+				t_sample f = m_owl_fc[i];
+				t_sample x = ((sigL + sigR) * ((t_sample)0.5));
+				t_sample *l = m_owl_lad[i];
+				t_sample l_in = (x - (k_res * owl_tanh(l[3])));
+				t_sample l1 = (l[0] + (f * (l_in - l[0])));
+				t_sample l2 = (l[1] + (f * (l1 - l[1])));
+				t_sample l3 = (l[2] + (f * (l2 - l[2])));
+				t_sample l4 = (l[3] + (f * (l3 - l[3])));
+				l[0] = l1; l[1] = l2; l[2] = l3; l[3] = l4;
+				t_sample flt = ((((b0 * x) + (b1 * l1)) + (b2 * l2)) + (b3 * l3)) + (b4 * l4);
+				t_sample fL = (((sigL * (1 - fmx)) + flt) * t_amp);
+				t_sample fR = (((sigR * (1 - fmx)) + flt) * t_amp);
+				sumL = (sumL + fL);
+				sumR = (sumR + fR);
+				m_owl_wl[i] = (m_owl_wl[i] + (((t_sample)0.10000000000000001) * (wl_t[i] - m_owl_wl[i])));
+				t_sample mfl = ((fL + fR) * ((t_sample)0.5));
+				mcL = (mcL + (mfl * m_owl_wl[i]));
+				mcR = (mcR + (mfl * (1 - m_owl_wl[i])));
+				t_sample maxb_92 = (t_target - ((int)5));
+				if (owl_read_step(m_dS_36, (((((int)0) < maxb_92) ? maxb_92 : ((int)0)) * msr)) > ((t_sample)0.5)) {
+					tap_hit_pulse = ((int)1);
+					m_h_idx_18 = j;
+					m_h_amp_17 = t_amp;
+
+				};
+
+			};
+			// the sums at the 32 taps' power: 2 = sqrt(32 / 8)
+			sumL = (sumL * ((int)2));
+			sumR = (sumR * ((int)2));
+			mcL = (mcL * ((int)2));
+			mcR = (mcR * ((int)2));
+			m_dL_38.write(((in1_c + ((__m_dcblock_96(owl_tanh((sumL * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
+			m_dR_37.write(((in2_c + ((__m_dcblock_97(owl_tanh((sumR * ((t_sample)0.050000000000000003)))) * fb_amt) * duck)) * mute));
+			m_dS_36.write(wse);
+			t_sample gn = (((m_s_gn_23 * duck) * m_owl_wet) * mute);
+			t_sample dry = (m_owl_dry * mute);
+			t_sample s_L = ((in1 * dry) + (__m_dcblock_98(owl_tanh((sumL * ((t_sample)0.10000000000000001)))) * gn));
+			t_sample s_R = ((in2 * dry) + (__m_dcblock_99(owl_tanh((sumR * ((t_sample)0.10000000000000001)))) * gn));
+			// the folded ring: one saturation and one DC blocker a side
+			t_sample m_L = ((__m_dcblock_101(owl_tanh((mcL * ((t_sample)0.25)))) * gn) + (in1 * dry));
+			t_sample m_R = ((m_owl_dcblock_R(owl_tanh((mcR * ((t_sample)0.25)))) * gn) + (in2 * dry));
+			t_sample out1 = (s_L + (m_s_mode_28 * (m_L - s_L)));
+			t_sample out2 = (s_R + (m_s_mode_28 * (m_R - s_R)));
+			t_sample out17 = ui_master_trig;
+			t_sample out18 = tap_hit_pulse;
+			t_sample out19 = m_h_idx_18;
+			t_sample out20 = m_h_amp_17;
+			m_dS_36.step();
+			m_dR_37.step();
+			m_dL_38.step();
+			// assign results to output buffer;
+			(*(__out1++)) = out1;
+			(*(__out2++)) = out2;
+			(*(__out3++)) = 0;
+			(*(__out4++)) = 0;
+			(*(__out5++)) = 0;
+			(*(__out6++)) = 0;
+			(*(__out7++)) = 0;
+			(*(__out8++)) = 0;
+			(*(__out9++)) = 0;
+			(*(__out10++)) = 0;
+			(*(__out11++)) = 0;
+			(*(__out12++)) = 0;
+			(*(__out13++)) = 0;
+			(*(__out14++)) = 0;
+			(*(__out15++)) = 0;
+			(*(__out16++)) = 0;
+			(*(__out17++)) = out17;
+			(*(__out18++)) = out18;
+			(*(__out19++)) = out19;
+			(*(__out20++)) = out20;
+
+		};
+		return __exception;
+"""
+
 MODEL_FIXES["delays-delays"] = {
     "faust_note": ". By hand (adapted to 2 / 2, G1):\n"
                   "// the odd outputs on the left, the even ones on the right, the tap hit on the gate output PUSH,\n"
@@ -802,47 +1220,30 @@ MODEL_FIXES["delays-delays"] = {
                   "// delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in\n"
                   "// two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by\n"
                   "// importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF\n"
-                  "// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the MC bus as wires, the same\n"
-                  "// sums (mcbank: the port's recursive bus() does not compile in faust 2.88's time and memory).",
+                  "// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the core lighter, so that it\n"
+                  "// runs on an OWL (8 of the 32 taps, one ladder a tap, the ring folded: core, backlog a653ddb0).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1, out3 .. out15 left, out2, out4 .. out16 right, out18 on PUSHBUTTON, out17\n"
                 "// on BUTTON_B and BUTTON_F, out20 on F, out19 not routed; clear in two halves and f_direction in four,\n"
                 "// GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,\n"
                 "// feedback, f_mix, f_end, spread on A..E, offset and smooth_time on BE, BF (not BA..BD, the Witch's\n"
                 "// CV attenuations, D67), by hand. delays_delays.cpp is edited by hand (D47): buf_taps\n"
-                "// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), and every\n"
-                "// parameter clamped to the Faust range instead of 0 .. 1.",
+                "// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), every\n"
+                "// parameter clamped to the Faust range instead of 0 .. 1, and perform() the Faust route's lighter\n"
+                "// core (8 of the 32 taps, one ladder a tap, the ring folded on out1, out2; backlog a653ddb0).",
     "faust": [
         ("DMAXD = 1500000;   // Delay dL(1500000), dR(1500000), dS(1500000)\n"
          "MAXD = 1500000;    // compile-time bound of the Faust lines\n",
          "// owl-gen-patches: 1500000 in the port (31 s, 18 MB of lines on the Faust route, 24 MB on the Gen route).\n"
-         "// The taps read at most 5000 + 250 ms back (252000 samples at the OWL's 48 kHz): a 262144-sample ring,\n"
-         "// npow2(DMAXD), holds them, and 2 * MAXD + 2 = 262142 bounds its reads (the Gen export is edited alike).\n"
-         "DMAXD = 262143;   // Delay dL(262143), dR(262143), dS(262143) in the edited export\n"
-         "MAXD = 131070;    // compile-time bound of the Faust lines\n"),
+         "// The taps read at most 5000 + 250 ms back (252000 samples at the OWL's 48 kHz): a 262144-sample ring\n"
+         "// holds them (the Gen export is edited alike).\n"
+         "DMAXD = 262143;   // Delay dL(262143), dR(262143), dS(262143) in the edited export\n"),
         ("clear = hslider(\"clear\", 0, 0, 1, 1);\n", _DD_MENUS + "clear = hslider(\"clear\", 0, 0, 1, 1) : menu2;\n"),
         ("f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1);\n",
          "f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1)"
          " : menu4;\n"),
-        # The MC bus as a bank of wires, the same arithmetic in the same order: faust 2.88's C++ compiler does
-        # not finish the port's bus(c, n) = bstep(c, n, bus(c, n - 1)) (killed after 28 minutes at 18 GB; at
-        # 4 taps over 100 s and 8 GB), each tap's expression applied as a function argument 16 x 32 times; as
-        # wires (a lambda per cell, the taps' values on its inputs), 9 s for the whole program.
-        ("g = library(\"genops.lib\");\n", "g = library(\"genops.lib\");\nsi = library(\"signals.lib\");\n"),
-        ("    bus(c, 0) = bstep(c, 0, 0);\n"
-         "    bus(c, n) = bstep(c, n, bus(c, n - 1));\n"
-         "    bstep(c, i, acc) = select2(idx2(i) == c, a1, a1 + mono(i) * fr(i))\n"
-         "    with { a1 = select2(idx(i) == c, acc, acc + mono(i) * (1 - fr(i))); };\n",
-         "    // owl-gen-patches: bus(c, NT - 1) as wires, the same sums (the port's bus(c, n) = bstep(c, n,\n"
-         "    // bus(c, n - 1)) does not compile in faust 2.88's time and memory): tap i's mono, idx, idx2, fr on the\n"
-         "    // inputs of a bank of NC accumulators, taps 0 .. NT - 1 in turn\n"
-         "    tapv(i) = mono(i), idx(i), idx2(i), fr(i);\n"
-         "    bcell(c) = \\(acc, m, j, j2, f).(select2(j2 == c, a1, a1 + m * f)\n"
-         "    with { a1 = select2(j == c, acc, acc + m * (1 - f)); });\n"
-         "    bstep(i) = (si.bus(NC), tapv(i)) : route(NC + 4, 5 * NC, par(c, NC, (c + 1, 5 * c + 1, NC + 1, 5 * c + 2,\n"
-         "        NC + 2, 5 * c + 3, NC + 3, 5 * c + 4, NC + 4, 5 * c + 5))) : par(c, NC, bcell(c));\n"
-         "    mcbank = par(c, NC, 0) : seq(i, NT, bstep(i));\n"),
-        ("    mcx(n) = ma.tanh(bus(n, NT - 1) * 0.25);\n",
-         "    mcx(n) = mcbank : ba.selector(n, NC) : *(0.25) : ma.tanh;\n"),
+        # the port's core and its 32 taps (with its MC bus, which faust 2.88 did not compile, D70), replaced
+        (_dd_region("dsp/delays-delays.dsp", "// one frame: the L and R delay inputs fed back",
+                    "delays = core ~ (_, _) : !, !, par(n, 20, _);\n", "f6519b9310843d91"), _DD_LITE_FAUST),
     ],
     "gen": [
         ("#include \"delays_delays.h\"\n",
@@ -850,19 +1251,18 @@ MODEL_FIXES["delays-delays"] = {
          "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D47):\n"
          "// buf_taps, read but not declared by the export, is the content the patch loads; the three delay lines\n"
          "// are 262143 samples (the taps read at most 252000 back at 48 kHz) instead of 1500000; every parameter\n"
-         "// is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+         "// is clamped to the range of the Faust port instead of 0 .. 1; perform() is the lighter adaptation of\n"
+         "// the Faust route (backlog a653ddb0).\n"),
         ("Noise noise;\n",
          "Noise noise;\n\n"
          "// owl-gen-patches: buf_taps (`buffer~ ---buf_taps @samps 32 @chans 2` in the maxpat) as the patch loads it\n"
          "// (faust-gen-patches scripts/delays_delays_buffer.py): channel 0 the tap times (ms), 1 the amplitudes\n"
-         "static const float owl_buf_taps_frames[32][2] = {\n" + _dd_taps() + "};\n"
-         "struct OwlBufTaps {\n\tint dim, channels;\n"
-         "\tinline t_sample read(long i, long c) const { return owl_buf_taps_frames[i][c]; }\n};\n"
-         "static const OwlBufTaps owl_buf_taps = {32, 2};\n"),
-        ("int buf_taps_dim = buf_taps.dim;", "int buf_taps_dim = owl_buf_taps.dim;"),
-        ("int buf_taps_channels = buf_taps.channels;", "int buf_taps_channels = owl_buf_taps.channels;"),
-        ("buf_taps.read(i, 0)", "owl_buf_taps.read(i, 0)"),
-        ("buf_taps.read(i, 1)", "owl_buf_taps.read(i, 1)"),
+         "static const float owl_buf_taps_frames[32][2] = {\n" + _dd_taps() + "};\n" + _DD_LITE_GEN_HELPERS),
+        ("\tt_sample m_s_mx_22;\n", "\tt_sample m_s_mx_22;\n" + _DD_LITE_GEN_MEMBERS),
+        ("\t\t__m_dcblock_101.reset();\n\t\tgenlib_reset_complete(this);\n",
+         "\t\t__m_dcblock_101.reset();\n" + _DD_LITE_GEN_RESET + "\t\tgenlib_reset_complete(this);\n"),
+        (_dd_region("ref/export/delays_delays.cpp", "\t\t__loopcount = (__n * GENLIB_LOOPCOUNT_BAIL);\n",
+                    "\t\treturn __exception;\n", "1ab2d8a043993048"), _DD_LITE_GEN_PERFORM),
     ] + [("\t\t%s.reset(\"%s\", ((int)1500000));\n" % (d, d), "\t\t%s.reset(\"%s\", ((int)262143));\n" % (d, d))
          for d in ("m_dS_36", "m_dR_37", "m_dL_38")]
       + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, i, lo, hi in _DD_RANGES]

@@ -5,8 +5,9 @@
 // GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,
 // feedback, f_mix, f_end, spread on A..E, offset and smooth_time on BE, BF (not BA..BD, the Witch's
 // CV attenuations, D67), by hand. delays_delays.cpp is edited by hand (D47): buf_taps
-// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), and every
-// parameter clamped to the Faust range instead of 0 .. 1.
+// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), every
+// parameter clamped to the Faust range instead of 0 .. 1, and perform() the Faust route's lighter
+// core (8 of the 32 taps, one ladder a tap, the ring folded on out1, out2; backlog a653ddb0).
 // MIT, owl-gen-patches.
 static const GenParameterMapping gen_parameter_map[] = {
   {"mix", PARAMETER_A},

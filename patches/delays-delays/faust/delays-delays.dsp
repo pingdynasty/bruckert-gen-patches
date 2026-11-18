@@ -5,8 +5,8 @@
 // delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in
 // two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by
 // importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF
-// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the MC bus as wires, the same
-// sums (mcbank: the port's recursive bus() does not compile in faust 2.88's time and memory).
+// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the core lighter, so that it
+// runs on an OWL (8 of the 32 taps, one ladder a tap, the ring folded: core, backlog a653ddb0).
 // DELAYS-DELAYS: 32-tap sculptural delay with ladder filters and 16-channel
 // spatialization (gen~: gendsp/delays-delays.gendsp)
 //
@@ -60,7 +60,6 @@ declare license "MIT";
 ma = library("maths.lib");
 ba = library("basics.lib");
 g = library("genops.lib");
-si = library("signals.lib");
 
 mix = hslider("mix [OWL:A]", 0.5, 0, 1, 0.001);
 mc_mode = hslider("mc_mode [OWL:AG] [style:menu{'stereo':0;'16 channels':1}]", 0, 0, 1, 1);
@@ -90,10 +89,9 @@ NT = 32;
 NC = 16;
 
 // owl-gen-patches: 1500000 in the port (31 s, 18 MB of lines on the Faust route, 24 MB on the Gen route).
-// The taps read at most 5000 + 250 ms back (252000 samples at the OWL's 48 kHz): a 262144-sample ring,
-// npow2(DMAXD), holds them, and 2 * MAXD + 2 = 262142 bounds its reads (the Gen export is edited alike).
+// The taps read at most 5000 + 250 ms back (252000 samples at the OWL's 48 kHz): a 262144-sample ring
+// holds them (the Gen export is edited alike).
 DMAXD = 262143;   // Delay dL(262143), dR(262143), dS(262143) in the edited export
-MAXD = 131070;    // compile-time bound of the Faust lines
 
 I31 = 0.032258064516129031;   // i/31 as the export computes it
 // History s(init) smoothed: s = mix(s, target, a)
@@ -102,9 +100,39 @@ smoothed(a, init, target) = (\(s).(s + a * (target - s))) ~ g.init(init);
 lsum(f, 0) = f(0);
 lsum(f, n) = lsum(f, n - 1) + f(n);
 
-// one frame: the L and R delay inputs fed back (delayed by one sample), the
-// audio inputs -> the L and R delay inputs written, the 20 outputs
-core(wLd, wRd, in1, in2) = wL, wR, outs, ui_master_trig, tap_hit_pulse, h_idx, h_amp
+// owl-gen-patches (backlog a653ddb0): the lighter adaptation, so that the model plays on an OWL: eight of
+// the 32 taps (tj: 0, 4, 9, 13, 18, 22, 27, 31, the curve re-sampled), each with the time, amplitude, cutoff
+// position, spread offset and ring position of its tap in the 32; one ladder a tap, on the tap's mono; the
+// cutoffs once a block; the ring folded to stereo per tap; tanh a rational approximation (otanh). The Gen
+// export is edited alike (scripts/prepare-patch.py MODEL_FIXES, ../../DESIGN.md Adaptations).
+NTL = 8;
+TG = 2;
+tj(i) = ba.take(i + 1, (0, 4, 9, 13, 18, 22, 27, 31));
+// tanh: the [3/2] Pade approximant on [-3, 3] (exact at 0, 1 with a zero slope at 3, within 0.024), 1 beyond
+otanh(x) = y * (27 + y * y) / (27 + 9 * (y * y)) with { y = min(max(x, -3), 3); };
+even(x) = (int(x) % 2) == 0;
+// wrap to [0, 15) (the ring positions), by floor
+wrap15(x) = x - 15 * floor(x * (1.0 / 15));
+// the ring position of tap tj(i) and its share of the even positions (the port's out1, out3 ..): on idx
+// (1 - fr) and idx2 (fr) as the port puts it
+wlw(off, spr, i) = select2(even(idx), 0, 1 - fr) + select2(even(idx2), 0, fr)
+with {
+    step = select2(spr < 0, 0.4838709677419355 + (spr * 0.01) * 2, 0.4838709677419355 * (1 + spr * 0.01));
+    pos = wrap15((off * 15) + (tj(i) * step));
+    idx = floor(pos);
+    fr = pos - idx;
+    idx2 = select2(idx >= 14, idx + 1, 0);
+};
+// the delay lines' reads, genlib's Delay read_linear and read_step in exact arithmetic: the index and the
+// fraction from the delay itself, not from a float32 ring position (whose ulp quantized the fraction, D70).
+// xd is the line's input of the frame before, so a delay of d >= 1 samples is xd @ (d - 1).
+rdl(xd, d) = xd @ (n - 1) * (1 - f) + xd @ n * f
+with { c = min(max(d, 1), DMAXD - 1); n = int(c); f = c - float(n); };
+rds(xd, d) = xd @ (int(ceil(min(max(d - 0.5, 1), DMAXD - 1))) - 1);
+
+// one frame: the L, R and onset delay inputs fed back (delayed by one sample), the audio inputs -> the
+// delay inputs written, the 20 outputs (out3 .. out16 silent: the ring is folded on out1, out2)
+core(wLd, wRd, wSd, in1, in2) = wL, wR, wse, outs, ui_master_trig, tap_hit_pulse, h_idx, h_amp
 with {
     in1_c = g.dcblock(in1);
     in2_c = g.dcblock(in2);
@@ -118,124 +146,110 @@ with {
     ui_master_trig = arm(trig_timer') > 0;
 
     env_fol = (\(e).(e + select2(in_abs > e, 0.0008, 0.2) * (in_abs - e))) ~ _;
-    duck = 1 + ducking * ((1 - g.safepow(g.clamp(0, 1, env_fol * 5), 1.5) * 0.95) - 1);
+    // pow(b, 1.5) as b * sqrt(b)
+    duck = 1 + ducking * ((1 - (b * sqrt(b)) * 0.95) - 1) with { b = g.clamp(0, 1, env_fol * 5); };
 
     s_f_mx = smoothed(0.05, 0, g.clamp(0, 1, f_mix * 0.01));
     s_f_type = smoothed(0.05, 0, g.clamp(0, 2, f_type));
-    s_off = smoothed(0.1, 0, offset);
     s_spr = smoothed(0.1, 0, spread);
     s_gn = smoothed(0.1, 0, g.clamp(0, 5, gain));
-    s_mx = smoothed(0.1, 0, g.clamp(0, 1, mix));
     s_mode = smoothed(0.1, 0, mc_mode);
-    s_f_st = smoothed(0.05, 16000, g.clamp(20, 16000, f_start));
-    s_f_ed = smoothed(0.05, 800, g.clamp(20, 16000, f_end));
     s_res = smoothed(0.05, 0.5, 0.6 + g.clamp(0, 1, res * 0.01) * 0.38);
 
-    angle = s_mx * 1.57079632679;
-    dry_v = cos(angle);
-    wet_v = sin(angle);
+    // the constant-power mix: cos and sin of the parameter once a block, the gains smoothed (not the angle)
+    angle = g.clamp(0, 1, mix) * 1.57079632679;
+    dry_v = smoothed(0.1, 1, cos(angle));
+    wet_v = smoothed(0.1, 0, sin(angle));
     fb_amt = g.safepow(g.clamp(0, 1, feedback * 0.01), 1.2) * 0.75;
-    mc_step = select2(s_spr < 0, 0.4838709677419355 + (s_spr * 0.01) * 2,
-                                 0.4838709677419355 * (1 + s_spr * 0.01));
-    f_min = min(s_f_st, s_f_ed);
-    f_max = max(s_f_st, s_f_ed);
-    log_ratio = log(f_max / f_min);
     k_res = 4 * s_res;
     mute = select2(clear > 0, 1, 0);
-    ws = ui_master_trig * mute;   // dS.write
+    ws = ui_master_trig * mute;
+    // the onset line carries ws's rising edges: a tap reads its hit (the port reads ws and finds the edge)
+    wse = ws & (ws' == 0);
 
-    // ---- tap i
-    t_target(i) = ba.take(i + 1, buf_t);
-    t_amp(i) = ba.take(i + 1, buf_a);
-    // smooth_ms[i] (0 at start): p = (p <= 0) ? t_target : p; c = mix(p, t_target, 1 - smooth)
-    c_ms(i) = (\(p).(g.mix(pm(p), t_target(i), 1 - g.clamp(0, 0.999, smooth_time)))) ~ _
-    with { pm(p) = select2(p <= 0, p, t_target(i)); };
-    t_samp(i) = c_ms(i) * (ma.SR * 0.001);
-    sigL(i) = g.rd_linear_fb(MAXD, DMAXD, wLd, t_samp(i));
-    sigR(i) = g.rd_linear_fb(MAXD, DMAXD, wRd,
-        t_samp(i) + ((((s_spr + 100) * 0.005) * 250) * (i * I31)) * (ma.SR * 0.001));
+    // f_type's morph LP (l4) -> HP -> BP (2 (l2 - l4)) and f_mix, as weights of x, l1 .. l4 once a frame
+    hpw = (1, -4, 6, -4, 1);
+    aw(k) = select2(s_f_type < 1,
+                (1 - u) * ba.take(k + 1, hpw) + u * ba.take(k + 1, (0, 0, 2, 0, -2)),
+                s_f_type * ba.take(k + 1, hpw) + (1 - s_f_type) * (k == 4))
+    with { u = g.clamp(0, 1, s_f_type - 1); };
+    bw(k) = s_f_mx * aw(k);
 
-    rnd(i) = g.fract(sin(i * 12.98) * 43758);
+    // ---- tap i (of NTL), tap tj(i) of the 32, at its time (constant: the port's glide is the identity)
+    t_target(i) = ba.take(tj(i) + 1, buf_t);
+    t_amp(i) = ba.take(tj(i) + 1, buf_a);
+    t_samp(i) = t_target(i) * (ma.SR * 0.001);
+    sigL(i) = rdl(wLd, t_samp(i));
+    sigR(i) = rdl(wRd, t_samp(i) + ((((s_spr + 100) * 0.005) * 250) * (tj(i) * I31)) * (ma.SR * 0.001));
+
+    // the cutoffs from the parameters only, so once a block; each coefficient smoothed (0.05 a sample, from
+    // the defaults': 16000 .. 800 Hz descending)
+    rnd(i) = g.fract(sin(tj(i) * 12.98) * 43758);
     mod(i) = select2(f_direction == 0,
                 select2(f_direction == 1,
                     select2(f_direction == 2, t_amp(i), rnd(i)),
-                    i * I31),
-                1 - i * I31);
-    f_coeff(i) = (f_min * exp(mod(i) * log_ratio) * 2) / ma.SR;
+                    tj(i) * I31),
+                1 - tj(i) * I31);
+    fs_c = g.clamp(20, 16000, f_start);
+    fe_c = g.clamp(20, 16000, f_end);
+    fcut(fmin, fmax, m) = (fmin * exp(m * log(fmax / fmin)) * 2) / ma.SR;
+    f_coeff(i) = smoothed(0.05, fcut(800, 16000, 1 - tj(i) * I31), fcut(min(fs_c, fe_c), max(fs_c, fe_c), mod(i)));
 
     // 4 one-poles with tanh feedback; outputs l1..l4 of the frame
     ladder(f, x) = (\(p1, p2, p3, p4).(st(f, x, p1, p2, p3, p4))) ~ (_, _, _, _)
     with {
         st(f, x, p1, p2, p3, p4) = l1, l2, l3, l4
         with {
-            l_in = x - k_res * ma.tanh(p4);
+            l_in = x - k_res * otanh(p4);
             l1 = p1 + f * (l_in - p1);
             l2 = p2 + f * (l1 - p2);
             l3 = p3 + f * (l2 - p3);
             l4 = p4 + f * (l3 - p4);
         };
     };
-    shape(x, l1, l2, l3, l4) = select2(s_f_type < 1,
-            g.mix(hp, (l2 - l4) * 2, g.clamp(0, 1, s_f_type - 1)),
-            g.mix(l4, hp, s_f_type))
-    with { hp = (((x - 4 * l1) + 6 * l2) - 4 * l3) + l4; };
-    filt(i, x) = g.mix(x, ladder(f_coeff(i), x) : shape(x), s_f_mx) * t_amp(i);
-    fL(i) = filt(i, sigL(i));
-    fR(i) = filt(i, sigR(i));
+    // tap i's mono (its two reads' mean) through its ladder, f_mix's share of it on each side's read
+    lad(i, x) = ladder(f_coeff(i), x) : \(l1, l2, l3, l4).(bw(0) * x + bw(1) * l1 + bw(2) * l2 + bw(3) * l3 + bw(4) * l4);
+    flt(i) = lad(i, (sigL(i) + sigR(i)) * 0.5);
+    fL(i) = (sigL(i) * (1 - s_f_mx) + flt(i)) * t_amp(i);
+    fR(i) = (sigR(i) * (1 - s_f_mx) + flt(i)) * t_amp(i);
 
-    // MC spatialisation
-    mono(i) = (fL(i) + fR(i)) * 0.5;
-    pos(i) = g.wrap(0, 15, (s_off * 15) + (i * mc_step));
-    idx(i) = floor(pos(i));
-    fr(i) = g.fract(pos(i));
-    idx2(i) = g.wrap(0, 15, idx(i) + 1);
-    // mc_bus[c] after taps 0..n, in gen's order (idx written, then idx2)
-    // owl-gen-patches: bus(c, NT - 1) as wires, the same sums (the port's bus(c, n) = bstep(c, n,
-    // bus(c, n - 1)) does not compile in faust 2.88's time and memory): tap i's mono, idx, idx2, fr on the
-    // inputs of a bank of NC accumulators, taps 0 .. NT - 1 in turn
-    tapv(i) = mono(i), idx(i), idx2(i), fr(i);
-    bcell(c) = \(acc, m, j, j2, f).(select2(j2 == c, a1, a1 + m * f)
-    with { a1 = select2(j == c, acc, acc + m * (1 - f)); });
-    bstep(i) = (si.bus(NC), tapv(i)) : route(NC + 4, 5 * NC, par(c, NC, (c + 1, 5 * c + 1, NC + 1, 5 * c + 2,
-        NC + 2, 5 * c + 3, NC + 3, 5 * c + 4, NC + 4, 5 * c + 5))) : par(c, NC, bcell(c));
-    mcbank = par(c, NC, 0) : seq(i, NT, bstep(i));
+    // MC spatialisation folded: tap i's mono, its left share wl(i) (the positions from the parameters once a
+    // block, each share smoothed 0.1 a sample, as the port smooths offset and spread)
+    wl(i) = smoothed(0.1, wlw(0, 0, i), wlw(offset, spread, i));
+    mfl(i) = (fL(i) + fR(i)) * 0.5;
+    mcL = TG * lsum(\(i).(mfl(i) * wl(i)), NTL - 1);
+    mcR = TG * lsum(\(i).(mfl(i) * (1 - wl(i))), NTL - 1);
 
-    // elastic sync: dS read 5 ms ahead (step, before its write)
-    is_hit(i) = g.rd_step(MAXD, DMAXD, 1, ws, max(0, c_ms(i) - 5) * (ma.SR * 0.001)) > 0.5;
-    hit(i) = is_hit(i) & (is_hit(i)' == 0);
-    tap_hit_pulse = lsum(hit, NT - 1) > 0;
+    // elastic sync: the onset line read 5 ms ahead (step)
+    hit(i) = rds(wSd, max(0, t_target(i) - 5) * (ma.SR * 0.001)) > 0.5;
+    tap_hit_pulse = lsum(hit, NTL - 1) > 0;
     hsel(v, prev, 0) = select2(hit(0), prev, v(0));
     hsel(v, prev, n) = select2(hit(n), hsel(v, prev, n - 1), v(n));
-    h_idx = (\(p).(hsel(\(i).(i), p, NT - 1))) ~ g.init(-1);
-    h_amp = (\(p).(hsel(t_amp, p, NT - 1))) ~ _;
+    h_idx = (\(p).(hsel(tj, p, NTL - 1))) ~ g.init(-1);
+    h_amp = (\(p).(hsel(t_amp, p, NTL - 1))) ~ _;
 
-    sumL = lsum(fL, NT - 1);
-    sumR = lsum(fR, NT - 1);
+    // the sums at the 32 taps' power: TG = sqrt(32 / 8)
+    sumL = TG * lsum(fL, NTL - 1);
+    sumR = TG * lsum(fR, NTL - 1);
 
     // FB & writing
-    wL = (in1_c + (g.dcblock(ma.tanh(sumL * 0.05)) * fb_amt) * duck) * mute;
-    wR = (in2_c + (g.dcblock(ma.tanh(sumR * 0.05)) * fb_amt) * duck) * mute;
+    wL = (in1_c + (g.dcblock(otanh(sumL * 0.05)) * fb_amt) * duck) * mute;
+    wR = (in2_c + (g.dcblock(otanh(sumR * 0.05)) * fb_amt) * duck) * mute;
 
     gn = ((s_gn * duck) * wet_v) * mute;
     dry = dry_v * mute;
-    s_L = (in1 * dry) + g.dcblock(ma.tanh(sumL * 0.1)) * gn;
-    s_R = (in2 * dry) + g.dcblock(ma.tanh(sumR * 0.1)) * gn;
+    s_L = (in1 * dry) + g.dcblock(otanh(sumL * 0.1)) * gn;
+    s_R = (in2 * dry) + g.dcblock(otanh(sumR * 0.1)) * gn;
 
-    // one DCBlock for the 16 channels: y_n = x_n - x_{n-1} + 0.9997*y_{n-1},
-    // across channels and frames
-    mcx(n) = mcbank : ba.selector(n, NC) : *(0.25) : ma.tanh;
-    dcstep(xp, yp) = mcx(NC - 1), y(NC - 1), par(n, NC, y(n))
-    with {
-        y(0) = (mcx(0) - xp) + yp * 0.9997;
-        y(n) = (mcx(n) - mcx(n - 1)) + y(n - 1) * 0.9997;
-    };
-    dcy = dcstep ~ (_, _) : !, !, par(n, NC, _);
-    chan(n, y) = g.mix(select2(n == 0, select2(n == 1, 0, s_R), s_L), mc, s_mode)
-    with { mc = y * gn + select2(n < 2, 0, select2(n == 0, in2, in1) * dry); };
-    outs = dcy : par(n, NC, chan(n));
+    // the folded ring: one saturation and one DC blocker a side, the dry input on the side of out1, out2
+    m_L = g.dcblock(otanh(mcL * 0.25)) * gn + in1 * dry;
+    m_R = g.dcblock(otanh(mcR * 0.25)) * gn + in2 * dry;
+    // smooth_time attached: the parameter stays on the device (faust drops an unused widget), with no effect
+    // (the port's glide is the identity with constant tap times)
+    outs = attach(g.mix(s_L, m_L, s_mode), smooth_time), g.mix(s_R, m_R, s_mode), par(n, NC - 2, 0);
 };
 
-delays = core ~ (_, _) : !, !, par(n, 20, _);
+delays = core ~ (_, _, _) : !, !, !, par(n, 20, _);
 
 process = delays : owl_outputs;
 det = delays;

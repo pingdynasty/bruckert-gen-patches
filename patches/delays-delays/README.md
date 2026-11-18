@@ -33,8 +33,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | **fails** | **fails** | 197244 | 233848 | 232984 | 256297 |
-| gen | 33156 | 33156 | 31036 | 151912 | 151032 | 86560 |
+| faust | 33036 | 65252 | 64500 | 167720 | 150344 | 102245 |
+| gen | 31092 | 31092 | 28508 | 151960 | 151080 | 81766 |
 
 ## Notes
 
@@ -53,29 +53,27 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   24 MB on the Gen route); the taps read at most 5000 + 250 ms back, 252000 samples at 48 kHz, so 262143 (a
   262144-sample ring) gives the same output in 1 MB a line. The Gen export also declares `buf_taps` (read but not
   declared by Max's export), with the content the patch loads, and its parameters get the Faust ranges.
-- **Faust source (by hand, `MODEL_FIXES`):** the MC bus (`bus(c, n) = bstep(c, n, bus(c, n - 1))`, 16 channels
-  x 32 taps) is rewritten as a bank of wires (`mcbank`), the same sums in the same order: faust 2.88's C++
-  compiler did not finish the port's form (killed after 28 minutes at 18 GB of memory; `check-heap.py` and
-  every Faust build need it), and compiles the rewrite in 9 s.
-- **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 3151496, Gen 3148596
-  bytes, three 1 MB delay lines): not offered on the Modular (D45). OWL2/OWL3 (8M): fits.
-- **Faust OWL1, OWL2 builds fail on flash:** the Faust `patch.bin` is 197244 bytes on OWL3 (32 taps unrolled),
-  over OWL2's 144K at -O3 (by 52680 bytes); at `-Os -ffast-math` (as D23 does for OWL1) it is 121052 bytes and
-  fits OWL2, but owl-build uses -Os for OWL1 only, so the OWL2 Faust build fails. The design keeps it so: the
-  Faust route is not built for OWL2 and the Witch, Magus and Lich get the Gen route, which builds for every
-  platform (OWL1 33156 bytes); an OWL2 Faust build could not run on a 168 MHz F427 anyway (DESIGN.md, Route).
+- **The lighter adaptation (by hand, `MODEL_FIXES`, backlog a653ddb0, cycle 13):** as ported (32 taps, a
+  ladder a tap and a line, a 16 x 32 ring bus) the model cost 1084.6 (Faust) and 1397.1 (Gen) ns/sample on the
+  host, an estimated 1.5 to 6 Geniuses. The Faust core and the Gen export's `perform()` are rewritten alike
+  (DESIGN.md, Adaptations): 8 of the 32 taps (0, 4, 9, 13, 18, 22, 27, 31) with their times, amplitudes,
+  cutoff, spread and ring positions, the sums times 2 (the 32 taps' power); one ladder a tap on its mono; the
+  cutoffs, the dry/wet gains and the ring positions once a block, smoothed; the ring folded to stereo per tap
+  (out3 .. out16 silent); a [3/2] Pade tanh; exact delay reads; the onset line carrying the trigger's edges.
+  Every parameter, id, input and output is kept. The vendored code it replaces is checked by its sha256
+  (`_dd_region`). The port's MC bus, which faust 2.88 did not compile (D70), is gone with it.
+- **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 3147376, Gen 3148624
+  bytes, three 1 MB delay lines): not offered on the Modular (D45, D71). OWL2/OWL3 (8M): fits.
+- **Builds:** every target on both routes; the Faust `patch.bin` is 64500 bytes on OWL3 and 65252 on OWL2 at
+  -O3 (the 32 taps' 197244 was over OWL2's 144K), 33036 on OWL1 at -Os (D23).
 - **Native (float32, `results/native.md`, 2026-11-18):** both routes finite and not silent on every routed
-  output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 5.2 %, Gen 6.7 % of real time (Apple M1
-  Pro). Faust vs Gen: the error is at most 0.0021 (absolute) on any output, at the first sample of each tap's
-  arrival only (9 of 48000 samples of the impulse; the next sample agrees to 1e-5): -6.8 dB re the impulse's
-  small RMS, -30 dB on the burst, -42 dB (left) and -111 dB (right) on the sweep. Its size matches a read
-  fraction quantized to the float32 ulp of the 262144-sample ring index (1/64 sample; the port's 2^21 ring had
-  1/4); the same with `mc_mode` 1, `offset` 0.3, `spread` 40 (max 0.0021 on every ring output, so the MC bus
-  rewrite routes the taps as the export does). Not a port error.
-- **Over every device's CPU (design, cycle 12):** the native cost, 5.2 % (Faust) and 6.7 % (Gen) of real time on
-  the host, is an estimated 150..600 % of a Genius (the other models run at 30..90 times their host % there), so
-  neither route was loaded (`results/device-genius.md`: not run). Route Gen, provisional, until a lighter
-  adaptation runs on a device (DESIGN.md).
+  output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 0.41 %, Gen 0.47 % of real time (85.1
+  and 98.8 ns/sample, Apple M1 Pro). Faust vs Gen: at most 0.00026 (absolute) on any output (0.0021 as ported,
+  from the float32 ring index; the exact reads removed it), -24.6 dB re the impulse's small RMS. The wet RMS is
+  within about 1 dB of the 32-tap port's with the defaults, the filters, feedback, spread and 16-channel mode.
+- **CPU:** an estimated 12..37 % (Faust) and 14..43 % (Gen) of a Genius (the other models run at 30..90 times
+  their host % there), well under 100 %; not loaded yet (no device connected, `results/device-genius.md`: not
+  run). Route Faust, provisional until the Genius rows (DESIGN.md).
 - `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal
   shares with their defaults; every continuous parameter reaches the Faust range on the Gen route.
 <!-- /notes -->
