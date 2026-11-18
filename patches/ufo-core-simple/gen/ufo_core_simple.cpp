@@ -2,7 +2,8 @@
 
 // owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D46, D47):
 // the parameters freq and trig replace audio in 1 and 6, in 2..5 are 0 (no input is read), out 2
-// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1.
+// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1. D68:
+// in6 is the larger of trig and the parameter ButtonA, which GenPatch maps to BUTTON_A by its name.
 
 namespace ufo_core_simple {
 
@@ -83,6 +84,7 @@ typedef struct State {
 	t_sample m_expc_2;
 	t_sample m_freq_7;
 	t_sample m_trig_8;
+	t_sample m_ButtonA_9;
 	// re-initialize all member variables;
 	inline void reset(t_param __sr, int __vs) {
 		__exception = 0;
@@ -96,6 +98,7 @@ typedef struct State {
 		m_trig_8 = ((int)0);
 		__m_delta_5.reset(0);
 		__m_pluseq_6.reset(0);
+		m_ButtonA_9 = ((int)0);
 		genlib_reset_complete(this);
 		
 	};
@@ -119,7 +122,7 @@ typedef struct State {
 			const t_sample in3 = 0;
 			const t_sample in4 = 0;
 			const t_sample in5 = 0;
-			const t_sample in6 = m_trig_8;
+			const t_sample in6 = ((m_trig_8 > m_ButtonA_9) ? m_trig_8 : m_ButtonA_9);
 			t_sample tmp_add_494 = ((in4 + m_oneshot_4) + ((int)1));
 			t_sample tmp_clamp_506 = ((in1 <= ((t_sample)0.0001)) ? ((t_sample)0.0001) : ((in1 >= ((int)1000)) ? ((int)1000) : in1));
 			t_sample tmp_div_505 = safediv(tmp_clamp_506, samplerate);
@@ -144,6 +147,9 @@ typedef struct State {
 		};
 		return __exception;
 		
+	};
+	inline void set_ButtonA(t_param _value) {
+		m_ButtonA_9 = (_value < 0 ? 0 : (_value > 1 ? 1 : _value));
 	};
 	inline void set_exp1(t_param _value) {
 		m_exp1_1 = (_value < ((t_sample)0.1) ? ((t_sample)0.1) : (_value > 20 ? 20 : _value));
@@ -178,7 +184,7 @@ int gen_kernel_numouts = 2;
 
 int num_inputs() { return gen_kernel_numins; }
 int num_outputs() { return gen_kernel_numouts; }
-int num_params() { return 6; }
+int num_params() { return 7; }
 
 /// Assistive lables for the signal inputs and outputs
 
@@ -210,6 +216,7 @@ void setparameter(CommonState *cself, long index, t_param value, void *ref) {
 		case 3: self->set_shotnumbers(value); break;
 		case 4: self->set_freq(value); break;
 		case 5: self->set_trig(value); break;
+		case 6: self->set_ButtonA(value); break;
 		
 		default: break;
 	}
@@ -226,6 +233,7 @@ void getparameter(CommonState *cself, long index, t_param *value) {
 		case 3: *value = self->m_shotnumbers_3; break;
 		case 4: *value = self->m_freq_7; break;
 		case 5: *value = self->m_trig_8; break;
+		case 6: *value = self->m_ButtonA_9; break;
 		
 		default: break;
 	}
@@ -306,8 +314,8 @@ void *create(t_param sr, long vs) {
 	self->__commonstate.numouts = gen_kernel_numouts;
 	self->__commonstate.sr = sr;
 	self->__commonstate.vs = vs;
-	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(6 * sizeof(ParamInfo));
-	self->__commonstate.numparams = 6;
+	self->__commonstate.params = (ParamInfo *)genlib_sysmem_newptr(7 * sizeof(ParamInfo));
+	self->__commonstate.numparams = 7;
 	// initialize parameter 0 ("m_exp1_1")
 	pi = self->__commonstate.params + 0;
 	pi->name = "exp1";
@@ -383,6 +391,20 @@ void *create(t_param sr, long vs) {
 	pi->name = "trig";
 	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
 	pi->defaultvalue = self->m_trig_8;
+	pi->defaultref = 0;
+	pi->hasinputminmax = false;
+	pi->inputmin = 0;
+	pi->inputmax = 1;
+	pi->hasminmax = true;
+	pi->outputmin = 0;
+	pi->outputmax = 1;
+	pi->exp = 0;
+	pi->units = "";		// no units defined
+	// initialize parameter 6 ("m_ButtonA_9")
+	pi = self->__commonstate.params + 6;
+	pi->name = "ButtonA";
+	pi->paramtype = GENLIB_PARAMTYPE_FLOAT;
+	pi->defaultvalue = self->m_ButtonA_9;
 	pi->defaultref = 0;
 	pi->hasinputminmax = false;
 	pi->inputmin = 0;

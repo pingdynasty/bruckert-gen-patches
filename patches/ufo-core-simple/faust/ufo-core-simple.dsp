@@ -39,7 +39,8 @@ shotnumbers = hslider("shotnumbers [OWL:D]", 1, 0, 128, 0.01);
 // has one); inlets 2..5, added to exp1, expc, oneshot and shotnumbers, are not used.
 freq = hslider("freq [OWL:A] [unit:Hz] [scale:log]", 1, 0.01, 1000, 0.001);
 trig = hslider("trig [OWL:AA]", 0, 0, 1, 1);
-trigger = max(trig, button("trig button [OWL:B1]"));
+// owl-gen-patches (D68, issue a13e3dbd): the button has the Gen route's name, ButtonA
+trigger = max(trig, button("ButtonA [OWL:B1]"));
 
 core = u.core(freq, trigger, exp1, expc, oneshot, shotnumbers);
 // owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the phase

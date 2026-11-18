@@ -5957,7 +5957,7 @@
   {
    "model": "ufo",
    "route": "faust",
-   "date": "2026-11-17",
+   "date": "2026-11-18",
    "host": {
     "os": "Darwin 25.6.0",
     "machine": "arm64",
@@ -5972,7 +5972,7 @@
    "source": {
     "path": "patches/ufo/faust/ufo.dsp",
     "repo": "owl-gen-patches",
-    "commit": "b5d8ea3"
+    "commit": "869e45c"
    },
    "sr": 48000,
    "precision": "float32",
@@ -6082,18 +6082,18 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 14.0,
-    "rt_pct": 0.067,
-    "us_per_block": 0.896,
+    "ns_per_sample": 16.18,
+    "rt_pct": 0.078,
+    "us_per_block": 1.036,
     "block_budget_us": 1333.333,
-    "block_pct": 0.067
+    "block_pct": 0.078
    },
    "status": "ok"
   },
   {
    "model": "ufo",
    "route": "gen",
-   "date": "2026-11-17",
+   "date": "2026-11-18",
    "host": {
     "os": "Darwin 25.6.0",
     "machine": "arm64",
@@ -6108,7 +6108,7 @@
    "source": {
     "path": "patches/ufo/gen/ufo.cpp",
     "repo": "owl-gen-patches",
-    "commit": "b5d8ea3"
+    "commit": "869e45c"
    },
    "sr": 48000,
    "precision": "float32",
@@ -6218,11 +6218,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 18.62,
-    "rt_pct": 0.089,
-    "us_per_block": 1.192,
+    "ns_per_sample": 19.17,
+    "rt_pct": 0.092,
+    "us_per_block": 1.227,
     "block_budget_us": 1333.333,
-    "block_pct": 0.089
+    "block_pct": 0.092
    },
    "status": "ok"
   },
@@ -6501,7 +6501,7 @@
   {
    "model": "ufo-core-simple",
    "route": "faust",
-   "date": "2026-11-17",
+   "date": "2026-11-18",
    "host": {
     "os": "Darwin 25.6.0",
     "machine": "arm64",
@@ -6516,7 +6516,7 @@
    "source": {
     "path": "patches/ufo-core-simple/faust/ufo-core-simple.dsp",
     "repo": "owl-gen-patches",
-    "commit": "f3e978d"
+    "commit": "869e45c"
    },
    "sr": 48000,
    "precision": "float32",
@@ -6626,18 +6626,18 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 5.55,
-    "rt_pct": 0.027,
-    "us_per_block": 0.355,
+    "ns_per_sample": 5.14,
+    "rt_pct": 0.025,
+    "us_per_block": 0.329,
     "block_budget_us": 1333.333,
-    "block_pct": 0.027
+    "block_pct": 0.025
    },
    "status": "ok"
   },
   {
    "model": "ufo-core-simple",
    "route": "gen",
-   "date": "2026-11-17",
+   "date": "2026-11-18",
    "host": {
     "os": "Darwin 25.6.0",
     "machine": "arm64",
@@ -6652,7 +6652,7 @@
    "source": {
     "path": "patches/ufo-core-simple/gen/ufo_core_simple.cpp",
     "repo": "owl-gen-patches",
-    "commit": "f3e978d"
+    "commit": "869e45c"
    },
    "sr": 48000,
    "precision": "float32",
@@ -6762,11 +6762,11 @@
     "block": 64,
     "reps": 7,
     "frames": 48000,
-    "ns_per_sample": 8.77,
-    "rt_pct": 0.042,
-    "us_per_block": 0.561,
+    "ns_per_sample": 8.62,
+    "rt_pct": 0.041,
+    "us_per_block": 0.552,
     "block_budget_us": 1333.333,
-    "block_pct": 0.042
+    "block_pct": 0.041
    },
    "status": "ok"
   },
