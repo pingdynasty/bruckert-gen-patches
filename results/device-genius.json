@@ -1235,6 +1235,34 @@
    "seconds": 5,
    "session": "cycle9-worker1-x34dx1v4",
    "note": "PLATFORM=OWL3 build of patches/ufo-core-simple/gen (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too"
+  },
+  {
+   "model": "delays-delays",
+   "route": "faust",
+   "firmware": "Genius v22.4.0",
+   "block_size": 128,
+   "sample_rate": 48000,
+   "date": "2026-11-18",
+   "status": "not-run",
+   "cpu_pct": null,
+   "memory_bytes": null,
+   "binary_bytes": 197244,
+   "session": "cycle12-worker1-yfvnl9sx",
+   "note": "not loaded: its native cost (5.2% of real time on the host, results/native.md) puts it at an estimated 150..600% of the Genius (the other models' Genius CPU % is 30..90x their host %), over the CPU guard's 85% and the rule to load only builds well under 100%; PLATFORM=OWL3 build of patches/delays-delays/faust (scripts/build-patches.sh, cycle 11) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17), the device not probed"
+  },
+  {
+   "model": "delays-delays",
+   "route": "gen",
+   "firmware": "Genius v22.4.0",
+   "block_size": 128,
+   "sample_rate": 48000,
+   "date": "2026-11-18",
+   "status": "not-run",
+   "cpu_pct": null,
+   "memory_bytes": null,
+   "binary_bytes": 31036,
+   "session": "cycle12-worker1-yfvnl9sx",
+   "note": "not loaded: its native cost (6.7% of real time on the host, results/native.md) puts it at an estimated 150..600% of the Genius (the other models' Genius CPU % is 30..90x their host %), over the CPU guard's 85% and the rule to load only builds well under 100%; PLATFORM=OWL3 build of patches/delays-delays/gen (scripts/build-patches.sh, cycle 11) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17), the device not probed"
   }
  ]
 }
