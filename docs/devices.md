@@ -4,7 +4,7 @@ DEL1 (device inventory): the controls of the five target devices (OWL Modular, G
 and which OwlProgram parameter or button id each one drives. Every fact is read from the sources, never from a
 device:
 
-- **OpenWare** (firmware), `~/devel/OpenWare`, commit `36eaf1c4` (2026-11-15), `FIRMWARE_VERSION "v22.5.0"`
+- **OpenWare** (firmware), a checkout of [OpenWare](https://github.com/RebelTechnology/OpenWare), commit `36eaf1c4` (2026-11-15), `FIRMWARE_VERSION "v22.5.0"`
   (`Source/device.h:7`). Paths below starting with a device directory or `Source/` are in this tree.
 - **OwlProgram** (patch SDK), branch `develop`, commit `e8fcb701` (2026-11-17). Paths below starting with
   `LibSource/`, `Source/Patch.cpp`, `FaustSource/` or `GenSource/` are in this tree.
@@ -98,7 +98,7 @@ patch at the same address (`OwlProgram/Source/owl1.ld:11`, `owl2.ld:11`), so per
 and Lich, which have both an OWL2 project (the one `make all` builds) and an OWL3 project, are built for both, and
 the platform a unit runs is read from the device. `tools/owl-build` takes OWL1, OWL2 or OWL3 and fails a
 `patch.bin` over 64K, 144K or 512K; `tools/owl-bench` chooses the platform with `tools/owl/owlplatform.py`
-(`choose`). The prebuilt `libowlprg.a` and `libdaisysp.a` (`$LOOP_ROOT/vendor/owl-libs`) are Cortex-M4 with
+(`choose`). The prebuilt `libowlprg.a` and `libdaisysp.a` (the loop's vendored copy) are Cortex-M4 with
 fpv4-sp-d16 (`arm-none-eabi-readelf -A`: `Tag_CPU_name: "7E-M"`, `Tag_FP_arch: VFPv4-D16`), the same flags as
 OWL1 and OWL2 in `compile.mk`, so they link for OWL1 unchanged. OWL1 has 1M of external RAM (`owl1.ld:12`), so a
 patch's heap (delay lines) must fit 1M there. `HARDWARE_VERSION` is `"Magus3"` on Magus3
