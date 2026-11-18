@@ -1,0 +1,63 @@
+{
+  "model": "ufo-core",
+  "gen": "ufo_core",
+  "parameters": [
+    {
+      "name": "freq",
+      "owl": "A",
+      "scale": "log"
+    },
+    {
+      "name": "lfosel",
+      "owl": "B",
+      "scale": "int",
+      "steps": 6
+    },
+    {
+      "name": "exp1",
+      "owl": "C"
+    },
+    {
+      "name": "expc",
+      "owl": "AA"
+    },
+    {
+      "name": "exp2",
+      "owl": "D"
+    },
+    {
+      "name": "oneshot",
+      "owl": "AC",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "shotnumbers",
+      "owl": "AD"
+    },
+    {
+      "name": "gain",
+      "owl": "E"
+    },
+    {
+      "name": "offset",
+      "owl": "AB"
+    },
+    {
+      "name": "invert",
+      "owl": "AE",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "unipolar",
+      "owl": "AF",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "trig",
+      "owl": "AG"
+    }
+  ]
+}

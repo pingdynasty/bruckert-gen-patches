@@ -617,6 +617,57 @@ MODEL_FIXES["ufo"] = {
     ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UFO_PARAMS]
       + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UFO_PARAMS)],
 }
+# ufo-core (adapted-batch3, cycle 9): ufo flattened for RNBO, 12 in / 1 out, the same program and State as ufo.
+# Adapted as ufo (D46, D47) and ufo-core-simple (D63): its frequency (in1) and trigger (in12) become the parameters
+# freq (0.01..1000 Hz, log) and trig (0/1, also button B1 on the Faust route); in2..in11, added to the ten
+# parameters, are 0 (the knobs give the whole ranges); out 2 repeats out 1; the four menus stepped (D39). The export
+# is edited as ufo's and ufo-core-simple's: the two parameters, no input read (GenPatch gives 2 input buffers, the
+# export dereferenced 12), the second output, the Faust ranges; gen_kernel_numins stays 12 (tools/native-render).
+_UC_INS = "".join("\t\tconst t_sample * __in%d = __ins[%d];\n" % (i + 1, i) for i in range(12))
+MODEL_FIXES["ufo-core"] = {
+    "faust_note": ". By hand: freq and trig as\n"
+                  "// parameters instead of audio in 1 and 12, trig also on button B1, in 2..11 (added to the ten\n"
+                  "// parameters) not used, out 1 and out 2 both the LFO (G1, owl-gen-patches docs/decisions.md D46),\n"
+                  "// the menus in equal segments of the knob (D39), the ids of ufo (D3).",
+    "gen_note": "// freq on A (GEN_SCALE_LOG), lfosel on B, exp1 on C, exp2 on D, gain on E, expc, offset, oneshot,\n"
+                "// shotnumbers, invert, unipolar, trig on AA..AG, by hand, as ufo (docs/decisions.md D3). ufo_core.cpp\n"
+                "// is edited by hand: freq and trig replace audio in 1 and 12, in 2..11 are 0, out 2 repeats out 1,\n"
+                "// and every parameter has the Faust range (G1, D46, D47); with it GEN_SCALE_INT steps lfosel in 6\n"
+                "// and oneshot, invert, unipolar in 2, as menu6 and menu2 on the Faust route (D39).",
+    "faust": MODEL_FIXES["ufo"]["faust"][:4] + [
+        ("lfo(nz, f, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, trig) =\n"
+         "    u.ufo(f, trig, i2 + lfosel, exp1 + i3, i4 + expc, i5 + exp2, i6 + oneshot, i7 + shotnumbers,\n"
+         "          i8 + gain, i9 + offset, i10 + invert, i11 + unipolar, nz);\n"
+         "\n"
+         "process = lfo(g.noises(1, 0));\n"
+         "// the port with its noise as an input, for scripts/test_gen.py: in1..in12, noise\n"
+         "det(f, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, trig, nz) = lfo(nz, f, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, trig);\n",
+         "lfo(nz) = u.ufo(freq, trigger, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);\n"
+         "\n"
+         "// owl-gen-patches (G1): audio in 1 and 2 are not used; out 1 and out 2 both carry the LFO\n"
+         "process = !, ! : (lfo(g.noises(1, 0)) <: _, _);\n"
+         "// the program with the port's 12 inputs (not used) and its noise as an input, for tools/native-render\n"
+         "det = par(i, 12, !), _ : (lfo <: _, _);\n"),
+    ],
+    "gen": [
+        ("#include \"ufo_core.h\"\n",
+         "#include \"ufo_core.h\"\n\n"
+         "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D46, D47):\n"
+         "// the parameters freq and trig replace audio in 1 and 12, in 2..11 are 0 (no input is read), out 2\n"
+         "// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+        ("\tt_sample m_exp2_9;\n", "\tt_sample m_exp2_9;\n\tt_sample m_freq_22;\n\tt_sample m_trig_23;\n"),
+        ("\t\tm_unipolar_10 = ((int)0);\n", "\t\tm_unipolar_10 = ((int)0);\n\t\tm_freq_22 = ((int)1);\n\t\tm_trig_23 = ((int)0);\n"),
+        (_UC_INS + "\t\tt_sample * __out1 = __outs[0];\n",
+         "\t\tt_sample * __out1 = __outs[0];\n\t\tt_sample * __out2 = __outs[1];\n"),
+        ("( (__in1 == 0) || (__in2 == 0) || (__in3 == 0) || (__in4 == 0) || (__in5 == 0) || (__in6 == 0) || "
+         "(__in7 == 0) || (__in8 == 0) || (__in9 == 0) || (__in10 == 0) || (__in11 == 0) || (__in12 == 0) || (__out1 == 0) )",
+         "( (__out1 == 0) || (__out2 == 0) )"),
+        ("".join("\t\t\tconst t_sample in%d = (*(__in%d++));\n" % (i, i) for i in range(1, 13)),
+         "\t\t\tconst t_sample in1 = m_freq_22;\n"
+         + "".join("\t\t\tconst t_sample in%d = 0;\n" % i for i in range(2, 12))
+         + "\t\t\tconst t_sample in12 = m_trig_23;\n"),
+    ] + MODEL_FIXES["ufo"]["gen"][6:],
+}
 # ufo-core-simple (adapted-batch2, cycle 8): ufo's phase core, 6 in / 1 out. As ufo (D46): its frequency (in1) and
 # trigger (in6) become the parameters freq (0.01..1000 Hz, log) and trig (0/1, also button B1 on the Faust route),
 # and in2..in5, which add to exp1, expc, oneshot and shotnumbers, are 0 (the knobs give the whole ranges); out 2
