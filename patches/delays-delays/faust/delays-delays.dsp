@@ -244,7 +244,9 @@ with {
     // the folded ring: one saturation and one DC blocker a side, the dry input on the side of out1, out2
     m_L = g.dcblock(otanh(mcL * 0.25)) * gn + in1 * dry;
     m_R = g.dcblock(otanh(mcR * 0.25)) * gn + in2 * dry;
-    outs = g.mix(s_L, m_L, s_mode), g.mix(s_R, m_R, s_mode), par(n, NC - 2, 0);
+    // smooth_time attached: the parameter stays on the device (faust drops an unused widget), with no effect
+    // (the port's glide is the identity with constant tap times)
+    outs = attach(g.mix(s_L, m_L, s_mode), smooth_time), g.mix(s_R, m_R, s_mode), par(n, NC - 2, 0);
 };
 
 delays = core ~ (_, _, _) : !, !, !, par(n, 20, _);
