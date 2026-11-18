@@ -41,7 +41,9 @@ OwlProgram flags. Both: float, FAUSTFLOAT float, genlib with GENLIB_USE_FLOAT32 
 
 Sources (read only): the Faust programs in --faust-dir (default: the vendored faust-gen-patches dsp/) and the
 exports in --gen-dir (default: its ref/export/), with the model's metadata (export name, inputs, noise sites,
-extra renderer arguments) from its scripts/models/<model>.py. Build output: build/native/<model>/.
+extra renderer arguments) from its scripts/models/<model>.py. Build output: build/native/<model>/, each host
+rebuilt unless its stamp (<host>.stamp) records the same build: its commands, source paths and their contents
+(so a --faust-dir/--gen-dir run never reuses a host built from other sources).
 
 Options:
   --routes faust,gen   routes to run (default both; the comparison needs both)
@@ -54,7 +56,7 @@ Options:
   --write              merge the rows into results/native.json and regenerate results/native.md
   --json               print the rows as JSON (default: a short summary)
 """
-import argparse, datetime, glob, importlib.util, json, os, platform, re, shutil, subprocess, sys
+import argparse, datetime, glob, hashlib, importlib.util, json, os, platform, re, shutil, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -112,8 +114,38 @@ def run(cmd, **kw):
     return r.stdout
 
 
-def newer(dst, *srcs):
-    return os.path.exists(dst) and all(os.path.getmtime(dst) >= os.path.getmtime(s) for s in srcs if os.path.exists(s))
+def build_key(cmds, deps):
+    """A key of a build: its commands (with the source paths in them) and the paths and contents of its inputs."""
+    h = hashlib.sha256()
+    h.update(json.dumps(cmds).encode())
+    for d in deps:
+        h.update(b"\0" + os.path.abspath(d).encode() + b"\0")
+        if os.path.exists(d):
+            with open(d, "rb") as f:
+                h.update(hashlib.sha256(f.read()).digest())
+        else:
+            h.update(b"missing")
+    return h.hexdigest()
+
+
+def fresh(dst, key):
+    """dst was built with this key (its stamp, dst.stamp, records it): a build from other sources is not reused."""
+    st = dst + ".stamp"
+    return os.path.exists(dst) and os.path.exists(st) and open(st).read().strip() == key
+
+
+def stamp(dst, key):
+    with open(dst + ".stamp", "w") as f:
+        f.write(key + "\n")
+
+
+_FAUST_VERSION = []
+
+
+def faust_version():
+    if not _FAUST_VERSION:
+        _FAUST_VERSION.append(subprocess.run([FAUST, "--version"], capture_output=True, text=True).stdout.split("\n")[0])
+    return _FAUST_VERSION[0]
 
 
 def load_model(name):
@@ -145,47 +177,63 @@ class Builder:
         deps = [self.dsp, arch, os.path.join(HERE, "host_common.h")]
         # the libraries next to the program (patches/<model>/faust/*.lib) are part of it
         deps += sorted(glob.glob(os.path.join(self.faust_dir, "*.lib")))
-        if not newer(exe, *deps):
-            # faust searches the last -I first: the program's own libraries before the vendored ones
-            # -t 0: no compile timeout (faust stops at 120 s by default; ufo takes about 4 minutes)
-            cmd = [FAUST, "-lang", "cpp", "-single", "-t", "0", "-a", arch, "-I", VENDOR + "/dsp", "-I", self.faust_dir]
-            if defn != "process":
-                cmd += ["-pn", defn]
-            run(cmd + [self.dsp, "-o", cpp])
+        deps += sorted(glob.glob(os.path.join(VENDOR, "dsp", "*.lib")))
+        # faust searches the last -I first: the program's own libraries before the vendored ones
+        # -t 0: no compile timeout (faust stops at 120 s by default; ufo takes about 4 minutes)
+        cmd = [FAUST, "-lang", "cpp", "-single", "-t", "0", "-a", arch, "-I", VENDOR + "/dsp", "-I", self.faust_dir]
+        if defn != "process":
+            cmd += ["-pn", defn]
+        cmd += [self.dsp, "-o", cpp]
+        key = build_key([cmd, [CXX] + flags, faust_version()], deps)
+        if not fresh(exe, key):
+            run(cmd)
             inc = run([FAUST, "--includedir"]).strip()
             run([CXX] + flags + ["-I", HERE, "-I", inc, cpp, "-o", exe])
+            stamp(exe, key)
         return exe
 
     def genlib(self, flags, tag):
         """genlib.cpp in single precision, and the JSON helpers it links against (C)."""
         objs = []
         for src in ("genlib.cpp", "json.c", "json_builder.c"):
-            obj = os.path.join(ROOT, "build", "native", f"_{src.split('.')[0]}-{tag}.o")
+            # shared by the models: one object per gen_dsp directory (an owl-gen-patches export may bring its own)
+            gd = hashlib.sha256(os.path.abspath(self.gen_dsp).encode()).hexdigest()[:10]
+            obj = os.path.join(ROOT, "build", "native", f"_{src.split('.')[0]}-{tag}-{gd}.o")
             path = os.path.join(self.gen_dsp, src)
             if src.endswith(".cpp"):
                 cmd = [CXX] + flags + ["-DGENLIB_USE_FLOAT32", "-I", HERE, "-I", self.gen_dsp, "-c",
                                        os.path.join(HERE, "genlib_f32.cpp"), "-o", obj]
             else:
                 cmd = [CC, "-O2", "-I", self.gen_dsp, "-c", path, "-o", obj]
-            if not newer(obj, path, os.path.join(HERE, "genlib_f32.h")):
+            deps = [path, os.path.join(HERE, "genlib_f32.h")]
+            if src.endswith(".cpp"):
+                deps += [os.path.join(HERE, "genlib_f32.cpp"), os.path.join(self.gen_dsp, "genlib.h")]
+            key = build_key([cmd], deps)
+            if not fresh(obj, key):
                 run(cmd)
+                stamp(obj, key)
             objs.append(obj)
         return objs
 
     def gen(self, deterministic, flags, tag):
         src = os.path.join(self.out, f"gen-{tag}.cpp")
         exe = os.path.join(self.out, f"gen-{tag}")
-        deps = [self.export, os.path.join(HERE, "gen_host.cpp"), os.path.join(HERE, "host_common.h")]
-        if not newer(exe, *deps):
-            cmd = [sys.executable, os.path.join(VENDOR, "scripts", "patch_export.py"), self.export, src]
-            if not deterministic:
-                cmd.insert(2, "--buffers-only")
+        patcher = os.path.join(VENDOR, "scripts", "patch_export.py")
+        deps = [self.export, os.path.splitext(self.export)[0] + ".h", patcher,
+                os.path.join(HERE, "gen_host.cpp"), os.path.join(HERE, "host_common.h")]
+        cmd = [sys.executable, patcher, self.export, src]
+        if not deterministic:
+            cmd.insert(2, "--buffers-only")
+        objs = self.genlib(flags, tag)
+        cxx = ([CXX] + flags + ["-DGENLIB_USE_FLOAT32", f"-DGEN_MODEL={self.m['export']}",
+                                f'-DGEN_SRC="{src}"', "-I", HERE, "-I", os.path.join(VENDOR, "ref"),
+                                "-I", self.gen_dir, "-I", self.gen_dsp, os.path.join(HERE, "gen_host.cpp")]
+               + objs + ["-o", exe])
+        key = build_key([cmd[1:], cxx], deps + objs)
+        if not fresh(exe, key):
             run(cmd)
-            objs = self.genlib(flags, tag)
-            run([CXX] + flags + ["-DGENLIB_USE_FLOAT32", f"-DGEN_MODEL={self.m['export']}",
-                                 f'-DGEN_SRC="{src}"', "-I", HERE, "-I", os.path.join(VENDOR, "ref"),
-                                 "-I", self.gen_dir, "-I", self.gen_dsp, os.path.join(HERE, "gen_host.cpp")]
-                + objs + ["-o", exe])
+            run(cxx)
+            stamp(exe, key)
         return exe
 
 
