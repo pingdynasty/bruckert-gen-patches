@@ -81,6 +81,10 @@ model, route and device view: the build loads and registers every parameter with
 draws, a mapped control moves its parameter in the patch and a double-click restores it, and the output is above
 -80 dBFS. It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
 `build/webtest/results.json`; about ten seconds per model and route. Not part of `make check` (it needs Chrome).
+Chrome runs with `--disable-audio-output`: the page renders into Chrome's fake output stream, in real time, so
+the test does not need a working sound device on the host (on 2026-11-18 the Mac's output stopped pulling audio
+and every view failed with the clock standing still, issue be6e8ae1); the test fails early, saying so, if the
+audio clock does not advance.
 
 ## Add a model
 

@@ -22,6 +22,13 @@
 // Not part of `make check`: it needs Chrome (CHROME=<path>, else Google Chrome or chromium on PATH) and takes
 // about a minute per model. Node 22 or later (its built-in WebSocket), no npm packages.
 //
+// Audio: Chrome runs with --disable-audio-output, so the AudioContext renders into Chrome's fake output stream,
+// clocked by a timer in real time, not into the host's sound device: the same page, worklet and patch code run,
+// only nothing reaches a speaker. With a real output the test depends on the host's audio: on 2026-11-18 the
+// Mac's default output (its speakers) stopped pulling audio for every process, Chrome's AudioContext said
+// "running" but its clock stood still at 256 frames, and every view failed (issue be6e8ae1). The load step
+// checks that the audio clock advances and says so if it does not.
+//
 // Security: the page is served by a static server in this process bound to 127.0.0.1 on a free port, and
 // Chrome's DevTools endpoint listens on 127.0.0.1 only (a free port, from its DevToolsActivePort file). Both
 // are stopped at the end, also on error or Ctrl-C, and the test checks that neither port still listens.
@@ -97,7 +104,8 @@ async function launchChrome(exe, profile) {
   const proc = spawn(exe, [
     "--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-address=127.0.0.1", "--remote-debugging-port=0",
     "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
-    "--autoplay-policy=no-user-gesture-required", "--mute-audio", "--window-size=1400,1000", "about:blank",
+    "--autoplay-policy=no-user-gesture-required", "--mute-audio", "--disable-audio-output", "--window-size=1400,1000",
+    "about:blank",
   ], { stdio: ["ignore", "ignore", "pipe"] });
   let stderr = "";
   proc.stderr.on("data", (d) => { stderr += d; });
@@ -168,6 +176,11 @@ const PAGE_LOAD = (source, route, timeoutMs) => `(async () => {
     if (Date.now() - t0 > ${timeoutMs}) return { ok: false, error: "the build did not load: " + st.textContent };
     await sleep(50);
   }
+  // the audio clock must advance: an AudioContext can say "running" while no output pulls it (issue be6e8ae1);
+  // a heavy build can make it lag (rendering slower than real time), which the peak check then shows
+  const c0 = s.ctx.currentTime;
+  await sleep(300);
+  if (!(s.ctx.currentTime - c0 > 0.02)) return { ok: false, error: "the audio clock does not advance (" + (s.ctx.currentTime - c0).toFixed(3) + " s in 0.3 s, context " + s.ctx.state + "): no audio output renders the page" };
   window.__wt = { meter: null, peak: 0 };
   s.node.port.addEventListener("message", (e) => {
     if (e.data.type !== "meter") return;
