@@ -1,0 +1,156 @@
+{
+  "model": "delays-delays",
+  "gen": "delays_delays",
+  "parameters": [
+    {
+      "name": "mix",
+      "owl": "A"
+    },
+    {
+      "name": "mc_mode",
+      "owl": "AG"
+    },
+    {
+      "name": "gain",
+      "owl": "AE"
+    },
+    {
+      "name": "spread",
+      "owl": "E"
+    },
+    {
+      "name": "offset",
+      "owl": "BE"
+    },
+    {
+      "name": "ducking",
+      "owl": "AF"
+    },
+    {
+      "name": "smooth_time",
+      "owl": "BF"
+    },
+    {
+      "name": "clear",
+      "owl": "AH",
+      "scale": "int",
+      "steps": 2
+    },
+    {
+      "name": "f_type",
+      "owl": "AA"
+    },
+    {
+      "name": "f_start",
+      "owl": "AC",
+      "scale": "log"
+    },
+    {
+      "name": "f_end",
+      "owl": "D",
+      "scale": "log"
+    },
+    {
+      "name": "f_direction",
+      "owl": "AD",
+      "scale": "int",
+      "steps": 4
+    },
+    {
+      "name": "feedback",
+      "owl": "B"
+    },
+    {
+      "name": "f_mix",
+      "owl": "C"
+    },
+    {
+      "name": "res",
+      "owl": "AB"
+    }
+  ],
+  "outputs": [
+    {
+      "output": 1,
+      "to": "left"
+    },
+    {
+      "output": 3,
+      "to": "left"
+    },
+    {
+      "output": 5,
+      "to": "left"
+    },
+    {
+      "output": 7,
+      "to": "left"
+    },
+    {
+      "output": 9,
+      "to": "left"
+    },
+    {
+      "output": 11,
+      "to": "left"
+    },
+    {
+      "output": 13,
+      "to": "left"
+    },
+    {
+      "output": 15,
+      "to": "left"
+    },
+    {
+      "output": 2,
+      "to": "right"
+    },
+    {
+      "output": 4,
+      "to": "right"
+    },
+    {
+      "output": 6,
+      "to": "right"
+    },
+    {
+      "output": 8,
+      "to": "right"
+    },
+    {
+      "output": 10,
+      "to": "right"
+    },
+    {
+      "output": 12,
+      "to": "right"
+    },
+    {
+      "output": 14,
+      "to": "right"
+    },
+    {
+      "output": 16,
+      "to": "right"
+    },
+    {
+      "output": 18,
+      "to": "PUSH"
+    },
+    {
+      "output": 17,
+      "to": "B2"
+    },
+    {
+      "output": 17,
+      "to": "B6",
+      "name": "gate17f>"
+    },
+    {
+      "output": 20,
+      "to": "F",
+      "name": "hit_amp>"
+    }
+  ]
+}
