@@ -20,10 +20,13 @@
 //     about 1 mm of Witch.xml; the symbols over the input, output and 9 V jacks), the photo img/WitchProfile.jpg
 //     (black knobs with a white pointer and a printed scale, white translucent buttons, the hex-nut DC jack, the
 //     metal USB A and B sockets, the web of lines) and instructions.html (the takeover LEDs, the Mode functions,
-//     the jack levels). The letters A-G and numbers 1-6 and the line art are Witch.svg's print.
-// No artwork is copied: every shape here is drawn by this file, at the positions measured on those drawings. The
-// repo has no Lich drawing, so the Lich is laid out from docs/devices.md (its controls, not its proportions;
-// backlog 5ca7dc0a).
+//     the jack levels). The letters A-G and numbers 1-6 and the line art are Witch.svg's print;
+//   - the Lich, from Befaco's Lich v1 user manual (befaco.org/docs/Lich/Lich_v1_User_Manual.pdf, Rev 12/2020,
+//     read 2026-11-19; backlog 5ca7dc0a): its page 2 panel overview, rendered at 300 dpi and measured (the panel
+//     edges scaled to 60.6 x 128.5 mm; centres to about 0.3 mm), for the positions, sizes, the grey zones, the
+//     printed labels, the scale rings, the lines from the attenuators to their jacks, the white output pads and
+//     the red output jacks; page 3 for what each part does. Rebel Technology's hardware repo has no Lich drawing.
+// No artwork is copied: every shape here is drawn by this file, at the positions measured on those drawings.
 //
 // Labels (the shared layout, issue 818e719a): a panel shows only what the device prints. Which parameter a control
 // drives is shown apart from the print, the same way on every device: a mapped control is lit (its value arc,
@@ -40,6 +43,11 @@ const MAGUS_X = [6.2, 18.9, 31.6, 44.3, 57, 69.7, 82.4, 95.1];
 /** The Modular's pot columns (module.xml: x = -1.5..1.5 in, 1 in apart). */
 const MOD_X = [12.55, 37.95, 63.35, 88.75];
 
+/** The Lich's columns in the manual's drawing (mm): the buttons, knobs C and D and the attenuators share them. */
+const LICH_X = [8.05, 22.85, 37.7, 52.6];
+/** The Lich's bottom block: IN, GATE, GATE OUT, CV OUT, OUT columns; the two jack rows. */
+const LICH_BX = [6.4, 18.4, 30.3, 42.1, 54.3], LICH_BY = [102.65, 115.35];
+
 /** The Witch's printed knob scale: short ticks close to the cap (photo, WitchSubTract.svg). */
 const WITCH_TICK = [0.4, 1.1, 1.7];
 
@@ -48,18 +56,23 @@ const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
 /**
  * Each device: its size (mm), colours (face, ink: the print; hl: the mapping highlight), mounting holes, printed
  * title and brand, and its controls. Control kinds:
- *   knob    {slot, name, ticks}  a pot; drives the parameter mapped to Knob `slot` (mappings: kind knob); `name`
- *                              is how the legend and tooltip call it (default `Knob <slot>`)
+ *   knob    {slot, name, ticks, ring}  a pot; drives the parameter mapped to Knob `slot` (mappings: kind knob);
+ *                              `name` is how the legend and tooltip call it (default `Knob <slot>`); `ring`: a
+ *                              printed scale ring instead of ticks, `ring` mm outside the knob (the Lich)
  *   encoder {slot}             an endless push encoder; drives its selected parameter, a push selects the next
  *   button  {ids, led, name}   a momentary button: presses the OwlProgram buttons `ids`; `led`: lit by button bit
- *   jack    {label, name, cv, out, lx, ly, anchor}  a socket (`cv`: the CV input that sums into a parameter;
- *                              `label` as printed, at lx, ly; `name` in its tooltip and legend; `out`: an output)
+ *   jack    {label, name, cv, out, lx, ly, lw, anchor}  a socket (`cv`: the CV input that sums into a parameter;
+ *                              `label` as printed, at lx, ly, `lw` mm wide; `name` in its tooltip and legend;
+ *                              `out`: an output)
  *   screen  {screen}           the OLED (128x64) or the Lich's 7-segment digit
  *   port    {port, ledDy}      a Magus port: a jack and an RGB LED showing its parameter's value
- *   pot, led, label, deco      decoration: a pot no patch reads (the Modular's CV attenuators), an LED no patch
- *                              drives, printed text, and shapes (USB sockets, panel art; `clip`: clipped to the face)
+ *   led     {bits, title}      an LED; `bits`: lit while the patch sets any of these OwlProgram buttons
+ *                              (the Lich's gate out), else decoration no patch drives
+ *   pot, label, deco           decoration: a pot no patch reads (the Modular's and Lich's CV attenuators), printed
+ *                              text (`w`: its width, mm), and shapes (USB sockets, panel art; `clip`: clipped to the
+ *                              face)
  * `knobs`, `encoders`: the cap style ("white", "black" or dark grey); `small`: the size of the printed labels (mm);
- * `printBold`: the labels are printed bold.
+ * `printBold`: the labels are printed bold; `brand.text`: the printed brand (default REBEL TECHNOLOGY).
  */
 export const DEVICES = {
   Modular: {
@@ -181,22 +194,83 @@ export const DEVICES = {
   },
   Lich: {
     title: "OWL Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
-    holes: euroHoles(60.6), print: "LICH", printY: 10, printCls: "serif", brand: { x: 30.3, y: 123.5, w: 32, size: 2.6 },
-    note: "Four knobs, each summed with its CV jack; two lit buttons (also gate in 1, 2); an encoder and a 7-segment digit for patch select. Laid out from docs/devices.md: Rebel Technology's hardware repo has no Lich drawing, so the proportions are not the device's.",
-    controls: [
-      { kind: "knob", slot: "A", x: 16, y: 19, r: 6.5, ticks: true }, { kind: "knob", slot: "B", x: 44.6, y: 19, r: 6.5, ticks: true },
-      { kind: "knob", slot: "C", x: 16, y: 48, r: 6.5, ticks: true }, { kind: "knob", slot: "D", x: 44.6, y: 48, r: 6.5, ticks: true },
-      { kind: "button", label: "1", ids: [PUSHBUTTON, BUTTON_A], led: BUTTON_A, x: 10, y: 72, r: 3.4 },
-      { kind: "button", label: "2", ids: [BUTTON_B], led: BUTTON_B, x: 23, y: 72, r: 3.4 },
-      { kind: "screen", screen: "seg7", x: 32, y: 66, w: 8, h: 12 },
-      { kind: "encoder", slot: "patch", label: "", x: 50.5, y: 72, r: 4.5, title: "patch select (firmware only)" },
-      ...jackRow(88, ["A", "B", "C", "D"].map((s, i) => [[7.6, 22.7, 37.9, 53][i], `CV ${s}`, `CV ${s}`, s])),
-      ...jackRow(100, [[6.1, "Gate 1", "Gate in 1"], [18.2, "Gate 2", "Gate in 2"], [30.3, "Gate out", "Gate out", null, true],
-        [42.4, "CV out 1", "CV out 1", null, true], [54.5, "CV out 2", "CV out 2", null, true]]),
-      ...jackRow(112, [[7.6, "In L", "In L"], [22.7, "In R", "In R"], [37.9, "Out L", "Out L", null, true], [53, "Out R", "Out R", null, true]]),
-    ],
+    jackOut: "#d0213a", jackRing: 4.3, knobs: "grey", encoders: "white", small: 2.8,
+    holes: euroHoles(60.6), print: "LICH", printY: 4.8, printW: 7.5, printSize: 5.1,
+    brand: { x: 29.6, y: 126.4, w: 28, size: 3, text: "BEFACO REBEL" },
+    note: "12HP (Befaco, with Rebel Technology). Knobs A-D; under them a hardware attenuator and a CV in for each, the CV summed with the knob (0-10 V); two lit buttons (ORed with gate in 1, 2); an encoder and a 7-segment digit for patch select, USB A (host) and B (device) at the top. Inputs in black, outputs red: gate out (with its LED), CV out 1, 2 (about 0-10 V), audio out L, R. Laid out after Befaco's Lich v1 user manual (page 2, panel overview).",
+    controls: lichPanel(),
   },
 };
+
+/**
+ * The Lich panel, after Befaco's Lich v1 user manual (page 2), top to bottom: the USB sockets, the digit and the
+ * PATCH encoder in one frame; knob A (large) and B; the buttons, knobs C and D; the four CV attenuators; the four
+ * CV inputs; the bottom block of in/out columns. The grey zones, the printed labels, the scale rings and the line
+ * from each attenuator to its jack are the manual's print, redrawn.
+ */
+function lichPanel() {
+  const zone = (d, title) => ({ kind: "deco", shape: "path", d, cls: "zone", title });
+  const rect = (x0, y0, x1, y1) => `M${x0},${y0} H${x1} V${y1} H${x0} Z`;
+  const label = (x, y, text, w) => ({ kind: "label", x, y, text, w });
+  const out = [
+    // the grey zones behind each group (the manual's panel print)
+    zone(rect(2.6, 9.1, 11.7, 24.8)), zone(rect(13.9, 10.4, 27.8, 23.3)),
+    zone("M29.2,9.9 H60 V27.3 H45.1 V24.1 H29.2 Z"),
+    zone("M2.2,28.4 H60 V64.6 H30.2 V49.8 H2.2 Z"), zone(rect(2.1, 53, 29.1, 64.6)),
+    zone(rect(2, 68.7, 60.1, 81.4)), zone(rect(1.8, 84.3, 60, 97.6)),
+    ...[[1.4, 11.3], [13.3, 23.2], [37.2, 47], [49.3, 59.2]].map(([x0, x1]) => zone(rect(x0, 97.9, x1, 122.9))),
+    zone(rect(25.3, 104, 35.3, 116.8)),
+    // the outputs' white pads, one round each red jack
+    ...[[30.3, 109], ...[3, 4].flatMap((i) => LICH_BY.map((y) => [LICH_BX[i], y]))]
+      .map(([x, y]) => ({ kind: "deco", shape: "rect", x: x - 4.75, y: y - 4.6, w: 9.5, h: 9.2, rx: 0.8, cls: "pad-out" })),
+    // USB A, host (MIDI), upright: the shell, its opening and the tongue down the left half
+    { kind: "deco", shape: "rect", x: 3.6, y: 9.9, w: 6.9, h: 14.1, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI in from a controller)" },
+    { kind: "deco", shape: "rect", x: 4.5, y: 10.8, w: 5.1, h: 12.3, rx: 0.2, cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: 4.9, y: 11.3, w: 2.1, h: 11.3, rx: 0.2, cls: "usb-tongue" },
+    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
+    { kind: "deco", shape: "path", d: "M14.6,22.6 V13.6 L16.8,11.4 H24.6 L26.8,13.6 V22.6 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
+    { kind: "deco", shape: "path", d: "M15.7,21.5 V14.1 L17.3,12.5 H24.1 L25.7,14.1 V21.5 Z", cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: 17.2, y: 14.9, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+    // the white frame round the digit and the encoder
+    { kind: "deco", shape: "rect", x: 30.2, y: 10.1, w: 29, h: 12.4, rx: 1.6, cls: "frame" },
+    { kind: "screen", screen: "seg7", x: 31.7, y: 12, w: 9.6, h: 9.6 },
+    { kind: "encoder", slot: "patch", label: "", x: 52.4, y: 16.9, r: 5.9, title: "PATCH encoder (firmware only): turn to choose a patch, push to load it, hold to save it as the default" },
+    label(52.6, 27, "PATCH", 6.6),
+    // knobs A-D, A the largest; the printed scale ring round each, open at the bottom
+    { kind: "knob", slot: "A", x: 15.35, y: 38.55, r: 9.45, ring: 1.95 },
+    { kind: "knob", slot: "B", x: 45.3, y: 36.15, r: 6.8, ring: 1.2 },
+    { kind: "knob", slot: "C", x: LICH_X[2], y: 56, r: 5, ring: 1.2 },
+    { kind: "knob", slot: "D", x: LICH_X[3], y: 56, r: 5, ring: 1.2 },
+    label(15.3, 52.5, "A"), label(45.3, 47.1, "B"), label(37.8, 64.2, "C"), label(52.6, 64.2, "D"),
+    // the push buttons, white and lit (no print)
+    { kind: "button", label: "", name: "Button 1", ids: [PUSHBUTTON, BUTTON_A], led: BUTTON_A, x: LICH_X[0], y: 58.5, r: 4.45, cap: "#f1f1ee" },
+    { kind: "button", label: "", name: "Button 2", ids: [BUTTON_B], led: BUTTON_B, x: LICH_X[1], y: 58.5, r: 4.45, cap: "#f1f1ee" },
+  ];
+  ["A", "B", "C", "D"].forEach((s, i) => {
+    const ax = LICH_X[i], jx = [12.3, 24.25, 36.25, 48.2][i];
+    out.push(
+      { kind: "pot", x: ax, y: 75, r: 4.9, ring: 1.05,
+        title: `CV ${s} attenuator: scales CV ${s} in before it is summed with knob ${s} (hardware; no patch reads it, and the page does not simulate CV, so it does nothing here)` },
+      { kind: "deco", shape: "path", d: `M${ax},81.3 C${ax},83.4 ${jx},83.2 ${jx},85.6`, cls: "art-wire" },
+      { kind: "jack", label: `${s} CV`, lw: 4.5, name: `CV ${s} in (summed with knob ${s}, 0-10 V, through its attenuator)`, key: `CV ${s}`,
+        cv: s, x: jx, y: 90.4, ly: 97.3 },
+    );
+  });
+  const jacks = [
+    [0, 0, "IN L", 3.6, "In L"], [0, 1, "IN R", 3.6, "In R"],
+    [1, 0, "GATE 1", 6.6, "Gate in 1 (ORed with button 1)"], [1, 1, "GATE 2", 6.6, "Gate in 2 (ORed with button 2)"],
+    [3, 0, "CV OUT 1", 8.8, "CV out 1 (PARAMETER_F, about 0-10 V)"], [3, 1, "CV OUT 2", 8.8, "CV out 2 (PARAMETER_G, about 0-10 V)"],
+    [4, 0, "OUT L", 5, "Out L"], [4, 1, "OUT R", 5, "Out R"],
+  ];
+  for (const [c, r, text, lw, name] of jacks) {
+    out.push({ kind: "jack", label: text, lw, name, out: c > 2, x: LICH_BX[c], y: LICH_BY[r], ly: LICH_BY[r] + 6.95 });
+  }
+  out.push(
+    { kind: "led", x: 30.3, y: 100.8, r: 1, bits: [PUSHBUTTON, BUTTON_C], title: "Gate out LED: lit while the gate out is high (the patch sets PUSHBUTTON or BUTTON_C)" },
+    { kind: "jack", label: "GATE OUT", lw: 8.8, name: "Gate out (PUSHBUTTON or BUTTON_C)", out: true, x: 30.3, y: 109, ly: 116.1 },
+  );
+  return out;
+}
 
 /** Eurorack mounting holes: 7.5 mm in, 3 mm from the top and bottom of a 128.5 mm panel. */
 function euroHoles(w) { return [[7.5, 3], [w - 7.5, 3], [7.5, 125.5], [w - 7.5, 125.5]]; }
@@ -419,7 +493,7 @@ export function renderDevice(host, device, model, api) {
   if (d.brand) {
     const b = el("text", { x: d.brand.x, y: d.brand.y, "text-anchor": "middle", class: "dev-brand", fill: d.ink,
       textLength: d.brand.w, lengthAdjust: "spacingAndGlyphs", style: `font-size:${d.brand.size}px` }, svg);
-    b.textContent = "REBEL TECHNOLOGY";
+    b.textContent = d.brand.text || "REBEL TECHNOLOGY";
   }
 
   const updaters = [];
@@ -442,9 +516,9 @@ export function renderDevice(host, device, model, api) {
     else if (c.kind === "button") updaters.push(button(ctx, c));
     else if (c.kind === "jack") jack(ctx, c, c.cv !== null && c.cv !== undefined ? a.cv[c.cv] : null);
     else if (c.kind === "port") updaters.push(port(ctx, c, a.ports[c.port]));
-    else if (c.kind === "label") labelText(svg, c.x, c.y, c.text, c.cls || "dev-small", d.ink, c.anchor);
+    else if (c.kind === "label") labelText(svg, c.x, c.y, c.text, c.cls || "dev-small", d.ink, c.anchor, c.w);
     else if (c.kind === "deco") deco(svg, c, clip);
-    else if (c.kind === "led") tip(el("circle", { cx: c.x, cy: c.y, r: c.r || 1.1, class: "led" }, svg), c.title);
+    else if (c.kind === "led") updaters.push(led(svg, c));
     else if (c.kind === "pot") pot(svg, c, d);
     else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched));
   }
@@ -499,8 +573,9 @@ export function renderDevice(host, device, model, api) {
   };
 }
 
-function labelText(svg, x, y, text, cls, fill, anchor = "middle") {
-  const t = el("text", { x, y, "text-anchor": anchor, class: cls, fill }, svg);
+/** Printed text; `w`: its width in mm (squeezed or spread to it, as the narrow print of the Lich). */
+function labelText(svg, x, y, text, cls, fill, anchor = "middle", w = null) {
+  const t = el("text", { x, y, "text-anchor": anchor, class: cls, fill, textLength: w, lengthAdjust: w ? "spacingAndGlyphs" : null }, svg);
   t.textContent = text;
   return t;
 }
@@ -552,7 +627,8 @@ function deco(svg, c, clip) {
 
 /** The knob's skirt, cap and pointer (and its printed scale); returns the pointer. */
 function knobShape(g, c) {
-  if (c.ticks) ticks(g, c);
+  if (c.ring) scaleRing(g, c);
+  else if (c.ticks) ticks(g, c);
   el("circle", { cx: c.x, cy: c.y, r: c.r, class: "knob-body" }, g);
   el("circle", { cx: c.x, cy: c.y, r: c.r * 0.72, class: "knob-cap" }, g);
   return el("line", { x1: c.x, y1: c.y - c.r * 0.2, x2: c.x, y2: c.y - c.r * 0.9, class: "knob-ptr" }, g);
@@ -574,6 +650,17 @@ function ticks(g, c) {
   }
 }
 
+/**
+ * The Lich's printed scale (its manual's panel): a ring `ring` mm outside the knob over 300 degrees, open at the
+ * bottom, with a dot at each end.
+ */
+function scaleRing(g, c) {
+  const R = c.r + c.ring, a = 150 * Math.PI / 180;
+  const [x0, x1, y] = [c.x - R * Math.sin(a), c.x + R * Math.sin(a), c.y - R * Math.cos(a)];
+  el("path", { d: `M${x0.toFixed(2)},${y.toFixed(2)} A${R},${R} 0 1 1 ${x1.toFixed(2)},${y.toFixed(2)}`, class: "scale-ring" }, g);
+  for (const x of [x0, x1]) el("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: Math.max(0.45, c.r * 0.09), class: "scale-dot" }, g);
+}
+
 function knob(ctx, c, p) {
   const { svg, d, api, touch, reg } = ctx;
   const g = el("g", { class: `knob ${d.knobs || ""}` + (p ? " mapped" : " unmapped") }, svg);
@@ -592,7 +679,7 @@ function knob(ctx, c, p) {
   const cap = g.querySelector(".knob-cap");
   g.insertBefore(el("path", { d: arc(1), class: "knob-track", "stroke-width": c.r * 0.2 }), cap);
   const val = g.insertBefore(el("path", { d: arc(0), class: "knob-arc", "stroke-width": c.r * 0.2 }), cap);
-  reg({ g, key, x: c.x, y: c.y, r: c.r + (c.ticks ? (c.tick || [0, 0, 3.6])[2] + 0.8 : 1.2), param: () => p });
+  reg({ g, key, x: c.x, y: c.y, r: c.r + (c.ring ? c.ring + 1 : c.ticks ? (c.tick || [0, 0, 3.6])[2] + 0.8 : 1.2), param: () => p });
   draggable(g, () => api.values()[p.pid] ?? 0, (v) => { api.set(p, v); touch(p); }, { reset: () => { api.set(p, defaultPos(p)); touch(p); } });
   return (values) => {
     const v = values[p.pid] ?? 0;
@@ -712,15 +799,23 @@ function buttonName(id) {
 function jack(ctx, c, p) {
   const { svg, d, reg } = ctx;
   const g = el("g", { class: "jack" + (c.out ? " out" : "") }, svg);
+  if (d.jackRing) el("circle", { cx: c.x, cy: c.y, r: d.jackRing, class: "jack-ring" }, g);
   el("circle", { cx: c.x, cy: c.y, r: 3.1, class: "jack-nut" }, g);
   el("circle", { cx: c.x, cy: c.y, r: 1.7, class: "jack-hole" }, g);
-  if (c.label) labelText(svg, c.lx ?? c.x, c.ly ?? c.y - 4.4, c.label, "dev-small", d.ink, c.anchor);
+  if (c.label) labelText(svg, c.lx ?? c.x, c.ly ?? c.y - 4.4, c.label, "dev-small", d.ink, c.anchor, c.lw);
   const title = el("title", {}, g);
   const what = c.name || c.label;
   title.textContent = p ? `${what}: adds to ${p.name} (PARAMETER_${p.id})` : what;
   if (!p) return;
   g.classList.add("cv-used");
-  reg({ g, key: c.key || what.replace(/ \(.*\)$/, ""), x: c.x, y: c.y, r: 4.2, param: () => p, name: () => `adds to ${p.name}`, text: () => "" });
+  reg({ g, key: c.key || what.replace(/ \(.*\)$/, ""), x: c.x, y: c.y, r: Math.max(4.2, (d.jackRing || 0) + 0.6), param: () => p, name: () => `adds to ${p.name}`, text: () => "" });
+}
+
+/** An LED: decoration, or (`bits`) lit while the patch sets one of those OwlProgram buttons. */
+function led(svg, c) {
+  const n = tip(el("circle", { cx: c.x, cy: c.y, r: c.r || 1.1, class: "led" }, svg), c.title);
+  if (!c.bits) return null;
+  return (values, buttons) => { n.classList.toggle("on", c.bits.some((b) => (buttons & (1 << b)) !== 0)); };
 }
 
 function port(ctx, c, p) {
