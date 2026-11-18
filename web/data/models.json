@@ -2954,8 +2954,8 @@
   },
   {
    "model": "delays-delays",
-   "description": "A sculptural multi-tap delay. Two delay lines (left and right input) are read by 32 taps, spread from 0.1 ms to 5 s on a curve with a Gaussian amplitude window (the buf_taps buffer the Max patch loads at start, held as constants on both routes). Each tap runs its own four-pole ladder filter (LP, HP or BP, by f_type) whose cutoff steps from f_start to f_end across the taps (descending, ascending, pseudo-random or by tap amplitude: f_direction), blended with the raw tap by f_mix; res sets the ladders' resonance. The taps are summed, saturated and fed back, with ducking from the input's envelope; spread delays the right line's taps by up to 250 ms more. In stereo mode the outputs are a constant-power dry/wet mix of the two sums; in 16-channel mode each tap is panned on a ring of 16 outputs (offset rotates it, spread sets the step). A third line carries the input's onset, so each tap reports when the onset reaches it: a pulse per tap hit and the hit tap's amplitude. On OWL the ring is folded to stereo, and the onset and hit pulses and the amplitude go to the gate and CV outputs (G1, D70). Found while porting: the port's 31 s lines are cut to the 5.25 s the taps read (D70), the port's recursive MC bus did not compile in faust 2.88 (rewritten as wires, D70), and the model is too heavy for any OWL device: about 1100 ns a sample on the host, an estimated 1.5 to 6 times a Genius's CPU (Route).",
-   "route": "gen",
+   "description": "A sculptural multi-tap delay. Two delay lines (left and right input) are read by 32 taps, spread from 0.1 ms to 5 s on a curve with a Gaussian amplitude window (the buf_taps buffer the Max patch loads at start, held as constants on both routes). Each tap runs its own four-pole ladder filter (LP, HP or BP, by f_type) whose cutoff steps from f_start to f_end across the taps (descending, ascending, pseudo-random or by tap amplitude: f_direction), blended with the raw tap by f_mix; res sets the ladders' resonance. The taps are summed, saturated and fed back, with ducking from the input's envelope; spread delays the right line's taps by up to 250 ms more. In stereo mode the outputs are a constant-power dry/wet mix of the two sums; in 16-channel mode each tap is panned on a ring of 16 outputs (offset rotates it, spread sets the step). A third line carries the input's onset, so each tap reports when the onset reaches it: a pulse per tap hit and the hit tap's amplitude. On OWL the ring is folded to stereo, and the onset and hit pulses and the amplitude go to the gate and CV outputs (G1, D70). Found while porting: the port's 31 s lines are cut to the 5.25 s the taps read (D70), the port's recursive MC bus did not compile in faust 2.88 (rewritten as wires, D70), and the port is too heavy for any OWL device: about 1100 ns a sample on the host, an estimated 1.5 to 6 times a Genius's CPU. So the OWL program is a lighter adaptation of it (backlog a653ddb0, Adaptations): 8 of the 32 taps, one ladder a tap on the tap's mono, the ring folded to stereo per tap, the cutoffs once a block and a rational tanh, with the same parameters, inputs and outputs; about 85 ns a sample on the host, an estimated 12 to 37% of a Genius (Route).",
+   "route": "faust",
    "route_chosen": true,
    "files": {
     "faust": "patches/delays-delays.faust.js",
@@ -3116,7 +3116,7 @@
      "step": 0.001,
      "unit": "",
      "scale": "linear",
-     "does": "the taps' glide towards their times (constant times: no audible effect, kept as gen computes it)",
+     "does": "the taps' glide towards their times in the port; none on OWL: the times are constant, so the glide was the identity and is dropped",
      "routes": {
       "faust": {
        "min": 0,
@@ -3284,7 +3284,7 @@
      "step": 0.01,
      "unit": "",
      "scale": "linear",
-     "does": "each tap raw (0) or through its ladder filter (100)",
+     "does": "each tap raw (0) or through its ladder filter (100; one ladder a tap, on its mono)",
      "routes": {
       "faust": {
        "min": 0,

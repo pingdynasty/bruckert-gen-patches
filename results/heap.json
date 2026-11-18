@@ -211,7 +211,7 @@
   {
    "model": "delays-delays",
    "route": "faust",
-   "heap_bytes": 3147372,
+   "heap_bytes": 3147376,
    "largest": {
     "name": "iVec5",
     "bytes": 1048576
@@ -223,7 +223,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "6984fe4494bf8c0d55a796f519422771a4ccddca0cfa2c08d8514ff4dc3193fd",
+   "sources_sha256": "9171ebdab9fb0beb5003ab3c055b8a983de3d73e345afc8bf6742f47c4c1ffaf",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null

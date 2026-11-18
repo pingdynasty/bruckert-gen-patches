@@ -33,7 +33,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 32892 | 65044 | 64292 | 167720 | 150344 | 102070 |
+| faust | 33036 | 65252 | 64500 | 167720 | 150344 | 102245 |
 | gen | 31092 | 31092 | 28508 | 151960 | 151080 | 81766 |
 
 ## Notes
@@ -62,16 +62,16 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   (out3 .. out16 silent); a [3/2] Pade tanh; exact delay reads; the onset line carrying the trigger's edges.
   Every parameter, id, input and output is kept. The vendored code it replaces is checked by its sha256
   (`_dd_region`). The port's MC bus, which faust 2.88 did not compile (D70), is gone with it.
-- **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 3147372, Gen 3148624
+- **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 3147376, Gen 3148624
   bytes, three 1 MB delay lines): not offered on the Modular (D45, D71). OWL2/OWL3 (8M): fits.
-- **Builds:** every target on both routes; the Faust `patch.bin` is 64292 bytes on OWL3 and 65044 on OWL2 at
-  -O3 (the 32 taps' 197244 was over OWL2's 144K), 32892 on OWL1 at -Os (D23).
+- **Builds:** every target on both routes; the Faust `patch.bin` is 64500 bytes on OWL3 and 65252 on OWL2 at
+  -O3 (the 32 taps' 197244 was over OWL2's 144K), 33036 on OWL1 at -Os (D23).
 - **Native (float32, `results/native.md`, 2026-11-18):** both routes finite and not silent on every routed
-  output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 0.42 %, Gen 0.49 % of real time (86.4
-  and 102.9 ns/sample, Apple M1 Pro). Faust vs Gen: at most 0.00026 (absolute) on any output (0.0021 as ported,
+  output (left, right, PUSH, B2, B6, F), the same peaks; host CPU Faust 0.41 %, Gen 0.47 % of real time (85.1
+  and 98.8 ns/sample, Apple M1 Pro). Faust vs Gen: at most 0.00026 (absolute) on any output (0.0021 as ported,
   from the float32 ring index; the exact reads removed it), -24.6 dB re the impulse's small RMS. The wet RMS is
   within about 1 dB of the 32-tap port's with the defaults, the filters, feedback, spread and 16-channel mode.
-- **CPU:** an estimated 12..37 % (Faust) and 15..44 % (Gen) of a Genius (the other models run at 30..90 times
+- **CPU:** an estimated 12..37 % (Faust) and 14..43 % (Gen) of a Genius (the other models run at 30..90 times
   their host % there), well under 100 %; not loaded yet (no device connected, `results/device-genius.md`: not
   run). Route Faust, provisional until the Genius rows (DESIGN.md).
 - `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal

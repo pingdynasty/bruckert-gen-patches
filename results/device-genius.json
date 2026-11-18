@@ -1246,9 +1246,9 @@
    "status": "not-run",
    "cpu_pct": null,
    "memory_bytes": null,
-   "binary_bytes": 64292,
+   "binary_bytes": 64500,
    "session": "cycle13-worker2-qn1r1x2j",
-   "note": "not run: no device connected (tools/owl/owlprobe.py --info: no OWL port, 2026-11-18, task delays-lite). The lighter adaptation (8 of the 32 taps, patches/delays-delays/DESIGN.md) costs 0.42% of real time on the host (results/native.md), an estimated 12..37% of the Genius (the other models' Genius CPU % is 30..90x their host %), well under 100%: to be loaded with tools/owl-bench (backlog 048d43d1); PLATFORM=OWL3 build of patches/delays-delays/faust (tools/owl-build) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17)"
+   "note": "not run: no device connected (tools/owl/owlprobe.py --info: no OWL port, 2026-11-18, task delays-lite). The lighter adaptation (8 of the 32 taps, patches/delays-delays/DESIGN.md) costs 0.41% of real time on the host (results/native.md), an estimated 12..37% of the Genius (the other models' Genius CPU % is 30..90x their host %), well under 100%: to be loaded with tools/owl-bench (backlog 048d43d1); PLATFORM=OWL3 build of patches/delays-delays/faust (tools/owl-build) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17)"
   },
   {
    "model": "delays-delays",
@@ -1262,7 +1262,7 @@
    "memory_bytes": null,
    "binary_bytes": 28508,
    "session": "cycle13-worker2-qn1r1x2j",
-   "note": "not run: no device connected (tools/owl/owlprobe.py --info: no OWL port, 2026-11-18, task delays-lite). The lighter adaptation (8 of the 32 taps, patches/delays-delays/DESIGN.md) costs 0.49% of real time on the host (results/native.md), an estimated 15..44% of the Genius (the other models' Genius CPU % is 30..90x their host %), well under 100%: to be loaded with tools/owl-bench (backlog 048d43d1); PLATFORM=OWL3 build of patches/delays-delays/gen (tools/owl-build) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17)"
+   "note": "not run: no device connected (tools/owl/owlprobe.py --info: no OWL port, 2026-11-18, task delays-lite). The lighter adaptation (8 of the 32 taps, patches/delays-delays/DESIGN.md) costs 0.47% of real time on the host (results/native.md), an estimated 14..43% of the Genius (the other models' Genius CPU % is 30..90x their host %), well under 100%: to be loaded with tools/owl-bench (backlog 048d43d1); PLATFORM=OWL3 build of patches/delays-delays/gen (tools/owl-build) with the ids of its DESIGN.md; firmware and block size as last reported (2026-11-17)"
   }
  ]
 }

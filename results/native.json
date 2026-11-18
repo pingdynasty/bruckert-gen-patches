@@ -1604,7 +1604,7 @@
    "source": {
     "path": "patches/delays-delays/faust/delays-delays.dsp",
     "repo": "owl-gen-patches",
-    "commit": "220754f"
+    "commit": "a0b8139"
    },
    "sr": 48000,
    "precision": "float32",
@@ -1930,11 +1930,11 @@
     "block": 64,
     "reps": 21,
     "frames": 48000,
-    "ns_per_sample": 86.42,
-    "rt_pct": 0.415,
-    "us_per_block": 5.531,
+    "ns_per_sample": 85.13,
+    "rt_pct": 0.409,
+    "us_per_block": 5.448,
     "block_budget_us": 1333.333,
-    "block_pct": 0.415
+    "block_pct": 0.409
    },
    "status": "ok",
    "outputs": [
@@ -2024,7 +2024,7 @@
    "source": {
     "path": "patches/delays-delays/gen/delays_delays.cpp",
     "repo": "owl-gen-patches",
-    "commit": "220754f"
+    "commit": "a0b8139"
    },
    "sr": 48000,
    "precision": "float32",
@@ -2350,11 +2350,11 @@
     "block": 64,
     "reps": 21,
     "frames": 48000,
-    "ns_per_sample": 102.93,
-    "rt_pct": 0.494,
-    "us_per_block": 6.588,
+    "ns_per_sample": 98.79,
+    "rt_pct": 0.474,
+    "us_per_block": 6.323,
     "block_budget_us": 1333.333,
-    "block_pct": 0.494
+    "block_pct": 0.474
    },
    "status": "ok",
    "outputs": [
