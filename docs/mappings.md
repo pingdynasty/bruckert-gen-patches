@@ -27,11 +27,11 @@ drives: `CV out 1`, `CV out 2` (Witch, Lich), `CV A out`, `CV B out` (Genius: it
 `Trigger out B` (Genius), `Gate out 1`, `Gate out 2` (Witch), `Gate out` (Lich), `Button 2 LED` (Witch, Lich);
 `none (...)` where the device has no such jack, saying where the signal still is (an audio output).
 
-A model that reads the device's buttons (params.json `"buttons"`, issue a13e3dbd: bernoulli-gate, poisson-cloud)
-has a row per button, named as GenPatch names it (`ButtonA`, `ButtonB`), with the OwlProgram id it reads
-(`BUTTON_A`, `BUTTON_B`) and, in the Control column, the buttons and gate inputs that set it (devices.md,
-"Buttons a patch reads"): `Pushbutton + push gate in` (Modular), `Button A + trigger in A`, `Button B + trigger
-in B` (Genius), `Button 1`, `Button 2` (Witch: its firmware reads no gate input), `Button 1 + gate in 1`,
+A model that reads the device's buttons (params.json `"buttons"`, issue a13e3dbd: bernoulli-gate, poisson-cloud,
+ufo, ufo-core, ufo-core-simple) has a row per button, named as GenPatch names it (`ButtonA`, `ButtonB`), with the
+OwlProgram id it reads (`BUTTON_A`, `BUTTON_B`) and, in the Control column, the buttons and gate inputs that set it
+(devices.md, "Buttons a patch reads"): `Pushbutton + push gate in` (Modular), `Button A + trigger in A`, `Button B
++ trigger in B` (Genius), `Button 1`, `Button 2` (Witch: its firmware reads no gate input), `Button 1 + gate in 1`,
 `Button 2 + gate in 2` (Lich); `none (...)` where the device has none (the Magus; the Modular's second button).
 
 Platforms (D1): Modular OWL1; Genius OWL3; Witch, Magus and Lich OWL2 or OWL3 as the unit runs, with the
@@ -205,12 +205,27 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo | ButtonA | `BUTTON_A` | Pushbutton + push gate in |
+| ufo-core | freq | `PARAMETER_A` | Knob + CV A |
+| ufo-core | lfosel | `PARAMETER_B` | Knob + CV B |
+| ufo-core | exp1 | `PARAMETER_C` | Knob + CV C |
+| ufo-core | exp2 | `PARAMETER_D` | Knob + CV D |
+| ufo-core | gain | `PARAMETER_E` | none (default 1) |
+| ufo-core | expc | `PARAMETER_AA` | none (default 1) |
+| ufo-core | offset | `PARAMETER_AB` | none (default 0) |
+| ufo-core | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo-core | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo-core | invert | `PARAMETER_AE` | none (default 0) |
+| ufo-core | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo-core | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core | ButtonA | `BUTTON_A` | Pushbutton + push gate in |
 | ufo-core-simple | freq | `PARAMETER_A` | Knob + CV A |
 | ufo-core-simple | exp1 | `PARAMETER_B` | Knob + CV B |
 | ufo-core-simple | expc | `PARAMETER_C` | Knob + CV C |
 | ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob + CV D |
 | ufo-core-simple | oneshot | `PARAMETER_E` | none (default 0) |
 | ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
+| ufo-core-simple | ButtonA | `BUTTON_A` | Pushbutton + push gate in |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |
@@ -415,12 +430,27 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | Encoder (select) |
 | ufo | unipolar | `PARAMETER_AF` | Encoder (select) |
 | ufo | trig | `PARAMETER_AG` | Encoder (select) |
+| ufo | ButtonA | `BUTTON_A` | Button A + trigger in A |
+| ufo-core | freq | `PARAMETER_A` | Encoder 1 (at load) |
+| ufo-core | lfosel | `PARAMETER_B` | Encoder 2 (at load) |
+| ufo-core | exp1 | `PARAMETER_C` | Encoder (select), CV A in |
+| ufo-core | exp2 | `PARAMETER_D` | Encoder (select), CV B in |
+| ufo-core | gain | `PARAMETER_E` | Encoder (select) |
+| ufo-core | expc | `PARAMETER_AA` | Encoder (select) |
+| ufo-core | offset | `PARAMETER_AB` | Encoder (select) |
+| ufo-core | oneshot | `PARAMETER_AC` | Encoder (select) |
+| ufo-core | shotnumbers | `PARAMETER_AD` | Encoder (select) |
+| ufo-core | invert | `PARAMETER_AE` | Encoder (select) |
+| ufo-core | unipolar | `PARAMETER_AF` | Encoder (select) |
+| ufo-core | trig | `PARAMETER_AG` | Encoder (select) |
+| ufo-core | ButtonA | `BUTTON_A` | Button A + trigger in A |
 | ufo-core-simple | freq | `PARAMETER_A` | Encoder 1 (at load) |
 | ufo-core-simple | exp1 | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | ufo-core-simple | expc | `PARAMETER_C` | Encoder (select), CV B in |
 | ufo-core-simple | shotnumbers | `PARAMETER_D` | Encoder (select) |
 | ufo-core-simple | oneshot | `PARAMETER_E` | Encoder (select) |
 | ufo-core-simple | trig | `PARAMETER_AA` | Encoder (select) |
+| ufo-core-simple | ButtonA | `BUTTON_A` | Button A + trigger in A |
 | volt-drama | drive | `PARAMETER_A` | Encoder 1 (at load), CV B in |
 | volt-drama | cutoff | `PARAMETER_B` | Encoder 2 (at load), CV A in |
 | volt-drama | feedback | `PARAMETER_C` | Encoder (select) |
@@ -625,12 +655,27 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo | ButtonA | `BUTTON_A` | Button 1 |
+| ufo-core | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
+| ufo-core | lfosel | `PARAMETER_B` | Knob 2 + CV in 2 |
+| ufo-core | exp1 | `PARAMETER_C` | Knob 3 + CV in 3 |
+| ufo-core | exp2 | `PARAMETER_D` | Knob 4 + CV in 4 |
+| ufo-core | gain | `PARAMETER_E` | Knob 5 |
+| ufo-core | expc | `PARAMETER_AA` | none (default 1) |
+| ufo-core | offset | `PARAMETER_AB` | none (default 0) |
+| ufo-core | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo-core | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo-core | invert | `PARAMETER_AE` | none (default 0) |
+| ufo-core | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo-core | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core | ButtonA | `BUTTON_A` | Button 1 |
 | ufo-core-simple | freq | `PARAMETER_A` | Knob 1 + CV in 1 |
 | ufo-core-simple | exp1 | `PARAMETER_B` | Knob 2 + CV in 2 |
 | ufo-core-simple | expc | `PARAMETER_C` | Knob 3 + CV in 3 |
 | ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob 4 + CV in 4 |
 | ufo-core-simple | oneshot | `PARAMETER_E` | Knob 5 |
 | ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
+| ufo-core-simple | ButtonA | `BUTTON_A` | Button 1 |
 | volt-drama | drive | `PARAMETER_A` | Knob 1 + CV in 1 |
 | volt-drama | cutoff | `PARAMETER_B` | Knob 2 + CV in 2 |
 | volt-drama | feedback | `PARAMETER_C` | Knob 3 + CV in 3 |
@@ -835,12 +880,27 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | Port 13 (encoder 3, select) |
 | ufo | unipolar | `PARAMETER_AF` | Port 14 (encoder 3, select) |
 | ufo | trig | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| ufo | ButtonA | `BUTTON_A` | none (no buttons; trig on port 15) |
+| ufo-core | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
+| ufo-core | lfosel | `PARAMETER_B` | Port 2 (encoder 1, select) |
+| ufo-core | exp1 | `PARAMETER_C` | Port 3 (encoder 2 at load) |
+| ufo-core | exp2 | `PARAMETER_D` | Port 4 (encoder 2, select) |
+| ufo-core | gain | `PARAMETER_E` | Port 5 (encoder 3 at load) |
+| ufo-core | expc | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| ufo-core | offset | `PARAMETER_AB` | Port 10 (encoder 1, select) |
+| ufo-core | oneshot | `PARAMETER_AC` | Port 11 (encoder 2, select) |
+| ufo-core | shotnumbers | `PARAMETER_AD` | Port 12 (encoder 2, select) |
+| ufo-core | invert | `PARAMETER_AE` | Port 13 (encoder 3, select) |
+| ufo-core | unipolar | `PARAMETER_AF` | Port 14 (encoder 3, select) |
+| ufo-core | trig | `PARAMETER_AG` | Port 15 (encoder 4, select) |
+| ufo-core | ButtonA | `BUTTON_A` | none (no buttons; trig on port 15) |
 | ufo-core-simple | freq | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | ufo-core-simple | exp1 | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | ufo-core-simple | expc | `PARAMETER_C` | Port 3 (encoder 2 at load) |
 | ufo-core-simple | shotnumbers | `PARAMETER_D` | Port 4 (encoder 2, select) |
 | ufo-core-simple | oneshot | `PARAMETER_E` | Port 5 (encoder 3 at load) |
 | ufo-core-simple | trig | `PARAMETER_AA` | Port 9 (encoder 1, select) |
+| ufo-core-simple | ButtonA | `BUTTON_A` | none (no buttons; trig on port 9) |
 | volt-drama | drive | `PARAMETER_A` | Port 1 (encoder 1 at load) |
 | volt-drama | cutoff | `PARAMETER_B` | Port 2 (encoder 1, select) |
 | volt-drama | feedback | `PARAMETER_C` | Port 3 (encoder 2 at load) |
@@ -1045,12 +1105,27 @@ with their defaults and "not on the Modular", and no control.
 | ufo | invert | `PARAMETER_AE` | none (default 0) |
 | ufo | unipolar | `PARAMETER_AF` | none (default 0) |
 | ufo | trig | `PARAMETER_AG` | none (default 0) |
+| ufo | ButtonA | `BUTTON_A` | Button 1 + gate in 1 |
+| ufo-core | freq | `PARAMETER_A` | Knob + CV A |
+| ufo-core | lfosel | `PARAMETER_B` | Knob + CV B |
+| ufo-core | exp1 | `PARAMETER_C` | Knob + CV C |
+| ufo-core | exp2 | `PARAMETER_D` | Knob + CV D |
+| ufo-core | gain | `PARAMETER_E` | none (default 1) |
+| ufo-core | expc | `PARAMETER_AA` | none (default 1) |
+| ufo-core | offset | `PARAMETER_AB` | none (default 0) |
+| ufo-core | oneshot | `PARAMETER_AC` | none (default 0) |
+| ufo-core | shotnumbers | `PARAMETER_AD` | none (default 1) |
+| ufo-core | invert | `PARAMETER_AE` | none (default 0) |
+| ufo-core | unipolar | `PARAMETER_AF` | none (default 0) |
+| ufo-core | trig | `PARAMETER_AG` | none (default 0) |
+| ufo-core | ButtonA | `BUTTON_A` | Button 1 + gate in 1 |
 | ufo-core-simple | freq | `PARAMETER_A` | Knob + CV A |
 | ufo-core-simple | exp1 | `PARAMETER_B` | Knob + CV B |
 | ufo-core-simple | expc | `PARAMETER_C` | Knob + CV C |
 | ufo-core-simple | shotnumbers | `PARAMETER_D` | Knob + CV D |
 | ufo-core-simple | oneshot | `PARAMETER_E` | none (default 0) |
 | ufo-core-simple | trig | `PARAMETER_AA` | none (default 0) |
+| ufo-core-simple | ButtonA | `BUTTON_A` | Button 1 + gate in 1 |
 | volt-drama | drive | `PARAMETER_A` | Knob + CV A |
 | volt-drama | cutoff | `PARAMETER_B` | Knob + CV B |
 | volt-drama | feedback | `PARAMETER_C` | Knob + CV C |

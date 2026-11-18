@@ -26,12 +26,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m ufo` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m ufo` (tools/owl-build), 2026-11-18, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 59548 | 59548 | 55476 | 151224 | 150344 | 71609 |
-| gen | 29844 | 29844 | 27428 | 151160 | 150264 | 68201 |
+| faust | 59860 | 59860 | 55716 | 151224 | 150344 | 71640 |
+| gen | 30228 | 30228 | 27620 | 151160 | 150264 | 68531 |
 
 ## Notes
 
@@ -68,4 +68,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   frequency steps, FM, triggers; 13 of its 14 settings, all but the mid-render `switch`) through the same float32
   hosts, Faust `det` and the export are bit-exact on every setting, finite, peak 1.0. The port does not call
   `keep()`.
+- The trigger is the larger of the parameter trig (AG) and button B1 on both routes (`docs/decisions.md` D68,
+  issue ff2d6b1a, 2026-11-18): the Faust route's `button("ButtonA [OWL:B1]")`, the Gen route's export parameter
+  ButtonA, which GenPatch maps to BUTTON_A by its name. Native rows re-rendered: bit-exact (also with ButtonA 1,
+  one-shot, 7 Hz).
 <!-- /notes -->

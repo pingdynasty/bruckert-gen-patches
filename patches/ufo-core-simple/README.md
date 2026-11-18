@@ -20,12 +20,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m ufo-core-simple` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m ufo-core-simple` (tools/owl-build), 2026-11-18, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 50220 | 50220 | 48828 | 151176 | 150280 | 58017 |
-| gen | 20268 | 20268 | 18620 | 151384 | 133976 | 56256 |
+| faust | 50268 | 50268 | 48940 | 151176 | 150280 | 58014 |
+| gen | 20588 | 20588 | 18812 | 151384 | 133976 | 56507 |
 
 ## Notes
 
@@ -33,9 +33,10 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 Adaptation (G1, 6 in / 1 out to 2 / 2, as ufo's in D46; D63): the port is ufo's
 phase core. Its frequency (in1) and its trigger (in6, a rising edge above 0.5 resets the phase or restarts a
 one-shot) are control signals an OWL would feed with audio, so they become the parameters freq (0.01..1000 Hz,
-default 1 Hz, the D4 log taper, as ufo's) and trig (0/1), on both routes; on the Faust route the trigger is also
-the first button (`[OWL:B1]`: the pushbutton, or the gate / trigger in where a device has one), which the Gen route
-cannot do (GenPatch maps a button by the gen~ parameter's name only, D48). in2..in5 add to exp1, expc, oneshot and
+default 1 Hz, the D4 log taper, as ufo's) and trig (0/1), on both routes; the trigger is also
+the first button (`[OWL:B1]`: the pushbutton, or the gate / trigger in where a device has one) on both routes (D68,
+issue ff2d6b1a): the Faust route's `button("ButtonA [OWL:B1]")`, the Gen route's export parameter ButtonA, which
+GenPatch maps to BUTTON_A by its name; the trigger is the larger of trig and the button. in2..in5 add to exp1, expc, oneshot and
 shotnumbers in the port; they are 0 here, and the knobs give each parameter its whole range. The audio inputs are
 not read; out 1 and out 2 both carry the phase. oneshot is stepped (D39, menu2 / GEN_SCALE_INT, 2): the core
 selects with int(oneshot + 1), which a 12-bit knob never takes to the one-shot mode. The ids by importance: freq A,

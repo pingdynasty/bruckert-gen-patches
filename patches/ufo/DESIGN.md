@@ -34,14 +34,15 @@ stepped parameters on both routes (D39).
 | unipolar | AF | 0 .. 1 | | 0 | int | maps the output to 0..1 (on in the top half, D39) |
 | trig | AG | 0 .. 1 | | 0 | linear | the trigger (audio in 2 in the source, G1): a rising edge above 0.5 restarts the cycle |
 
-freq has a log taper (D4): 1 Hz at 40% of the travel, 10 Hz at 60%, 100 Hz at 80%. On the Faust route the
-trigger is also the first button (`[OWL:B1]`: `BUTTON_A`, the pushbutton): the button and trig are ORed.
+freq has a log taper (D4): 1 Hz at 40% of the travel, 10 Hz at 60%, 100 Hz at 80%. On both routes the
+trigger is also the first button (`ButtonA`, `[OWL:B1]`: `BUTTON_A`, the pushbutton; D68): the trigger is the
+larger of the button and trig.
 
 ## Inputs and outputs
 
 - Audio in 1, 2: not used (G1). In the source in 1 is the frequency in Hz and in 2 the trigger; on an OWL they
   carry audio near 0, so as ported the LFO ran at its floor, 0.0001 Hz. The frequency is now the parameter
-  freq and the trigger the parameter trig, and on the Faust route also the first button: the Modular's
+  freq and the trigger the parameter trig, and on both routes also the first button: the Modular's
   pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1
   and gate in 1. The Magus has no button; its port 15 (trig) takes a gate as 0-10 V CV (above 5 V).
 - Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (G1): the source has one output, and a copy on
@@ -57,15 +58,15 @@ trigger is also the first button (`[OWL:B1]`: `BUTTON_A`, the pushbutton): the b
 
 freq, lfosel, exp1 and exp2 on knobs A-D with their CV: the rate, the waveform and the two curves. CV on freq
 is exponential (the log taper), so a CV sweeps the rate by octaves. The pushbutton and the push gate in restart
-the cycle (the trigger button, Faust route). gain (1), expc (1), offset (0), the one-shot mode and the switches
-stay at their defaults: a free-running, full-scale, bipolar LFO. Platform OWL1 (D1): the Faust build is 59548
-bytes at -O3 (5.9K under 64K), and the heap a few hundred bytes.
+the cycle (the trigger button). gain (1), expc (1), offset (0), the one-shot mode and the switches
+stay at their defaults: a free-running, full-scale, bipolar LFO. Platform OWL1 (D1): the Faust build is 59860
+bytes at -O3 (5.5K under 64K), and the heap a few hundred bytes.
 
 ### Genius
 
 Encoder 1 on freq and encoder 2 on lfosel at load; every other parameter by encoder select. CV A in and B in go
 to exp1 and exp2, the first two names in alphabetical order (D11): CV bends the curves; reassign CV A to freq on
-the device's assign page for CV over the rate. Button A and trigger in A restart the cycle (Faust route).
+the device's assign page for CV over the rate. Button A and trigger in A restart the cycle.
 
 ### Witch
 
@@ -103,15 +104,16 @@ cycle. The rest at their defaults.
 | invert | AE | none (default 0) | Encoder (select) | none (default 0) | Port 13 (encoder 3, select) | none (default 0) |
 | unipolar | AF | none (default 0) | Encoder (select) | none (default 0) | Port 14 (encoder 3, select) | none (default 0) |
 | trig | AG | none (default 0) | Encoder (select) | none (default 0) | Port 15 (encoder 4, select) | none (default 0) |
+| ButtonA | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; trig on port 15) | Button 1 + gate in 1 |
 
-The trigger button (Faust route, `BUTTON_A`) is not a parameter: the Modular's pushbutton and push gate in, the
-Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 and gate in 1.
+ButtonA, the trigger button (`BUTTON_A`, both routes, D68), is not a parameter (no OWL parameter id).
 
 ## Adaptations
 
 - The frequency and the trigger, audio inputs in the source, are the parameters freq (0.01..1000 Hz, default
-  1, log, D4) and trig (0/1), on both routes (G1: extra inputs become parameters); on the Faust route trig is
-  ORed with the first button. The audio inputs are not used, and out 2 repeats out 1. The Gen route's export is
+  1, log, D4) and trig (0/1), on both routes (G1: extra inputs become parameters); the trigger is the larger
+  of trig and the first button, ButtonA (D68, issue ff2d6b1a): the Faust route's `button("ButtonA [OWL:B1]")`,
+  on the Gen route an export parameter ButtonA, which GenPatch maps to BUTTON_A by its name. The audio inputs are not used, and out 2 repeats out 1. The Gen route's export is
   edited by hand for it (a MODEL_FIXES "gen" entry in `scripts/prepare-patch.py`). The input made a parameter is D46, the hand-edited export D47.
 - The menus: lfosel, oneshot, invert and unipolar are chosen by int(x + 1), which a 12-bit OWL parameter never
   takes to the last entry. They are stepped parameters on both routes (D39, as D26): `menu6` and `menu2` on the
@@ -129,12 +131,13 @@ Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1 an
 **Faust** (D48). With freq and trig as parameters
 and the menus stepped, the routes are bit-exact in float32 (`results/native.md`: at the defaults, and checked
 at random smooth at 3.7 Hz; square, inverted, unipolar, gain 0.6, offset 10; random at 200 Hz with exp1 3 and
-exp2 0.5), and `tools/native/check-steps.py ufo` gives the same entry on both at every knob position. On the
-host they cost 14.0 (Faust) against 18.6 (Gen) ns/sample, under 0.1% of real time; on the Genius (v22.4.0,
-block 128, `results/device-genius.md`) 7% and 6% CPU. Both fit every platform: Faust 59548 bytes on OWL1 and
-OWL2 and 55476 on OWL3, Gen 29844 and 27428 (limits 64K, 144K, 512K); the heap is a few hundred bytes
-(`results/heap.md`). What decides is the trigger: the Faust route also puts it on the first button
-(`[OWL:B1]`), the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's
-and Lich's button 1; GenPatch maps a gen~ parameter to a button only by the names `Push`, `ButtonA` ..., so on
-the Gen route trig is a parameter only. Renaming the export's trig to such a name would let the Gen route
-reconsider; until then the choice is settled.
+exp2 0.5; with ButtonA held, one-shot, 7 Hz), and `tools/native/check-steps.py ufo` gives the same entry on both
+at every knob position. On the host they cost 16.2 (Faust) against 19.2 (Gen) ns/sample (2026-11-18), under 0.1%
+of real time; on the Genius (v22.4.0, block 128, `results/device-genius.md`, before the Gen route's ButtonA) 7%
+and 6% CPU. Both fit every platform: Faust 59860 bytes on OWL1 and OWL2 and 55716 on OWL3, Gen 30228 and 27620
+(limits 64K, 144K, 512K); the heap is a few hundred bytes (`results/heap.md`). D48 chose Faust for the trigger,
+which only the Faust route put on the first button; since D68 (issue ff2d6b1a) both routes read ButtonA, so the
+routes play alike on every device and the trigger no longer decides. Faust is kept: the cost differs by a point
+on the Genius one way and by 3 ns/sample on the host the other, the Faust build keeps 5.5K under OWL1's 64K, and
+the web page and device rows already use it. Provisional on an OWL2 device row (Witch, Magus, Lich at 168 MHz),
+where 7% on the Genius is about 20%: still far under the limit on either route.
