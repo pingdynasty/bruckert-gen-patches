@@ -111,7 +111,7 @@ one-shot and at 1000 Hz, README, and with ButtonA held, one-shot, 7 Hz), cost 5.
 ns/sample on the host (2026-11-18) and 3% CPU each on the Genius (v22.4.0, block 128, `results/device-genius.md`,
 before the Gen route's ButtonA). Both fit every platform: Faust 50268 bytes on OWL1 and OWL2 and 48940 on OWL3,
 Gen 20588 and 18812 (limits 64K, 144K, 512K); the heap is 100 and 396 bytes. D66 chose Faust for the trigger, as
-D48 for ufo, which only the Faust route put on the first button; since D68 (issue ff2d6b1a) both routes read
+D48 for ufo, which only the Faust route put on the first button; since D79 (issue ff2d6b1a) both routes read
 ButtonA, the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's and Lich's
 button 1, so the trigger no longer decides. Faust is kept: the cheaper on the host, the same on the Genius, and
 the route the web page and device rows already use.

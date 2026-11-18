@@ -160,20 +160,20 @@ second gate out) and the hit tap's amplitude, and the jack each drives on each d
 
 ## Route
 
-**Gen**, provisional. The routes agree within 0.0021, at the first sample of each tap's arrival only (a read
+**Gen**, provisional (D75). The routes agree within 0.0021, at the first sample of each tap's arrival only (a read
 fraction quantized to the float32 ulp of the ring index, D70; `results/native.md`), so agreement does not
 decide. The host cost is 1084.6 (Faust) against 1397.1 (Gen) ns/sample, 5.2% and 6.7% of real time on an Apple
 M1 Pro: twenty times the dearest other model (aether-particle's Faust route, 0.56%). Over the 46 rows measured on
 both the host and the Genius, the Genius's CPU % is 18 to 125 times the host's % of real time (about 30 or more
 for every model over 1% on the Genius); at 30 to 90 times, delays-delays would take 150 to 600% of a Genius
 (v22.4.0, OWL3, 480 MHz) on either route: the 64 ladders, each with a tanh and an exp a sample, and 64
-interpolated reads. So neither route is loaded (`results/device-genius.md`: not run), and the 168 MHz OWL2
+interpolated reads. So neither route is loaded (D77, `results/device-genius.md`: not run), and the 168 MHz OWL2
 devices are further over. With no route that runs, the builds decide: the Gen route builds for OWL1, OWL2 and
 OWL3 (33156, 33156 and 31036 bytes); the Faust route only for OWL3 (197244 bytes, the 32 taps unrolled), over
 OWL2's 144K at -O3 by 52680 bytes. The Faust route would fit OWL2 at `-Os -ffast-math` (121052 bytes), but
 `tools/owl-build` keeps -Os for OWL1 only (D23): an OWL2 Faust build of a patch that cannot run on a 168 MHz
 F427 gains nothing, and -Os on OWL2 would change other models' OWL2 builds or need a per-model option. So the
-Faust route is not built for OWL2 and the Witch, Magus and Lich get the Gen route on either platform. The heap is
+Faust route is not built for OWL2 (D76) and the Witch, Magus and Lich get the Gen route on either platform. The heap is
 the same (Faust 3151496, Gen 3148596 bytes; OWL2 and OWL3 have 8M). The Faust route's held gates (5.3 ms
 against one block) and its lower host cost would favour it if a lighter adaptation (fewer taps or one ladder a
 tap) ran on the Genius: that adaptation and its Genius rows would settle the route.

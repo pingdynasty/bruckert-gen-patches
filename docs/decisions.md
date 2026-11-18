@@ -861,3 +861,58 @@ output parameters listed with io output, PUSH outputs left out. For server build
 feature/bruckert gains room for 40 parameters in PatchMetadata (`b993c2cf`) and GenPatch leaves the outputs to
 the output map when a metadata.h is present (`c3f68a56`). What the server itself would need (device control past
 H, per-model Faust options, OWL3) is escalation ESC4 (issue 9b1f72b8), for the operator.
+
+## D75. delays-delays's route: Gen, provisional (2026-11-18)
+
+Proposed by task design-delays (cycle 12), numbered by the Curator. The routes agree within 0.0021 (D70) and
+both are estimated over 100% of the Genius (D77), so neither agreement nor CPU decides. Gen is the only route
+that builds for OWL1, OWL2 and OWL3 (33156, 33156, 31036 bytes); Faust builds only for OWL3 (197244, D76). A
+lighter adaptation (backlog a653ddb0) and its Genius rows settle it; Faust would be favoured there for its held
+5.3 ms gates and its 22% lower host cost. `patches/delays-delays/DESIGN.md`.
+
+## D76. delays-delays's Faust route is not built for OWL2 (2026-11-18)
+
+Proposed by task design-delays (cycle 12), numbered by the Curator; settles what D71 left to the design task.
+The Faust route is over OWL2's 144K at -O3 (197244 bytes); it would fit at -Os (121052), but `tools/owl-build`
+keeps -Os on OWL1 only (D23): an OWL2 Faust build of a patch that cannot run on a 168 MHz F427 gains nothing,
+and -Os on OWL2 would change other models' builds or need a per-model option. The Witch, Magus and Lich get the
+Gen route on either platform.
+
+## D77. delays-delays is not loaded on any device as ported (2026-11-18)
+
+Proposed by task design-delays (cycle 12), numbered by the Curator. Its native cost is 5.2% (Faust) and 6.7%
+(Gen) of real time on the host, twenty times the dearest other model; on the other models the Genius CPU % is
+30..90 times the host's, so delays-delays would take an estimated 150..600% of a Genius (64 ladders with a tanh
+and an exp a sample). Under the hardware rule (load only builds well under 100%) its Genius rows are `not-run`
+with the estimate (`results/device-genius.md`) until a lighter adaptation's native cost says otherwise.
+
+## D78. ufo-core's route: Faust, provisional (2026-11-18)
+
+Proposed by task design-ufocore (cycle 12), numbered by the Curator. Both routes are bit-exact, fit every
+platform and read button B1 (D73), so the trigger does not decide. Faust costs about half of Gen on the host
+(13.8 against 24.6 ns/sample) and is ufo's route, the same program. A Genius row of both routes (backlog
+048d43d1) settles it. `patches/ufo-core/DESIGN.md`.
+
+## D79. ufo and ufo-core-simple read button B1 on both routes (2026-11-18)
+
+Proposed by task design-ufocore (cycle 12, issue ff2d6b1a), numbered by the Curator; extends D68 and D73 to ufo
+and ufo-core-simple and amends the reasons of D48 and D66. The trigger is the larger of trig and ButtonA on both
+routes (Faust `button("ButtonA [OWL:B1]")`, the Gen export parameter ButtonA through `gen_button_edits`); native
+rows stay bit-exact. Their routes stay Faust, now for cost and continuity rather than the trigger: ufo Faust 16.2
+against Gen 19.2 ns/sample on the host (Genius 7% against 6%), ufo-core-simple 5.1 against 8.6 (3% each). Their
+Gen Genius rows predate ButtonA (backlog 048d43d1).
+
+## D80. The web page never prints a mapping on the panel (2026-11-18)
+
+Proposed by task web-panels1 (cycle 12, issue 818e719a), numbered by the Curator. A device panel shows only what
+the device prints. A mapped control is shown by a highlight (a knob's value arc, a jack's ring, an encoder's
+dot), its tooltip (parameter, id, value) and a legend under the panel, linked both ways to the mapping table;
+unmapped controls are dimmed. The same on every device: the Witch (7909e08c) and Lich (5ca7dc0a) build on it.
+
+## D81. Panel colours, caps and fonts follow the product photos (2026-11-18)
+
+Proposed by task web-panels1 (cycle 12, issue 818e719a), numbered by the Curator. Positions and print come from
+Rebel Technology's drawings (`web/README.md`); colours, knob caps and fonts, which the line drawings lack, from
+the rebeltech.org product photos, and the photo wins where the two differ (the Genius title font). Modular and
+Genius: aluminium, black print, white knobs; Magus: black with white encoders. The web of lines on the Magus
+desktop photo, absent from MagusEurorack.svg, is not drawn (revisit with the Witch's line art, 7909e08c).

@@ -136,7 +136,7 @@ at every knob position. On the host they cost 16.2 (Faust) against 19.2 (Gen) ns
 of real time; on the Genius (v22.4.0, block 128, `results/device-genius.md`, before the Gen route's ButtonA) 7%
 and 6% CPU. Both fit every platform: Faust 59860 bytes on OWL1 and OWL2 and 55716 on OWL3, Gen 30228 and 27620
 (limits 64K, 144K, 512K); the heap is a few hundred bytes (`results/heap.md`). D48 chose Faust for the trigger,
-which only the Faust route put on the first button; since D68 (issue ff2d6b1a) both routes read ButtonA, so the
+which only the Faust route put on the first button; since D79 (issue ff2d6b1a) both routes read ButtonA, so the
 routes play alike on every device and the trigger no longer decides. Faust is kept: the cost differs by a point
 on the Genius one way and by 3 ns/sample on the host the other, the Faust build keeps 5.5K under OWL1's 64K, and
 the web page and device rows already use it. Provisional on an OWL2 device row (Witch, Magus, Lich at 168 MHz),

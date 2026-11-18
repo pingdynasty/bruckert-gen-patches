@@ -133,7 +133,7 @@ ButtonA, the trigger button (`BUTTON_A`, both routes, D73), is not a parameter (
 
 ## Route
 
-**Faust**, provisional (PROPOSED, task design-ufocore). The routes are bit-exact in float32 at the defaults with
+**Faust**, provisional (D78). The routes are bit-exact in float32 at the defaults with
 deterministic noise (`results/native.md`, both patched sources), and `tools/native/check-steps.py ufo-core
 --ranges` gives the same entry and value on both at every knob position. Both fit every platform: Faust 59876
 bytes on OWL1 and OWL2 and 55740 on OWL3, Gen 26676 and 24260 (limits 64K, 144K, 512K); the heap is 268 and 720
