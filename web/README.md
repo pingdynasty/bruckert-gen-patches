@@ -10,7 +10,8 @@ page cannot load them). Locally, bound to this machine only:
 
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
-then open http://127.0.0.1:8770/ in a desktop browser (Chrome, Firefox or Safari) and press **Play**.
+then open http://127.0.0.1:8770/ in a desktop browser and press **Play**. Tested in Chrome (headless, `tools/webtest`);
+Firefox and Safari are not tested yet.
 
 ## How it works
 
