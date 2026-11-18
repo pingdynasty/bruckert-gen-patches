@@ -89,7 +89,13 @@ Firefox and Safari are not tested yet.
 runs the page in headless Chrome (CHROME=<path> if it is not in the usual place; Node 22 or later) on every
 model, route and device view: the build loads and registers every parameter with the page's default, the panel
 draws, a mapped control moves its parameter in the patch and a double-click restores it, and the output is above
--80 dBFS. It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
+-80 dBFS. A model that reads the buttons shows them in its buttons table, and where the device has the first
+button, pressing it on the drawing does what its kind in the data says (`buttons[].kind`, scripts/web-data.py
+BUTTON_KINDS, issue 2fa19418): a `trigger` button (bernoulli-gate, poisson-cloud) fires a model that is silent
+before the press with the input silent; a `reset` button (ufo, ufo-core, ufo-core-simple, free-running LFOs)
+restarts the phase: the test runs the LFO at 1 Hz from a press, stops it (freq at its minimum) half a cycle on,
+and checks the output is quiet without a press and jumps on the next one (a `stop` button, poisson-cloud's
+ButtonB, ends a burst before a trigger test). It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
 `build/webtest/results.json`; about ten seconds per model and route. Not part of `make check` (it needs Chrome).
 Chrome runs with `--disable-audio-output`: the page renders into Chrome's fake output stream, in real time, so
 the test does not need a working sound device on the host (on 2026-11-18 the Mac's output stopped pulling audio

@@ -14,7 +14,11 @@
 //   - an adapted model's output parameters (data: outputs) register with their names, and its outputs table
 //     shows a row per output with the device's jack and a value (outputs_seen: those not 0 or off at a read);
 //   - a model that reads the device buttons (data: buttons, issue a13e3dbd) shows them in its buttons table, and
-//     on a device with the first button, pressing it on the drawing with the input silent triggers the model;
+//     on a device with the first button, pressing it on the drawing does what its kind says (data: kind, issue
+//     2fa19418): a trigger button (bernoulli-gate, poisson-cloud) fires the model, silent before with the input
+//     silent; a reset button (ufo, ufo-core, ufo-core-simple: free-running LFOs) restarts the phase: with the
+//     LFO stopped half a cycle from its start (freq at 1 Hz, then its minimum) the output is quiet without a
+//     press and jumps on the press;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device) and a summary on stdout. Default DIR:
 // build/webtest. --shots also saves a PNG of each device panel, DIR/<model>.<route>.<device>.png. Exit 0 if every check passed, 1 if one failed, 2 on a setup error (no Chrome, no page).
@@ -62,7 +66,7 @@ function args(argv) {
 }
 function usage() {
   const src = fs.readFileSync(__filename, "utf8").split("\n");
-  console.error(src.slice(1, 20).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  console.error(src.slice(1, 24).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(2);
 }
 
@@ -283,9 +287,17 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   if (s.ctx.state !== "running") out.problems.push("audio context " + s.ctx.state);
   if (!(window.__wt.peak > 1e-4)) out.problems.push("output peak " + out.peak_dbfs + " dBFS, not above -80");
   // the buttons a model reads (data: buttons, issue a13e3dbd): the buttons table shows each one's control on
-  // this device, and where the device has the first button, pressing it on the drawing triggers the model with
-  // the input silent (a pulse on the audio outputs); poisson-cloud's running burst is stopped first, by its
-  // BUTTON_B sent to the build directly (the Modular has no second button)
+  // this device, and where the device has the first button, pressing it on the drawing does what its kind
+  // (data: buttons[].kind, issue 2fa19418) says:
+  //   trigger: with the input silent the model is silent, and the press fires it (a pulse on the audio outputs);
+  //     a running burst (poisson-cloud) is stopped first, by its "stop" button sent to the build directly (the
+  //     Modular has no second button);
+  //   reset: the model runs free (an LFO, never silent) and the press restarts its phase. The test sets the
+  //     rate (the parameter freq, sent to the build directly) to 1 Hz, presses (phase 0), waits half a period
+  //     of the audio clock (phase 0.5), sets the rate to its minimum (0.01 Hz: the output stands still, and the
+  //     page's 5 Hz DC blocker takes it to silence), and checks that a window without a press stays quiet and
+  //     that the press then makes a jump (phase 0.5 back to 0: a step of the output, the full scale of a cosine
+  //     or a ramp); the rate is restored after.
   const bs = s.model.buttons || [];
   if (bs.length) {
     const rows = [...document.getElementById("buttons").children];
@@ -299,28 +311,62 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     if (first && !first.devices[${JSON.stringify(dev)}].startsWith("none")) {
       const g = [...svg.querySelectorAll("g.button")].find((x) => ((x.querySelector("title") || {}).textContent || "").includes("BUTTON_A"));
       if (!g) out.problems.push("no button of the drawing presses BUTTON_A");
-      else {
-        const port = s.node.port;
+      else if (first.kind !== "trigger" && first.kind !== "reset") {
+        out.problems.push("button test: " + first.name + " has kind " + first.kind + ", not trigger or reset");
+      } else {
+        const port = s.node.port, what = first.devices[${JSON.stringify(dev)}];
+        // the audio clock, not the page's: a press lands at the next block, and a lagging render stays in step
+        const until = async (t) => { const t0 = Date.now(); while (s.ctx.currentTime < t && Date.now() - t0 < 5000) await sleep(10); };
         port.postMessage({ type: "source", kind: "silence" });
-        const stop = bs.find((b) => b.id === "BUTTON_B");
-        if (stop) {
-          port.postMessage({ type: "button", ids: [stop.button], value: true });
-          await sleep(150);
-          port.postMessage({ type: "button", ids: [stop.button], value: false });
+        let rate = null, restore = null;
+        if (first.kind === "trigger") {
+          const stop = bs.find((b) => b.kind === "stop");
+          if (stop) {
+            port.postMessage({ type: "button", ids: [stop.button], value: true });
+            await sleep(150);
+            port.postMessage({ type: "button", ids: [stop.button], value: false });
+          }
+          await sleep(400);
+        } else {
+          rate = s.model.parameters.find((p) => p.name === "freq" && p.unit === "Hz");
+          if (!rate) out.problems.push("button test: a reset button, but no parameter freq (Hz) to set the rate");
+          else {
+            const r = rate.routes[s.loaded.route], at = (hz) => r.min > 0 && rate.scale === "log"
+              ? Math.log(hz / r.min) / Math.log(r.max / r.min) : (hz - r.min) / (r.max - r.min);
+            restore = s.values[rate.pid];
+            port.postMessage({ type: "param", pid: rate.pid, value: at(1) });
+            await sleep(100);
+            const t0 = s.ctx.currentTime;
+            port.postMessage({ type: "button", ids: [first.button], value: true });
+            await until(t0 + 0.1);
+            port.postMessage({ type: "button", ids: [first.button], value: false });
+            await until(t0 + 0.5);
+            port.postMessage({ type: "param", pid: rate.pid, value: 0 });
+            await until(t0 + 0.9);
+          }
         }
-        await sleep(400);
         window.__wt.peak = 0;
-        await sleep(250);
+        await until(s.ctx.currentTime + 0.25);
+        await sleep(60); // the meter message of the window's last block
         const quiet = window.__wt.peak;
+        window.__wt.peak = 0;
         g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         await sleep(200);
         const shown = (rows[bs.indexOf(first)] || { lastChild: {} }).lastChild.textContent;
         g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
         await sleep(250);
-        out.button = { quiet_peak: quiet, peak: window.__wt.peak, shown };
-        if (!(quiet <= 1e-4)) out.problems.push("button test: the output is not silent before the press (peak " + quiet + ")");
-        // a full-scale pulse, through the page's output gain (-6 dB at the default)
-        if (!(window.__wt.peak > 0.1)) out.problems.push("button test: pressing " + first.devices[${JSON.stringify(dev)}] + " did not trigger (peak " + window.__wt.peak + ")");
+        out.button = { kind: first.kind, quiet_peak: quiet, peak: window.__wt.peak, shown };
+        if (first.kind === "trigger") {
+          if (!(quiet <= 1e-4)) out.problems.push("button test: the output is not silent before the press (peak " + quiet + ")");
+          // a full-scale pulse, through the page's output gain (-6 dB at the default)
+          if (!(window.__wt.peak > 0.1)) out.problems.push("button test: pressing " + what + " did not trigger (peak " + window.__wt.peak + ")");
+        } else if (rate) {
+          // the stopped LFO is quiet without a press (under -40 dBFS), and the reset's step (half the full scale
+          // of a ramp, the full scale of a cosine, through the -6 dB output gain) far above it
+          if (!(quiet <= 0.01)) out.problems.push("button test: the stopped LFO is not quiet without a press (peak " + quiet + ")");
+          if (!(window.__wt.peak > 0.1 && window.__wt.peak > 10 * quiet)) out.problems.push("button test: pressing " + what + " did not reset the phase (peak " + window.__wt.peak + ", " + quiet + " without the press)");
+          port.postMessage({ type: "param", pid: rate.pid, value: restore });
+        }
         if (shown !== "pressed") out.problems.push("button test: the buttons table did not show " + first.name + " pressed");
         port.postMessage({ type: "source", kind: s.source });
       }

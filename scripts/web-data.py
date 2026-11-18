@@ -18,7 +18,7 @@ delete web/patches/*.js). Nothing about a model is written by hand: for each one
 An adapted model also gets its routed outputs (params.json "outputs" and the output rows of docs/mappings.md,
 D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right); a model
 that reads the device buttons its `buttons` (params.json "buttons" and the button rows of docs/mappings.md,
-issue a13e3dbd: each with its control per device). It
+issue a13e3dbd: each with its control per device, and its kind, BUTTON_KINDS: trigger, reset or stop). It
 copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
 web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
 an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
@@ -278,16 +278,33 @@ def model_outputs(model, pj, jacks):
 # button number (OpenWareMidiControl.h: BUTTON_A..D 4..7), which the device drawings' buttons press
 BUTTON_IDS = {"B1": "BUTTON_A", "B2": "BUTTON_B", "B3": "BUTTON_C", "B4": "BUTTON_D"}
 
+# What each button does (issue 2fa19418), as each model's DESIGN.md says, for tools/webtest's button test:
+#   trigger  the model is silent with the input silent until a press fires it (a pulse, a burst);
+#   reset    a free-running model whose press restarts its phase (a jump of the output, the ramp from its start);
+#   stop     a press ends what a trigger started.
+# Kept here, not in params.json, as scripts/prepare-patch.py writes params.json's buttons. A model with a button
+# missing here is an error: a new button needs its kind.
+BUTTON_KINDS = {
+    "bernoulli-gate": {"ButtonA": "trigger"},  # tosses the coin: pulse A or B
+    "poisson-cloud": {"ButtonA": "trigger", "ButtonB": "stop"},  # starts a burst; ends it
+    "ufo": {"ButtonA": "reset"},  # the trigger: restarts the cycle (D68)
+    "ufo-core": {"ButtonA": "reset"},  # the trigger: restarts the cycle (D73)
+    "ufo-core-simple": {"ButtonA": "reset"},  # the trigger: restarts the cycle (D68)
+}
+
 
 def model_buttons(model, pj, rows):
-    """The buttons a model reads, for the page: name, OwlProgram id, button number and the control on each
-    device (docs/mappings.md's button rows, parse_mappings(buttons=True))."""
+    """The buttons a model reads, for the page: name, OwlProgram id, button number, kind (BUTTON_KINDS) and the
+    control on each device (docs/mappings.md's button rows, parse_mappings(buttons=True))."""
     out = []
     for b in pj.get("buttons", []):
         bid = BUTTON_IDS.get(b["owl"])
         if not bid:
             raise SystemExit(f"web-data: {model}: button {b}")
-        e = {"name": b["name"], "id": bid, "button": 4 + "ABCD".index(bid[-1]), "devices": {}}
+        kind = BUTTON_KINDS.get(model, {}).get(b["name"])
+        if kind not in ("trigger", "reset", "stop"):
+            raise SystemExit(f"web-data: {model}: button {b['name']} has no kind in BUTTON_KINDS (trigger, reset, stop)")
+        e = {"name": b["name"], "id": bid, "button": 4 + "ABCD".index(bid[-1]), "kind": kind, "devices": {}}
         for d in DEVICES:
             got = [r for r in rows.get(d, []) if r[0] == model and r[1] == b["name"]]
             if len(got) != 1 or got[0][2] != bid:
