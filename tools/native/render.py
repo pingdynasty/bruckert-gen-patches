@@ -39,7 +39,8 @@ gives the Faust route the adapted program.
 Compilation. Renders: -O2 -ffp-contract=off (reproducible, no fused multiply-add). Timing: -O3 -ffast-math, the
 OwlProgram flags. Both: float, FAUSTFLOAT float, genlib with GENLIB_USE_FLOAT32 (t_sample float, as on ARM).
 
-Sources (read only): the Faust programs in --faust-dir (default: the vendored faust-gen-patches dsp/) and the
+Sources (read only): the Faust programs in --faust-dir (default: dsp/ of the faust-gen-patches checkout,
+$FAUST_GEN_PATCHES, else the loop's vendored copy when LOOP_ROOT is set) and the
 exports in --gen-dir (default: its ref/export/), with the model's metadata (export name, inputs, noise sites,
 extra renderer arguments) from its scripts/models/<model>.py. Build output: build/native/<model>/, each host
 rebuilt unless its stamp (<host>.stamp) records the same build: its commands, source paths and their contents
@@ -64,8 +65,10 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import results  # noqa: E402
 
-LOOP_ROOT = os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/bruckert-10km"))
-VENDOR = os.environ.get("FAUST_GEN_PATCHES", os.path.join(LOOP_ROOT, "vendor", "faust-gen-patches"))
+# The faust-gen-patches checkout (the sources): $FAUST_GEN_PATCHES, else the loop's vendored copy
+# ($LOOP_ROOT/vendor/faust-gen-patches) when LOOP_ROOT is set, else none (main() says what to set).
+VENDOR = os.environ.get("FAUST_GEN_PATCHES") or (
+    os.path.join(os.environ["LOOP_ROOT"], "vendor", "faust-gen-patches") if os.environ.get("LOOP_ROOT") else "")
 SR = 48000
 SILENT_DB = -120.0
 CXX = os.environ.get("CXX", "c++")
@@ -574,6 +577,9 @@ def main():
     ap.add_argument("--faust-dir", default=os.path.join(VENDOR, "dsp"))
     ap.add_argument("--gen-dir", default=os.path.join(VENDOR, "ref", "export"))
     args = ap.parse_args()
+    if not (VENDOR and os.path.isdir(os.path.join(VENDOR, "scripts", "models"))):
+        ap.error("the faust-gen-patches sources are not found (%s): set FAUST_GEN_PATCHES to a checkout of "
+                 "faust-gen-patches" % (VENDOR or "FAUST_GEN_PATCHES and LOOP_ROOT unset"))
     args.routes = [r for r in args.routes.split(",") if r]
     args.signals = [s for s in args.signals.split(",") if s]
     if not args.models:
