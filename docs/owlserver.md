@@ -148,9 +148,9 @@ outputs are 2 and 2 for every model.
 | pulsar-synth | 7: 0 f0, 1 formant_f, 2 duty_ratio, 4 wave_shape, 8 win_type, 3 masking, 9 pan_spread | - | - | - | 2 / 0 | - |
 | sature-delay | 9: 0 time, 1 fb, 4 tilt, 9 freq, 10 diff, 2 crush, 8 mode, 11 pingpong, 3 mix_bal | - | - | - | 4 / 0 | - |
 | tape-hysteresis | 7: 0 drive, 1 bias, 2 coercivity, 8 remanence, 9 speed_khz, 4 mix_pct, 3 gainout | - | - | - | 2 / 0 | - |
-| ufo | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | - | - | 7 / 0 | - |
+| ufo | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | 80 input ButtonA | - | 7 / 0 | - |
 | ufo-core | 12: 0 freq, 1 lfosel, 2 exp1, 8 expc, 3 exp2, 10 oneshot, 11 shotnumbers, 4 gain, 9 offset, 12 invert, 13 unipolar, 14 trig | - | 80 input ButtonA | - | 7 / 0 | - |
-| ufo-core-simple | 6: 1 exp1, 2 expc, 4 oneshot, 3 shotnumbers, 0 freq, 8 trig | - | - | - | 1 / 0 | - |
+| ufo-core-simple | 6: 1 exp1, 2 expc, 4 oneshot, 3 shotnumbers, 0 freq, 8 trig | - | 80 input ButtonA | - | 1 / 0 | - |
 | volt-drama | 11: 0 drive, 8 shape, 2 feedback, 3 time, 10 spread, 1 cutoff, 4 mix_global, 9 gainout, 11 uni_mix, 12 uni_detune, 13 uni_width | - | - | - | 6 / 0 | - |
 | volt-syphon | 16: 0 freq_main, 1 freq_main_amp, 8 freq_min, 9 freq_max, 2 autofollow, 4 mix, 10 gate, 3 sag, 12 tone, 11 instability, 13 compression, 14 selfmod, 15 gainout, 20 rise, 21 fall, 22 gate_gainin | - | - | - | 11 / 0 | - |
 | waveguide-string | 10: 0 freq, 1 detune, 2 decay_time, 3 damping, 4 stiffness, 8 pick_pos, 9 strike_res, 10 nl_bridge, 11 trig, 12 mix_pct | - | - | - | 5 / 0 | - |

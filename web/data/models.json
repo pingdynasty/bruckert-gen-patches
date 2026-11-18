@@ -8732,7 +8732,665 @@
       "text": "none (default 0)"
      }
     }
-   }
+   },
+   "buttons": [
+    {
+     "name": "ButtonA",
+     "id": "BUTTON_A",
+     "button": 4,
+     "devices": {
+      "Modular": "Pushbutton + push gate in",
+      "Genius": "Button A + trigger in A",
+      "Witch": "Button 1",
+      "Magus": "none (no buttons; trig on port 15)",
+      "Lich": "Button 1 + gate in 1"
+     }
+    }
+   ]
+  },
+  {
+   "model": "ufo-core",
+   "description": "The UFO LFO flattened for RNBO: ufo's program without its nested gen, every parameter with a signal inlet added to it, so that each can be modulated at audio rate. A phase accumulator runs at freq, is wrapped, multiplied by expc and bent by exp1, then read by one of six waveforms (lfosel: cosine, triangle, saw, square, a sample and hold of noise, and that S&H through a linear ramp over one period); the output is bent again by exp2, scaled by gain, shifted by offset, clipped to -1..1, and optionally inverted and made unipolar. A trigger restarts the cycle; in one-shot mode the phase runs shotnumbers cycles from each trigger, then holds. Slow sweeps, stepped random, shaped envelopes from a trigger, or an audio-rate waveshaped oscillator up to 1000 Hz. The source has twelve inputs (the frequency, ten offsets added to the parameters, the trigger) and one output. On OWL the frequency and the trigger are parameters and the offsets are 0 (D72), so the model computes what ufo does (the source's header says so, and the ids are ufo's): it is ufo with the trigger on the first button on both routes from the start (D73). Found while porting: the export dereferenced twelve input pointers where GenPatch gives two (D72).",
+   "route": "faust",
+   "route_chosen": true,
+   "files": {
+    "faust": "patches/ufo-core.faust.js",
+    "gen": "patches/ufo-core.gen.js"
+   },
+   "parameters": [
+    {
+     "name": "freq",
+     "id": "A",
+     "pid": 0,
+     "min": 0.01,
+     "max": 1000,
+     "init": 1,
+     "step": 0.001,
+     "unit": "Hz",
+     "scale": "log",
+     "does": "the LFO's rate (audio in 1 in the source, G1)",
+     "routes": {
+      "faust": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.01,
+       "max": 1000,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "lfosel",
+     "id": "B",
+     "pid": 1,
+     "min": 0,
+     "max": 5,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "the waveform: cos, triangle, saw, square, random (S&H), random smooth; six equal segments of the knob (D39)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 5,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 5,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "exp1",
+     "id": "C",
+     "pid": 2,
+     "min": 0.1,
+     "max": 20,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the phase curve: under 1 bends the cycle early, over 1 late",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "expc",
+     "id": "AA",
+     "pid": 8,
+     "min": 0,
+     "max": 4,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "cycles per period of the phase (2: two cycles)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 4,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 4,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "exp2",
+     "id": "D",
+     "pid": 3,
+     "min": 0.1,
+     "max": 20,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the output curve, on the waveform mapped to 0..1",
+     "routes": {
+      "faust": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      },
+      "gen": {
+       "min": 0.1,
+       "max": 20,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "oneshot",
+     "id": "AC",
+     "pid": 10,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "free running (off) or one-shot from each trigger (on); two halves of the knob (D39)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "shotnumbers",
+     "id": "AD",
+     "pid": 11,
+     "min": 0,
+     "max": 128,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the number of cycles a one-shot runs",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 128,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 128,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "gain",
+     "id": "E",
+     "pid": 4,
+     "min": 0,
+     "max": 10,
+     "init": 1,
+     "step": 0.01,
+     "unit": "",
+     "scale": "linear",
+     "does": "the depth, before the clip to -1..1 (over 1 flattens the peaks)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 10,
+       "init": 1
+      },
+      "gen": {
+       "min": 0,
+       "max": 10,
+       "init": 1
+      }
+     }
+    },
+    {
+     "name": "offset",
+     "id": "AB",
+     "pid": 9,
+     "min": -100,
+     "max": 100,
+     "init": 0,
+     "step": 0.01,
+     "unit": "%",
+     "scale": "linear",
+     "does": "subtracted from the output, in percent of full scale",
+     "routes": {
+      "faust": {
+       "min": -100,
+       "max": 100,
+       "init": 0
+      },
+      "gen": {
+       "min": -100,
+       "max": 100,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "invert",
+     "id": "AE",
+     "pid": 12,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "inverts the output (on in the top half, D39)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "unipolar",
+     "id": "AF",
+     "pid": 13,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "int",
+     "does": "maps the output to 0..1 (on in the top half, D39)",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    },
+    {
+     "name": "trig",
+     "id": "AG",
+     "pid": 14,
+     "min": 0,
+     "max": 1,
+     "init": 0,
+     "step": 1,
+     "unit": "",
+     "scale": "linear",
+     "does": "the trigger (audio in 12 in the source, G1): a rising edge above 0.5 restarts the cycle",
+     "routes": {
+      "faust": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      },
+      "gen": {
+       "min": 0,
+       "max": 1,
+       "init": 0
+      }
+     }
+    }
+   ],
+   "devices": {
+    "Modular": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "lfosel": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "exp2": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "gain": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "expc": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "offset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "oneshot": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "shotnumbers": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "invert": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "unipolar": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Genius": {
+     "freq": {
+      "kind": "encoder",
+      "encoder": 1,
+      "cv": null,
+      "text": "Encoder 1 (at load)"
+     },
+     "lfosel": {
+      "kind": "encoder",
+      "encoder": 2,
+      "cv": null,
+      "text": "Encoder 2 (at load)"
+     },
+     "exp1": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "A",
+      "text": "Encoder (select), CV A in"
+     },
+     "exp2": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": "B",
+      "text": "Encoder (select), CV B in"
+     },
+     "gain": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "expc": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "offset": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "oneshot": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "shotnumbers": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "invert": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "unipolar": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     },
+     "trig": {
+      "kind": "encoder",
+      "encoder": null,
+      "cv": null,
+      "text": "Encoder (select)"
+     }
+    },
+    "Witch": {
+     "freq": {
+      "kind": "knob",
+      "knob": 1,
+      "cv": 1,
+      "text": "Knob 1 + CV in 1"
+     },
+     "lfosel": {
+      "kind": "knob",
+      "knob": 2,
+      "cv": 2,
+      "text": "Knob 2 + CV in 2"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": 3,
+      "cv": 3,
+      "text": "Knob 3 + CV in 3"
+     },
+     "exp2": {
+      "kind": "knob",
+      "knob": 4,
+      "cv": 4,
+      "text": "Knob 4 + CV in 4"
+     },
+     "gain": {
+      "kind": "knob",
+      "knob": 5,
+      "cv": null,
+      "text": "Knob 5"
+     },
+     "expc": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "offset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "oneshot": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "shotnumbers": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "invert": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "unipolar": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    },
+    "Magus": {
+     "freq": {
+      "kind": "port",
+      "port": 1,
+      "encoder": 1,
+      "at_load": true,
+      "text": "Port 1 (encoder 1 at load)"
+     },
+     "lfosel": {
+      "kind": "port",
+      "port": 2,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 2 (encoder 1, select)"
+     },
+     "exp1": {
+      "kind": "port",
+      "port": 3,
+      "encoder": 2,
+      "at_load": true,
+      "text": "Port 3 (encoder 2 at load)"
+     },
+     "exp2": {
+      "kind": "port",
+      "port": 4,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 4 (encoder 2, select)"
+     },
+     "gain": {
+      "kind": "port",
+      "port": 5,
+      "encoder": 3,
+      "at_load": true,
+      "text": "Port 5 (encoder 3 at load)"
+     },
+     "expc": {
+      "kind": "port",
+      "port": 9,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 9 (encoder 1, select)"
+     },
+     "offset": {
+      "kind": "port",
+      "port": 10,
+      "encoder": 1,
+      "at_load": false,
+      "text": "Port 10 (encoder 1, select)"
+     },
+     "oneshot": {
+      "kind": "port",
+      "port": 11,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 11 (encoder 2, select)"
+     },
+     "shotnumbers": {
+      "kind": "port",
+      "port": 12,
+      "encoder": 2,
+      "at_load": false,
+      "text": "Port 12 (encoder 2, select)"
+     },
+     "invert": {
+      "kind": "port",
+      "port": 13,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 13 (encoder 3, select)"
+     },
+     "unipolar": {
+      "kind": "port",
+      "port": 14,
+      "encoder": 3,
+      "at_load": false,
+      "text": "Port 14 (encoder 3, select)"
+     },
+     "trig": {
+      "kind": "port",
+      "port": 15,
+      "encoder": 4,
+      "at_load": false,
+      "text": "Port 15 (encoder 4, select)"
+     }
+    },
+    "Lich": {
+     "freq": {
+      "kind": "knob",
+      "knob": "A",
+      "text": "Knob + CV A"
+     },
+     "lfosel": {
+      "kind": "knob",
+      "knob": "B",
+      "text": "Knob + CV B"
+     },
+     "exp1": {
+      "kind": "knob",
+      "knob": "C",
+      "text": "Knob + CV C"
+     },
+     "exp2": {
+      "kind": "knob",
+      "knob": "D",
+      "text": "Knob + CV D"
+     },
+     "gain": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "expc": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "offset": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "oneshot": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "shotnumbers": {
+      "kind": "none",
+      "text": "none (default 1)"
+     },
+     "invert": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "unipolar": {
+      "kind": "none",
+      "text": "none (default 0)"
+     },
+     "trig": {
+      "kind": "none",
+      "text": "none (default 0)"
+     }
+    }
+   },
+   "buttons": [
+    {
+     "name": "ButtonA",
+     "id": "BUTTON_A",
+     "button": 4,
+     "devices": {
+      "Modular": "Pushbutton + push gate in",
+      "Genius": "Button A + trigger in A",
+      "Witch": "Button 1",
+      "Magus": "none (no buttons; trig on port 15)",
+      "Lich": "Button 1 + gate in 1"
+     }
+    }
+   ]
   },
   {
    "model": "ufo-core-simple",
@@ -9068,7 +9726,21 @@
       "text": "none (default 0)"
      }
     }
-   }
+   },
+   "buttons": [
+    {
+     "name": "ButtonA",
+     "id": "BUTTON_A",
+     "button": 4,
+     "devices": {
+      "Modular": "Pushbutton + push gate in",
+      "Genius": "Button A + trigger in A",
+      "Witch": "Button 1",
+      "Magus": "none (no buttons; trig on port 9)",
+      "Lich": "Button 1 + gate in 1"
+     }
+    }
+   ]
   },
   {
    "model": "volt-drama",

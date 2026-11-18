@@ -513,8 +513,9 @@ WIDGET =re.compile(r'\b(hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*((?:\[[^\]]*\]
 # ufo (design-batch4, cycle 6; ufo-design, cycle 7). The port is an LFO whose frequency is audio in 1 and whose
 # trigger is audio in 2, which an OWL cannot give it (G1: extra inputs become parameters). On both routes: a `freq`
 # parameter (0.01 .. 1000 Hz, log taper, D4) and a `trig` parameter (0/1, compared > 0.5) replace the two inputs,
-# which are read and ignored; out 1 and out 2 both carry the LFO. On the Faust route the trigger is also the first
-# button (`[OWL:B1]`). The four menus are stepped parameters on both routes (docs/decisions.md D39): menu6/menu2 on
+# which are read and ignored; out 1 and out 2 both carry the LFO. The trigger is also the first button on both
+# routes (D68, issue ff2d6b1a): button("ButtonA [OWL:B1]") on the Faust route, the export parameter ButtonA, which
+# GenPatch maps to BUTTON_A by its name, on the Gen route; the trigger is the larger of trig and the button. The four menus are stepped parameters on both routes (docs/decisions.md D39): menu6/menu2 on
 # the Faust route (as D26), GEN_SCALE_INT 6 and 2 on the Gen route. The Gen export is edited by hand (the "gen"
 # edits): the two new parameters, the second output, and every parameter clamped to the Faust range (the export
 # declares none, so GenPatch mapped every knob to 0 .. 1 and could not step the menus).
@@ -559,7 +560,8 @@ MODEL_FIXES["ufo"] = {
                 "// shotnumbers, invert, unipolar, trig on AA..AG, by hand (docs/decisions.md D3). ufo.cpp is edited\n"
                 "// by hand: freq and trig replace the audio inputs, out 2 repeats out 1, and every parameter has the\n"
                 "// Faust range (G1); with it GEN_SCALE_INT steps lfosel in 6 and oneshot, invert, unipolar in 2,\n"
-                "// as menu6 and menu2 on the Faust route (D39).",
+                "// as menu6 and menu2 on the Faust route (D39); the trigger is also the parameter ButtonA, which\n"
+                "// GenPatch maps to BUTTON_A by its name (D68).",
     "faust": [
         ("lfosel = hslider(\"lfosel [style:menu{'cos':0;'triangle':1;'saw':2;'square':3;'random':4;'random smooth':5}]\", 0, 0, 5, 1);\n",
          _UFO_MENUS +
@@ -571,7 +573,8 @@ MODEL_FIXES["ufo"] = {
         ("unipolar = hslider(\"unipolar [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1);\n",
          "unipolar = hslider(\"unipolar [style:menu{'off':0;'on':1}]\", 0, 0, 1, 1) : menu2;\n"
          "trig = hslider(\"trig\", 0, 0, 1, 1);\n"
-         "trigger = max(trig, button(\"trig button [OWL:B1]\"));\n"),
+         "// owl-gen-patches (D68, issue a13e3dbd): the button has the Gen route's name, ButtonA\n"
+         "trigger = max(trig, button(\"ButtonA [OWL:B1]\"));\n"),
         ("lfo(nz, f, trig) = u.ufo(f, trig, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);\n"
          "\n"
          "process(f, trig) = lfo(g.noises(1, 0), f, trig);\n"
@@ -589,13 +592,15 @@ MODEL_FIXES["ufo"] = {
          "#include \"ufo.h\"\n\n"
          "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D39):\n"
          "// the parameters freq and trig replace the audio inputs (no longer read), out 2 repeats out 1, and\n"
-         "// every parameter is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+         "// every parameter is clamped to the range of the Faust port instead of 0 .. 1. D68: the trigger (in2)\n"
+         "// is the larger of trig and the parameter ButtonA, which GenPatch maps to BUTTON_A by its name.\n"),
         ("\tt_sample m_exp2_9;\n", "\tt_sample m_exp2_9;\n\tt_sample m_freq_22;\n\tt_sample m_trig_23;\n"),
         ("\t\tm_unipolar_10 = ((int)0);\n", "\t\tm_unipolar_10 = ((int)0);\n\t\tm_freq_22 = ((int)1);\n\t\tm_trig_23 = ((int)0);\n"),
         ("\t\tt_sample * __out1 = __outs[0];\n", "\t\tt_sample * __out1 = __outs[0];\n\t\tt_sample * __out2 = __outs[1];\n"),
         ("(__out1 == 0) )) {", "(__out1 == 0) || (__out2 == 0) )) {"),
         ("\t\t\tconst t_sample in1 = (*(__in1++));\n\t\t\tconst t_sample in2 = (*(__in2++));\n",
-         "\t\t\tconst t_sample in1 = m_freq_22;\n\t\t\tconst t_sample in2 = m_trig_23;\n"),
+         "\t\t\tconst t_sample in1 = m_freq_22;\n"
+         "\t\t\tconst t_sample in2 = ((m_trig_23 > m_ButtonA_24) ? m_trig_23 : m_ButtonA_24);\n"),
         ("\t\t\t(*(__out1++)) = out1;\n", "\t\t\t(*(__out1++)) = out1;\n\t\t\t(*(__out2++)) = out1;\n"),
         ("int gen_kernel_numouts = 1;\n", "int gen_kernel_numouts = 2;\n"),
         ("int num_params() { return 10; }\n", "int num_params() { return 12; }\n"),
@@ -615,17 +620,21 @@ MODEL_FIXES["ufo"] = {
         (_ufo_set("unipolar", "m_unipolar_10", "0", "1"),
          _ufo_set("unipolar", "m_unipolar_10", "0", "1") + "".join(_ufo_set(*p) for p in _UFO_NEW)),
     ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UFO_PARAMS]
-      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UFO_PARAMS)],
+      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UFO_PARAMS)]
+      + gen_button_edits(12, "\tinline void set_lfosel(t_param _value) {\n", "\tt_sample m_trig_23;\n",
+                         "\t\tcase 11: self->set_trig(value); break;\n",
+                         "\t\tcase 11: *value = self->m_trig_23; break;\n", [("ButtonA", "m_ButtonA_24")]),
+    "buttons": [dict(name="ButtonA", owl="B1")],
 }
 # ufo-core (adapted-batch3, cycle 9): ufo flattened for RNBO, 12 in / 1 out, the same program and State as ufo.
 # Adapted as ufo (D46, D47) and ufo-core-simple (D63): its frequency (in1) and trigger (in12) become the parameters
-# freq (0.01..1000 Hz, log) and trig (0/1, also button B1 on the Faust route); in2..in11, added to the ten
+# freq (0.01..1000 Hz, log) and trig (0/1, also button B1, D73); in2..in11, added to the ten
 # parameters, are 0 (the knobs give the whole ranges); out 2 repeats out 1; the four menus stepped (D39). The export
 # is edited as ufo's and ufo-core-simple's: the two parameters, no input read (GenPatch gives 2 input buffers, the
 # export dereferenced 12), the second output, the Faust ranges; gen_kernel_numins stays 12 (tools/native-render).
 # D68 (issue a13e3dbd): the trigger is also button B1 on both routes, as bernoulli-gate's and poisson-cloud's:
 # button("ButtonA [OWL:B1]") on the Faust route, the export parameter ButtonA (GenPatch maps it to BUTTON_A by
-# its name) on the Gen route; in12 is the larger of trig and the button.
+# its name) on the Gen route; in12 is the larger of trig and the button. ufo's edits do the same (issue ff2d6b1a).
 _UC_INS = "".join("\t\tconst t_sample * __in%d = __ins[%d];\n" % (i + 1, i) for i in range(12))
 MODEL_FIXES["ufo-core"] = {
     "faust_note": ". By hand: freq and trig as\n"
@@ -638,12 +647,7 @@ MODEL_FIXES["ufo-core"] = {
                 "// and every parameter has the Faust range (G1, D46, D47); with it GEN_SCALE_INT steps lfosel in 6\n"
                 "// and oneshot, invert, unipolar in 2, as menu6 and menu2 on the Faust route (D39); in12 is also the\n"
                 "// parameter ButtonA, which GenPatch maps to BUTTON_A by its name (D68).",
-    "faust": MODEL_FIXES["ufo"]["faust"][:3] + [
-        (MODEL_FIXES["ufo"]["faust"][3][0],
-         MODEL_FIXES["ufo"]["faust"][3][1].replace(
-             "trigger = max(trig, button(\"trig button [OWL:B1]\"));\n",
-             "// owl-gen-patches (D68, issue a13e3dbd): the button has the Gen route's name, ButtonA\n"
-             "trigger = max(trig, button(\"ButtonA [OWL:B1]\"));\n")),
+    "faust": MODEL_FIXES["ufo"]["faust"][:4] + [
         ("lfo(nz, f, i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, trig) =\n"
          "    u.ufo(f, trig, i2 + lfosel, exp1 + i3, i4 + expc, i5 + exp2, i6 + oneshot, i7 + shotnumbers,\n"
          "          i8 + gain, i9 + offset, i10 + invert, i11 + unipolar, nz);\n"
@@ -676,14 +680,11 @@ MODEL_FIXES["ufo-core"] = {
          "\t\t\tconst t_sample in1 = m_freq_22;\n"
          + "".join("\t\t\tconst t_sample in%d = 0;\n" % i for i in range(2, 12))
          + "\t\t\tconst t_sample in12 = ((m_trig_23 > m_ButtonA_24) ? m_trig_23 : m_ButtonA_24);\n"),
-    ] + MODEL_FIXES["ufo"]["gen"][6:]
-      + gen_button_edits(12, "\tinline void set_lfosel(t_param _value) {\n", "\tt_sample m_trig_23;\n",
-                         "\t\tcase 11: self->set_trig(value); break;\n",
-                         "\t\tcase 11: *value = self->m_trig_23; break;\n", [("ButtonA", "m_ButtonA_24")]),
+    ] + MODEL_FIXES["ufo"]["gen"][6:],  # with ufo's ButtonA (D68)
     "buttons": [dict(name="ButtonA", owl="B1")],
 }
 # ufo-core-simple (adapted-batch2, cycle 8): ufo's phase core, 6 in / 1 out. As ufo (D46): its frequency (in1) and
-# trigger (in6) become the parameters freq (0.01..1000 Hz, log) and trig (0/1, also button B1 on the Faust route),
+# trigger (in6) become the parameters freq (0.01..1000 Hz, log) and trig (0/1, also button B1, D68),
 # and in2..in5, which add to exp1, expc, oneshot and shotnumbers, are 0 (the knobs give the whole ranges); out 2
 # repeats out 1. oneshot is stepped (D39: int(oneshot + 1) >= 2 needs exactly 1). The export is edited as ufo's: the
 # two parameters, no input read (GenPatch gives a patch 2 input buffers, the export dereferenced 6), the second
@@ -701,7 +702,8 @@ MODEL_FIXES["ufo-core-simple"] = {
     "gen_note": "// freq on A (GEN_SCALE_LOG), exp1 on B, expc on C, shotnumbers on D, oneshot on E (GEN_SCALE_INT, 2,\n"
                 "// as menu2 on the Faust route), trig on AA, by hand (docs/decisions.md D3, D39). ufo_core_simple.cpp\n"
                 "// is edited by hand: freq and trig replace audio in 1 and 6, in 2..5 are 0, out 2 repeats out 1,\n"
-                "// and every parameter has the Faust range (G1, D46, D47).",
+                "// and every parameter has the Faust range (G1, D46, D47); in6 is also the parameter ButtonA, which\n"
+                "// GenPatch maps to BUTTON_A by its name (D68).",
     "faust": [
         ("shotnumbers = hslider(\"shotnumbers\", 1, 0, 128, 0.01);\n",
          "shotnumbers = hslider(\"shotnumbers\", 1, 0, 128, 0.01);\n"
@@ -710,7 +712,8 @@ MODEL_FIXES["ufo-core-simple"] = {
          "// has one); inlets 2..5, added to exp1, expc, oneshot and shotnumbers, are not used.\n"
          "freq = hslider(\"freq [unit:Hz]\", 1, 0.01, 1000, 0.001);\n"
          "trig = hslider(\"trig\", 0, 0, 1, 1);\n"
-         "trigger = max(trig, button(\"trig button [OWL:B1]\"));\n"),
+         "// owl-gen-patches (D68, issue a13e3dbd): the button has the Gen route's name, ButtonA\n"
+         "trigger = max(trig, button(\"ButtonA [OWL:B1]\"));\n"),
         ("oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1);\n",
          MENU2 + "oneshot = hslider(\"oneshot [style:menu{'free':0;'one-shot':1}]\", 0, 0, 1, 1) : menu2;\n"),
         ("process(f, i2, i3, i4, i5, trig) = u.core(f, trig, exp1 + i2, i3 + expc, i4 + oneshot, i5 + shotnumbers);\n"
@@ -727,7 +730,8 @@ MODEL_FIXES["ufo-core-simple"] = {
          "#include \"ufo_core_simple.h\"\n\n"
          "// owl-gen-patches: edited by hand (scripts/prepare-patch.py MODEL_FIXES; G1, docs/decisions.md D46, D47):\n"
          "// the parameters freq and trig replace audio in 1 and 6, in 2..5 are 0 (no input is read), out 2\n"
-         "// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1.\n"),
+         "// repeats out 1, and every parameter is clamped to the range of the Faust port instead of 0 .. 1. D68:\n"
+         "// in6 is the larger of trig and the parameter ButtonA, which GenPatch maps to BUTTON_A by its name.\n"),
         ("\tt_sample m_expc_2;\n", "\tt_sample m_expc_2;\n\tt_sample m_freq_7;\n\tt_sample m_trig_8;\n"),
         ("\t\tm_oneshot_4 = ((int)0);\n", "\t\tm_oneshot_4 = ((int)0);\n\t\tm_freq_7 = ((int)1);\n\t\tm_trig_8 = ((int)0);\n"),
         (_UCS_INS + "\t\tt_sample * __out1 = __outs[0];\n",
@@ -737,7 +741,7 @@ MODEL_FIXES["ufo-core-simple"] = {
         ("".join("\t\t\tconst t_sample in%d = (*(__in%d++));\n" % (i, i) for i in range(1, 7)),
          "\t\t\tconst t_sample in1 = m_freq_7;\n"
          + "".join("\t\t\tconst t_sample in%d = 0;\n" % i for i in range(2, 6))
-         + "\t\t\tconst t_sample in6 = m_trig_8;\n"),
+         + "\t\t\tconst t_sample in6 = ((m_trig_8 > m_ButtonA_9) ? m_trig_8 : m_ButtonA_9);\n"),
         ("\t\t\t(*(__out1++)) = out1;\n", "\t\t\t(*(__out1++)) = out1;\n\t\t\t(*(__out2++)) = out1;\n"),
         ("int gen_kernel_numouts = 1;\n", "int gen_kernel_numouts = 2;\n"),
         ("int num_params() { return 4; }\n", "int num_params() { return 6; }\n"),
@@ -756,7 +760,11 @@ MODEL_FIXES["ufo-core-simple"] = {
         (_ufo_set("oneshot", "m_oneshot_4", "0", "1"),
          _ufo_set("oneshot", "m_oneshot_4", "0", "1") + "".join(_ufo_set(*p) for p in _UCS_NEW)),
     ] + [(_ufo_set(n, m, "0", "1"), _ufo_set(n, m, lo, hi)) for n, m, lo, hi in _UCS_PARAMS]
-      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UCS_PARAMS)],
+      + [(_ufo_info(i, n, m, "0", "1"), _ufo_info(i, n, m, lo, hi)) for i, (n, m, lo, hi) in enumerate(_UCS_PARAMS)]
+      + gen_button_edits(6, "\tinline void set_exp1(t_param _value) {\n", "\tt_sample m_trig_8;\n",
+                         "\t\tcase 5: self->set_trig(value); break;\n",
+                         "\t\tcase 5: *value = self->m_trig_8; break;\n", [("ButtonA", "m_ButtonA_9")]),
+    "buttons": [dict(name="ButtonA", owl="B1")],
 }
 # PH4 batch 3 (adapted-batch3, cycle 9). delays-delays (2 in / 20 out): a 32-tap delay whose stereo mode puts its
 # sums on out1, out2 and whose 16-channel mode (mc_mode) pans each tap on a ring of out1..out16. Mixed down to 2:

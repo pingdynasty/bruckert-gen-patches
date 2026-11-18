@@ -743,7 +743,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "658d1d5afdef02f8d6d65448819da6b7e6c654c1144b1bcebb4fbaa2ab575d65",
+   "sources_sha256": "a618566892887d01ba8de5d6096ee5fb0ddaa9f0b08b4521c68e524bfb7df2c9",
    "genius_bytes": 2160,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.2939
@@ -751,10 +751,10 @@
   {
    "model": "ufo",
    "route": "gen",
-   "heap_bytes": 672,
+   "heap_bytes": 720,
    "largest": {
     "name": "params",
-    "bytes": 528
+    "bytes": 572
    },
    "allocations": 2,
    "static_bytes": null,
@@ -763,10 +763,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "88d9e10c86447f6b68bed3fcf193a8722793f0ba11a733774f3de980b0ac5a86",
+   "sources_sha256": "c64dab0ed4deab30cc4b46717c5e4ffa1f1db60e4babc48b98a33dc1d0155d44",
    "genius_bytes": 2320,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.6269
+   "genius_ratio": 0.6716
   },
   {
    "model": "ufo-core",
@@ -823,18 +823,18 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "a230f6190f2b9f3a0ef83e41bd096fc3f7b92f2ca7d976ab01a7547fb8262820",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "850cfb38a9ce0e58bc11e0e627cc2a42dfd556fbfbe09a550d43d45c221587ad",
+   "genius_bytes": 1720,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2119
   },
   {
    "model": "ufo-core-simple",
    "route": "gen",
-   "heap_bytes": 348,
+   "heap_bytes": 396,
    "largest": {
     "name": "params",
-    "bytes": 264
+    "bytes": 308
    },
    "allocations": 2,
    "static_bytes": null,
@@ -843,10 +843,10 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "868da3e2489e4e541fd87bfec69f43f4eccf622d693c3cf77970fe9c67c4159a",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "sources_sha256": "54818d7f19b1503a717ca458e984af7a0c5e08cf7168e7a2672beeae79ddf81a",
+   "genius_bytes": 1784,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.7388
   },
   {
    "model": "volt-drama",

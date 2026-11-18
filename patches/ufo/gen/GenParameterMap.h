@@ -4,7 +4,8 @@
 // shotnumbers, invert, unipolar, trig on AA..AG, by hand (docs/decisions.md D3). ufo.cpp is edited
 // by hand: freq and trig replace the audio inputs, out 2 repeats out 1, and every parameter has the
 // Faust range (G1); with it GEN_SCALE_INT steps lfosel in 6 and oneshot, invert, unipolar in 2,
-// as menu6 and menu2 on the Faust route (D39).
+// as menu6 and menu2 on the Faust route (D39); the trigger is also the parameter ButtonA, which
+// GenPatch maps to BUTTON_A by its name (D68).
 // MIT, owl-gen-patches.
 static const GenParameterMapping gen_parameter_map[] = {
   {"freq", PARAMETER_A, GEN_SCALE_LOG},

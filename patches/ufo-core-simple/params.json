@@ -29,5 +29,11 @@
       "name": "trig",
       "owl": "AA"
     }
+  ],
+  "buttons": [
+    {
+      "name": "ButtonA",
+      "owl": "B1"
+    }
   ]
 }

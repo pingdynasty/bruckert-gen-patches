@@ -3,7 +3,8 @@
 // freq on A (GEN_SCALE_LOG), exp1 on B, expc on C, shotnumbers on D, oneshot on E (GEN_SCALE_INT, 2,
 // as menu2 on the Faust route), trig on AA, by hand (docs/decisions.md D3, D39). ufo_core_simple.cpp
 // is edited by hand: freq and trig replace audio in 1 and 6, in 2..5 are 0, out 2 repeats out 1,
-// and every parameter has the Faust range (G1, D46, D47).
+// and every parameter has the Faust range (G1, D46, D47); in6 is also the parameter ButtonA, which
+// GenPatch maps to BUTTON_A by its name (D68).
 // MIT, owl-gen-patches.
 static const GenParameterMapping gen_parameter_map[] = {
   {"exp1", PARAMETER_B},
