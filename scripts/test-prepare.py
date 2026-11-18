@@ -50,8 +50,9 @@ expect('hslider("m [OWL:E]", 1, 0, 3, 1) : menu4;' in stepped, "no [scale:] on a
 # idempotence on every prepared model
 pdir = os.path.join(ROOT, "patches")
 models = sorted(m for m in os.listdir(pdir) if os.path.isfile(os.path.join(pdir, m, "params.json")))
-if not os.path.isdir(pp.VENDOR):
-    print("test-prepare: idempotence skipped (no %s)" % pp.VENDOR)
+idem = pp.have_vendor()
+if not idem:
+    print("test-prepare: idempotence skipped (no faust-gen-patches sources: set FAUST_GEN_PATCHES)")
 else:
     with tempfile.TemporaryDirectory() as tmp:
         r = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "prepare-patch.py"), "--force",
@@ -70,5 +71,5 @@ else:
 for f in fails:
     print("test-prepare: FAIL", f)
 if not fails:
-    print("test-prepare: ok (%d models idempotent)" % len(models))
+    print("test-prepare: ok" + (" (%d models idempotent)" % len(models) if idem else ""))
 sys.exit(1 if fails else 0)

@@ -958,3 +958,30 @@ and 9 V jacks); the line-art web of Witch.svg (every chord of 12 points round th
 face); black knobs with a white pointer and tick scale, white translucent buttons, a hex-nut DC jack, USB A and
 B. Knob E's takeover LEDs are the two by F and G (Witch.cpp, instructions.html). Positions and styles only,
 nothing copied. `web/devices.js`, `docs/devices.md`.
+
+## D87. The Lich panel follows Befaco's Lich v1 user manual (2026-11-19)
+
+Proposed by task web-lich (cycle 14, issue 5ca7dc0a), numbered by the Curator; builds on D80 and D81. The
+manual's page 2 panel overview, the only drawing of the Lich, is measured (scaled to 60.6 x 128.5 mm, centres to
+about 0.3 mm); the colours and styles come from it (grey zones, white pads under red output jacks, scale rings),
+nothing is copied. The four hardware CV attenuators are drawn inert (no patch reads them, the page does not
+simulate CV). The gate-out LED shows the patch's PUSHBUTTON or BUTTON_C. Page 3 settles the knob + CV summing
+(0-10 V, attenuated). `web/devices.js`, `docs/devices.md`.
+
+## D88. The web test checks each button by its kind (2026-11-19)
+
+Proposed by task webtest-button (cycle 14, issue 2fa19418), numbered by the Curator. Each button a model reads
+has a kind, in `scripts/web-data.py` `BUTTON_KINDS` and the data's `buttons[].kind`: `trigger` (silent with the
+input silent, fired by a press: bernoulli-gate, poisson-cloud's ButtonA), `reset` (a free-running LFO whose
+press restarts the phase: ufo, ufo-core, ufo-core-simple; tested by stopping the LFO half a cycle on and
+checking the press makes a jump) and `stop` (ends a burst: poisson-cloud's ButtonB). A new button model needs a
+kind; `scripts/web-data.py` fails without one. `tools/webtest`, `web/README.md`.
+
+## D89. The tools' external paths come from environment variables (2026-11-19)
+
+Proposed by task release-defaults (cycle 14, issue 4e8ce098), numbered by the Curator. `OWLPROGRAM`,
+`OWL_LIBS`, `FAUST_GEN_PATCHES`, `NATIVE_PYTHON`, `OWL_PYTHON` and `OWL_LOCK` name the external checkouts,
+Pythons and the device lock; the loop's vendored paths under `$LOOP_ROOT/vendor` are fallbacks only when
+`LOOP_ROOT` is set, and no committed tool defaults to a private directory. A tool that needs a missing source
+stops naming the variable to set; `make check` skips what needs them, saying why. Inside the loop the device
+lock is always `$LOOP_ROOT/.owl-device.lock`. `README.md` (Building).
