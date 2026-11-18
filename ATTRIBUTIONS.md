@@ -91,7 +91,6 @@ The sources of each patch directory, by route (`params.json`, `gen/GenParameterM
 | bernoulli-gate | `bernoulli-gate.dsp`, `genops.lib` | `bernoulli_gate.cpp`, `bernoulli_gate.h` | yes (its changes at the top of the `.cpp`) |
 | cswitch-tremolo | `cswitch-tremolo.dsp`, `genops.lib` | `cswitch_tremolo.cpp`, `cswitch_tremolo.h` | no |
 | curvature-shaper | `curvature-shaper.dsp`, `genops.lib` | `curvature_shaper.cpp`, `curvature_shaper.h` | no |
-| delays-delays | `delays-delays.dsp`, `genops.lib` | `delays_delays.cpp`, `delays_delays.h` | yes (its changes at the top of the `.cpp`) |
 | erbeverb-clone | `erbeverb-clone.dsp`, `genops.lib` | `erbeverb_clone.cpp`, `erbeverb_clone.h` | no |
 | frost-machine | `frost-machine.dsp`, `genops.lib` | `frost_machine.cpp`, `frost_machine.h` | no |
 | householder-fdn-16 | `genops.lib`, `householder-fdn-16.dsp` | `householder_fdn_16.cpp`, `householder_fdn_16.h` | no |
