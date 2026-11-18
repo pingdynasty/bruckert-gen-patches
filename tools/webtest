@@ -176,10 +176,11 @@ const PAGE_LOAD = (source, route, timeoutMs) => `(async () => {
     if (Date.now() - t0 > ${timeoutMs}) return { ok: false, error: "the build did not load: " + st.textContent };
     await sleep(50);
   }
-  // the audio clock must advance: an AudioContext can say "running" while no output pulls it (issue be6e8ae1)
+  // the audio clock must advance: an AudioContext can say "running" while no output pulls it (issue be6e8ae1);
+  // a heavy build can make it lag (rendering slower than real time), which the peak check then shows
   const c0 = s.ctx.currentTime;
   await sleep(300);
-  if (!(s.ctx.currentTime - c0 > 0.1)) return { ok: false, error: "the audio clock does not advance (" + (s.ctx.currentTime - c0).toFixed(3) + " s in 0.3 s, context " + s.ctx.state + "): no audio output renders the page" };
+  if (!(s.ctx.currentTime - c0 > 0.02)) return { ok: false, error: "the audio clock does not advance (" + (s.ctx.currentTime - c0).toFixed(3) + " s in 0.3 s, context " + s.ctx.state + "): no audio output renders the page" };
   window.__wt = { meter: null, peak: 0 };
   s.node.port.addEventListener("message", (e) => {
     if (e.data.type !== "meter") return;
