@@ -743,7 +743,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "65e8b29536de5141b556944f1f6bdbdc68b5f37793d283ea14cd9c4d2112167b",
+   "sources_sha256": "ed9a0bb9fc82ec43e0cf3a5405e0688b8f588c37371cc8059b9deb3f970607cc",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
@@ -751,10 +751,10 @@
   {
    "model": "ufo-core",
    "route": "gen",
-   "heap_bytes": 672,
+   "heap_bytes": 720,
    "largest": {
     "name": "params",
-    "bytes": 528
+    "bytes": 572
    },
    "allocations": 2,
    "static_bytes": null,
@@ -763,7 +763,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "9d6d6cef86184557a3d553d112084412aa20e6ba52ace0dcdce215a913d385ce",
+   "sources_sha256": "12ace47c90640cecb1258179fdb60a8eff5ca946973a377d5cec5ab13d769d3b",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
