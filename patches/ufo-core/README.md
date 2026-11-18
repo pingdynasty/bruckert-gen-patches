@@ -30,10 +30,13 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | not built | not built | not built | not built | not built | not built |
-| gen | not built | not built | not built | not built | not built | not built |
+| faust | 59876 | 59876 | 55740 | 151224 | 150344 | 71664 |
+| gen | 26676 | 26676 | 24260 | 151288 | 150392 | 68673 |
 
 ## Notes
 
 <!-- notes -->
+- The Faust OWL1 build, 59876 bytes, is under the OWL1 patch limit (64K, tools/owl-build). Each Faust target takes 5½ to 6¾ minutes to build (ufo's Faust compile), the six Gen targets 1 minute together (2026-11-18).
+- Native (`results/native.md`, 2026-11-18): both routes finite and not silent, bit-exact (deterministic noise), 13.9 ns/sample Faust and 24.6 ns/sample Gen on the host. `tools/native/check-steps.py ufo-core --ranges` passes: lfosel in 6 equal steps, oneshot, invert, unipolar in 2, the defaults exact, and every continuous parameter reaches the Faust range and taper on the Gen route.
+- The trigger is the larger of the parameter trig (AG) and button B1 on both routes (`docs/decisions.md` D68): the Faust route's `button("ButtonA [OWL:B1]")`, the Gen route's export parameter ButtonA, which GenPatch maps to BUTTON_A by its name.
 <!-- /notes -->

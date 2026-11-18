@@ -46,7 +46,8 @@ offset = hslider("offset [OWL:AB] [unit:%]", 0, -100, 100, 0.01);
 invert = hslider("invert [OWL:AE] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1) : menu2;
 unipolar = hslider("unipolar [OWL:AF] [style:menu{'off':0;'on':1}]", 0, 0, 1, 1) : menu2;
 trig = hslider("trig [OWL:AG]", 0, 0, 1, 1);
-trigger = max(trig, button("trig button [OWL:B1]"));
+// owl-gen-patches (D68, issue a13e3dbd): the button has the Gen route's name, ButtonA
+trigger = max(trig, button("ButtonA [OWL:B1]"));
 
 lfo(nz) = u.ufo(freq, trigger, lfosel, exp1, expc, exp2, oneshot, shotnumbers, gain, offset, invert, unipolar, nz);
 
