@@ -130,8 +130,8 @@ formats and how they are measured). Results from different devices are never mix
 - **Native** ([results/native.md](results/native.md)): 23 models, 46 rows (model and route), 46 ok (finite, not silent); the two routes bit-exact on 6 models. Host: Apple M1 Pro.
 - **Genius** (OWL3, [results/device-genius.md](results/device-genius.md)): 23 models, 46 rows, 46 ok; CPU 1..61 %; firmware Genius v22.4.0, block size 128.
 - No device results yet for: Modular, Witch, Magus, Lich.
-- **Memory** ([results/heap.md](results/heap.md)): 23 models, the heap each route allocates at load against each platform's RAM; none over; not offered on OWL1 (the Modular, 1M): aether-drift, aether-particle, householder-fdn-16, sature-delay, waveguide-string.
-- **Decisions** ([docs/decisions.md](docs/decisions.md)): D1..D68, numbered and dated. **Mappings** ([docs/mappings.md](docs/mappings.md)): every designed model's controls on every device, one table per device.
+- **Memory** ([results/heap.md](results/heap.md)): 24 models, the heap each route allocates at load against each platform's RAM; none over; not offered on OWL1 (the Modular, 1M): aether-drift, aether-particle, householder-fdn-16, sature-delay, waveguide-string.
+- **Decisions** ([docs/decisions.md](docs/decisions.md)): D1..D69, numbered and dated. **Mappings** ([docs/mappings.md](docs/mappings.md)): every designed model's controls on every device, one table per device.
 <!-- /readme.py:results -->
 
 ## Decisions and mappings

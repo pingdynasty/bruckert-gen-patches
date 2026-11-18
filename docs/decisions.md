@@ -799,3 +799,11 @@ cannot feed back.
   phasor still triggers once per cycle.
 - poisson-cloud: a rising edge of ButtonA starts a burst (an edge, so a held button or long gate starts it
   once); ButtonB held stops it. Audio in 1 and 2 work as before.
+
+## D69. Licenses by rule (2026-11-18)
+
+Proposed by task release-draft (cycle 10), numbered by the Curator. Which file is under which license is the
+RULES table of `scripts/check-license.py` (glob, license; the first match applies), shown in ATTRIBUTIONS.md by
+`scripts/readme.py` with a generated row per patch dir. A new kind of file needs a rule: `make check` fails on a
+file no rule matches, and on a Faust source or DESIGN.md without its MIT notice or a Gen export without its
+GPLv3 header. A new model needs no hand edit of ATTRIBUTIONS.md.
