@@ -83,5 +83,5 @@ models table ("not run"). None of these blocks publishing; adding them later is 
 - Whether to open the OwlProgram pull request (ESC1) before or after publishing: the README already points to
   `feature/bruckert`, which only exists in a local OwlProgram checkout until that branch is public. Until then a
   reader cannot build the patches with the documented changes; publishing the branch (the pull request) at the
-  same time as this repository avoids that.
+  same time as this repository avoids that (ESC5, issue 0182261b).
 - ESC4: whether to report the server changes to Rebel Technology.
