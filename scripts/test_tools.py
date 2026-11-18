@@ -10,7 +10,7 @@
 - scripts/check-heap.py --check: the committed results/heap.json passes; stale, missing or over rows fail.
 - tools/native/check-steps.py --ranges: a sweep off the Faust slider's range or taper fails.
 """
-import copy, json, os, subprocess, sys
+import copy, json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -202,9 +202,11 @@ for o, what in [([1], "a summed output of one"), ([1, "3"], "a summed output wit
     bad = copy.deepcopy(row)
     bad["outputs"][0]["output"] = o
     expect(results.validate(bad, schema["properties"]["rows"]["items"]) != [], f"the native schema rejects {what}")
-# tools/native/render.py needs numpy: run its part with the loop's Python (as scripts/check.sh's native smoke test)
-npy = os.environ.get("NATIVE_PYTHON") or os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser(
-    "~/devel/bruckert-10km")), "vendor", "venv", "bin", "python")
+# tools/native/render.py needs numpy: run its part with the Python tools/native-render uses ($NATIVE_PYTHON, else
+# the loop's when LOOP_ROOT is set, else python3; as scripts/check.sh's native smoke test)
+_loop_py = os.path.join(os.environ.get("LOOP_ROOT", ""), "vendor", "venv", "bin", "python")
+npy = os.environ.get("NATIVE_PYTHON") or (
+    _loop_py if os.environ.get("LOOP_ROOT") and os.access(_loop_py, os.X_OK) else shutil.which("python3") or "")
 RENDER_TEST = r'''
 import importlib.util, json, sys
 import numpy as np

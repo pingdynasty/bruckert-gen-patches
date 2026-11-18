@@ -50,10 +50,15 @@ python3 scripts/check-license.py || fail=1
 # the OWL server's patch records (docs/owlserver.md): its table current against every model's params.json
 python3 tools/owlserver/record.py --check || fail=1
 
-# the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
-# one model through both routes, no timing; curvature-shaper is bit-exact between the routes
-py="${NATIVE_PYTHON:-${LOOP_ROOT:-$HOME/devel/bruckert-10km}/vendor/venv/bin/python}"
-if command -v faust > /dev/null && command -v c++ > /dev/null && [ -x "$py" ] \
+# the native harness, when its toolchain is here (faust, a C++ compiler, the faust-gen-patches sources and a
+# Python with numpy, as tools/native-render finds them): one model through both routes, no timing;
+# curvature-shaper is bit-exact between the routes
+py="${NATIVE_PYTHON:-python3}"
+if [ -z "${NATIVE_PYTHON:-}" ] && [ -n "${LOOP_ROOT:-}" ] && [ -x "$LOOP_ROOT/vendor/venv/bin/python" ]; then
+  py="$LOOP_ROOT/vendor/venv/bin/python"
+fi
+src="${FAUST_GEN_PATCHES:-${LOOP_ROOT:+$LOOP_ROOT/vendor/faust-gen-patches}}"
+if command -v faust > /dev/null && command -v c++ > /dev/null && [ -n "$src" ] && [ -d "$src/scripts/models" ] \
    && "$py" -c 'import numpy' 2> /dev/null; then
   mkdir -p build
   if tools/native-render curvature-shaper --no-bench --json > build/check-native.json 2> build/check-native.log; then
@@ -66,7 +71,7 @@ sys.exit(0 if ok else 1)' || { echo "check: native-render curvature-shaper: not 
     echo "check: native-render failed:"; tail -20 build/check-native.log; fail=1
   fi
 else
-  echo "check: native harness smoke test skipped (no faust, c++ or numpy)"
+  echo "check: native harness smoke test skipped (no faust, c++, numpy (NATIVE_PYTHON) or sources (FAUST_GEN_PATCHES))"
 fi
 [ $fail -eq 0 ] && echo "check: ok"
 exit $fail
