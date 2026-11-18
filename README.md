@@ -104,8 +104,21 @@ one patch (`<out-dir>/patch.bin`, `Test/patch`, `web/patch.js`) and fails one ov
 `build/patches/`. The Gen route's name is the export's (`params.json` `"gen"`).
 
 The native harness, `tools/native-render <model>` (both routes on the host, their agreement and cost), also needs a
-checkout of faust-gen-patches (`FAUST_GEN_PATCHES`, for the export's genlib) and a Python with numpy
-(`NATIVE_PYTHON`). `make check` runs the repository's checks (`scripts/check.sh`): no hardware, a few minutes.
+checkout of faust-gen-patches and a Python with numpy. `make check` runs the repository's checks
+(`scripts/check.sh`): no hardware, a few minutes; it skips the native smoke test and the re-preparation of the
+models from their sources when these are not set. The tools read these environment variables:
+
+- `OWLPROGRAM`: the OwlProgram checkout (default: `../OwlProgram`, next to this repository).
+- `OWL_LIBS`: a directory of prebuilt OwlProgram libraries (`libowlprg.a`, `libdaisysp.a`) to copy into
+  OwlProgram when it has none (default: none; OwlProgram's `make libs`).
+- `FAUST_GEN_PATCHES`: the [faust-gen-patches](https://github.com/sletz/faust-gen-patches) checkout (commit `5600be9`),
+  the sources (`tools/native-render`, `scripts/prepare-patch.py`). Without it they stop and say so.
+- `NATIVE_PYTHON`: the Python for `tools/native-render` (default: `python3`; it needs numpy).
+- `OWL_PYTHON`, `OWL_LOCK`: the Python (python-rtmidi) and the device lock directory of `tools/owl-bench`
+  (defaults: `python3`, `$TMPDIR/owl-device.lock`).
+
+Inside the development loop (`LOOP_ROOT` set), the defaults are the loop's vendored copies under
+`$LOOP_ROOT/vendor` and its shared device lock.
 
 ## Loading and playing a patch on an OWL
 

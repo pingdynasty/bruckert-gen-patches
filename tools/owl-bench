@@ -3,7 +3,7 @@
 #
 # Run one OWL patch from RAM on the connected device and print its status. The only way the loop
 # touches hardware.
-#  - One user at a time: holds the device lock ($LOOP_ROOT/.owl-device.lock) for the whole run; waits up to
+#  - One user at a time: holds the device lock (in the loop $LOOP_ROOT/.owl-device.lock; below) for the whole run; waits up to
 #    OWL_LOCK_WAIT seconds (default 900) for it.
 #  - RAM only: uploads with sysex UPLOAD + RUN. Never stores, erases or flashes anything (no other command
 #    exists in tools/owl).
@@ -26,9 +26,23 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 bin="${1:?usage: owl-bench <patch.bin> [seconds]}"
 secs="${2:-5}"
-root="${LOOP_ROOT:-$HOME/devel/bruckert-10km}"
-py="${OWL_PYTHON:-$root/vendor/venv/bin/python}"
-lock="$root/.owl-device.lock"
+# Python (python-rtmidi): $OWL_PYTHON, else the loop's ($LOOP_ROOT/vendor/venv/bin/python, when LOOP_ROOT is
+# set and it exists), else python3.
+if [ -n "${OWL_PYTHON:-}" ]; then
+  py="$OWL_PYTHON"
+else
+  py=python3
+  [ -n "${LOOP_ROOT:-}" ] && [ -x "$LOOP_ROOT/vendor/venv/bin/python" ] && py="$LOOP_ROOT/vendor/venv/bin/python"
+fi
+"$py" -c 'import rtmidi' 2> /dev/null || {
+  echo "owl-bench: $py has no python-rtmidi: set OWL_PYTHON to a Python with python-rtmidi" >&2; exit 1; }
+# The device lock: inside the loop always $LOOP_ROOT/.owl-device.lock (shared by every session); elsewhere
+# $OWL_LOCK, else ${TMPDIR:-/tmp}/owl-device.lock.
+if [ -n "${LOOP_ROOT:-}" ]; then
+  lock="$LOOP_ROOT/.owl-device.lock"
+else
+  lock="${OWL_LOCK:-${TMPDIR:-/tmp}/owl-device.lock}"
+fi
 wait="${OWL_LOCK_WAIT:-900}"
 cpumax="${OWL_CPU_MAX:-85}"
 [ -f "$bin" ] || { echo "owl-bench: no such file: $bin" >&2; exit 1; }

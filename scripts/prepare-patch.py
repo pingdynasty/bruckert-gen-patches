@@ -26,8 +26,8 @@ files again (scripts/test-prepare.py checks this for every model under patches/)
 
 Both routes get the same assignment. Existing files are kept unless --force; --libs rewrites only the
 faust/*.lib files (for a new LIB_FIXES entry). --out writes the tree somewhere else (e.g. build/) and reads the
-hand choices from patches/<model>/params.json all the same. The sources are $LOOP_ROOT/vendor/faust-gen-patches
-(commit 5600be9).
+hand choices from patches/<model>/params.json all the same. The sources are a faust-gen-patches checkout
+(commit 5600be9): $FAUST_GEN_PATCHES, else the loop's vendored copy when LOOP_ROOT is set.
 """
 import json
 import math
@@ -37,8 +37,16 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VENDOR = os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/bruckert-10km")),
-                      "vendor", "faust-gen-patches")
+# The faust-gen-patches checkout (the sources): $FAUST_GEN_PATCHES, else the loop's vendored copy
+# ($LOOP_ROOT/vendor/faust-gen-patches) when LOOP_ROOT is set, else none ("": prepare() says what to set).
+VENDOR = os.environ.get("FAUST_GEN_PATCHES") or (
+    os.path.join(os.environ["LOOP_ROOT"], "vendor", "faust-gen-patches") if os.environ.get("LOOP_ROOT") else "")
+NO_VENDOR = ("prepare-patch: the faust-gen-patches sources are not found (%s): set FAUST_GEN_PATCHES to a "
+             "checkout of faust-gen-patches (commit 5600be9)" % (VENDOR or "FAUST_GEN_PATCHES and LOOP_ROOT unset"))
+
+
+def have_vendor():
+    return bool(VENDOR) and os.path.isdir(os.path.join(VENDOR, "dsp"))
 # OWL parameter ids GenPatch (GenParameterMap.h) and owl.cpp both accept: A..H, then AA..AH, BA..BH, CA..CH,
 # DA..DH (40, the firmware's NOF_PARAMETERS; the Magus3 firmware has 20)
 ALL_IDS = [c for c in "ABCDEFGH"] + [a + b for a in "ABCD" for b in "ABCDEFGH"]
@@ -788,6 +796,8 @@ _DD_RANGES = [  # name, State member, parameter index, Faust min, Faust max (the
 
 def _dd_taps():
     """buf_taps as the delays-delays patch loads it, from faust-gen-patches' ref/buffers (32 frames: ms, amp)."""
+    if not have_vendor():  # MODEL_FIXES is built on import; prepare() stops before it is used
+        return ""
     rows = [l.split() for l in open(os.path.join(VENDOR, "ref", "buffers", "delays_delays.buf_taps.txt"))
             if l.strip() and not l.startswith("#")]
     return "".join("\t{%sf, %sf},\n" % (t, a) for t, a in rows)
@@ -801,6 +811,8 @@ def _dd_region(path, start, end, digest):
     """The vendored text from `start` through `end` (a file of faust-gen-patches 5600be9), checked against its
     sha256 (the first 16 hex digits), so that the lite rewrite below replaces exactly the code it was written for."""
     import hashlib
+    if not have_vendor():  # MODEL_FIXES is built on import; prepare() stops before it is used
+        return start
     text = open(os.path.join(VENDOR, path)).read()
     a = text.index(start)
     b = text.index(end, a) + len(end)
@@ -1381,6 +1393,8 @@ def write(path, text, force, root):
 
 
 def prepare(model, force, libs_only=False, out_root=None):
+    if not have_vendor():
+        sys.exit(NO_VENDOR)
     src = os.path.join(VENDOR, "dsp", model + ".dsp")
     gen = model.replace("-", "_")
     exp = os.path.join(VENDOR, "ref", "export", gen)
