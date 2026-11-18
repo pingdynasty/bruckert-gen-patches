@@ -780,7 +780,8 @@ MODEL_FIXES["delays-delays"] = {
                   "// delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in\n"
                   "// two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by\n"
                   "// importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF\n"
-                  "// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67).",
+                  "// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the MC bus as wires, the same\n"
+                  "// sums (mcbank: the port's recursive bus() does not compile in faust 2.88's time and memory).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1, out3 .. out15 left, out2, out4 .. out16 right, out18 on PUSHBUTTON, out17\n"
                 "// on BUTTON_B and BUTTON_F, out20 on F, out19 not routed; clear in two halves and f_direction in four,\n"
                 "// GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,\n"
@@ -800,6 +801,26 @@ MODEL_FIXES["delays-delays"] = {
         ("f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1);\n",
          "f_direction = hslider(\"f_direction [style:menu{'desc':0;'asc':1;'random':2;'amplitude':3}]\", 0, 0, 3, 1)"
          " : menu4;\n"),
+        # The MC bus as a bank of wires, the same arithmetic in the same order: faust 2.88's C++ compiler does
+        # not finish the port's bus(c, n) = bstep(c, n, bus(c, n - 1)) (killed after 28 minutes at 18 GB; at
+        # 4 taps over 100 s and 8 GB), each tap's expression applied as a function argument 16 x 32 times; as
+        # wires (a lambda per cell, the taps' values on its inputs), 9 s for the whole program.
+        ("g = library(\"genops.lib\");\n", "g = library(\"genops.lib\");\nsi = library(\"signals.lib\");\n"),
+        ("    bus(c, 0) = bstep(c, 0, 0);\n"
+         "    bus(c, n) = bstep(c, n, bus(c, n - 1));\n"
+         "    bstep(c, i, acc) = select2(idx2(i) == c, a1, a1 + mono(i) * fr(i))\n"
+         "    with { a1 = select2(idx(i) == c, acc, acc + mono(i) * (1 - fr(i))); };\n",
+         "    // owl-gen-patches: bus(c, NT - 1) as wires, the same sums (the port's bus(c, n) = bstep(c, n,\n"
+         "    // bus(c, n - 1)) does not compile in faust 2.88's time and memory): tap i's mono, idx, idx2, fr on the\n"
+         "    // inputs of a bank of NC accumulators, taps 0 .. NT - 1 in turn\n"
+         "    tapv(i) = mono(i), idx(i), idx2(i), fr(i);\n"
+         "    bcell(c) = \\(acc, m, j, j2, f).(select2(j2 == c, a1, a1 + m * f)\n"
+         "    with { a1 = select2(j == c, acc, acc + m * (1 - f)); });\n"
+         "    bstep(i) = (si.bus(NC), tapv(i)) : route(NC + 4, 5 * NC, par(c, NC, (c + 1, 5 * c + 1, NC + 1, 5 * c + 2,\n"
+         "        NC + 2, 5 * c + 3, NC + 3, 5 * c + 4, NC + 4, 5 * c + 5))) : par(c, NC, bcell(c));\n"
+         "    mcbank = par(c, NC, 0) : seq(i, NT, bstep(i));\n"),
+        ("    mcx(n) = ma.tanh(bus(n, NT - 1) * 0.25);\n",
+         "    mcx(n) = mcbank : ba.selector(n, NC) : *(0.25) : ma.tanh;\n"),
     ],
     "gen": [
         ("#include \"delays_delays.h\"\n",

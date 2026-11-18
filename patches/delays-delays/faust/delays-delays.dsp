@@ -5,7 +5,8 @@
 // delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in
 // two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by
 // importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF
-// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67).
+// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67); the MC bus as wires, the same
+// sums (mcbank: the port's recursive bus() does not compile in faust 2.88's time and memory).
 // DELAYS-DELAYS: 32-tap sculptural delay with ladder filters and 16-channel
 // spatialization (gen~: gendsp/delays-delays.gendsp)
 //
@@ -59,6 +60,7 @@ declare license "MIT";
 ma = library("maths.lib");
 ba = library("basics.lib");
 g = library("genops.lib");
+si = library("signals.lib");
 
 mix = hslider("mix [OWL:A]", 0.5, 0, 1, 0.001);
 mc_mode = hslider("mc_mode [OWL:AG] [style:menu{'stereo':0;'16 channels':1}]", 0, 0, 1, 1);
@@ -188,10 +190,15 @@ with {
     fr(i) = g.fract(pos(i));
     idx2(i) = g.wrap(0, 15, idx(i) + 1);
     // mc_bus[c] after taps 0..n, in gen's order (idx written, then idx2)
-    bus(c, 0) = bstep(c, 0, 0);
-    bus(c, n) = bstep(c, n, bus(c, n - 1));
-    bstep(c, i, acc) = select2(idx2(i) == c, a1, a1 + mono(i) * fr(i))
-    with { a1 = select2(idx(i) == c, acc, acc + mono(i) * (1 - fr(i))); };
+    // owl-gen-patches: bus(c, NT - 1) as wires, the same sums (the port's bus(c, n) = bstep(c, n,
+    // bus(c, n - 1)) does not compile in faust 2.88's time and memory): tap i's mono, idx, idx2, fr on the
+    // inputs of a bank of NC accumulators, taps 0 .. NT - 1 in turn
+    tapv(i) = mono(i), idx(i), idx2(i), fr(i);
+    bcell(c) = \(acc, m, j, j2, f).(select2(j2 == c, a1, a1 + m * f)
+    with { a1 = select2(j == c, acc, acc + m * (1 - f)); });
+    bstep(i) = (si.bus(NC), tapv(i)) : route(NC + 4, 5 * NC, par(c, NC, (c + 1, 5 * c + 1, NC + 1, 5 * c + 2,
+        NC + 2, 5 * c + 3, NC + 3, 5 * c + 4, NC + 4, 5 * c + 5))) : par(c, NC, bcell(c));
+    mcbank = par(c, NC, 0) : seq(i, NT, bstep(i));
 
     // elastic sync: dS read 5 ms ahead (step, before its write)
     is_hit(i) = g.rd_step(MAXD, DMAXD, 1, ws, max(0, c_ms(i) - 5) * (ma.SR * 0.001)) > 0.5;
@@ -216,7 +223,7 @@ with {
 
     // one DCBlock for the 16 channels: y_n = x_n - x_{n-1} + 0.9997*y_{n-1},
     // across channels and frames
-    mcx(n) = ma.tanh(bus(n, NT - 1) * 0.25);
+    mcx(n) = mcbank : ba.selector(n, NC) : *(0.25) : ma.tanh;
     dcstep(xp, yp) = mcx(NC - 1), y(NC - 1), par(n, NC, y(n))
     with {
         y(0) = (mcx(0) - xp) + yp * 0.9997;
