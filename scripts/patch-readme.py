@@ -6,7 +6,8 @@
 The README records the source commit, the licensing of each route, the parameter -> OWL id assignment (with
 each route's range and default), and the targets that build with their binary sizes (from the summary of
 scripts/build-patches.sh). Text between `<!-- notes -->` and `<!-- /notes -->` in an existing README is kept;
-when patches/<model>/DESIGN.md exists, the Parameters section links to it.
+when patches/<model>/DESIGN.md exists, the Parameters section links to it. A model the summary has no build of
+keeps its README's Builds table and date (regenerating the text only).
 """
 import argparse
 import datetime
@@ -17,6 +18,8 @@ import re
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WIDGET = re.compile(r'\b(?:hslider|vslider|nentry)\(\s*"([^"\[]*?)\s*(?:\[[^"]*)?"\s*,\s*([^,]+),\s*([^,]+),\s*([^,]+),')
 NOTES = re.compile(r"<!-- notes -->\n(.*?)<!-- /notes -->", re.S)
+# an existing README's Builds section: its date and its table
+BUILDS = re.compile(r"## Builds\n\n`scripts/build-patches\.sh[^\n]*?(\d{4}-\d\d-\d\d)[^\n]*\n\n(.*?)\n\n## ", re.S)
 TARGETS = ["OWL1", "OWL2", "OWL3", "native", "test", "web"]  # DEL2's targets (docs/decisions.md D1)
 OUTPUT = {"OWL1": "patch.bin", "OWL2": "patch.bin", "OWL3": "patch.bin", "native": "Test/patch", "test": "Test/test",
           "web": "web/patch.js"}
@@ -90,12 +93,23 @@ def readme(model, rows, date):
         log = " (log)" if q.get("scale") == "log" else " (%d steps)" % q["steps"] if q.get("scale") == "int" else ""
         L.append("| %s | %s | %s .. %s%s | %s | %s |" % (q["owl"], q["name"], f[0], f[1], log, f[2],
                                                         (("%s .. %s" % g) + log) if g else "0 .. 1 (no range)"))
+    # no build of the model in the summary: keep the README's table and its date (a text-only regeneration)
+    built = any(k[0] == model for k in rows)
+    kept = BUILDS.search(old)
+    if not built and kept:
+        date = kept.group(1)
     L += ["", "## Builds", "",
-          "`scripts/build-patches.sh -m %s` (tools/owl-build, OwlProgram `develop` with the GenPatch fixes),"
-          " %s. Size in bytes of the target's output." % (model, date), "",
+          "`scripts/build-patches.sh -m %s` (tools/owl-build), %s, with OwlProgram `feature/bruckert`: this"
+          " project's changes on upstream `develop`, pending an upstream pull request (on the OWL server:"
+          " [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output." % (model, date), "",
           "| route | " + " | ".join("%s (`%s`)" % (t, OUTPUT[t]) for t in TARGETS) + " |",
           "|---|" + "---|" * len(TARGETS)]
     for r in ("faust", "gen"):
+        if not built and kept:
+            row = re.search(r"^\| %s \|.*\|$" % r, kept.group(2), re.M)
+            if row:
+                L.append(row.group(0))
+                continue
         cells = []
         for t in TARGETS:
             st = rows.get((model, r, t))
