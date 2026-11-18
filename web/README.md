@@ -43,7 +43,11 @@ Firefox and Safari are not tested yet.
     are sticker sheets (logo, name, barcode), not panel labels;
   - the colours, knob caps and fonts, which the line drawings do not give: the product photos on
     [rebeltech.org](https://www.rebeltech.org/) (the Modular and Genius brushed aluminium with black print and
-    white knobs; the Magus black with white print and white encoders).
+    white knobs; the Magus black with white print and white encoders);
+  - the Witch, also [witch.rebeltech.org](https://witch.rebeltech.org/): its panel drawings
+    (`img/WitchSubTract.svg` and the three like it), the photo `img/WitchProfile.jpg` (black knobs with a white
+    pointer, white translucent buttons, the hex-nut DC jack, the USB sockets, the web of lines) and
+    `instructions.html` (the takeover LEDs, the Mode functions).
 
   The Lich, which has no drawing there, is laid out from docs/devices.md. The controls are those of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and

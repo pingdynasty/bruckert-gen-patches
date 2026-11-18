@@ -14,7 +14,13 @@
 //     barcode), not panel labels, and are not used;
 //   - the colours, knob caps and fonts, which the line drawings do not give: the product photos on rebeltech.org
 //     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: black, white print,
-//     white encoders).
+//     white encoders);
+//   - the Witch, also from witch.rebeltech.org (read 2026-11-18; issue 7909e08c): its panel drawings
+//     img/WitchSubTract.svg, WitchVosim.svg, WitchWaveBank.svg and WitchQuadSampler.svg (the positions, to within
+//     about 1 mm of Witch.xml; the symbols over the input, output and 9 V jacks), the photo img/WitchProfile.jpg
+//     (black knobs with a white pointer and a printed scale, white translucent buttons, the hex-nut DC jack, the
+//     metal USB A and B sockets, the web of lines) and instructions.html (the takeover LEDs, the Mode functions,
+//     the jack levels). The letters A-G and numbers 1-6 and the line art are Witch.svg's print.
 // No artwork is copied: every shape here is drawn by this file, at the positions measured on those drawings. The
 // repo has no Lich drawing, so the Lich is laid out from docs/devices.md (its controls, not its proportions;
 // backlog 5ca7dc0a).
@@ -34,6 +40,9 @@ const MAGUS_X = [6.2, 18.9, 31.6, 44.3, 57, 69.7, 82.4, 95.1];
 /** The Modular's pot columns (module.xml: x = -1.5..1.5 in, 1 in apart). */
 const MOD_X = [12.55, 37.95, 63.35, 88.75];
 
+/** The Witch's printed knob scale: short ticks close to the cap (photo, WitchSubTract.svg). */
+const WITCH_TICK = [0.4, 1.1, 1.7];
+
 const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
 
 /**
@@ -48,8 +57,9 @@ const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
  *   screen  {screen}           the OLED (128x64) or the Lich's 7-segment digit
  *   port    {port, ledDy}      a Magus port: a jack and an RGB LED showing its parameter's value
  *   pot, led, label, deco      decoration: a pot no patch reads (the Modular's CV attenuators), an LED no patch
- *                              drives, printed text, and shapes (USB sockets, panel art)
- * `knobs`, `encoders`: the cap style ("white" or dark); `small`: the size of the printed labels (mm).
+ *                              drives, printed text, and shapes (USB sockets, panel art; `clip`: clipped to the face)
+ * `knobs`, `encoders`: the cap style ("white", "black" or dark grey); `small`: the size of the printed labels (mm);
+ * `printBold`: the labels are printed bold.
  */
 export const DEVICES = {
   Modular: {
@@ -109,36 +119,41 @@ export const DEVICES = {
   },
   Witch: {
     title: "OWL Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
-    jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: "Witch", printY: 8.2, printCls: "serif",
-    brand: { x: 59.75, y: 89.4, w: 30, size: 2.6 },
-    note: "A desktop box (Hammond 1590BB lid). Knobs A-D (1-4) with attenuverted CV inputs A-D, knob E (5), the mode button (attenuverters, configure), four lit buttons 1-4; CV outputs F, G and gate outputs 5, 6 (red jacks).",
+    jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: "Witch", printY: 9.1, printCls: "serif",
+    printSize: 8.4, brand: { x: 59.75, y: 88.6, w: 28, size: 3 }, small: 3, printBold: true, knobs: "black",
+    note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The LED by each of A-D, and the two by F and G for E, show that knob's takeover (fully lit until the knob is turned back to the value). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
     controls: [
-      ...witchFans(),
-      ...[1, 2, 3, 4].map((s, i) => ({ kind: "knob", slot: s, name: `Knob ${"ABCD"[i]} (${s})`, x: [16.6, 40.7, 78.8, 102.9][i], y: 50.8, r: 6.5, ticks: true })),
-      { kind: "knob", slot: 5, name: "Knob E (5)", x: 59.75, y: 58.4, r: 6.5, ticks: true },
-      { kind: "label", x: 59.75, y: 48.1, text: "E" },
+      ...witchRose(),
+      // the knobs, printed A-D and E (Witch.svg); the data numbers them 1-5 (docs/mappings.md)
+      ...[1, 2, 3, 4].map((s, i) => ({ kind: "knob", slot: s, name: `Knob ${"ABCD"[i]} (${s})`, x: [16.6, 40.7, 78.8, 102.9][i], y: 50.8, r: 6.5,
+        ticks: true, tick: WITCH_TICK })),
+      { kind: "knob", slot: 5, name: "Knob E (5)", x: 59.75, y: 58.4, r: 6.5, ticks: true, tick: WITCH_TICK },
+      ...[["A", 16.6], ["B", 40.7], ["C", 78.8], ["D", 102.9], ["E", 59.75]].map(([text, x]) => ({ kind: "label", x, y: text === "E" ? 49.7 : 40.6, text })),
       { kind: "button", label: "", name: "Mode", ids: [], x: 59.75, y: 43.2, r: 2.2, cap: "#d9d9de",
-        title: "Mode: attenuverters and configure mode (firmware only)" },
-      ...[1, 2, 3, 4].map((n, i) => ({ kind: "button", label: "", name: `Button ${n}`, ids: [[PUSHBUTTON, BUTTON_A], [BUTTON_B], [BUTTON_C], [BUTTON_D]][i],
-        led: [BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_D][i], x: [21.6, 35.6, 83.9, 97.9][i], y: 85.1, r: 3.4, cap: "#e9b7b9" })),
-      // CV in A-D (1-4) with their level LEDs, labelled by the LED as printed
-      ...[["A", 21.6, -4, "end"], ["B", 35.6, 4, "start"], ["C", 83.9, -4, "end"], ["D", 97.9, 4, "start"]].flatMap(([l, x, dx, a], i) => [
-        { kind: "jack", label: l, name: `CV in ${l} (knob ${l}, attenuverted)`, key: `CV in ${l} (${i + 1})`, cv: i + 1, x, y: 31.8, lx: x + dx, ly: 40.3, anchor: a },
-        { kind: "led", x, y: 39.4, title: `level of CV in ${i + 1} (firmware)` },
-      ]),
-      ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: l, x, y: 69.9, ly: 75.6,
+        title: "Mode button (firmware only): held, buttons 1-4 select the patch, knob E sets the output volume and knobs A-D the attenuation of CV in A-D (witch.rebeltech.org, instructions)" },
+      ...[1, 2, 3, 4].map((n, i) => ({ kind: "button", label: String(n), ly: 78.8, name: `Button ${n}`, ids: [[PUSHBUTTON, BUTTON_A], [BUTTON_B], [BUTTON_C], [BUTTON_D]][i],
+        led: [BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_D][i], x: [21.6, 35.6, 83.9, 97.9][i], y: 85.1, r: 3.4 })),
+      // CV in A-D (1-4) and their LEDs; the letters are printed over the knobs, not by the jacks
+      ...["A", "B", "C", "D"].flatMap((l, i) => {
+        const x = [21.6, 35.6, 83.9, 97.9][i];
+        return [
+          { kind: "jack", label: "", name: `CV in ${l} (adds to knob ${l}, attenuverted)`, key: `CV in ${l} (${i + 1})`, cv: i + 1, x, y: 31.8 },
+          { kind: "led", x, y: 39.4, title: `LED ${l}: the level of CV in ${l} (after its attenuation); fully lit while knob ${l} is in takeover, its value not where the knob points (after a turn with Mode held, or a MIDI change): turn the knob to the value to take it back (witch.rebeltech.org, instructions; Witch/Src/Witch.cpp:286-292)` },
+        ];
+      }),
+      ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: "", x, y: 69.9,
         name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)` })),
-      ...[["F", 52.4, 24.1, 31.8, "CV out 1"], ["G", 67.1, 24.1, 31.8, "CV out 2"], ["5", 52.4, 77.5, 69.9, "Gate out 1"], ["6", 67.1, 77.5, 69.9, "Gate out 2"]]
+      ...[["F", 52.4, 24.1, 31.8, "CV out F (1)"], ["G", 67.1, 24.1, 31.8, "CV out G (2)"], ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)"]]
         .flatMap(([l, x, y, ly, name]) => [
-          { kind: "jack", label: l, name, out: true, x, y, lx: x < 59.75 ? x - 3.4 : x + 3.4, ly: ly + 0.9, anchor: x < 59.75 ? "end" : "start" },
-          { kind: "led", x, y: ly, title: `${name} level (firmware)` },
+          { kind: "jack", label: l, name, out: true, x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1 },
+          { kind: "led", x, y: ly, title: l === "F" || l === "G"
+            ? `LED ${l}: the level of ${name}; with LED ${l === "F" ? "G" : "F"}, fully lit while knob E is in takeover (after a turn with Mode held, or a MIDI change): turn knob E to the value to take it back (witch.rebeltech.org, instructions; Witch/Src/Witch.cpp:293-297)`
+            : `LED ${l}: by ${name} (not driven by the firmware's LED code; presumably wired to the gate)` },
         ]),
-      { kind: "jack", label: "IN", name: "In L/R (stereo)", x: 16.6, y: 16.5, ly: 11.8 },
-      { kind: "jack", label: "OUT", name: "Out L/R (stereo)", out: true, x: 102.9, y: 16.5, ly: 11.8 },
-      { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 3.6, cls: "dc", title: "9 V DC in" },
-      { kind: "label", x: 35.6, y: 11.8, text: "9V" },
-      { kind: "deco", shape: "rect", x: 52.4, y: 10.5, w: 14.75, h: 7, cls: "usb", title: "USB host" },
-      { kind: "deco", shape: "rect", x: 75.6, y: 11.7, w: 14, h: 11, cls: "usb", title: "USB device (MIDI, patch upload)" },
+      { kind: "jack", label: "", name: "In L/R (stereo, line level, 100 kOhm)", x: 16.6, y: 16.5 },
+      { kind: "jack", label: "", name: "Out L/R (stereo, headphone or line level, 22 Ohm)", out: true, x: 102.9, y: 16.5 },
+      ...witchSymbols(),
+      ...witchPorts(),
     ],
   },
   Magus: {
@@ -239,14 +254,68 @@ function modularArt() {
   return out;
 }
 
-/** The Witch's line art, two faint fans from the top corners (after Witch.svg, simplified). */
-function witchFans() {
-  const out = [];
-  for (let i = 1; i <= 7; i++) {
-    out.push({ kind: "deco", shape: "path", d: `M1.5,9 L${(i * 9.5).toFixed(1)},92.5`, cls: "art-faint" });
-    out.push({ kind: "deco", shape: "path", d: `M118,9 L${(119.5 - i * 9.5).toFixed(1)},92.5`, cls: "art-faint" });
+/**
+ * The Witch's line art (Witch.svg, its Design layer, measured): every chord between 12 points 30 degrees apart on a
+ * circle of radius 67 mm round the Mode button, and the circle; the panel clips it (the points are off the face,
+ * the lines cross it from its edges and corners).
+ */
+function witchRose() {
+  const cx = 59.75, cy = 43.2, r = 67;
+  const pts = Array.from({ length: 12 }, (_, i) => [cx + r * Math.cos(i * Math.PI / 6), cy + r * Math.sin(i * Math.PI / 6)]);
+  let d = "";
+  for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) {
+    d += `M${pts[i][0].toFixed(2)},${pts[i][1].toFixed(2)} L${pts[j][0].toFixed(2)},${pts[j][1].toFixed(2)} `;
   }
-  return out;
+  return [
+    { kind: "deco", shape: "path", d: d.trim(), cls: "art-web", clip: true },
+    { kind: "deco", shape: "circle", x: cx, y: cy, r, cls: "art-web", clip: true },
+  ];
+}
+
+/**
+ * The Witch's printed symbols over the top row (WitchSubTract.svg, photo): the input's (an arrow pointing in, away
+ * from two sound waves), the output's (two waves, an arrow pointing out) and the 9 V jack's centre-positive polarity.
+ */
+function witchSymbols() {
+  const y = 10.1;
+  const arrow = (x0, x1) => {
+    const s = Math.sign(x1 - x0), f = x0 + s * 1.2;
+    return `M${x0},${y} H${x1} M${x1 - s * 1.1},${y - 0.9} L${x1},${y} L${x1 - s * 1.1},${y + 0.9}` +
+      ` M${f - s * 0.7},${y - 0.9} L${f},${y} L${f - s * 0.7},${y + 0.9}`;
+  };
+  const waves = (x, s) => `M${x},${y - 1.1} q${s * 0.7},1.1 0,2.2 M${x + s * 0.9},${y - 1.6} q${s * 1},1.6 0,3.2`;
+  return [
+    { kind: "deco", shape: "path", d: `${arrow(17.6, 13.8)} ${waves(18.4, 1)}`, cls: "sym-print", title: "In L/R (printed: signal in)" },
+    { kind: "deco", shape: "path", d: `${waves(100.8, -1)} ${arrow(101.6, 105.6)}`, cls: "sym-print", title: "Out L/R (printed: signal out)" },
+    { kind: "deco", shape: "path", d: `M32.1,${y} m-1,0 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 M33.1,${y} H37.4 m1,0 m-1,0 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0` +
+      ` M38.4,${y - 0.6} V${y + 0.6} M37.8,${y} H39`, cls: "sym-print", title: "9 V DC in, centre positive (printed)" },
+    { kind: "deco", shape: "circle", x: 32.1, y, r: 0.4, cls: "sym-dot" },
+  ];
+}
+
+/**
+ * The Witch's sockets (Witch.xml, photo): the 9 V DC jack, a hex nut round a centre pin; USB A (host) and USB B
+ * (device), metal shells with their tongue. Flat shapes, no artwork.
+ */
+function witchPorts() {
+  const hex = (x, y, r) => `M${Array.from({ length: 6 }, (_, i) => {
+    const a = Math.PI / 6 + i * Math.PI / 3;
+    return `${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`;
+  }).join(" L")} Z`;
+  return [
+    { kind: "deco", shape: "path", d: hex(35.6, 16.5, 4.3), cls: "dc-nut", title: "9 V DC in (centre positive)" },
+    { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 2.6, cls: "dc-ring" },
+    { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 1.5, cls: "dc-hole" },
+    { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 0.55, cls: "dc-pin" },
+    // USB A, host (MIDI): the shell, its opening and the tongue in the lower half
+    { kind: "deco", shape: "rect", x: 52.4, y: 10.5, w: 14.75, h: 7, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI)" },
+    { kind: "deco", shape: "rect", x: 53.4, y: 11.4, w: 12.75, h: 5.2, rx: 0.2, cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: 53.9, y: 13.6, w: 11.75, h: 2.1, rx: 0.2, cls: "usb-tongue" },
+    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
+    { kind: "deco", shape: "path", d: "M75.6,22.7 V13.9 L77.8,11.7 H87.4 L89.6,13.9 V22.7 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
+    { kind: "deco", shape: "path", d: "M76.8,21.6 V14.5 L78.4,12.9 H86.8 L88.4,14.5 V21.6 Z", cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: 79.1, y: 15.3, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+  ];
 }
 
 // ---------------------------------------------------------------- values
@@ -331,10 +400,16 @@ export function renderDevice(host, device, model, api) {
   svg.style.setProperty("--small", `${d.small || 2.1}px`);
   if (d.hl) svg.style.setProperty("--hl", d.hl);
   // the panel, flat with a light vertical shade
-  const grad = el("linearGradient", { id: `face-${device}`, x1: 0, y1: 0, x2: 0, y2: 1 }, el("defs", {}, svg));
+  if (d.printBold) svg.classList.add("bold-print");
+  const defs = el("defs", {}, svg);
+  const grad = el("linearGradient", { id: `face-${device}`, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
   el("stop", { offset: 0, "stop-color": d.face2 || d.face }, grad);
   el("stop", { offset: 1, "stop-color": d.face }, grad);
-  el("rect", { x: 0.25, y: 0.25, width: d.w - 0.5, height: d.h - 0.5, rx: d.rx ?? 0.8, fill: `url(#face-${device})`, class: "face" }, svg);
+  const face = { x: 0.25, y: 0.25, width: d.w - 0.5, height: d.h - 0.5, rx: d.rx ?? 0.8 };
+  // the face's outline, clipping the line art that crosses it (`clip` on a deco)
+  el("rect", face, el("clipPath", { id: `clip-${device}` }, defs));
+  const clip = `url(#clip-${device})`;
+  el("rect", { ...face, fill: `url(#face-${device})`, class: "face" }, svg);
   for (const [hx, hy] of d.holes || []) el("circle", { cx: hx, cy: hy, r: 1.6, class: "hole" }, svg);
   if (d.print) {
     const t = el("text", { x: d.w / 2, y: d.printY ?? 8, "text-anchor": "middle", class: `dev-title ${d.printCls || ""}`.trim(), fill: d.ink,
@@ -368,7 +443,7 @@ export function renderDevice(host, device, model, api) {
     else if (c.kind === "jack") jack(ctx, c, c.cv !== null && c.cv !== undefined ? a.cv[c.cv] : null);
     else if (c.kind === "port") updaters.push(port(ctx, c, a.ports[c.port]));
     else if (c.kind === "label") labelText(svg, c.x, c.y, c.text, c.cls || "dev-small", d.ink, c.anchor);
-    else if (c.kind === "deco") deco(svg, c);
+    else if (c.kind === "deco") deco(svg, c, clip);
     else if (c.kind === "led") tip(el("circle", { cx: c.x, cy: c.y, r: c.r || 1.1, class: "led" }, svg), c.title);
     else if (c.kind === "pot") pot(svg, c, d);
     else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched));
@@ -464,13 +539,14 @@ function tip(node, text) {
   return node;
 }
 
-/** Decoration: a rect (x, y = top left), circle, ellipse or path, with a CSS class. */
-function deco(svg, c) {
+/** Decoration: a rect (x, y = top left), circle, ellipse or path, with a CSS class; `clip`: clipped to the face. */
+function deco(svg, c, clip) {
   let n;
   if (c.shape === "rect") n = el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: c.rx ?? 0.6, class: c.cls }, svg);
   else if (c.shape === "circle") n = el("circle", { cx: c.x, cy: c.y, r: c.r, class: c.cls }, svg);
   else if (c.shape === "ellipse") n = el("ellipse", { cx: c.x, cy: c.y, rx: c.rx, ry: c.ry, class: c.cls }, svg);
   else n = el("path", { d: c.d, class: c.cls }, svg);
+  if (c.clip) n.setAttribute("clip-path", clip);
   tip(n, c.title);
 }
 

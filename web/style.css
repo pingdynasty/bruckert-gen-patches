@@ -68,6 +68,19 @@ footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom
 .sym { fill: none; stroke: var(--ink); stroke-width: .3; opacity: .8; }
 .usb { fill: #0b0c0e; stroke: #6b717a; stroke-width: .3; }
 .dc { fill: #2b2d31; stroke: #8b929c; stroke-width: .4; }
+/* the Witch (devices.js; witch.rebeltech.org, its photo): the web of lines, the printed symbols, the hex-nut DC
+   jack and the metal USB shells */
+.art-web { fill: none; stroke: var(--ink); stroke-width: .18; opacity: .2; }
+.sym-print { fill: none; stroke: var(--ink); stroke-width: .35; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+.sym-dot { fill: var(--ink); opacity: .9; }
+.dc-nut { fill: #b7bbc1; stroke: #5d626a; stroke-width: .3; }
+.dc-ring { fill: #8d929a; stroke: #e4e6ea; stroke-width: .3; }
+.dc-hole { fill: #0b0c0e; }
+.dc-pin { fill: #c9ccd1; }
+.usb-shell { fill: #a7acb3; stroke: #5d626a; stroke-width: .3; }
+.usb-open { fill: #0b0c0e; }
+.usb-tongue { fill: #e9eaec; }
+.bold-print .dev-small { font-weight: 700; opacity: .95; }
 .led { fill: #3a1012; stroke: #000; stroke-width: .2; }
 .pot { opacity: .8; }
 /* the printed labels only: what a control drives is in the legend and tooltips, never on the panel */
@@ -82,6 +95,20 @@ footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom
 /* white knob caps (the Modular) and encoders (Genius, Magus), as on the photos */
 .white .knob-body { fill: #e9e9e6; stroke: #7d8086; stroke-width: .3; }
 .white .knob-cap { fill: #f7f7f5; stroke: #c4c6ca; }
+/* black knobs with a white pointer (the Witch, its photo) */
+.black .knob-body { fill: #060607; stroke: #3a3c42; stroke-width: .3; }
+.black .knob-cap { fill: #141518; stroke: #2c2e33; stroke-width: .25; }
+.black .knob-ptr { stroke: #f4f4f2; stroke-width: .7; }
+.black .knob-track { stroke: rgba(255,255,255,.08); }
+.black .tick { opacity: .8; }
+/* an unmapped black knob stays opaque (the line art does not show through it); its pointer and scale are dimmed */
+.knob.black.unmapped { opacity: 1; }
+.knob.black.unmapped .knob-ptr { opacity: .3; }
+.knob.black.unmapped .tick { opacity: .3; }
+/* the Witch's buttons: white translucent, lit red by the patch (Witch/Src/Witch.cpp:146-157) */
+svg[data-device="Witch"] .btn-ring { fill: #2a2b30; stroke: #6a6d74; }
+svg[data-device="Witch"] .btn-cap { fill: rgba(246,246,242,.82); stroke: rgba(255,255,255,.9); stroke-width: .3; }
+svg[data-device="Witch"] .button.down .btn-cap { fill: rgba(200,200,196,.9); }
 .encoder.white .enc-body { fill: #e9e9e6; stroke: #7d8086; stroke-width: .3; }
 .encoder.white .enc-tick { stroke: #b4b6ba; }
 .encoder.white .enc-cap { fill: #f6f6f4; stroke: #c4c6ca; }
