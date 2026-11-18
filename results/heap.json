@@ -211,19 +211,19 @@
   {
    "model": "delays-delays",
    "route": "faust",
-   "heap_bytes": 3151496,
+   "heap_bytes": 3147372,
    "largest": {
-    "name": "iVec4",
+    "name": "iVec5",
     "bytes": 1048576
    },
-   "allocations": 356,
+   "allocations": 83,
    "static_bytes": 0,
    "platforms": {
     "OWL1": "not-offered",
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "2c251b797abaf2ea6da55d49a89f9d21a3d674ddf92fd32ac76807b0d60cc12c",
+   "sources_sha256": "6984fe4494bf8c0d55a796f519422771a4ccddca0cfa2c08d8514ff4dc3193fd",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
@@ -231,7 +231,7 @@
   {
    "model": "delays-delays",
    "route": "gen",
-   "heap_bytes": 3148596,
+   "heap_bytes": 3148624,
    "largest": {
     "name": "m_dS_36",
     "bytes": 1048592
@@ -243,7 +243,7 @@
     "OWL2": "fits",
     "OWL3": "fits"
    },
-   "sources_sha256": "6e731bd882c7f419f78631a9b6d5c17f8548ef25998c3ad241da0e7f21ff0459",
+   "sources_sha256": "e74537dbb174c28e623b9c94a2eaf59445c8d1d4cf1f37e48b78c74a87d4573a",
    "genius_bytes": null,
    "genius_idle_bytes": null,
    "genius_ratio": null
