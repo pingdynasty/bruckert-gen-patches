@@ -23,7 +23,7 @@ read from.
 | Genius  | Genius           | OWL3     | STM32H743, 480 MHz | 2 / 2        | 0     | 2 (push) | 2     | 2      | 2       | 2       | 2        | none        | OLED 128x64     | 128 / 48000          |
 | Witch   | Witch            | OWL2     | STM32F427, 168 MHz | 2 / 2        | 5     | 0        | 4 (attenuverted) | 2 | 4 + mode | 0     | 2        | 4 button + 6 level | none     | 128 / 48000          |
 | Magus   | Magus            | OWL2     | STM32F427, 168 MHz | 2 / 2        | 0     | 6 (push) | 20 ports, each in or out | (same 20 ports) | 0 | 0 | 0 | 16 RGB | OLED 128x64 | 32 / 48000 |
-| Lich    | Lich             | OWL2     | STM32F427, 168 MHz | 2 / 2        | 4     | 1 (push, patch select) | 4 (summed with knobs, uncertain) | 2 | 2 | 2 | 1 | 2 button | 7-segment digit | 32 / 48000 |
+| Lich    | Lich             | OWL2     | STM32F427, 168 MHz | 2 / 2        | 4     | 1 (push, patch select) | 4 (summed with knobs, 0-10 V, attenuated) | 2 (about 0-10 V) | 2 | 2 | 1 | 2 button + gate out | 7-segment digit | 32 / 48000 |
 
 OWL3 variants exist in OpenWare for three of these: `Witch3`, `Magus3` and `Lich3` (STM32H743, 480 MHz). See
 [Platform](#platform-owl1-owl2-owl3): the tree does not say which firmware a given unit runs.
@@ -344,8 +344,15 @@ Firmware: `Lich/` (OWL2) and `Lich3/` (OWL3); `OWL_LICH`, `HARDWARE_VERSION "Lic
 | Display | one 7-segment digit with dot (`DISPLAY_A`..`G`, `DP`) | none: patch number in hex, status letters | `Lich.cpp:28-66`, `163-225` |
 | MIDI | USB device and USB host | | `Lich/Inc/hardware.h:26-27` |
 
-**Uncertain:** as on the Modular, each of A-D is one ADC channel; that it is a knob summed with a CV jack is from
-the product, not the source.
+**Knob + CV** (Befaco's [Lich v1 user manual](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf), Rev
+12/2020, page 3, read 2026-11-19): each of A-D is one ADC channel in the firmware, and the hardware sums the knob
+with its CV input: "the voltage applied to these inputs is summed with the Pot values", a CV range of 10 V peak to
+peak (0-10 V). Each CV input has a hardware attenuator (the four small pots over the CV jacks, part 7), which no
+patch reads. The CV outs 1, 2 give "approximately 10 V positive" (0 to about 10 V). The gate out has an LED over
+its jack (the manual's panel, page 2). The panel, top to bottom (page 2; `web/devices.js` draws it): USB A (host)
+and USB B (device); the digit and the PATCH encoder in one frame; knob A (the largest) and B; buttons 1, 2 beside
+knobs C, D; the four attenuators; CV in A-D; then in columns IN L/R, GATE 1/2, GATE OUT, CV OUT 1/2, OUT L/R, the
+outputs with red jacks.
 
 ## Open questions
 
@@ -357,5 +364,6 @@ the product, not the source.
    not the panel (see Witch).
 3. **Modular knob direction**: inverted in both firmware and OwlProgram; check on a device. Whether `PARAMETER_E`
    and the bypass footswitch exist on the Modular.
-4. **Knob + CV summing** on the Modular and Lich is hardware, outside these sources.
+4. **Knob + CV summing** on the Modular is hardware, outside these sources. On the Lich it is settled by Befaco's
+   manual: the CV (0-10 V, through a hardware attenuator) is summed with the knob (see Lich).
 5. **Block size** is a stored setting; the defaults above may not be what a unit runs.

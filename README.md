@@ -72,7 +72,7 @@ OpenWare source it was read from:
 | Genius | OWL3 | STM32H743, 480 MHz | 2 / 2 | 0 | 2 (push) | 2 | 2 | 2 | 2 | 2 | OLED 128x64 |
 | Witch | OWL2 | STM32F427, 168 MHz | 2 / 2 | 5 | 0 | 4 (attenuverted) | 2 | 4 + mode | 0 | 2 | none |
 | Magus | OWL2 | STM32F427, 168 MHz | 2 / 2 | 0 | 6 (push) | 20 ports, each in or out | (same 20 ports) | 0 | 0 | 0 | OLED 128x64 |
-| Lich | OWL2 | STM32F427, 168 MHz | 2 / 2 | 4 | 1 (push, patch select) | 4 (summed with knobs, uncertain) | 2 | 2 | 2 | 1 | 7-segment digit |
+| Lich | OWL2 | STM32F427, 168 MHz | 2 / 2 | 4 | 1 (push, patch select) | 4 (summed with knobs, 0-10 V, attenuated) | 2 (about 0-10 V) | 2 | 2 | 1 | 7-segment digit |
 <!-- /readme.py:devices -->
 
 Platforms (D1, [docs/decisions.md](docs/decisions.md)): the Modular runs OWL1 firmware (a patch must fit 64K

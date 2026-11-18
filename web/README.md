@@ -30,7 +30,7 @@ Firefox and Safari are not tested yet.
   and lights a button LED it drives.
 - **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
-  all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
+  the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
   desktop box), redrawn with no artwork copied, from these sources in
   [RebelTechnology/RebelTechnology](https://github.com/RebelTechnology/RebelTechnology) (commit f01210b):
   - positions in millimetres: the drill files `OwlModular/drawings/module.xml`, `Genius/drawings/Genius.xml`,
@@ -49,7 +49,13 @@ Firefox and Safari are not tested yet.
     pointer, white translucent buttons, the hex-nut DC jack, the USB sockets, the web of lines) and
     `instructions.html` (the takeover LEDs, the Mode functions).
 
-  The Lich, which has no drawing there, is laid out from docs/devices.md. The controls are those of
+  The Lich, which has no drawing there, is laid out after Befaco's
+  [Lich v1 user manual](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf) (Rev 12/2020; looked at, not copied
+  or committed): its page 2 panel overview, measured, for the positions and relative sizes, the grey zones, the
+  printed labels and scale rings, the lines from the CV attenuators to their jacks and the red output jacks on
+  white pads; page 3 for what each part does. Its four CV attenuators are hardware: drawn, but inert (no patch
+  reads them and the page does not simulate CV); its gate-out LED lights while the patch sets the gate out
+  (`PUSHBUTTON` or `BUTTON_C`). The controls are those of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a

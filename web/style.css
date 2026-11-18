@@ -109,6 +109,25 @@ footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom
 svg[data-device="Witch"] .btn-ring { fill: #2a2b30; stroke: #6a6d74; }
 svg[data-device="Witch"] .btn-cap { fill: rgba(246,246,242,.82); stroke: rgba(255,255,255,.9); stroke-width: .3; }
 svg[data-device="Witch"] .button.down .btn-cap { fill: rgba(200,200,196,.9); }
+/* the Lich (devices.js; Befaco's Lich v1 user manual, page 2): grey zones behind the groups, the white frame round
+   the digit and encoder, white pads under the red output jacks, the printed scale rings and the attenuator wires;
+   grey knobs with a light cap; the gate-out LED, lit by the patch */
+.zone { fill: #4a4c50; stroke: none; }
+.frame { fill: none; stroke: #f2f2ef; stroke-width: .7; }
+.pad-out { fill: #e9e9e6; stroke: none; }
+.scale-ring { fill: none; stroke: var(--ink); stroke-width: .35; opacity: .9; }
+.scale-dot { fill: var(--ink); opacity: .9; }
+.art-wire { fill: none; stroke: var(--ink); stroke-width: .3; opacity: .85; }
+.jack-ring { fill: #c9ccd1; stroke: #6b7078; stroke-width: .25; }
+.jack.out .jack-ring { fill: var(--jack-out); stroke: #8a1222; }
+.jack.out .jack-ring + .jack-nut { fill: #b9bec6; }
+.led.on { fill: #ff3b30; }
+.grey .knob-body { fill: #8f9196; stroke: #2b2d31; stroke-width: .3; }
+.grey .knob-cap { fill: #cfd1d4; stroke: #a3a6ab; stroke-width: .25; }
+.grey .knob-ptr { stroke: #1b1c1f; stroke-width: .7; }
+.grey .knob-track { stroke: rgba(0,0,0,.18); }
+svg[data-device="Lich"] .btn-ring { fill: #2a2b30; stroke: #f2f2ef; stroke-width: .35; }
+svg[data-device="Lich"] .button.down .btn-cap { fill: #c8c8c4; }
 .encoder.white .enc-body { fill: #e9e9e6; stroke: #7d8086; stroke-width: .3; }
 .encoder.white .enc-tick { stroke: #b4b6ba; }
 .encoder.white .enc-cap { fill: #f6f6f4; stroke: #c4c6ca; }
