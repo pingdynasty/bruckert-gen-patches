@@ -15,9 +15,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 | AG | mc_mode | 0 .. 1 | 0 | 0 .. 1 |
 | AE | gain | 0 .. 5 | 1 | 0 .. 5 |
 | E | spread | -100 .. 100 | 0 | -100 .. 100 |
-| BA | offset | 0 .. 1 | 0 | 0 .. 1 |
+| BE | offset | 0 .. 1 | 0 | 0 .. 1 |
 | AF | ducking | 0 .. 1 | 0 | 0 .. 1 |
-| BB | smooth_time | 0 .. 1 | 0.9 | 0 .. 1 |
+| BF | smooth_time | 0 .. 1 | 0.9 | 0 .. 1 |
 | AH | clear | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
 | AA | f_type | 0 .. 2 | 0 | 0 .. 2 |
 | AC | f_start | 20 .. 16000 (log) | 16000 | 20 .. 16000 (log) |

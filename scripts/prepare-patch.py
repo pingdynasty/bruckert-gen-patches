@@ -779,11 +779,13 @@ MODEL_FIXES["delays-delays"] = {
                   "// the input onset on B2 and B6, the hit tap's amplitude on F (owl_outputs, ../README.md); the\n"
                   "// delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in\n"
                   "// two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by\n"
-                  "// importance (mix, feedback, f_mix, f_end, spread on A..E).",
+                  "// importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF\n"
+                  "// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67).",
     "gen_note": "// Adapted to 2 / 2 (G1): out1, out3 .. out15 left, out2, out4 .. out16 right, out18 on PUSHBUTTON, out17\n"
                 "// on BUTTON_B and BUTTON_F, out20 on F, out19 not routed; clear in two halves and f_direction in four,\n"
                 "// GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,\n"
-                "// feedback, f_mix, f_end, spread on A..E, by hand. delays_delays.cpp is edited by hand (D47): buf_taps\n"
+                "// feedback, f_mix, f_end, spread on A..E, offset and smooth_time on BE, BF (not BA..BD, the Witch's\n"
+                "// CV attenuations, D67), by hand. delays_delays.cpp is edited by hand (D47): buf_taps\n"
                 "// declared with the content the patch loads, the delay lines 262143 samples (not 1500000), and every\n"
                 "// parameter clamped to the Faust range instead of 0 .. 1.",
     "faust": [

@@ -3,7 +3,8 @@
 // Adapted to 2 / 2 (G1): out1, out3 .. out15 left, out2, out4 .. out16 right, out18 on PUSHBUTTON, out17
 // on BUTTON_B and BUTTON_F, out20 on F, out19 not routed; clear in two halves and f_direction in four,
 // GEN_SCALE_INT (as menu2, menu4 on the Faust route); GEN_SCALE_LOG on f_start and f_end; mix,
-// feedback, f_mix, f_end, spread on A..E, by hand. delays_delays.cpp is edited by hand (D47): buf_taps
+// feedback, f_mix, f_end, spread on A..E, offset and smooth_time on BE, BF (not BA..BD, the Witch's
+// CV attenuations, D67), by hand. delays_delays.cpp is edited by hand (D47): buf_taps
 // declared with the content the patch loads, the delay lines 262143 samples (not 1500000), and every
 // parameter clamped to the Faust range instead of 0 .. 1.
 // MIT, owl-gen-patches.
@@ -12,9 +13,9 @@ static const GenParameterMapping gen_parameter_map[] = {
   {"mc_mode", PARAMETER_AG},
   {"gain", PARAMETER_AE},
   {"spread", PARAMETER_E},
-  {"offset", PARAMETER_BA},
+  {"offset", PARAMETER_BE},
   {"ducking", PARAMETER_AF},
-  {"smooth_time", PARAMETER_BB},
+  {"smooth_time", PARAMETER_BF},
   {"clear", PARAMETER_AH, GEN_SCALE_INT, 2},
   {"f_type", PARAMETER_AA},
   {"f_start", PARAMETER_AC, GEN_SCALE_LOG},

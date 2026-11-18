@@ -4,7 +4,8 @@
 // the input onset on B2 and B6, the hit tap's amplitude on F (owl_outputs, ../README.md); the
 // delay lines sized for the OWL's 48 kHz (262143, not 1500000: 3 MB instead of 18 MB); clear in
 // two halves (menu2), f_direction in four (menu4); [scale:log] on f_start and f_end; the ids by
-// importance (mix, feedback, f_mix, f_end, spread on A..E).
+// importance (mix, feedback, f_mix, f_end, spread on A..E), offset and smooth_time on BE, BF
+// (not BA..BD, the Witch's CV attenuations, issue 7adb8c30, D67).
 // DELAYS-DELAYS: 32-tap sculptural delay with ladder filters and 16-channel
 // spatialization (gen~: gendsp/delays-delays.gendsp)
 //
@@ -63,9 +64,9 @@ mix = hslider("mix [OWL:A]", 0.5, 0, 1, 0.001);
 mc_mode = hslider("mc_mode [OWL:AG] [style:menu{'stereo':0;'16 channels':1}]", 0, 0, 1, 1);
 gain = hslider("gain [OWL:AE]", 1, 0, 5, 0.001);
 spread = hslider("spread [OWL:E]", 0, -100, 100, 0.01);
-offset = hslider("offset [OWL:BA]", 0, 0, 1, 0.001);
+offset = hslider("offset [OWL:BE]", 0, 0, 1, 0.001);
 ducking = hslider("ducking [OWL:AF]", 0, 0, 1, 0.001);
-smooth_time = hslider("smooth_time [OWL:BB]", 0.9, 0, 1, 0.001);
+smooth_time = hslider("smooth_time [OWL:BF]", 0.9, 0, 1, 0.001);
 // owl-gen-patches (D39, stepped parameters): the switch in two equal halves of the knob's travel, as
 // GEN_SCALE_INT, 2 on the Gen route.
 menu2(x) = min(1, floor(x * 2));

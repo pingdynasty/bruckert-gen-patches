@@ -20,7 +20,7 @@
     },
     {
       "name": "offset",
-      "owl": "BA"
+      "owl": "BE"
     },
     {
       "name": "ducking",
@@ -28,7 +28,7 @@
     },
     {
       "name": "smooth_time",
-      "owl": "BB"
+      "owl": "BF"
     },
     {
       "name": "clear",
