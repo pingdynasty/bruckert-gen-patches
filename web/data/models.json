@@ -2036,6 +2036,7 @@
      "name": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
+     "kind": "trigger",
      "devices": {
       "Modular": "Pushbutton + push gate in",
       "Genius": "Button A + trigger in A",
@@ -6399,6 +6400,7 @@
      "name": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
+     "kind": "trigger",
      "devices": {
       "Modular": "Pushbutton + push gate in",
       "Genius": "Button A + trigger in A",
@@ -6411,6 +6413,7 @@
      "name": "ButtonB",
      "id": "BUTTON_B",
      "button": 5,
+     "kind": "stop",
      "devices": {
       "Modular": "none (one button; stop on audio in 2)",
       "Genius": "Button B + trigger in B",
@@ -8738,6 +8741,7 @@
      "name": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
+     "kind": "reset",
      "devices": {
       "Modular": "Pushbutton + push gate in",
       "Genius": "Button A + trigger in A",
@@ -9382,6 +9386,7 @@
      "name": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
+     "kind": "reset",
      "devices": {
       "Modular": "Pushbutton + push gate in",
       "Genius": "Button A + trigger in A",
@@ -9732,6 +9737,7 @@
      "name": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
+     "kind": "reset",
      "devices": {
       "Modular": "Pushbutton + push gate in",
       "Genius": "Button A + trigger in A",
