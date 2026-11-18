@@ -12,7 +12,7 @@ Exits 1 on any problem. Fast, standard library only, no network. It checks that
 - the notices: every patches/*/faust/*.dsp and *.lib carries the MIT notice (`declare license "MIT"` or "MIT
   License"), every patches/*/gen/GenParameterMap.h "MIT", every patches/*/DESIGN.md its "MIT notice" line at the
   top, every Max export (patches/*/gen/<export>.cpp and .h) Cycling '74's dual-license header with its GPLv3
-  option;
+  option, and tools/native/gen_host.cpp the MIT notice of the part adapted from faust-gen-patches' ref/gen_ref.cpp;
 - ATTRIBUTIONS.md shows every rule and has a row for every patch directory (its generated sections: rerun
   scripts/readme.py after adding a model).
 """
@@ -51,8 +51,8 @@ RULES = [
     ("web/*", "GPLv3", "the web page, the project's own code"),
     ("tools/owl/idle-*.bin", "GPLv3", "the empty patch of the CPU guard, built with OwlProgram from "
      "`tools/owl/idle/idle.dsp`"),
-    ("tools/native/gen_host.cpp", "GPLv3", "the project's own code, after faust-gen-patches' `ref/gen_ref.cpp` "
-     "(MIT)"),
+    ("tools/native/gen_host.cpp", "GPLv3", "the project's own code, its noise sites adapted from "
+     "faust-gen-patches' `ref/gen_ref.cpp` (MIT, GRAME); MIT notice for that part in the file (checked)"),
     ("tools/native/steps/PatchRun.cpp", "GPLv3", "after OwlProgram's `TestPatches/PatchRun.cpp` (GPLv3)"),
     ("tools/*", "GPLv3", "the project's tools: build, benchmark, native harness, results, web test, "
      "OWL server records"),
@@ -106,6 +106,8 @@ def check():
         glob = RULES[i][0]
         if glob in ("patches/*/faust/*.dsp", "patches/*/faust/*.lib") and not MIT_SOURCE.search(head(p, 8192)):
             errs.append(f"{p}: no MIT notice (declare license \"MIT\" or \"MIT License\")")
+        elif glob == "tools/native/gen_host.cpp" and not ("MIT License" in head(p) and "GRAME" in head(p)):
+            errs.append(f"{p}: no MIT notice for the code adapted from ref/gen_ref.cpp")
         elif glob == "patches/*/gen/GenParameterMap.h" and "MIT" not in head(p):
             errs.append(f"{p}: no MIT notice")
         elif glob == "patches/*/DESIGN.md" and "MIT notice" not in "\n".join(head(p).splitlines()[:6]):

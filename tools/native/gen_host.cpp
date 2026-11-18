@@ -12,6 +12,9 @@
 // The options are those of host_common.h. --noise: raw float32, interleaved; noise site k reads, on its c-th
 // call within a frame, channel base_k + c (base_k = the sum of the --sites counts before k). Without --noise,
 // every site returns 0. This follows faust-gen-patches' ref/gen_ref.cpp (MIT, Stéphane Letz).
+//
+// License: GPLv3, owl-gen-patches (../../LICENSE). The noise sites (__gen_tick, __gen_noise and their state) are
+// adapted from faust-gen-patches' ref/gen_ref.cpp: Copyright (c) 2026 GRAME, MIT License (../../LICENSE-MIT).
 #include "genlib_f32.h"
 #include "genlib.h"
 #include "genlib_exportfunctions.h"

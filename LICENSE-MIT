@@ -1,10 +1,11 @@
-The models, and the Faust ports with genops.lib, are used under the MIT License below. ATTRIBUTIONS.md lists the
-files it covers. The project as a whole is licensed under the GNU General Public License version 3 (LICENSE).
+The models, the Faust ports with genops.lib, and the part of tools/native/gen_host.cpp adapted from the test
+scripts' ref/gen_ref.cpp are used under the MIT License below, as faust-gen-patches gives it. ATTRIBUTIONS.md lists
+the files it covers. The project as a whole is licensed under the GNU General Public License version 3 (LICENSE).
 
 MIT License
 
 Copyright (c) 2026 Max Bruckert (GEN-patches, the gen~ models)
-Copyright (c) 2026 GRAME (the Faust ports, genops.lib)
+Copyright (c) 2026 GRAME (the Faust ports, genops.lib and the test scripts)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
