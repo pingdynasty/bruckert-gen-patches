@@ -227,6 +227,46 @@ odd ones (`Witch/Src/Witch.cpp:240-243`, `286-306`, `389-395`).
 Knobs 1-5 use takeover: after a patch change or a `setParameterValue()` on A-E, the knob does nothing until it
 passes the stored value (`Witch/Src/Witch.cpp:54`, `61-77`, `389-400`).
 
+**The panel and the manual** ([witch.rebeltech.org](https://witch.rebeltech.org/), `instructions.html` and the
+panel drawings `img/WitchSubTract.svg` etc., read 2026-11-18; issue 7909e08c). The panel prints the knobs
+**A**-**D** (knobs 1-4 above) and **E** (knob 5), the CV outs **F**, **G** (CV out 1, 2), the gate outs **5**,
+**6** (gate out 1, 2) and the buttons **1**-**4** (with the trigger jacks over them); the CV in jacks are
+unlabelled, under the letters A-D by their LEDs, and the audio and 9 V jacks carry symbols, not words (the
+drawings, `Witch.svg`). The web page names the controls as printed.
+
+Specifications (`instructions.html`, "Specifications"):
+
+| | |
+|---|---|
+| ADC, DAC | 48 kHz, 24 bits |
+| Audio processing | 48 kHz, 32 bits; USB audio out 48 kHz, 16 bits |
+| Processor, memory | ARM Cortex-M4 at 168 MHz; 8 MB non-volatile patch and sample storage; 8 MB audio RAM |
+| CV and trigger inputs | 0 to 5 V, Eurorack compatible |
+| CV and trigger outputs | 0 to 5 V, Eurorack compatible |
+| Stereo input | line level, 100 kOhm |
+| Stereo output | headphone or line level, 22 Ohm |
+
+Mode functions (`instructions.html`, "Mode Functions" and after): with the Mode button held, the buttons change
+patches, knob E the output volume and knobs A-D the attenuation of CV in A-D.
+
+- **Patches**: holding Mode shows the active slot on the buttons, yellow for patches 1-4 and red for 5-8; a
+  press selects a slot, a second press toggles yellow and red; the new patch starts when Mode is released. Also
+  MIDI Program Change.
+- **Volume**: hold Mode, turn knob E until the two middle LEDs (by F and G) go out, then to the volume; also
+  MIDI CC7.
+- **CV attenuation**: hold Mode and turn knob A-D until its LED goes out (the value, by default about
+  2 o'clock), then set it: centre is x0, clockwise up to x2, anticlockwise down to -x2 (`Witch.cpp:262-276`:
+  the squared curve). Also MIDI CC83-86 (63-127 positive, below 63 inverted; 97 is 1 V/oct over 5 V).
+- **Takeover LEDs**: the LED above a knob (above A-D: the CV in level LEDs 1-4; for E the two middle LEDs, by
+  F and G: the CV out level LEDs 5-6) is fully lit while its parameter differs from the knob's position, after
+  a turn with Mode held or a MIDI change (the manual gives CC75-79 for A-E in its text and CC20-24 in its
+  MIDI chart); turning the knob to the value takes it back and the
+  LED returns to showing the level. This is the firmware's takeover (`Witch.cpp:262-297`: `setLed(i+1, 4095)`
+  while not taken, the attenuated CV or `dac_values` once taken). The LEDs by gate outs 5 and 6 are not in the
+  firmware's `setLed()` (LEDs 1-6 are the PWM ones above), so they presumably follow the gate in hardware.
+- **Other indications**: the top row of LEDs shows progress (left to right) while loading; flashing middle and
+  flanking lights mean an error (Mode suppresses it); the bootloader (Mode held at power-on) alternates F and G.
+
 **A patch's parameters on `BA`..`BD` set the CV attenuations** (issue 7adb8c30). Every `setParameterValue()` of
 a patch reaches the device's `setAnalogValue()` (`Source/ProgramManager.cpp:321-329`), and the Witch's writes
 `PARAMETER_BA`..`BD` into the takeover slots 5-8 (`Witch/Src/Witch.cpp:127-138`), the attenuations of CV in 1-4:
