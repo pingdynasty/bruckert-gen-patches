@@ -916,3 +916,45 @@ Rebel Technology's drawings (`web/README.md`); colours, knob caps and fonts, whi
 the rebeltech.org product photos, and the photo wins where the two differ (the Genius title font). Modular and
 Genius: aluminium, black print, white knobs; Magus: black with white encoders. The web of lines on the Magus
 desktop photo, absent from MagusEurorack.svg, is not drawn (revisit with the Witch's line art, 7909e08c).
+
+## D82. tools/webtest renders into Chrome's fake audio output (2026-11-18)
+
+Proposed by task fix-webtest (cycle 13, issue be6e8ae1), numbered by the Curator. Chrome runs with
+`--disable-audio-output`, so the page, worklet and patch code run in real time into Chrome's fake output stream
+and the test does not depend on the host's sound device (on 2026-11-18 the Mac's output stopped pulling audio
+and every view failed with the audio clock standing still). The load step fails, saying so, if the audio clock
+does not advance (over 0.02 s in 0.3 s). `tools/webtest`, `web/README.md`.
+
+## D83. delays-delays's lighter adaptation (2026-11-18)
+
+Proposed by task delays-lite (cycle 13, issue a653ddb0), numbered by the Curator; extends D70 and supersedes
+D77. Both routes are rewritten in `MODEL_FIXES["delays-delays"]` (`scripts/prepare-patch.py`), each replaced
+vendored region sha256-checked: 8 of the 32 taps (0, 4, 9, 13, 18, 22, 27, 31) with their times, amplitudes,
+cutoff, spread and ring positions, the tap sums times 2 (the 32 taps' power); one ladder a tap on its mono; the
+cutoffs, dry/wet gains and ring positions once a block, smoothed; the ring folded to stereo per tap (out3..out16
+silent, routing unchanged); a [3/2] Pade tanh; constant tap times (smooth_time kept declared, no effect); exact
+delay reads; the onset line carrying the trigger's edges. Every parameter, id, input and output is kept
+(`docs/mappings.md` unchanged). Native cost 85.1 (Faust) and 98.8 (Gen) ns/sample, from 1084.6 and 1397.1: an
+estimated 12..37% and 14..43% of a Genius, so its builds may be loaded; the routes agree within 0.00026.
+`patches/delays-delays/DESIGN.md`.
+
+## D84. delays-delays's route: Faust, provisional (2026-11-18)
+
+Proposed by task delays-lite (cycle 13), numbered by the Curator; supersedes D75. With D83 both routes build
+for every platform and are estimated well under a Genius; Faust is cheaper on the host (85.1 against 98.8
+ns/sample) and holds 5.3 ms gates. Its Genius rows (backlog 048d43d1) settle it.
+
+## D85. delays-delays's Faust route is built for OWL2 (2026-11-18)
+
+Proposed by task delays-lite (cycle 13), numbered by the Curator; supersedes D76. The lite Faust route fits
+OWL2's 144K at -O3 (65252 bytes), so the Witch, Magus and Lich get the Faust route on either platform. Its OWL2
+CPU is unmeasured and may be near budget at 168 MHz. The heap (3.15 MB) still keeps it off the Modular (D71).
+
+## D86. The Witch panel follows Witch.svg and witch.rebeltech.org (2026-11-18)
+
+Proposed by task web-witch (cycle 13, issue 7909e08c), numbered by the Curator; builds on D80 and D81. Labels as
+printed (A-E over the knobs, F, G, 5, 6 by their LEDs, 1-4 over the buttons, the printed symbols on the in, out
+and 9 V jacks); the line-art web of Witch.svg (every chord of 12 points round the Mode button, clipped to the
+face); black knobs with a white pointer and tick scale, white translucent buttons, a hex-nut DC jack, USB A and
+B. Knob E's takeover LEDs are the two by F and G (Witch.cpp, instructions.html). Positions and styles only,
+nothing copied. `web/devices.js`, `docs/devices.md`.
