@@ -21,7 +21,7 @@ kind="${1:?usage: owl-build <faust|gen> <source-dir> <name> <platform> <out-dir>
 src="$(cd "${2:?}" && pwd)"; name="${3:?}"; platform="${4:?}"; out="${5:?}"; shift 5
 targets="${*:-patch}"
 here="$(cd "$(dirname "$0")" && pwd)"
-root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
+root="${LOOP_ROOT:-$HOME/devel/bruckert-10km}"
 owl="${OWLPROGRAM:-$(cd "$here/../../OwlProgram" 2>/dev/null && pwd)}"
 [ -f "$owl/Makefile" ] || { echo "owl-build: OwlProgram not found ($owl); set OWLPROGRAM" >&2; exit 1; }
 for a in "$root"/vendor/owl-libs/*.a; do

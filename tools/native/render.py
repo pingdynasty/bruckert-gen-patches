@@ -61,7 +61,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import results  # noqa: E402
 
-LOOP_ROOT = os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/10km-bruckert"))
+LOOP_ROOT = os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/bruckert-10km"))
 VENDOR = os.environ.get("FAUST_GEN_PATCHES", os.path.join(LOOP_ROOT, "vendor", "faust-gen-patches"))
 SR = 48000
 SILENT_DB = -120.0

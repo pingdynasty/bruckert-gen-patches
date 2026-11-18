@@ -46,7 +46,7 @@ python3 scripts/check-web.py --strict || fail=1
 
 # the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
 # one model through both routes, no timing; curvature-shaper is bit-exact between the routes
-py="${NATIVE_PYTHON:-${LOOP_ROOT:-$HOME/devel/10km-bruckert}/vendor/venv/bin/python}"
+py="${NATIVE_PYTHON:-${LOOP_ROOT:-$HOME/devel/bruckert-10km}/vendor/venv/bin/python}"
 if command -v faust > /dev/null && command -v c++ > /dev/null && [ -x "$py" ] \
    && "$py" -c 'import numpy' 2> /dev/null; then
   mkdir -p build

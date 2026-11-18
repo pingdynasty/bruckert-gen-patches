@@ -37,7 +37,7 @@ import shutil
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-VENDOR = os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/10km-bruckert")),
+VENDOR = os.path.join(os.environ.get("LOOP_ROOT", os.path.expanduser("~/devel/bruckert-10km")),
                       "vendor", "faust-gen-patches")
 # OWL parameter ids GenPatch (GenParameterMap.h) and owl.cpp both accept: A..H, then AA..AH, BA..BH, CA..CH,
 # DA..DH (40, the firmware's NOF_PARAMETERS; the Magus3 firmware has 20)

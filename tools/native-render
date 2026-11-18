@@ -2,7 +2,7 @@
 # native-render [MODEL...] [options]: the native render and timing harness (tools/native/render.py, --help).
 # Runs with the loop's Python (numpy): $NATIVE_PYTHON, else $LOOP_ROOT/vendor/venv/bin/python, else python3.
 here="$(cd "$(dirname "$0")" && pwd)"
-root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
+root="${LOOP_ROOT:-$HOME/devel/bruckert-10km}"
 py="${NATIVE_PYTHON:-$root/vendor/venv/bin/python}"
 [ -x "$py" ] || py=python3
 exec "$py" "$here/native/render.py" "$@"

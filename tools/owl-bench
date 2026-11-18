@@ -26,7 +26,7 @@ set -u
 here="$(cd "$(dirname "$0")" && pwd)"
 bin="${1:?usage: owl-bench <patch.bin> [seconds]}"
 secs="${2:-5}"
-root="${LOOP_ROOT:-$HOME/devel/10km-bruckert}"
+root="${LOOP_ROOT:-$HOME/devel/bruckert-10km}"
 py="${OWL_PYTHON:-$root/vendor/venv/bin/python}"
 lock="$root/.owl-device.lock"
 wait="${OWL_LOCK_WAIT:-900}"
