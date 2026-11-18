@@ -11,7 +11,7 @@ for f in README.md LICENSE LICENSE-MIT ATTRIBUTIONS.md tools/owl-build tools/owl
 done
 bash -n tools/owl-build tools/owl-bench || fail=1
 sh -n tools/native-render tools/owl/idle/build.sh || fail=1
-for f in tools/owl/*.py tools/*.py tools/native/*.py scripts/*.py; do
+for f in tools/owl/*.py tools/*.py tools/native/*.py tools/owlserver/*.py scripts/*.py; do
   [ -e "$f" ] && { python3 -m py_compile "$f" || fail=1; }
 done
 for f in results/schema/*.json; do
@@ -47,6 +47,8 @@ python3 scripts/check-web.py --strict || fail=1
 # scripts/readme.py after a merge), and every file under a license rule with its notice
 python3 scripts/readme.py --check || fail=1
 python3 scripts/check-license.py || fail=1
+# the OWL server's patch records (docs/owlserver.md): its table current against every model's params.json
+python3 tools/owlserver/record.py --check || fail=1
 
 # the native harness, when its toolchain is here (faust, a C++ compiler, the loop's Python with numpy):
 # one model through both routes, no timing; curvature-shaper is bit-exact between the routes

@@ -83,10 +83,17 @@ their OWL2 panels. Build for the platform your unit's firmware reports.
 
 Needs [OwlProgram](https://github.com/RebelTechnology/OwlProgram), `faust` (2.88), `arm-none-eabi-gcc` (14.3)
 for the devices, `emcc` (Emscripten 4.0) for the web builds, and a C++ compiler for the native builds. The
-builds use OwlProgram's `develop` branch with this project's changes to it (the Gen parameter map, stepped and
-logarithmic parameters, output parameters, the web build's lookup tables; each a separate commit on top of
-upstream `e8fcb701`). Clone OwlProgram next to this repository (or set `OWLPROGRAM`) and run `make libs` in it
-once.
+builds need OwlProgram's `feature/bruckert` branch: this project's changes on upstream `develop` (the Gen
+parameter map, stepped and logarithmic parameters, up to 48 Faust controls, output parameters, the web build's
+lookup tables, the OWL server's metadata with over 20 parameters; each a separate commit on top of upstream
+`e8fcb701`), pending an upstream pull request. With upstream `develop` alone, the Gen route ignores the
+parameter maps (its parameters get no OWL control) and the Faust route has no tapers and no controls past the
+20th. Clone OwlProgram next to this repository
+(or set `OWLPROGRAM`), check out `feature/bruckert` and run `make libs` in it once.
+
+On the OWL server (Rebel Technology's patch library), a patch builds from its record's parameter list and
+source files: [docs/owlserver.md](docs/owlserver.md) says what each model's record must list, what works on each
+route and what does not (`tools/owlserver/record.py` writes a model's record).
 
     tools/owl-build faust patches/curvature-shaper/faust curvature-shaper OWL3 build/curvature-shaper
     tools/owl-build gen patches/zdf-diode-ladder/gen zdf_diode_ladder OWL2 build/zdf-diode-ladder
