@@ -307,6 +307,13 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       const want = bs[i] && bs[i].devices[${JSON.stringify(dev)}];
       if (bs[i] && tr.children[2].textContent !== want) out.problems.push(bs[i].name + ": control " + tr.children[2].textContent + ", the data says " + want);
     });
+    // the note says what a press does by the button's kind (D88), for the buttons this device has
+    const note = document.getElementById("buttonsNote").textContent;
+    const DOES = { trigger: "fires", reset: "restarts", stop: "ends" };
+    for (const b of bs) {
+      if (b.devices[${JSON.stringify(dev)}].startsWith("none")) continue;
+      if (!note.includes(b.name + " " + (DOES[b.kind] || "?"))) out.problems.push("the buttons note does not say " + b.name + " " + (DOES[b.kind] || b.kind) + ": " + note);
+    }
     const first = bs.find((b) => b.id === "BUTTON_A");
     if (first && !first.devices[${JSON.stringify(dev)}].startsWith("none")) {
       const g = [...svg.querySelectorAll("g.button")].find((x) => ((x.querySelector("title") || {}).textContent || "").includes("BUTTON_A"));
