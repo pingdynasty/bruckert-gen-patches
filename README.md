@@ -88,25 +88,47 @@ parameter map, stepped and logarithmic parameters, up to 48 Faust controls, outp
 lookup tables, the OWL server's metadata with over 20 parameters; each a separate commit on top of upstream
 `e8fcb701`), pending an upstream pull request. With upstream `develop` alone, the Gen route ignores the
 parameter maps (its parameters get no OWL control) and the Faust route has no tapers and no controls past the
-20th. Clone OwlProgram next to this repository
-(or set `OWLPROGRAM`), check out `feature/bruckert` and run `make libs` in it once.
+20th. Until that pull request is merged, `feature/bruckert` is not on upstream's GitHub: clone OwlProgram from
+wherever you got the branch.
 
-On the OWL server (Rebel Technology's patch library), a patch builds from its record's parameter list and
-source files: [docs/owlserver.md](docs/owlserver.md) says what each model's record must list, what works on each
-route and what does not (`tools/owlserver/record.py` writes a model's record).
+The compilers must be on `PATH` (OwlProgram's `compile.mk` leaves `TOOLROOT` empty), as must `python3` (tested
+with 3.14), which runs the checks and tools. Clone OwlProgram next to this repository (or set `OWLPROGRAM`),
+check out `feature/bruckert` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no
+model uses it):
 
+    git clone <OwlProgram repository> ../OwlProgram
+    git -C ../OwlProgram checkout feature/bruckert
+    make -C ../OwlProgram libs
+
+Then, in this repository, run the checks and build a patch:
+
+    make check
     tools/owl-build faust patches/curvature-shaper/faust curvature-shaper OWL3 build/curvature-shaper
     tools/owl-build gen patches/zdf-diode-ladder/gen zdf_diode_ladder OWL2 build/zdf-diode-ladder
+    tools/owl-build gen patches/zdf-diode-ladder/gen zdf_diode_ladder OWL3 build/zdf-diode-ladder-web web
 
 `tools/owl-build <faust|gen> <source-dir> <name> <OWL1|OWL2|OWL3> <out-dir> [patch native test run web]` builds
 one patch (`<out-dir>/patch.bin`, `Test/patch`, `web/patch.js`) and fails one over its platform's size limit.
 `scripts/build-patches.sh [-m model] [-r faust|gen] [-t target]` builds every model, route and target into
 `build/patches/`. The Gen route's name is the export's (`params.json` `"gen"`).
 
-The native harness, `tools/native-render <model>` (both routes on the host, their agreement and cost), also needs a
-checkout of faust-gen-patches and a Python with numpy. `make check` runs the repository's checks
-(`scripts/check.sh`): no hardware, a few minutes; it skips the native smoke test and the re-preparation of the
-models from their sources when these are not set. The tools read these environment variables:
+The native harness, `tools/native-render <model>` (both routes on the host, their agreement and cost), also needs
+the sources, a checkout of faust-gen-patches at commit `5600be9`, and a Python with numpy:
+
+    git clone https://github.com/sletz/faust-gen-patches ../faust-gen-patches
+    git -C ../faust-gen-patches checkout 5600be9
+    python3 -m venv build/venv && build/venv/bin/pip install numpy
+    FAUST_GEN_PATCHES=../faust-gen-patches NATIVE_PYTHON=build/venv/bin/python tools/native-render curvature-shaper
+
+`make check` runs the repository's checks (`scripts/check.sh`): no hardware, a few minutes. Without
+`FAUST_GEN_PATCHES` and a numpy `NATIVE_PYTHON` it skips the native smoke test and the re-preparation of the
+models from their sources, saying so; with them it runs both.
+
+On the OWL server (Rebel Technology's patch library), a patch builds from its record's parameter list and
+source files: [docs/owlserver.md](docs/owlserver.md) says what each model's record must list, what works on each
+route and what does not (`tools/owlserver/record.py` writes a model's record).
+
+The tools read these environment variables:
 
 - `OWLPROGRAM`: the OwlProgram checkout (default: `../OwlProgram`, next to this repository).
 - `OWL_LIBS`: a directory of prebuilt OwlProgram libraries (`libowlprg.a`, `libdaisysp.a`) to copy into
