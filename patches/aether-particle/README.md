@@ -71,9 +71,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   8M of OWL2 and OWL3; `faust/faustflags` adds `-dlt 4096` to the OWL builds (`tools/owl-build`), so that
   delay lines over 4096 samples are sized exactly: 8041684 bytes (960000-float grain buffers). Both fit
   OWL2/OWL3 (8388608) with about 350 KB to spare, and neither fits OWL1's 1M:
-  not offered on OWL1 (the Modular) with 20 s buffers; whether a shorter buffer is designed for it is next
-  cycle's design. `scripts/check-heap.py` does not read `faust/faustflags` yet, so it still estimates the
-  Faust route at 9078020 bytes.
+  not offered on OWL1 (the Modular) with 20 s buffers, and no shorter buffer is designed for it (D58).
+  `scripts/check-heap.py` reads `faust/faustflags` too, and estimates the Faust route at 8041780 bytes
+  (`results/heap.md`).
 - Single precision (backlog: Precision): both routes render finite and not silent in float32
   (`tools/native-render`, `results/native.md`), deterministic noise, peak -10.7 dBFS at the defaults, Faust vs
   Gen error -82.9 dB re RMS (max abs error 6.5e-6); host CPU 122.0 ns/sample (Faust) and 59.2 (Gen), 2026-11-17.

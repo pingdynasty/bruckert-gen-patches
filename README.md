@@ -129,8 +129,9 @@ OwlProgram:
     make PLATFORM=OWL3 PATCHSOURCE=../owl-gen-patches/patches/curvature-shaper/faust FAUST=curvature-shaper load
 
 Add `FAUSTFLAGS="-light -t 0"` for a long Faust compile (ufo's takes minutes), and the options in a model's
-`faust/faustflags` if it has one, as `tools/owl-build` does. The device's controls drive the parameters as `docs/mappings.md` lists for that device. (The loop that built this
-repository only ever loaded patches to RAM, through `tools/owl-bench`, and never stored anything on a device.)
+`faust/faustflags` if it has one, as `tools/owl-build` does. The device's controls drive the parameters as
+[docs/mappings.md](docs/mappings.md) lists for that device. (The measurements in [results/](results/) only ever
+loaded patches to RAM, through `tools/owl-bench`, and never stored anything on a device.)
 
 ## The web page
 
@@ -162,6 +163,20 @@ formats and how they are measured). Results from different devices are never mix
 - [docs/mappings.md](docs/mappings.md): every model's controls on every device, one table per device.
 - [docs/devices.md](docs/devices.md): the device inventory. [docs/design-template.md](docs/design-template.md):
   the format of a `DESIGN.md`.
+
+The docs keep the history of how each choice was made, and cite the project's plan by shortname:
+
+- **G1..G5**, the goals: G1 port every model to OWL from both sources (the Faust port and the Max export), choose
+  one per model, and adapt models with more than 2 audio inputs or outputs to 2 in / 2 out; G2 design each model
+  for each device; G3 measure it, natively and on a device; G4 a publishable project; G5 a playable web page.
+- **DEL1..DEL7**, the deliverables: DEL1 the device inventory (`docs/devices.md`), DEL2 the model ports
+  (`patches/`), DEL3 the native results, DEL4 the device results, DEL5 the decisions and mappings, DEL6 the web
+  page (`web/`), DEL7 the release (this README, the attributions and licenses).
+- **D1, D2, ...**: the decisions in [docs/decisions.md](docs/decisions.md).
+- **PH*n*** (a phase of the plan, with its batches of models), **cycle *n***, **task *name***, **issue** or
+  **backlog *id*** (eight hex digits), **ESC*n*** (an escalation): the phases, rounds, tasks and tracked issues
+  of the development loop that built the repository. Its issue tracker is not
+  published; the docs say what each issue was about where they cite it.
 
 ## Credits and licenses
 
