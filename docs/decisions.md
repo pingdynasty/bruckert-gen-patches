@@ -1010,3 +1010,41 @@ served and driven on 127.0.0.1 only. Chrome stays the default, since only Chrome
 (`--disable-audio-output`); a Firefox run plays into the host's sound device at volume 0 and needs a working
 output. A browser is listed as tested in `web/README.md` (Browsers tested) only after a full `tools/webtest` run
 on every view, or, for Safari, the hand checklist there. `tools/webtest`, `web/README.md`.
+
+## D93. The panels' print is copied as outlined paths from Rebel Technology's panel files (2026-11-19)
+
+Proposed by task web-artwork (cycle 16), numbered by the Curator; backlog c8bd79e7; supersedes D81's fonts for the
+Rebel devices. The Rebel Technology logo, the lettering and the line art of the Modular,
+Genius, Witch and Magus are copied as outlined paths from Rebel Technology's panel files (the operator's, GPLv3,
+prompts/common.md Rights) into the generated `web/panel-art.js` (`scripts/panel-art.py`, `scripts/svgpaths.py`).
+No font file is committed. Where a file has its labels only as text (the Genius), the page sets them in the
+panel's system font (Helvetica) at the file's sizes and positions, and redraws the name as strokes. The Lich
+(Befaco's) keeps a neutral lettering. `web/panel-art.js`, `web/devices.js`, `ATTRIBUTIONS.md`, `web/README.md`.
+
+## D94. The Magus is drawn with the web of lines of its desktop design (2026-11-19)
+
+Proposed by task web-artwork (cycle 16), numbered by the Curator; backlog 7f75ef99; supersedes D81's last
+sentence (the web of lines not drawn). The Magus (Eurorack, 20HP)
+is drawn with the web of lines from `Magus/designs/Magus.svg`, clipped to the face, with a rim of the face colour
+where it crosses the name and logo. That design has the Eurorack layout and is the panel rebeltech.org's photo
+shows; `MagusEurorack.svg` clips the same web to the panel's holes, so the printed Eurorack panel may lack it.
+Provisional until the operator confirms the Eurorack print. `web/panel-art.js`, `web/devices.js`.
+
+## D95. OwlProgram ids are named readably and tables sorted by OwlProgram number (2026-11-19)
+
+Proposed by task param-tables (cycle 16), numbered by the Curator; backlog 2470592c. The web page and the prose
+name OwlProgram ids "Parameter AA", "Button A", "Pushbutton" (one helper, `web/names.js`), and the web page's
+parameter, button and output tables are sorted by OwlProgram number: A..H, AA..AH, BA..BH, CA..CH, DA..DH, then
+the buttons by number. Code identifiers keep their form (`BUTTON_A`, `PARAMETER_F` in backticks, GenPatch's
+`ButtonA` as a parameter name, Faust labels); `docs/mappings.md` keeps GenPatch names as its documented key. The
+patch READMEs' parameter tables keep the Faust declaration order; only the names change. `web/names.js`,
+`web/app.js`, `scripts/patch-readme.py`, `scripts/web-data.py`, `scripts/check-design.py`.
+
+## D96. Every parameter and button is playable from the web page's tables (2026-11-19)
+
+Proposed by task param-tables (cycle 16), numbered by the Curator; backlog 2470592c; builds on D88. Each
+parameter's Value cell, mapped or not, is an up-down control like the drawing's knobs (drag, wheel, arrow keys,
+shift for fine, double-click for the default). Each button's State cell is a held button (pointer, Space/Enter)
+that presses the button in the patch on every device, also one without it; a table press of the first button
+sends `PUSHBUTTON` together with `BUTTON_A`, as the devices' first buttons do. `tools/webtest` checks both.
+`web/app.js`, `web/tables.css`, `tools/webtest`.
