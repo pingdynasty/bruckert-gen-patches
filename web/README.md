@@ -16,8 +16,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 
 | Browser | Version | How | Date | Result |
 |---|---|---|---|---|
-| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print |
-| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19) |
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome |
 | Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
 
 To test Safari by hand (an operator, once):
