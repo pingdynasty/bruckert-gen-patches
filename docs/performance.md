@@ -276,3 +276,97 @@ the bit manipulation, the caller-saved register spills around it), against 1 for
 `floorf` / `ceilf` pairs, of which 4 calls run per sample: 100..160 cycles, 1..1.6 points of the Genius, with
 the `-mem` loads about half of its 4-point gap. For aether-drift
 the `fmodf`s cost more still.
+
+## 3. Host and device
+
+Faust / Gen CPU ratios, the same models on both ([results/device-genius.md](../results/device-genius.md), Genius
+v22.4.0, block 128, 2026-11-17; [results/native.md](../results/native.md), Apple M1 Pro, block 64,
+2026-11-17/18):
+
+| Model | Genius Faust / Gen (%) | ratio | Host Faust / Gen (ns) | ratio | Cause |
+|---|---:|---:|---:|---:|---|
+| aether-particle | 61 / 31 | 1.97 | 117.4 / 59.3 | 1.98 | structural (selects) |
+| lorenz-rossler-chaos | 8 / 4 | 2.00 | 53.1 / 23.6 | 2.25 | structural, the `K` guard |
+| poisson-cloud | 3 / 2 | 1.5 | 10.3 / 5.5 | 1.89 | structural |
+| pulsar-synth | 6 / 3 | 2.0 | 15.1 / 9.3 | 1.61 | structural, libm calls |
+| aether-drift | 23 / 18 | 1.28 | 55.6 / 57.9 | 0.96 | device only: libm calls, `-mem` |
+| volt-drama | 25 / 21 | 1.19 | 68.9 / 61.9 | 1.11 | device only: libm calls, `-mem` |
+| hp_butterworth | 4 / 4 | 1.00 | 16.8 / 10.9 | 1.53 | dual-mono Faust, under the device's resolution |
+| curvature-shaper | 2 / 1 | 2.0 | 6.5 / 11.4 | 0.57 | host libm and genlib guards; 1 point on the device |
+
+Three things separate the two machines:
+
+1. **The structural cause shows on both.** Work that Faust computes on every sample and Gen only on an event
+   (sections 2) costs the same factor on the M1 and the M7, because it is executed work on both: aether-particle
+   is 1.97x on the Genius and 1.98x on the host.
+2. **Device-only Faust overheads.** The OWL build has two Faust costs that the host build has not:
+   `-fno-builtin` keeps `floorf`, `ceilf`, `fmodf`, `sqrtf` as newlib calls (the host's clang inlines `floorf`
+   and `ceilf` as `frintm` / `frintp`; natively `-fno-builtin` costs the Faust route little, 0..3 ns, because
+   Apple's libm is fast), and `-mem` / `-inpl` put every state array behind a pointer that may alias the audio
+   buffers (the host's architecture, `tools/native/faust_host.cpp`, uses neither, and its `compute()` takes
+   `RESTRICT` buffers). The M7 is an in-order, dual-issue core at 480 MHz: every executed load, call, spill and
+   branch costs issue slots. The M1 is an 8-wide out-of-order core: Faust's extra, mostly independent work (the
+   unselected branch, the guards) runs in the shadow of the critical path, and a call to a fast libm is cheap.
+   This is the "a few points more on the Genius" group (aether-drift 1.28 on the device, 0.96 on the host).
+3. **Host-only Gen overheads.** On the host the export uses the host's libm through genlib (`sin`, `cos`, `pow`,
+   `exp`, plus `safepow`'s and `safediv`'s guards), the Faust port `std::` functions; on the device both
+   routes' `sin`, `cos`, `exp`, `log` and `pow` are OwlProgram's table versions (`basicmaths.h`, included by
+   both `FaustSource/owl.cpp` and `GenSource/genlib.h`). The small models where the host has Faust ahead
+   (bernoulli-gate, curvature-shaper, offset-spline-random, ufo-core-simple, cswitch-tremolo) are decided by
+   that host libm, which the device does not use, and on the device they read 1..7% against the idle
+   patch's 1%, with whole-percent resolution: none of their device differences is more than 1 point.
+
+Neither route has a denormal problem on the device: the M7's FPv5 handles subnormals in hardware at no
+extra cost, and the firmware leaves FPSCR's flush-to-zero off (OpenWare sets no FZ bit); Faust's `-ftz` would
+only add code (natively it costs 14..16% on aether-particle).
+
+Caches and memory do not separate the routes: the code runs from the 512 KB AXI SRAM behind the M7's 16 KB
+instruction cache on both routes (the Faust loop, 22 kB for aether-particle, is bigger than the I-cache, the
+Gen loop, 14 kB, too), and both routes' big buffers are in SDRAM behind the D-cache. The heap layout
+([results/heap.md](../results/heap.md)) is within 1% between the routes for most models.
+
+## 4. Findings and recommendations
+
+| # | Cause | Where | Fix | Expected gain | Evidence |
+|---|---|---|---|---|---|
+| F1 | `select2` evaluates both branches: event-rate work (grain spawns, random draws, the unselected system or waveform) on every sample | aether-particle, lorenz-rossler-chaos, poisson-cloud, pulsar-synth; any port of a codebox with `if` | none in the stable faust (no `ondemand` in 2.88). Experimental: faust 2.88's `-lang ocpp` backend; its `-lazyselect` / `-selectn` (compute a branch only when selected). Port changes can reduce, not remove, the work (below) | the whole gap of these models (up to 2x); ocpp alone: aether-particle -10%, poisson-cloud -46% natively | native ablation (aether-particle's scheduler: 80 of 119 ns), Gen timings with no grains / all voices |
+| F2 | `-fno-builtin` keeps `floorf`, `ceilf`, `sqrtf` (and `rintf`, `roundf`) as newlib calls in Faust's `-fm faustmath.h` | every Faust port with `g.wrap`, truncation or `floor` (aether-particle 20 calls per sample, volt-drama 4, pulsar-synth 4 and an `fmodf`) | OwlProgram: `FaustSource/faustmath.h` maps them to `__builtin_floorf` etc. (`vrintm`, `vrintp`, `vsqrt`); for `fmodf`, an inline `x - y * truncf(x / y)` (`-ffast-math` already allows it) | 25..40 cycles per call: aether-particle about 5..8 points of 61, volt-drama 1..1.5 of 25, pulsar-synth about 1..2 of 6; no change on the Gen route | the *faust-fm* build: 85 calls to 16 (`tanhf` only) in aether-particle's loop, +328 bytes; no device run |
+| F3 | `-mem` (with `-inpl`): every state array a separate heap block behind a pointer | every Faust port | OwlProgram: `-mem` only for the large arrays, or without `-mem` (but then the small state shares the object with the delay lines and lands where they land, often SDRAM) | unknown: half the loop's integer loads (741 to 385 in aether-particle); needs a device A/B | the *faust-nomem* build; not measurable natively (the host has no `-mem`) |
+| F4 | the port's bit-exactness guard `K = g.keep` (`max(x, -3e38)` on every operation) | lorenz-rossler-chaos | port: drop `K` (the trajectories then differ from gen's within a few thousand samples: results/native.md loses "bit-exact") | natively 36% (56.6 to 36.4 ns); on the device about 120 `vmaxnm` per sample, about 1 point of 8 | native ablation |
+| F5 | code size: `-mem`'s allocate/destroy per array, the Faust UI's string declarations | every Faust binary | none needed: every binary fits OWL3's 512 KB and OWL2's 144 KB; the size does not cost CPU (the loop is what runs) | – | `nm` table, section 2 |
+| F6 | faust options | – | `-ftz 1/2`: slower (no denormal cost on the M7). `-vec -vs 64`: slower (aether-particle +36%). `-mcd 0/64`, `-dlt`: no change. `-single`: already the default. | none | native timings, below |
+
+Native timings of the faust options (ns per sample, host, block 64; noise about ±5%):
+
+| Model | base | `-ftz 1` | `-ftz 2` | `-vec -vs 64` | `-mcd 0` | `-mcd 64` | `-inpl` | `-lang ocpp` | `-lang ocpp -lazyselect` | Gen |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| aether-particle | 119.6 | 139.1 | 136.9 | 163.1 | 118.3 | 119.3 | 124.5 | 108.1 | faust crashes | 61.4 |
+| lorenz-rossler-chaos | 51.7 | | | 53.9 | 58.4 | 60.0 | 58.2 | 53.3 | 60.0 | 28.1 |
+| pulsar-synth | 12.6 | | | 14.8 | 15.6 | 15.3 | 14.6 | 14.3 | 15.9 | 12.2 |
+| poisson-cloud | 12.8 | | | | | | | 6.9 | faust crashes | 5.9 |
+
+`-lang ocpp` is an experimental backend of this faust build; its aether-particle output matches the `cpp`
+backend's within 6e-8 (one second of the sweep), the poisson-cloud output was not checked (the test input
+gave a silent output on both backends). `-lazyselect` makes faust itself crash (SIGBUS) on aether-particle and
+poisson-cloud, and gives nothing on lorenz-rossler-chaos (the select there is on a parameter, which the
+experimental pass does not turn into a branch). It is not usable for the OWL builds yet.
+
+Port changes that would reduce F1 without the experimental backend, each a source change to a port and so a
+Planner decision (none was made here):
+
+- aether-particle: draw one Box-Muller pair per spawn from one `log` and `sqrt` (`sqrt(-2 log u1)` times `cos`
+  and `sin` of `u2`) instead of two; derive the seven noise streams from fewer LCG steps; replace the
+  `floorf` / `ceilf` pair of each `g.wrap` whose argument is known to be non-negative by an `int()` cast.
+  Expected: the noises alone are 15.6 of 119 ns, the Box-Muller a few more; a gain of 10..20%, not the 2x.
+- lorenz-rossler-chaos: F4.
+- pulsar-synth: the pan direction from the pulse counter's low bit (`int(n) & 1`) instead of `fmod(n, 2)`.
+
+What stays: the Faust route evaluates all of a model on every sample, the Gen route only the branches taken.
+For models with event-rate work or mode switches the Gen route is lighter by construction, which the route
+choices already reflect where CPU decided them (D59 for aether-particle; [README.md](../README.md), *Route*).
+For the Faust routes kept for other reasons (lorenz-rossler-chaos, pulsar-synth, ...), F2 is the general,
+cheap fix, and F4 / the port changes above the model-specific ones.
+
+Follow-ups (backlog for the Planner, none done here): a device run of F2 (the *faust-fm* builds) and F3 (a
+no-`-mem` build) with `tools/owl-bench`; the F2 change itself as a separate, minimal OwlProgram commit; a
+device try of `-lang ocpp` once faust's `-lazyselect` no longer crashes.
