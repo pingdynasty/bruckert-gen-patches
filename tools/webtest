@@ -27,6 +27,12 @@
 //     LFO stopped half a cycle from its start (freq at 1 Hz, then its minimum) the output is quiet without a
 //     press and jumps on the press; and, on every device, also one without the button, holding the button's
 //     State in the buttons table does the same (Space held presses it too, its release lets go);
+//   - the highlight (backlog dea4433a): pointing at an encoder with more than one choice highlights its
+//     parameter's row, and a push (an arrow key on the Magus encoder R) moves the row, the halo and the legend
+//     row to the new one; every output the device has (its Jack not "none") marks one control of the drawing,
+//     and the row and the control highlight each other; on the Magus, encoder R shows the OLED's selection list
+//     with encoder L's parameter inverted, a table Value moving brings back the standard page, and the 16 port
+//     LEDs have the firmware's colours (devices.js ledColour) for their values, input or output;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -84,7 +90,8 @@ function args(argv) {
 }
 function usage() {
   const src = fs.readFileSync(__filename, "utf8").split("\n");
-  console.error(src.slice(1, 28).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  // the header, up to the paragraph on Chrome and Firefox ("Not part of `make check`")
+  console.error(src.slice(1, src.findIndex((l) => l.startsWith("// Not part of"))).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(2);
 }
 

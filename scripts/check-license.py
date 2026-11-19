@@ -62,6 +62,9 @@ RULES = [
     ("tools/native/steps/PatchRun.cpp", "GPLv3", "after OwlProgram's `TestPatches/PatchRun.cpp` (GPLv3)"),
     ("tools/*", "GPLv3", "the project's tools: build, benchmark, native harness, results, web test, "
      "OWL server records"),
+    ("scripts/data/WitchSubTract.svg", "GPLv3", "the Witch's panel print, copied from witch.rebeltech.org "
+     "(`img/WitchSubTract.svg`, fetched 2026-11-19; Rebel Technology's, the operator's): the source of the Witch "
+     "in `web/panel-art.js` (`scripts/panel-art.py`)"),
     ("scripts/*", "GPLv3", "the project's scripts and checks"),
     ("README.md", "GPLv3", "the project's README"),
     ("ATTRIBUTIONS.md", "GPLv3", "this list"),
