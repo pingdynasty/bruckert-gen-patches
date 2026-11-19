@@ -11,18 +11,18 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | mix | 0 .. 100 | 50 | 0 .. 100 |
-| AG | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| AC | del_vol | -60 .. 6 | -6 | -60 .. 6 |
-| B | del_time | 0 .. 100 | 40 | 0 .. 100 |
-| C | del_fb | 0 .. 100 | 60 | 0 .. 100 |
-| AA | del_damp | 0 .. 100 | 30 | 0 .. 100 |
-| AB | del_to_rev | 0 .. 100 | 50 | 0 .. 100 |
-| AD | rev_vol | -60 .. 6 | -6 | -60 .. 6 |
-| D | rev_size | 0 .. 99 | 85 | 0 .. 99 |
-| AE | rev_diff | 0 .. 100 | 85 | 0 .. 100 |
-| AF | rev_damp | 0 .. 100 | 40 | 0 .. 100 |
-| E | rev_mod | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter A | mix | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AG | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| Parameter AC | del_vol | -60 .. 6 | -6 | -60 .. 6 |
+| Parameter B | del_time | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter C | del_fb | 0 .. 100 | 60 | 0 .. 100 |
+| Parameter AA | del_damp | 0 .. 100 | 30 | 0 .. 100 |
+| Parameter AB | del_to_rev | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AD | rev_vol | -60 .. 6 | -6 | -60 .. 6 |
+| Parameter D | rev_size | 0 .. 99 | 85 | 0 .. 99 |
+| Parameter AE | rev_diff | 0 .. 100 | 85 | 0 .. 100 |
+| Parameter AF | rev_damp | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter E | rev_mod | 0 .. 100 | 40 | 0 .. 100 |
 
 ## Builds
 

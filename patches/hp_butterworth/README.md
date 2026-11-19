@@ -11,8 +11,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | freq | 10 .. 1000 (log) | 80 | 10 .. 1000 (log) |
-| B | smooth | 0 .. 1000 | 100 | 0 .. 1 |
+| Parameter A | freq | 10 .. 1000 (log) | 80 | 10 .. 1000 (log) |
+| Parameter B | smooth | 0 .. 1000 | 100 | 0 .. 1 |
 
 ## Builds
 

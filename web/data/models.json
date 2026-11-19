@@ -2033,7 +2033,8 @@
    ],
    "buttons": [
     {
-     "name": "ButtonA",
+     "name": "Button A",
+     "param": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
      "kind": "trigger",
@@ -6397,7 +6398,8 @@
    ],
    "buttons": [
     {
-     "name": "ButtonA",
+     "name": "Button A",
+     "param": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
      "kind": "trigger",
@@ -6410,7 +6412,8 @@
      }
     },
     {
-     "name": "ButtonB",
+     "name": "Button B",
+     "param": "ButtonB",
      "id": "BUTTON_B",
      "button": 5,
      "kind": "stop",
@@ -8738,7 +8741,8 @@
    },
    "buttons": [
     {
-     "name": "ButtonA",
+     "name": "Button A",
+     "param": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
      "kind": "reset",
@@ -9383,7 +9387,8 @@
    },
    "buttons": [
     {
-     "name": "ButtonA",
+     "name": "Button A",
+     "param": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
      "kind": "reset",
@@ -9734,7 +9739,8 @@
    },
    "buttons": [
     {
-     "name": "ButtonA",
+     "name": "Button A",
+     "param": "ButtonA",
      "id": "BUTTON_A",
      "button": 4,
      "kind": "reset",

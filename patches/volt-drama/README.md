@@ -11,17 +11,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | drive | 0 .. 1 | 0.3 | 0 .. 1 |
-| AA | shape | 0 .. 1 | 0.5 | 0 .. 1 |
-| C | feedback | 0 .. 1 | 0.4 | 0 .. 1 |
-| D | time | 1 .. 1000 | 250 | 1 .. 1000 |
-| AC | spread | 0 .. 50 | 10 | 0 .. 50 |
-| B | cutoff | 50 .. 20000 (log) | 20000 | 50 .. 20000 (log) |
-| E | mix_global | 0 .. 100 | 50 | 0 .. 100 |
-| AB | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| AD | uni_mix | 0 .. 100 | 50 | 0 .. 100 |
-| AE | uni_detune | 0 .. 100 | 30 | 0 .. 100 |
-| AF | uni_width | 0 .. 100 | 100 | 0 .. 100 |
+| Parameter A | drive | 0 .. 1 | 0.3 | 0 .. 1 |
+| Parameter AA | shape | 0 .. 1 | 0.5 | 0 .. 1 |
+| Parameter C | feedback | 0 .. 1 | 0.4 | 0 .. 1 |
+| Parameter D | time | 1 .. 1000 | 250 | 1 .. 1000 |
+| Parameter AC | spread | 0 .. 50 | 10 | 0 .. 50 |
+| Parameter B | cutoff | 50 .. 20000 (log) | 20000 | 50 .. 20000 (log) |
+| Parameter E | mix_global | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AB | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| Parameter AD | uni_mix | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AE | uni_detune | 0 .. 100 | 30 | 0 .. 100 |
+| Parameter AF | uni_width | 0 .. 100 | 100 | 0 .. 100 |
 
 ## Builds
 

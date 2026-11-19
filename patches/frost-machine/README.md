@@ -11,17 +11,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | p_size | 0 .. 1 | 0.6 | 0 .. 1 |
-| B | p_decay_pct | 0 .. 100 | 94 | 0 .. 100 |
-| AC | p_damp_hz | 100 .. 16000 (log) | 3000 | 100 .. 16000 (log) |
-| AA | p_mod_ms | 0 .. 20 | 6 | 0 .. 20 |
-| AB | p_mod_hz | 0 .. 5 | 0.2 | 0 .. 5 |
-| C | p_fuzz_db | 0 .. 60 | 35 | 0 .. 60 |
-| AD | p_fuzz_hz | 100 .. 8000 | 800 | 100 .. 8000 |
-| AE | p_pump_db | -60 .. 0 | -30 | -60 .. 0 |
-| AF | p_release_ms | 10 .. 5000 | 2000 | 10 .. 5000 |
-| E | p_gain_wet_db | -60 .. 24 | 0 | -60 .. 24 |
-| D | p_mix_pct | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter A | p_size | 0 .. 1 | 0.6 | 0 .. 1 |
+| Parameter B | p_decay_pct | 0 .. 100 | 94 | 0 .. 100 |
+| Parameter AC | p_damp_hz | 100 .. 16000 (log) | 3000 | 100 .. 16000 (log) |
+| Parameter AA | p_mod_ms | 0 .. 20 | 6 | 0 .. 20 |
+| Parameter AB | p_mod_hz | 0 .. 5 | 0.2 | 0 .. 5 |
+| Parameter C | p_fuzz_db | 0 .. 60 | 35 | 0 .. 60 |
+| Parameter AD | p_fuzz_hz | 100 .. 8000 | 800 | 100 .. 8000 |
+| Parameter AE | p_pump_db | -60 .. 0 | -30 | -60 .. 0 |
+| Parameter AF | p_release_ms | 10 .. 5000 | 2000 | 10 .. 5000 |
+| Parameter E | p_gain_wet_db | -60 .. 24 | 0 | -60 .. 24 |
+| Parameter D | p_mix_pct | 0 .. 100 | 50 | 0 .. 100 |
 
 ## Builds
 

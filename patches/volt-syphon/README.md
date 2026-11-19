@@ -11,22 +11,22 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | freq_main | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
-| B | freq_main_amp | 0 .. 1 | 0.05 | 0 .. 1 |
-| AA | freq_min | 20 .. 2000 (log) | 80 | 20 .. 2000 (log) |
-| AB | freq_max | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
-| C | autofollow | 0 .. 100 | 0 | 0 .. 100 |
-| E | mix | 0 .. 100 | 100 | 0 .. 100 |
-| AC | gate | 0 .. 100 | 0 | 0 .. 100 |
-| D | sag | 0 .. 100 | 0 | 0 .. 100 |
-| AE | tone | 0 .. 100 | 50 | 0 .. 100 |
-| AD | instability | 0 .. 100 | 20 | 0 .. 100 |
-| AF | compression | 0 .. 100 | 50 | 0 .. 100 |
-| AG | selfmod | 0 .. 100 | 0 | 0 .. 100 |
-| AH | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| BE | rise | 2 .. 2000 (log) | 2 | 2 .. 2000 (log) |
-| BF | fall | 2 .. 2000 (log) | 500 | 2 .. 2000 (log) |
-| BG | gate_gainin | 0 .. 15 | 3 | 0 .. 15 |
+| Parameter A | freq_main | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
+| Parameter B | freq_main_amp | 0 .. 1 | 0.05 | 0 .. 1 |
+| Parameter AA | freq_min | 20 .. 2000 (log) | 80 | 20 .. 2000 (log) |
+| Parameter AB | freq_max | 20 .. 5000 (log) | 800 | 20 .. 5000 (log) |
+| Parameter C | autofollow | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter E | mix | 0 .. 100 | 100 | 0 .. 100 |
+| Parameter AC | gate | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter D | sag | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter AE | tone | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AD | instability | 0 .. 100 | 20 | 0 .. 100 |
+| Parameter AF | compression | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AG | selfmod | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter AH | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| Parameter BE | rise | 2 .. 2000 (log) | 2 | 2 .. 2000 (log) |
+| Parameter BF | fall | 2 .. 2000 (log) | 500 | 2 .. 2000 (log) |
+| Parameter BG | gate_gainin | 0 .. 15 | 3 | 0 .. 15 |
 
 ## Builds
 

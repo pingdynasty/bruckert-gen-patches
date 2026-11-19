@@ -11,17 +11,17 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | rate | 0.01 .. 500 (log) | 10 | 0.01 .. 500 (log) |
-| AA | time_rand | 0 .. 1 | 0 | 0 .. 1 |
-| C | pwm | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
-| E | slope | 0 .. 100 | 2 | 0 .. 100 |
-| B | depth | 0 .. 1 | 1 | 0 .. 1 |
-| AB | rand_pan | 0 .. 1 | 1 | 0 .. 1 |
-| D | filter_depth | 0 .. 1 | 1 | 0 .. 1 |
-| AC | min_freq | 20 .. 20000 (log) | 200 | 20 .. 20000 (log) |
-| AD | max_freq | 20 .. 20000 (log) | 4000 | 20 .. 20000 (log) |
-| AE | q | 0.1 .. 50 | 10 | 0.1 .. 50 |
-| AF | reset | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| Parameter A | rate | 0.01 .. 500 (log) | 10 | 0.01 .. 500 (log) |
+| Parameter AA | time_rand | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter C | pwm | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
+| Parameter E | slope | 0 .. 100 | 2 | 0 .. 100 |
+| Parameter B | depth | 0 .. 1 | 1 | 0 .. 1 |
+| Parameter AB | rand_pan | 0 .. 1 | 1 | 0 .. 1 |
+| Parameter D | filter_depth | 0 .. 1 | 1 | 0 .. 1 |
+| Parameter AC | min_freq | 20 .. 20000 (log) | 200 | 20 .. 20000 (log) |
+| Parameter AD | max_freq | 20 .. 20000 (log) | 4000 | 20 .. 20000 (log) |
+| Parameter AE | q | 0.1 .. 50 | 10 | 0.1 .. 50 |
+| Parameter AF | reset | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
 
 ## Builds
 

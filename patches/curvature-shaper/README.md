@@ -11,11 +11,11 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| C | a | 0 .. 1 | 0 | 0 .. 1 |
-| D | b | 0 .. 1 | 1 | 0 .. 1 |
-| A | shape | -1 .. 1 | 0 | -1 .. 1 |
-| B | steepness | 0.5 .. 10 | 4 | 0.5 .. 10 |
-| E | clamp_in | 0 .. 1 | 1 | 0 .. 1 |
+| Parameter C | a | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter D | b | 0 .. 1 | 1 | 0 .. 1 |
+| Parameter A | shape | -1 .. 1 | 0 | -1 .. 1 |
+| Parameter B | steepness | 0.5 .. 10 | 4 | 0.5 .. 10 |
+| Parameter E | clamp_in | 0 .. 1 | 1 | 0 .. 1 |
 
 ## Builds
 

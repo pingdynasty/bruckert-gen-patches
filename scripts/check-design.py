@@ -14,7 +14,7 @@
   BUTTON_B, BUTTON_F), with the same jack; a jack must be one the device writes (docs/devices.md), and on the
   Genius the first two output parameters take CV A out and CV B out, in the order params.json lists them.
 - The buttons a model reads (params.json "buttons": B1 ..., issue a13e3dbd) have a row each in its Mapping table
-  (the GenPatch name, ButtonA ..., and the "owl" id) and in docs/mappings.md on every device (BUTTON_A ...), with
+  (Button A ..., GenPatch's ButtonA ... readable, and the "owl" id) and in docs/mappings.md on every device (BUTTON_A ...), with
   the same control, one that sets that button on the device (docs/devices.md), or "none (...)".
 - Every model (params.json, with or without a DESIGN.md): a parameter on BA..BD starts within 0.05 of 0.53 of its
   travel on both routes, the Witch's default CV in 1-4 attenuation, which the parameter's default overwrites at
@@ -65,6 +65,8 @@ WRITES = {
 # [OWL:B1] is BUTTON_A, ...), and the buttons each device's buttons and gate inputs set (docs/devices.md, "Buttons a
 # patch reads").
 BUTTON_IDS = {"B1": "BUTTON_A", "B2": "BUTTON_B", "B3": "BUTTON_C", "B4": "BUTTON_D"}
+# a DESIGN.md Mapping table names a button as the page does, Button A, not as GenPatch does, ButtonA (issue 2470592c)
+READABLE_BUTTONS = {"Button %s" % c: "Button%s" % c for c in "ABCD"}
 BUTTON_READS = {
     "Modular": {"PUSHBUTTON", "BUTTON_A"},
     "Genius": {"PUSHBUTTON", "BUTTON_A", "BUTTON_B"},
@@ -219,6 +221,10 @@ def check_design(model, params, h2, h3, outs=()):
         if len(r) != 2 + len(DEVICES):
             errors.append("Mapping: row %s does not have a column per device" % r)
             continue
+        # a button's row has its readable name, Button A, for GenPatch's ButtonA (issue 2470592c)
+        if r[0] in READABLE_BUTTONS.values():
+            errors.append("Mapping: %s: name the button %s" % (r[0], next(k for k, v in READABLE_BUTTONS.items() if v == r[0])))
+        r = [READABLE_BUTTONS.get(r[0], r[0])] + r[1:]
         if dict(want, **owant).get(r[0]) != r[1]:
             errors.append("Mapping: %s on %s, params.json has %s" % (r[0], r[1], dict(want, **owant).get(r[0])))
         if any(not c for c in r[2:]):

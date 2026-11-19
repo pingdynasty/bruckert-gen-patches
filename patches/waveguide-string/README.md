@@ -11,16 +11,16 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | freq | 20 .. 2000 (log) | 110 | 20 .. 2000 (log) |
-| B | detune | 0 .. 100 | 5 | 0 .. 100 |
-| C | decay_time | 0.1 .. 20 (log) | 3.5 | 0.1 .. 20 (log) |
-| D | damping | 0 .. 1 | 0.3 | 0 .. 1 |
-| E | stiffness | 0 .. 1 | 0.15 | 0 .. 1 |
-| AA | pick_pos | 0.01 .. 0.99 | 0.22 | 0.01 .. 0.99 |
-| AB | strike_res | 0 .. 1 | 0.5 | 0 .. 1 |
-| AC | nl_bridge | 0 .. 1 | 0.25 | 0 .. 1 |
-| AD | trig | 0 .. 1 | 0 | 0 .. 1 |
-| AE | mix_pct | 0 .. 100 | 100 | 0 .. 100 |
+| Parameter A | freq | 20 .. 2000 (log) | 110 | 20 .. 2000 (log) |
+| Parameter B | detune | 0 .. 100 | 5 | 0 .. 100 |
+| Parameter C | decay_time | 0.1 .. 20 (log) | 3.5 | 0.1 .. 20 (log) |
+| Parameter D | damping | 0 .. 1 | 0.3 | 0 .. 1 |
+| Parameter E | stiffness | 0 .. 1 | 0.15 | 0 .. 1 |
+| Parameter AA | pick_pos | 0.01 .. 0.99 | 0.22 | 0.01 .. 0.99 |
+| Parameter AB | strike_res | 0 .. 1 | 0.5 | 0 .. 1 |
+| Parameter AC | nl_bridge | 0 .. 1 | 0.25 | 0 .. 1 |
+| Parameter AD | trig | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter AE | mix_pct | 0 .. 100 | 100 | 0 .. 100 |
 
 ## Builds
 

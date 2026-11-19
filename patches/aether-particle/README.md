@@ -11,29 +11,29 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| CB | gainout | -60 .. 12 | 0 | -60 .. 12 |
-| CA | clear | 0 .. 1 | 0 | 0 .. 1 |
-| AH | freeze | 0 .. 1 | 0 | 0 .. 1 |
-| E | g_mix | 0 .. 100 | 50 | 0 .. 100 |
-| AF | g_prob | 0 .. 100 | 100 | 0 .. 100 |
-| A | g_density | 0.001 .. 60 (log) | 4 | 0.001 .. 60 (log) |
-| AA | g_std_density | 0 .. 100 | 20 | 0 .. 100 |
-| C | g_pos | 0 .. 100 | 10 | 0 .. 100 |
-| AC | g_std_pos | 0 .. 100 | 5 | 0 .. 100 |
-| B | g_size | 2 .. 2000 | 200 | 2 .. 2000 |
-| AB | g_std_size | 0 .. 1000 | 50 | 0 .. 1000 |
-| D | g_pitch | -4 .. 4 | 1 | -4 .. 4 |
-| AD | g_window | 0 .. 1 | 0.5 | 0 .. 1 |
-| BE | g_crush | 0 .. 100 | 30 | 0 .. 100 |
-| AE | g_regen | 0 .. 100 | 40 | 0 .. 100 |
-| BH | g_skew | 0 .. 100 | 0 | 0 .. 100 |
-| AG | r_mix | 0 .. 100 | 40 | 0 .. 100 |
-| BA | r_size | 0.5 .. 100 | 50 | 0.5 .. 100 |
-| BB | r_decay | 0 .. 110 | 60 | 0 .. 110 |
-| BF | r_absorb | 0 .. 100 | 40 | 0 .. 100 |
-| BC | r_tilt | -1 .. 1 | 0 | -1 .. 1 |
-| BD | r_speed | 0.1 .. 10 (log) | 1 | 0.1 .. 10 (log) |
-| BG | r_depth | 0 .. 20 | 2 | 0 .. 20 |
+| Parameter CB | gainout | -60 .. 12 | 0 | -60 .. 12 |
+| Parameter CA | clear | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter AH | freeze | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter E | g_mix | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter AF | g_prob | 0 .. 100 | 100 | 0 .. 100 |
+| Parameter A | g_density | 0.001 .. 60 (log) | 4 | 0.001 .. 60 (log) |
+| Parameter AA | g_std_density | 0 .. 100 | 20 | 0 .. 100 |
+| Parameter C | g_pos | 0 .. 100 | 10 | 0 .. 100 |
+| Parameter AC | g_std_pos | 0 .. 100 | 5 | 0 .. 100 |
+| Parameter B | g_size | 2 .. 2000 | 200 | 2 .. 2000 |
+| Parameter AB | g_std_size | 0 .. 1000 | 50 | 0 .. 1000 |
+| Parameter D | g_pitch | -4 .. 4 | 1 | -4 .. 4 |
+| Parameter AD | g_window | 0 .. 1 | 0.5 | 0 .. 1 |
+| Parameter BE | g_crush | 0 .. 100 | 30 | 0 .. 100 |
+| Parameter AE | g_regen | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter BH | g_skew | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter AG | r_mix | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter BA | r_size | 0.5 .. 100 | 50 | 0.5 .. 100 |
+| Parameter BB | r_decay | 0 .. 110 | 60 | 0 .. 110 |
+| Parameter BF | r_absorb | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter BC | r_tilt | -1 .. 1 | 0 | -1 .. 1 |
+| Parameter BD | r_speed | 0.1 .. 10 (log) | 1 | 0.1 .. 10 (log) |
+| Parameter BG | r_depth | 0 .. 20 | 2 | 0 .. 20 |
 
 ## Builds
 

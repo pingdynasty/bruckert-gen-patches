@@ -11,13 +11,13 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | f0 | 0.1 .. 500 (log) | 25 | 0.1 .. 500 (log) |
-| B | formant_f | 20 .. 8000 (log) | 650 | 20 .. 8000 (log) |
-| C | duty_ratio | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
-| E | wave_shape | 0 .. 3 (4 steps) | 0 | 0 .. 3 (4 steps) |
-| AA | win_type | 0 .. 3 (4 steps) | 1 | 0 .. 3 (4 steps) |
-| D | masking | 0 .. 1 | 0 | 0 .. 1 |
-| AB | pan_spread | 0 .. 1 | 0.5 | 0 .. 1 |
+| Parameter A | f0 | 0.1 .. 500 (log) | 25 | 0.1 .. 500 (log) |
+| Parameter B | formant_f | 20 .. 8000 (log) | 650 | 20 .. 8000 (log) |
+| Parameter C | duty_ratio | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
+| Parameter E | wave_shape | 0 .. 3 (4 steps) | 0 | 0 .. 3 (4 steps) |
+| Parameter AA | win_type | 0 .. 3 (4 steps) | 1 | 0 .. 3 (4 steps) |
+| Parameter D | masking | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter AB | pan_spread | 0 .. 1 | 0.5 | 0 .. 1 |
 
 ## Builds
 
