@@ -1,7 +1,7 @@
 # Building on the OWL server
 
 How the models build on the live OWL server (Rebel Technology's patch library, [OwlServer]), and what each
-model's server patch record must contain. Checked on 2026-11-18 (task owlserver-check, backlog 2fc8d195)
+model's server patch record must contain. Checked on 2026-11-18
 against OwlServer `master` read on that day and OwlProgram `feature/bruckert` (this project's changes on upstream
 `develop`), natively and for OWL2 and the web; no device runs. GPLv3, as the other docs.
 
@@ -110,7 +110,7 @@ What a Gen record must still get right:
 
 ## Server changes
 
-These need a change on the server, not in this project (escalation ESC4, issue 9b1f72b8, for the operator):
+These need a change on the server, not in this project (to be reported to Rebel Technology; ESC4, issue 9b1f72b8):
 
 - The patch page's device control (`web/owlspa/src/lib/owlCmd.js`, `setParameter`): `P = I > -1 ? I : ""`
   compares a letter with -1, which is always false, so ids 8..39 are sent as the control change of `A`..`H`; and

@@ -38,7 +38,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 <!-- notes -->
 - Ids by `scripts/prepare-patch.py` in declaration order per D3 (A..E, then AA..AG; never F, G). No Hz
   parameter, so no log taper (D4); `del_time` (0 .. 100 % of 2 s) is a delay time: linear (D19). No menu
-  parameters (issue 0b92aa72 does not apply). The device design (DESIGN.md) is next.
+  parameters (issue 0b92aa72 does not apply). The device design is in DESIGN.md.
 - **Memory (by hand, `MODEL_FIXES`, D31):** the port's `DMAX = 2 * 192000` (2 s at up to 192 kHz) gave each
   channel's Faust delay 524288 floats, 4.4 MB in all. It is now `DMAX = 65534` (2 * 65534 + 2 = 131070 bounds
   the ring npow2(2 * SR) = 131072 at the OWL's 48 kHz, whose reads are clamped at 96000): 1.2 MB in all
