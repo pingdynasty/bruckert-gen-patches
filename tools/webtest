@@ -682,6 +682,31 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     if (hlRows().length) bad("rows stay highlighted after the pointer leaves");
     out.outputs_drawn.push({ output: o.name, at, control: (g.querySelector("title") || {}).textContent.split(":")[0] });
   });
+  // the Magus port LEDs (backlog dea4433a, item 4): all 16 lit in the firmware's colours (devices.js ledColour,
+  // the tables of magus-leds.js), an input port by its parameter's value, an output port (data: outputs, "Port 6
+  // (output)") by the patch's output value from the meter, in the output table
+  if (${JSON.stringify(dev)} === "Magus") {
+    const { ledColour } = await import("./devices.js");
+    const leds = [...svg.querySelectorAll("g.port rect.port-led")];
+    if (leds.length !== 16) out.problems.push("Magus: " + leds.length + " port LEDs, not 16");
+    s.panel.live(s.buttons | s.held);
+    const vals = s.outValues;
+    const portOf = (g) => +/^Port (\\d+)/.exec((g.querySelector("title") || {}).textContent || "")[1];
+    out.port_leds = {};
+    for (const r of leds) {
+      const g = r.closest("g.port"), n = portOf(g), mode = r.dataset.mode;
+      const o = (s.model.outputs || []).find((x) => x.devices.Magus === "Port " + n + " (output)");
+      const p = s.model.parameters.find((q) => (s.model.devices.Magus[q.name] || {}).port === n);
+      const want = o ? ledColour("orange-red-pink", vals[o.pid] ?? 0) : ledColour("purple-blue-cyan", p ? s.values[p.pid] ?? 0 : 0);
+      if ((o ? "output" : "input") !== mode) out.problems.push("Magus port " + n + ": LED in " + mode + " mode");
+      // the browser may give the colour back in its own form: compare it as the computed style
+      const probe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      probe.style.fill = want; svg.appendChild(probe);
+      const w = getComputedStyle(probe).fill; probe.remove();
+      if (getComputedStyle(r).fill !== w) out.problems.push("Magus port " + n + ": LED " + getComputedStyle(r).fill + ", not " + w);
+      out.port_leds[n] = mode + " " + getComputedStyle(r).fill;
+    }
+  }
   const st = document.getElementById("status");
   if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
   return out;

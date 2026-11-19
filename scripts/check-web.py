@@ -3,8 +3,11 @@
 
     scripts/check-web.py [--strict]
 
-- the page's files exist (index.html, style.css, tables.css, app.js, devices.js, names.js, owl-worklet.js,
-  data/models.json) and reference each other;
+- the page's files exist (index.html, style.css, tables.css, app.js, devices.js, names.js, panel-art.js,
+  magus-leds.js, owl-worklet.js, data/models.json) and reference each other;
+- the generated panel-art.js (scripts/panel-art.py: the logo and the print of the Modular, Genius, Witch and
+  Magus) and magus-leds.js (scripts/magus-leds.py: the Magus firmware's LED tables, 65 entries of 30 bits each)
+  are well formed, and the LED tables devices.js chooses (MAGUS_LEDS) are in it;
 - data/models.json lists the five devices, and every model in it has a control for every parameter on every
   device, and both routes' patch files (web/patches/<model>.<route>.js, OwlProgram web builds);
 - the data matches docs/mappings.md (the same parameters, OwlProgram ids and control text per device, and the
@@ -26,11 +29,52 @@ import importlib.util, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
-FILES = ["index.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "owl-worklet.js", "data/models.json"]
+FILES = ["index.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js",
+         "owl-worklet.js", "data/models.json"]
 
 spec = importlib.util.spec_from_file_location("web_data", os.path.join(ROOT, "scripts", "web-data.py"))
 wd = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wd)
+
+
+def check_generated(read):
+    """panel-art.js and magus-leds.js, the generated assets of the drawings: their exports and their shape."""
+    errs = []
+    art = read("panel-art.js")
+    m = re.search(r"^export const LOGO = (\{.*\});$", art, re.M)
+    try:
+        logo = json.loads(m.group(1)) if m else None
+    except ValueError:
+        logo = None
+    if not logo or not all(k in logo for k in ("d", "w", "h")):
+        errs.append("web/panel-art.js: no LOGO {d, w, h}")
+    for d in ("Modular", "Genius", "Witch", "Magus"):
+        m = re.search(rf"^  {d}: (\{{.*\}}),$", art, re.M)
+        try:
+            v = json.loads(m.group(1)) if m else None
+        except ValueError:
+            v = None
+        if not v or not v.get("art") or not all(a.get("d") and a.get("cls") for a in v["art"]):
+            errs.append(f"web/panel-art.js: no print of the {d} (PANEL_ART.{d}.art, each with d and cls)")
+    leds = read("magus-leds.js")
+    m = re.search(r"^export const STEP = (\d+);$", leds, re.M)
+    step = int(m.group(1)) if m else None
+    tables = {}
+    for name, arr, body in re.findall(r'^  "([\w-]+)": \{ table: "(\w+)", entries: \[([^\]]*)\] \},$', leds, re.M):
+        tables[name] = (arr, [int(x, 16) for x in re.findall(r"0x[0-9a-f]+", body)])
+    if step != 16 or not tables:
+        errs.append("web/magus-leds.js: no STEP 16 or no LED_TABLES")
+    for name, (arr, vals) in tables.items():
+        if len(vals) != 1024 // step + 1 or any(v >> 30 for v in vals):
+            errs.append(f"web/magus-leds.js {name}: {len(vals)} entries, not {1024 // step + 1} of 30 bits")
+    m = re.search(r'const MAGUS_LEDS = \{ inputs: "([\w-]+)", outputs: "([\w-]+)" \};', read("devices.js"))
+    if not m:
+        errs.append("web/devices.js: no MAGUS_LEDS { inputs, outputs }")
+    else:
+        for which, name in zip(("inputs", "outputs"), m.groups()):
+            if name not in tables:
+                errs.append(f"web/devices.js MAGUS_LEDS.{which}: {name} is not in web/magus-leds.js")
+    return errs
 
 
 def main():
@@ -49,9 +93,14 @@ def main():
     for ref in ("./devices.js", "./names.js", "owl-worklet.js", "data/models.json"):
         if ref not in app:
             errs.append(f"web/app.js does not use {ref}")
-    for f in ("app.js", "devices.js", "names.js", "owl-worklet.js", "style.css", "tables.css", "index.html"):
+    for ref in ("./panel-art.js", "./magus-leds.js", "./names.js"):
+        if ref not in read("devices.js"):
+            errs.append(f"web/devices.js does not use {ref}")
+    for f in ("app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js", "owl-worklet.js", "style.css",
+              "tables.css", "index.html"):
         if "GPLv3" not in read(f)[:400]:
             errs.append(f"web/{f}: no license line in its header")
+    errs += check_generated(read)
 
     data = json.loads(read("data/models.json"))
     if data.get("schema") != "owl-gen-patches/web/1":

@@ -44,6 +44,8 @@
 // scripts/web-data.py from docs/mappings.md). Nothing here is per model: a new model only adds data.
 
 import { LOGO, PANEL_ART } from "./panel-art.js";
+// the Magus firmware's port LED colours (scripts/magus-leds.py; the choice: MAGUS_LEDS)
+import { LED_TABLES, STEP as LED_STEP } from "./magus-leds.js";
 // the readable OwlProgram names, "Parameter F", "Button A", "Pushbutton" (issue 2470592c, D95)
 import { buttonName, idName, paramName } from "./names.js";
 
@@ -879,13 +881,42 @@ function port(ctx, c, p) {
   title.textContent = p ? `Port ${c.port}: ${p.name} (${paramName(p.id)}), 0-10 V CV in`
     : xs.length ? `Port ${c.port}: the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}, 0-10 V CV out`
       : `Port ${c.port}: no parameter of this patch`;
-  if (!p) return null;
-  reg({ g, key: `Port ${c.port}`, x: c.x, y: c.y, r: 4.2, param: () => p });
+  if (p) reg({ g, key: `Port ${c.port}`, x: c.x, y: c.y, r: 4.2, param: () => p });
   if (!led) return null;
-  return (values) => {
-    const v = values[p.pid] ?? 0;
-    led.style.fill = `hsl(${200 - 200 * v} 90% ${30 + 35 * v}%)`;
+  // the LED, as the firmware lights it (Magus.cpp onScreenDraw): the port's value in the input table, or for an
+  // output port the patch's output value in the output table; a port no parameter uses reads 0 (MAGUS_LEDS)
+  const out = xs.length ? xs[0].o : null;
+  led.dataset.mode = out ? "output" : "input";
+  ctx.lives.push((values, buttons, outs) => {
+    const v = out ? outs[out.pid] ?? 0 : p ? values[p.pid] ?? 0 : 0;
+    led.style.fill = ledColour(out ? MAGUS_LEDS.outputs : MAGUS_LEDS.inputs, v);
+  });
+  return null;
+}
+
+/**
+ * The colour tables of the Magus port LEDs (magus-leds.js, copied from the OpenWare firmware's Source/<name>.h):
+ * the pair the firmware builds with. The alternatives it can load as a resource are "purple-indigo-violet-pink"
+ * (inputs) and "crimson-orangered-gold-darkorange" (outputs): changing a name here changes the drawing.
+ */
+const MAGUS_LEDS = { inputs: "purple-blue-cyan", outputs: "orange-red-pink" };
+
+/**
+ * A port LED's colour for a value 0..1: the firmware's 10-bit index (getValue >> 2) into the table, interpolated
+ * between the copied entries; each colour's 10-bit PWM level is light, linear, so it is shown sRGB-encoded.
+ */
+export function ledColour(name, v) {
+  const t = LED_TABLES[name].entries;
+  const x = Math.min(1023, Math.max(0, Math.round(v * 1023))) / LED_STEP;
+  const i = Math.min(t.length - 2, Math.floor(x)), f = x - i;
+  // the last copied entry is index 1023, one step of 15 after 1008
+  const span = i === t.length - 2 ? (1023 - i * LED_STEP) / LED_STEP : 1, w = Math.min(1, f / span);
+  const ch = (k) => {
+    const a = (t[i] >> k) & 0x3ff, b = (t[i + 1] >> k) & 0x3ff, l = (a + (b - a) * w) / 1023;
+    const s = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055;
+    return Math.round(255 * s);
   };
+  return `rgb(${ch(20)}, ${ch(10)}, ${ch(0)})`;
 }
 
 function screen(svg, c, model, sel, last) {
