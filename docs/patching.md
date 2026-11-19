@@ -334,3 +334,93 @@ experiment 2): the page measures and refuses a device that would overload it.
 Modular's CV input range; whether the Witch's 0..5 V (its manual's specifications) holds for its CV and gate
 outputs; and the gate level of each device's gate outputs (for a gate cable into a CV input). docs/devices.md
 has none of these.
+
+## 4. Plan
+
+Three phases, each usable on its own, for the Planner to schedule after the release (DEL7). Sizes count tasks
+as the loop sizes them (one deliverable step each): S one task, M two or three, L four or more. Every phase keeps
+`make check` free of browsers, and extends `tools/webtest` (headless Chrome and Firefox), where the page's
+behaviour is tested.
+
+### Phase 1: CV and gate self-patching on one device (M, 3 tasks)
+
+Tasks:
+
+1. **The rack worklet.** `owl-worklet.js` holds a list of builds (here of one) and a list of cables; per
+   quantum it runs each build, then applies the CV and gate cables for the next block (section 2), with the
+   device's scaling and summing rules, clamping and sanitising, and reports the effective values with the meter.
+   Messages: `cables` (the whole list, replaced), besides today's `load`, `param`, `button`.
+2. **Jacks, cables and the drawing.** A stable key, kind and direction for every jack in `devices.js`; the
+   voltage ranges per device (docs/devices.md, after the operator's answer for the Genius and the Modular); the
+   cable layer (sagging curves, plugs, colours, opacity), drag and drop, removal, the keyboard path and the cable
+   table; the Lich's and Modular's attenuators become live controls of their jacks' CV; a second arc on a
+   control shows its modulated value.
+3. **The hash and the docs.** `v=2` with `cables` and the controls' values, reading today's links unchanged;
+   web/README.md (How it works, the cable rules, Test it); one decision in docs/decisions.md per choice of
+   section 3.
+
+Tests (`tools/webtest`, except where said):
+
+- for every device and every model with a CV output: a cable from its first CV out to a CV in changes the
+  destination parameter's effective value in the build (read back through the worklet) within a few blocks, and
+  removing it restores the control's value;
+- a gate cable: bernoulli-gate's gate out into its own gate in (the Genius's trigger in A, the Lich's gate in 1)
+  sets the button in the build once per gate;
+- the scaling table: an output at full scale reaches each kind of destination with the expected fraction, for
+  every pair of devices (in node, no browser, so it can join `make check` beside `scripts/check-web.py`);
+- the hash round-trips (a link with cables loads them and writes the same hash back; an unknown jack is dropped
+  with a notice), and a link of today's form still loads;
+- the keyboard: connect and remove a cable with Tab, Enter and Delete only;
+- the 250 existing views still pass with no cables.
+
+Risks: few models have outputs, so phase 1 alone is a small win (it lands the architecture); the Genius's and
+Modular's ranges are open; a CV loop can lock a patch at a limit (by design, as on the hardware).
+
+### Phase 2: CV and gates between devices (L, 4-5 tasks)
+
+Tasks:
+
+1. **Several devices on the page**: a rack row (add, remove and reorder a device, each with its patch menu,
+   route, legend and tables, folded); `rack` in the hash.
+2. **Several builds in the rack worklet**: loading or unloading one without stopping the others; the order of
+   processing; a one-block delay on loops only.
+3. **Cables across panels**: the cable layer over the whole row, with scrolling and zoom; the narrow-screen
+   layout (two devices stacked at most).
+4. **CPU budget**: each build's time per quantum measured in the worklet (section 2, CPU), shown per device; a
+   device that would push the sum past a limit is refused with a message.
+5. (optional) **Export and import** a patch as JSON, and a few example patches linked from the page (an LFO on
+   the Lich into a filter on the Genius, a Witch's gate clocking a Magus).
+
+Tests: two devices with a cable between them change the destination per block, in both orders of the row (a
+forward cable in the same block, a backward one a block late); removing a device removes its cables; a hash with
+three devices round-trips; four light builds play without the audio clock falling behind in headless Chrome (as
+`tools/webtest` already checks the clock); an overload is refused.
+
+Risks: CPU on slow machines and phones (two heavy builds take most of a core, section 2, experiment 2); memory
+(16 MiB per build, emscripten's `INITIAL_MEMORY`, which a separate, minimal OwlProgram commit could lower for
+the web build if it matters); the layout of panels of very different shapes (the Witch is a desktop box); the
+length of the tables with four devices of 20 parameters each.
+
+### Phase 3: audio (M, 2-3 tasks)
+
+Tasks:
+
+1. **Audio cables in the rack worklet**: each device's audio in from its cables (by decision 2), else from the
+   page's source (a test signal, the microphone, a file) as today; each device's audio out to the master (all
+   devices' outs summed, or only those with no outgoing cable: a choice for the page); clamping and sanitising
+   per cable; a one-block delay on loops.
+2. **The drawing and the page**: the audio jacks become patchable; the source menu chooses which devices'
+   inputs it feeds; a meter per device.
+3. (optional) Audio to CV and CV to audio (decision 3), with the block's last sample or mean as the CV.
+
+Tests: a chain of two devices gives the expected output (an impulse through two patches arrives in the same
+quantum; the level within a tolerance of the same chain run offline in node); a feedback loop stays finite (no
+`NaN`, the peak bounded by the cable clamp) for a minute of audio; the existing views still pass.
+
+Risks: runaway feedback and loud output (the cable clamp, and the master's soft clip, limit it); the one-block
+latency of loops; CPU.
+
+### Not in the plan
+
+Polyphonic cables; MIDI cables (the builds take MIDI, `WEB_processMidi`, but only the Genius has a MIDI jack,
+which means nothing between two web builds); virtual utility modules (section 3, option C).
