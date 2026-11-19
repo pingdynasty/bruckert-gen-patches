@@ -52,6 +52,19 @@ table.outputs { margin-top: 12px; }
 .status { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 .status.bad { color: var(--warn); }
 footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom: 30px; border-top: 1px solid var(--line); }
+footer a.quiet { color: var(--muted); }
+
+/* the benchmark page (benchmarks.html, scripts/web-bench.py) */
+.bench-main { display: block; }
+.bench h2 .plat { font-size: 13px; color: var(--muted); font-family: var(--mono); font-weight: 400; }
+.bench-table td.num { text-align: right; font-family: var(--mono); white-space: nowrap; }
+.bench-table td.na { color: var(--muted); }
+.bench-table td.best { color: var(--accent); }
+.cpu { display: inline-block; width: 70px; height: 6px; background: #222833; border-radius: 3px; overflow: hidden;
+  vertical-align: middle; margin-right: 8px; }
+.cpu-bar { display: block; height: 100%; background: var(--muted); }
+td.best .cpu-bar { background: var(--accent); }
+.cpu-val { display: inline-block; min-width: 3.2em; }
 
 /* the device panels (devices.js); units are millimetres. Flat, lightly shaded; --ink and --jack-out per device */
 .face { stroke: #000; stroke-width: .5; }

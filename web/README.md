@@ -36,6 +36,12 @@ To test Safari by hand (an operator, once):
    plays; press button A: it fires.
 6. Stop the server (Ctrl-C) and note Safari's version and the result in the table above.
 
+## Benchmarks
+
+`benchmarks.html`, linked from the main page's footer, shows the Faust and Gen routes' CPU, memory and binary
+size side by side, per device, from `results/device-*.json`. It is generated: after new device results, run
+`scripts/web-bench.py` (`make check` fails while it is stale).
+
 ## How it works
 
 - **Audio: the OwlProgram web build.** Each patch is the C++ the device runs (OwlProgram with the model's Faust

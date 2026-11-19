@@ -7,7 +7,7 @@ import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  data: null, model: null, device: "Genius", route: null, values: {}, buttons: 0, outValues: {},
+  data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
 };
@@ -40,7 +40,9 @@ function defaults(model) {
 function fillMenus() {
   const dev = $("device"), pat = $("patch");
   dev.textContent = ""; pat.textContent = "";
-  for (const d of state.data.devices) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
+  // the Magus first (the default device), then the others in the data's order
+  const order = ["Magus", ...state.data.devices.filter((d) => d !== "Magus")].filter((d) => state.data.devices.includes(d));
+  for (const d of order) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
   for (const m of state.data.models) pat.add(new Option(m.model, m.model));
   const h = new URLSearchParams(location.hash.slice(1));
   if (h.get("device") && DEVICES[h.get("device")]) state.device = h.get("device");

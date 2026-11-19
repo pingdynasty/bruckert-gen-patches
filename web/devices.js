@@ -580,28 +580,39 @@ function labelText(svg, x, y, text, cls, fill, anchor = "middle", w = null) {
   return t;
 }
 
-/** Vertical drag, wheel and arrow keys change a value; returns the handlers' target. */
+/**
+ * Vertical drag, wheel and arrow keys change a value, clipped to 0..1; returns the handlers' target.
+ * opts.turn(dv): each move's turn before clipping (an endless encoder's cap turns on past either end).
+ */
 function draggable(g, getV, setV, opts = {}) {
-  let startY = 0, startV = 0, moved = false, dragging = false;
+  let startY = 0, startV = 0, lastDy = 0, moved = false, dragging = false;
+  const turn = (dv) => { if (opts.turn && dv) opts.turn(dv); };
   g.setAttribute("tabindex", "0");
   g.addEventListener("pointerdown", (e) => {
-    dragging = true; moved = false; startY = e.clientY; startV = getV();
+    dragging = true; moved = false; startY = e.clientY; startV = getV(); lastDy = 0;
     g.setPointerCapture(e.pointerId); e.preventDefault();
   });
   g.addEventListener("pointermove", (e) => {
     if (!dragging) return;
     const dy = startY - e.clientY;
     if (Math.abs(dy) > 2) moved = true;
-    if (moved) setV(clamp(startV + dy / (e.shiftKey ? 600 : 150)));
+    if (!moved) return;
+    const scale = e.shiftKey ? 600 : 150;
+    turn((dy - lastDy) / scale); lastDy = dy;
+    setV(clamp(startV + dy / scale));
   });
   const end = () => { if (dragging && !moved && opts.click) opts.click(); dragging = false; };
   g.addEventListener("pointerup", end);
   g.addEventListener("pointercancel", () => { dragging = false; });
-  g.addEventListener("wheel", (e) => { e.preventDefault(); setV(clamp(getV() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01))); }, { passive: false });
+  g.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const dv = -Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01);
+    turn(dv); setV(clamp(getV() + dv));
+  }, { passive: false });
   g.addEventListener("keydown", (e) => {
     const step = e.shiftKey ? 0.002 : 0.01;
-    if (e.key === "ArrowUp" || e.key === "ArrowRight") { setV(clamp(getV() + step)); e.preventDefault(); }
-    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { setV(clamp(getV() - step)); e.preventDefault(); }
+    if (e.key === "ArrowUp" || e.key === "ArrowRight") { turn(step); setV(clamp(getV() + step)); e.preventDefault(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { turn(-step); setV(clamp(getV() - step)); e.preventDefault(); }
     else if ((e.key === "Enter" || e.key === " ") && opts.click) { opts.click(); e.preventDefault(); }
   });
   if (opts.reset) g.addEventListener("dblclick", opts.reset);
@@ -711,18 +722,20 @@ function encoder(ctx, c, e) {
     return null;
   }
   reg({ g, key: `Encoder ${c.label}`, x: c.x, y: c.y, r: c.r + 1.2, param: () => sel[slot] });
+  // endless: the cap shows how far it has been turned, not the value (which stops at 0 and 100%)
+  let angle = 0;
+  const turnCap = (dv) => { angle = (angle + dv * 330) % 360; dot.setAttribute("transform", `rotate(${angle} ${c.x} ${c.y})`); };
   const choose = () => {
     const list = e.choices, i = list.indexOf(sel[slot]);
     sel[slot] = list[(i + 1) % list.length];
     touch(sel[slot]);
   };
   draggable(g, () => (sel[slot] ? api.values()[sel[slot].pid] ?? 0 : 0), (v) => { if (sel[slot]) { api.set(sel[slot], v); touch(sel[slot]); } },
-    { click: choose, reset: () => { if (sel[slot]) { api.set(sel[slot], defaultPos(sel[slot])); touch(sel[slot]); } } });
+    { click: choose, turn: turnCap, reset: () => { if (sel[slot]) { api.set(sel[slot], defaultPos(sel[slot])); touch(sel[slot]); } } });
   return (values) => {
     const p = sel[slot];
     if (!p) return;
     const v = values[p.pid] ?? 0;
-    dot.setAttribute("transform", `rotate(${v * 330} ${c.x} ${c.y})`);
     title.textContent = `Encoder ${c.label}: ${p.name} ${format(p, v)} (PARAMETER_${p.id}). Drag or scroll to turn; click (push) to choose the next of ${e.choices.map((q) => q.name).join(", ")}.`;
   };
 }

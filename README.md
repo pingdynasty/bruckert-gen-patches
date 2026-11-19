@@ -86,17 +86,16 @@ for the devices, `emcc` (Emscripten 4.0) for the web builds, and a C++ compiler 
 builds need OwlProgram's `feature/bruckert` branch: this project's changes on upstream `develop` (the Gen
 parameter map, stepped and logarithmic parameters, up to 48 Faust controls, output parameters, the web build's
 lookup tables, the OWL server's metadata with over 20 parameters; each a separate commit on top of upstream
-`e8fcb701`), pending an upstream pull request. With upstream `develop` alone, the Gen route ignores the
+`e8fcb701`), pending its merge into `develop`. With upstream `develop` alone, the Gen route ignores the
 parameter maps (its parameters get no OWL control) and the Faust route has no tapers and no controls past the
-20th. Until that pull request is merged, `feature/bruckert` is not on upstream's GitHub: clone OwlProgram from
-wherever you got the branch.
+20th.
 
 The compilers must be on `PATH` (OwlProgram's `compile.mk` leaves `TOOLROOT` empty), as must `python3` (tested
 with 3.14), which runs the checks and tools. Clone OwlProgram next to this repository (or set `OWLPROGRAM`),
 check out `feature/bruckert` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no
 model uses it):
 
-    git clone <OwlProgram repository> ../OwlProgram
+    git clone https://github.com/RebelTechnology/OwlProgram ../OwlProgram
     git -C ../OwlProgram checkout feature/bruckert
     make -C ../OwlProgram libs
 
