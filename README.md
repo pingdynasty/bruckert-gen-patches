@@ -175,7 +175,7 @@ formats and how they are measured). Results from different devices are never mix
 - **Genius** (OWL3, [results/device-genius.md](results/device-genius.md)): 24 models, 48 rows, 46 ok; CPU 1..61 %; firmware Genius v22.4.0, block size 128.
 - No device results yet for: Modular, Witch, Magus, Lich.
 - **Memory** ([results/heap.md](results/heap.md)): 25 models, the heap each route allocates at load against each platform's RAM; none over; not offered on OWL1 (the Modular, 1M): aether-drift, aether-particle, delays-delays, householder-fdn-16, sature-delay, waveguide-string.
-- **Decisions** ([docs/decisions.md](docs/decisions.md)): D1..D89, numbered and dated. **Mappings** ([docs/mappings.md](docs/mappings.md)): every designed model's controls on every device, one table per device.
+- **Decisions** ([docs/decisions.md](docs/decisions.md)): D1..D92, numbered and dated. **Mappings** ([docs/mappings.md](docs/mappings.md)): every designed model's controls on every device, one table per device.
 <!-- /readme.py:results -->
 
 ## Decisions and mappings
