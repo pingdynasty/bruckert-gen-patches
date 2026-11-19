@@ -129,8 +129,8 @@ anyway, but at several times the latency.)
 **libm calls.** OwlProgram compiles with `-fno-builtin`, so a plain C call to `floorf`, `ceilf` or `sqrtf` is
 not turned into the M7's single instruction (`vrintm`, `vrintp`, `vsqrt`) but stays a call into newlib. Faust's
 `-fm faustmath.h` maps `fast_floorf(x)` to `floorf(x)` and `fast_ceilf` to `ceilf` (`FaustSource/faustmath.h`),
-and the port's `g.wrap` / truncation (genlib's `wrap()` emulated as `select2(x < 0, floor(x), ceil(x))`) puts
-two of them in every wrap. newlib's `floorf` is 20..30 instructions of bit manipulation, with a call, a return
+and the port's `g.wrap` / truncation (genlib's `wrap()` emulated as `(x < 0) ? ceil(x) : floor(x)`) puts a
+pair of them in every wrap, one of which runs. newlib's `floorf` is 20..30 instructions of bit manipulation, with a call, a return
 and the spills of the caller-saved `s0..s15` around it:
 
 ```
@@ -242,9 +242,9 @@ both channels, dominates, and the difference stays inside the 1% resolution.
 ### cswitch-tremolo (tie: 7% and 7%; host: Faust faster, 17.0 / 23.2 ns)
 
 Both routes have libm calls here: Faust's `g.wrap`s give `floorf` x3 and `ceilf` x2, Gen's `fract()` is genlib's
-`modff` call (`genlib_ops.h`: `fract(x) = modff(x, &unused)`). On the host the Gen route also pays for its
-genlib guards (`safediv`, `fixdenorm`) where the Faust port folds them, which is why Faust is ahead there; on
-the M7 the libm calls on both sides even it out.
+`modff` call (`genlib_ops.h`: `fract(x) = modff(x, &unused)`). On the M7 the libm calls on both sides even it
+out. Why the Faust route is ahead on the host was not traced further (the host build has neither route's libm
+calls: Apple's `floorf` and `modff` are cheap, or inlined).
 
 ### curvature-shaper (host and device disagree: Genius 2% / 1%, host 6.5 / 11.4 ns)
 
@@ -272,6 +272,7 @@ call newlib where the Gen loops do not:
 
 plus the `-mem` state indirection of section [aether-particle](#aether-particle-genius-faust-61-gen-31-host-117--59-ns-per-sample),
 which the host build does not have. A `floorf` call costs roughly 25..40 cycles on the M7 (the call and return,
-the bit manipulation, the caller-saved register spills around it), against 1 for `vrintm`: for volt-drama's 8
-calls that is 200..300 cycles per sample, 2..3 points of the Genius, most of its 4-point gap. For aether-drift
+the bit manipulation, the caller-saved register spills around it), against 1 for `vrintm`: volt-drama's loop has 4
+`floorf` / `ceilf` pairs, of which 4 calls run per sample: 100..160 cycles, 1..1.6 points of the Genius, with
+the `-mem` loads about half of its 4-point gap. For aether-drift
 the `fmodf`s cost more still.
