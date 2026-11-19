@@ -382,6 +382,31 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   out.title = svg.getAttribute("aria-label");
   out.controls = svg.querySelectorAll("g.knob, g.encoder, g.button, g.jack, g.port").length;
   out.mapped = Object.values(s.model.devices[${JSON.stringify(dev)}]).filter((c) => c.kind !== "none").length;
+  // the tables in the order of the OwlProgram ids, with readable names (issue 2470592c): the parameters A..H,
+  // AA..AH, BA..BH, CA..CH, DA..DH ("Parameter AA"), then the buttons by number ("Pushbutton" 1, "Button A" 4..)
+  const L = "ABCDEFGH";
+  const idKey = (t) => {
+    let m = /^Parameter ([A-H])$/.exec(t);
+    if (m) return L.indexOf(m[1]);
+    m = /^Parameter ([A-D])([A-H])$/.exec(t);
+    if (m) return 8 * (1 + "ABCD".indexOf(m[1])) + L.indexOf(m[2]);
+    if (t === "Pushbutton") return 101;
+    m = /^Button ([A-H])$/.exec(t);
+    return m ? 104 + L.indexOf(m[1]) : null;
+  };
+  const owlId = (id) => id.startsWith("PARAMETER_") ? id.slice(10) : id;
+  for (const [tbody, items] of [["mapping", s.model.parameters], ["buttons", s.model.buttons || []], ["outputs", s.model.outputs || []]]) {
+    const rows = [...document.getElementById(tbody).children], keys = rows.map((tr) => idKey(tr.children[1].textContent));
+    if (rows.length !== items.length) out.problems.push(tbody + " table: " + rows.length + " rows, the data has " + items.length);
+    rows.forEach((tr, i) => {
+      const it = tbody === "mapping" ? items.find((p) => p.pid === +tr.dataset.pid) : items[+tr.dataset.index];
+      const want = it && (tbody === "mapping" ? idKey("Parameter " + it.id) : idKey(it.id === "PUSHBUTTON" ? "Pushbutton"
+        : it.id.startsWith("BUTTON_") ? "Button " + it.id.slice(7) : "Parameter " + owlId(it.id)));
+      if (keys[i] === null) out.problems.push(tbody + " table: id " + tr.children[1].textContent + " is not a readable OwlProgram id");
+      else if (keys[i] !== want) out.problems.push(tbody + " table: row " + tr.children[0].textContent + " shows " + tr.children[1].textContent + ", the data has " + (it && it.id));
+      if (i && keys[i] !== null && keys[i - 1] !== null && keys[i] < keys[i - 1]) out.problems.push(tbody + " table: " + tr.children[1].textContent + " after " + rows[i - 1].children[1].textContent);
+    });
+  }
   // the first control that drives a parameter (a knob, or an encoder; the Magus selector R only selects)
   const ctl = [...svg.querySelectorAll("g.knob:not(.unmapped), g.encoder:not(.unmapped)")]
     .find((g) => !(g.querySelector("title") || {}).textContent.startsWith("Encoder R:"));
@@ -420,17 +445,17 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   const t1 = Date.now();
   while (Date.now() - t1 < ${Math.round(seconds * 1000)}) {
     await sleep(25);
-    [...document.getElementById("outputs").children].forEach((tr, i) => {
-      const v = tr.lastChild.textContent;
-      if (outs[i] && v && v !== "off" && +v !== 0) seen.add(outs[i].name);
-    });
+    for (const tr of document.getElementById("outputs").children) {
+      const v = tr.lastChild.textContent, o = outs[+tr.dataset.index];
+      if (o && v && v !== "off" && +v !== 0) seen.add(o.name);
+    }
   }
   if (outs.length) {
     const rows = [...document.getElementById("outputs").children];
     if (document.getElementById("outputsBox").hidden) out.problems.push("the outputs table is hidden");
     if (rows.length !== outs.length) out.problems.push(rows.length + " output rows, the data has " + outs.length);
     rows.forEach((tr, i) => {
-      const o = outs[i], jack = o && o.devices[${JSON.stringify(dev)}];
+      const o = outs[+tr.dataset.index], jack = o && o.devices[${JSON.stringify(dev)}];
       if (o && tr.children[2].textContent !== jack) out.problems.push(o.name + ": jack " + tr.children[2].textContent + ", the data says " + jack);
       if (!tr.lastChild.textContent) out.problems.push((o ? o.name : i) + ": no value shown");
     });
@@ -457,9 +482,9 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     const rows = [...document.getElementById("buttons").children];
     if (document.getElementById("buttonsBox").hidden) out.problems.push("the buttons table is hidden");
     if (rows.length !== bs.length) out.problems.push(rows.length + " button rows, the data has " + bs.length);
-    rows.forEach((tr, i) => {
-      const want = bs[i] && bs[i].devices[${JSON.stringify(dev)}];
-      if (bs[i] && tr.children[2].textContent !== want) out.problems.push(bs[i].name + ": control " + tr.children[2].textContent + ", the data says " + want);
+    rows.forEach((tr) => {
+      const b = bs[+tr.dataset.index], want = b && b.devices[${JSON.stringify(dev)}];
+      if (b && tr.children[2].textContent !== want) out.problems.push(b.name + ": control " + tr.children[2].textContent + ", the data says " + want);
     });
     // the note says what a press does by the button's kind (D88), for the buttons this device has
     const note = document.getElementById("buttonsNote").textContent;
@@ -470,8 +495,8 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     }
     const first = bs.find((b) => b.id === "BUTTON_A");
     if (first && !first.devices[${JSON.stringify(dev)}].startsWith("none")) {
-      const g = [...svg.querySelectorAll("g.button")].find((x) => ((x.querySelector("title") || {}).textContent || "").includes("BUTTON_A"));
-      if (!g) out.problems.push("no button of the drawing presses BUTTON_A");
+      const g = [...svg.querySelectorAll("g.button")].find((x) => /OwlProgram .*\\bButton A\\b/.test((x.querySelector("title") || {}).textContent || ""));
+      if (!g) out.problems.push("no button of the drawing presses Button A (BUTTON_A)");
       else if (first.kind !== "trigger" && first.kind !== "reset") {
         out.problems.push("button test: " + first.name + " has kind " + first.kind + ", not trigger or reset");
       } else {
@@ -513,7 +538,7 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
         window.__wt.peak = 0;
         g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
         await sleep(200);
-        const shown = (rows[bs.indexOf(first)] || { lastChild: {} }).lastChild.textContent;
+        const shown = (rows.find((tr) => +tr.dataset.index === bs.indexOf(first)) || { lastChild: {} }).lastChild.textContent;
         g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
         await sleep(250);
         out.button = { kind: first.kind, quiet_peak: quiet, peak: window.__wt.peak, shown };

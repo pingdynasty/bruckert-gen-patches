@@ -804,9 +804,8 @@ function button(ctx, c) {
     }
   };
 }
-function buttonName(id) {
-  return { 1: "PUSHBUTTON", 2: "GREEN_BUTTON", 3: "RED_BUTTON" }[id] || `BUTTON_${String.fromCharCode(61 + id)}`;
-}
+// the readable OwlProgram button names, "Button A", "Pushbutton" (web/names.js, issue 2470592c)
+import { buttonName } from "./names.js";
 
 /** A jack, its printed label at (lx, ly) (default: centred above), its name and CV parameter in the tooltip. */
 function jack(ctx, c, p) {

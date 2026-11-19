@@ -4,6 +4,7 @@
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
 import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
+import { byId, idName, paramName } from "./names.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -96,15 +97,16 @@ function draw() {
     // pointing at a mapped control (or its legend row) highlights its parameter's row here, and back (issue 818e719a)
     hover: (pid) => { for (const tr of $("mapping").children) tr.classList.toggle("hl", pid !== null && +tr.dataset.pid === pid); },
   });
-  // the mapping table: every parameter, its id and its control on this device (docs/mappings.md)
+  // the mapping table: every parameter, its id and its control on this device (docs/mappings.md), in the order
+  // of the OwlProgram ids (A..H, AA..AH, BA..BH, ...; web/names.js, issue 2470592c)
   const tb = $("mapping");
   tb.textContent = "";
   const map = m.devices[state.device];
-  for (const p of m.parameters) {
+  for (const p of byId(m.parameters, (q) => q.id)) {
     const c = map[p.name];
     const tr = document.createElement("tr");
     if (c.kind === "none") tr.className = "none";
-    const cells = [p.name, `PARAMETER_${p.id}`, c.text, ""];
+    const cells = [p.name, paramName(p.id), c.text, ""];
     for (const s of cells) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
     tr.title = p.does || "";
@@ -138,12 +140,13 @@ function drawButtons() {
   $("buttonsBox").hidden = !bs.length;
   const tb = $("buttons");
   tb.textContent = "";
-  for (const b of bs) {
+  for (const b of byId(bs, (x) => x.id)) {
     const ctl = b.devices[state.device];
     const tr = document.createElement("tr");
     if (ctl.startsWith("none")) tr.className = "none";
-    for (const s of [b.name, b.id, ctl, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
+    for (const s of [b.name, idName(b.id), ctl, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
+    tr.dataset.index = bs.indexOf(b);
     tb.appendChild(tr);
   }
   // what a press does follows the button's kind (data: `buttons[].kind`, docs/decisions.md D88)
@@ -159,14 +162,13 @@ function drawButtons() {
 
 function updateButtons() {
   const bs = state.model.buttons || [];
-  const rows = $("buttons").children;
-  bs.forEach((b, i) => {
-    const td = rows[i] && rows[i].lastChild;
-    if (!td) return;
+  for (const tr of $("buttons").children) {
+    const b = bs[+tr.dataset.index], td = tr.lastChild;
+    if (!b) continue;
     const on = (state.buttons & (1 << b.button)) !== 0;
     td.textContent = on ? "pressed" : "";
     td.classList.toggle("lit", on);
-  });
+  }
 }
 
 // an adapted model's routed outputs (data: `outputs`, `audio`; docs/decisions.md D49, D54, D56): the jack each
@@ -176,12 +178,13 @@ function drawOutputs() {
   $("outputsBox").hidden = !outs.length;
   const tb = $("outputs");
   tb.textContent = "";
-  for (const o of outs) {
+  for (const o of byId(outs, (x) => x.id)) {
     const jack = o.devices[state.device];
     const tr = document.createElement("tr");
     if (jack.startsWith("none")) tr.className = "none";
-    for (const s of [o.name, o.id, jack, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
+    for (const s of [o.name, idName(o.id), jack, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
+    tr.dataset.index = outs.indexOf(o);
     tr.title = `the port's out ${o.output}${o.button ? " as a gate" : ", 0..1"}`;
     tb.appendChild(tr);
   }
@@ -195,14 +198,13 @@ function drawOutputs() {
 
 function updateOutputs() {
   const outs = state.model.outputs || [];
-  const rows = $("outputs").children;
-  outs.forEach((o, i) => {
-    const td = rows[i] && rows[i].lastChild;
-    if (!td) return;
+  for (const tr of $("outputs").children) {
+    const o = outs[+tr.dataset.index], td = tr.lastChild;
+    if (!o) continue;
     const on = o.button !== undefined ? (state.buttons & (1 << o.button)) !== 0 : null;
     td.textContent = on === null ? (state.outValues[o.pid] ?? 0).toFixed(2) : on ? "on" : "off";
     td.classList.toggle("lit", on === true || (on === null && (state.outValues[o.pid] ?? 0) > 0.5));
-  });
+  }
 }
 
 function update() {
