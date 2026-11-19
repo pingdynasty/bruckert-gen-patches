@@ -190,3 +190,88 @@ string calls through `OwlUI`, inlined by LTO (+13 kB over Gen's parameter table)
 same OwlProgram tables on both routes (the Faust program declares none of its own:
 [results/heap.md](../results/heap.md), *Static tables* 0). Without `-mem` (*faust-nomem*) the binary is only
 500 bytes smaller (75100): `memoryDestroy` goes, but LTO then inlines more of the UI into `metadata` (13 kB).
+
+### lorenz-rossler-chaos (Genius: Faust 8%, Gen 4%; host: 53 / 24 ns)
+
+One RK4 step per sample of either the Lorenz or the Rössler system, chosen by the `system` parameter.
+
+- **Both systems on every sample.** The export branches on the parameter (`if ((m_system_9 < ((t_sample)0.5)))
+  { ...Lorenz... } else { ...Rössler... }`) and runs one RK4 step. The Faust port selects the result
+  (`xs = select2(lor, (rx : _, !, !), (lx : _, !, !))`), so `compute()` runs both RK4 steps, four derivative
+  evaluations of each system, and throws one away. The Gen loop is 613 instructions for both branches, of
+  which a sample executes one; the Faust loop is 832, all executed.
+- **The bit-exactness guard.** The port wraps every operation in `K = g.keep`, an identity (`max(x, -3e38)`) that
+  Faust's normalizer does not see through, so that it computes gen's expressions in gen's order and the chaotic
+  trajectories stay bit-exact (results/native.md: bit-exact). Each is a `vmaxnm.f32`: 120 in the Faust loop
+  (10 in Gen's). Natively, a scratch copy with `K = _` runs in 36.4 ns instead of 56.6 (Gen: 28.1); on the
+  in-order M7 each `vmaxnm` is one more issue slot in a serial chain.
+- No libm call on either route, no double, no memory to speak of (1.8 kB). The gap is the double work plus the
+  guard.
+
+### poisson-cloud (Genius: Faust 3%, Gen 2%; host: 10.3 / 5.5 ns)
+
+A burst of N gates at Poisson intervals. Same cause as aether-particle at a smaller scale: the next interval
+(an exponential draw: three LCG steps, `fast_logf`, a division) is computed by the Faust loop on every sample
+and kept only at a gate; the export computes it in the `if` of a new gate (`maxa_13 = ((noise() + 1) * 0.5)`
+under `if ((m_phase_8 >= 1))`). Natively the Faust route is 2.2x the Gen route (12.8 / 5.9 ns), on the Genius
+3% against 2%, close to the idle patch's 1%: most of either reading is the firmware's own per-block work, and
+whole percents cannot show more.
+
+### pulsar-synth (Genius: Faust 6%, Gen 3%; host: 15.1 / 9.3 ns)
+
+A pulsar train: a pulsaret (one of four waveforms under one of four windows) at the start of each period, then
+silence, with a pan that alternates per pulse.
+
+- The export computes the pulsaret and its window only inside `if ((in_pulsaret && m_h_pulsar_active_9))`, and
+  only the selected waveform and window (`if ((m_wave_shape_4 == 0)) ... else if ...`); Faust computes the
+  waveforms and windows that the selects need on every sample, in and out of the pulsaret.
+- Three phase wraps (`g.wrap`, a `floorf` / `ceilf` pair each) and an `fmod(h_pulse_count, 2)` for the pan
+  direction, each sample: on the device 9 libm calls in the loop (`floorf` x5, `ceilf` x3, `fmodf` x1); newlib's
+  `fmodf` is an iterative bit loop, the most expensive of them. The Gen route has none (genlib's `wrap` is
+  inline, its floor a `vrintm`).
+
+### hp_butterworth (tie: 4% and 4%; host: 16.8 / 10.9 ns)
+
+A 4-pole Butterworth high-pass whose coefficients follow a smoothed cutoff, recomputed every sample on both
+routes (`cos`, `sin`, four divisions: OwlProgram's `arm_cos_f32` / `arm_sin_f32` tables on the device, inline,
+no libm call). Both loops are straight-line code with no selects to speak of, the same algorithm. The Faust
+route does twice the filtering (dual-mono, D13: the export is 1-in / 1-out and filters only the left channel,
+patches/hp_butterworth/README.md), which is the host's 1.5x; on the Genius the coefficient update, shared by
+both channels, dominates, and the difference stays inside the 1% resolution.
+
+### cswitch-tremolo (tie: 7% and 7%; host: Faust faster, 17.0 / 23.2 ns)
+
+Both routes have libm calls here: Faust's `g.wrap`s give `floorf` x3 and `ceilf` x2, Gen's `fract()` is genlib's
+`modff` call (`genlib_ops.h`: `fract(x) = modff(x, &unused)`). On the host the Gen route also pays for its
+genlib guards (`safediv`, `fixdenorm`) where the Faust port folds them, which is why Faust is ahead there; on
+the M7 the libm calls on both sides even it out.
+
+### curvature-shaper (host and device disagree: Genius 2% / 1%, host 6.5 / 11.4 ns)
+
+A waveshaper with two `pow` per sample and no state: the same arithmetic on both routes. On the device both
+routes' `pow` is OwlProgram's `fast_powf` (a table, `basicmaths.h`, which genlib.h includes too), and the
+readings are 2% and 1% against the idle patch's 1%: the difference is at the firmware's resolution. On the host
+the two routes use different `pow`s (Faust `std::pow`; the export genlib's `safepow`, a `powf` plus a NaN fix,
+and a third output), which is where the host's order comes from. This is the pattern of every model where the
+host has Faust ahead and the device does not (bernoulli-gate, curvature-shaper, offset-spline-random,
+ufo-core-simple): small loops whose host cost is decided by host libm and genlib's host guards, which the
+device build replaces by the same OwlProgram functions on both routes.
+
+### aether-drift, erbeverb-clone, sature-delay, volt-drama (Faust 4..5 points more on the Genius, equal on the host)
+
+The models that are within ±5% on the host but where the Faust route reads 4..5 points more on the Genius (23 /
+18, 22 / 18, 23 / 19, 25 / 21) have no structural select problem; what is left is device-only. Their Faust loops
+call newlib where the Gen loops do not:
+
+| Model | Faust loop calls besides `tanhf` | Gen loop calls besides `tanhf` |
+|---|---|---|
+| aether-drift | `fmodf` x4, `floorf` x2 | none |
+| erbeverb-clone | `floorf` x2, `ceilf` x2 | none |
+| sature-delay | `floorf` x3 | none |
+| volt-drama | `floorf` x4, `ceilf` x4 | none |
+
+plus the `-mem` state indirection of section [aether-particle](#aether-particle-genius-faust-61-gen-31-host-117--59-ns-per-sample),
+which the host build does not have. A `floorf` call costs roughly 25..40 cycles on the M7 (the call and return,
+the bit manipulation, the caller-saved register spills around it), against 1 for `vrintm`: for volt-drama's 8
+calls that is 200..300 cycles per sample, 2..3 points of the Genius, most of its 4-point gap. For aether-drift
+the `fmodf`s cost more still.
