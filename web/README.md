@@ -10,8 +10,31 @@ page cannot load them). Locally, bound to this machine only:
 
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
-then open http://127.0.0.1:8770/ in a desktop browser and press **Play**. Tested in Chrome (headless, `tools/webtest`);
-Firefox and Safari are not tested yet.
+then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
+
+## Browsers tested
+
+| Browser | Version | How | Date | Result |
+|---|---|---|---|---|
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say) |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome |
+| Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
+
+To test Safari by hand (an operator, once):
+
+1. In Safari, turn on Settings > Advanced > *Show features for web developers* (the Develop menu). Only for an
+   automated run later (`tools/webtest` does not drive Safari yet): `safaridriver --enable`, which asks for an
+   administrator's password, or *Allow remote automation* in the Develop menu (Develop > Developer Settings in
+   recent versions).
+2. Serve the page on this machine only: `cd web && python3 -m http.server --bind 127.0.0.1 8770`, open
+   http://127.0.0.1:8770/ in Safari and Develop > *Show JavaScript Console*.
+3. The page loads with no error in the console, and each device in the device menu draws its panel.
+4. On the Genius, choose ufo, Route Faust, and press **Play**: it plays (the meter moves). Turn a mapped knob or
+   encoder and hear the change; double-click it to restore its default. Press button A on the drawing: the LFO
+   restarts.
+5. Choose Route Gen and do the same. Then choose bernoulli-gate with the input *Clock 4 Hz on input 1*: it
+   plays; press button A: it fires.
+6. Stop the server (Ctrl-C) and note Safari's version and the result in the table above.
 
 ## How it works
 
@@ -84,23 +107,28 @@ Firefox and Safari are not tested yet.
 
 ## Test it
 
-    tools/webtest [--model M]... [--route faust|gen]... [--device D]...
+    tools/webtest [--browser chrome|firefox] [--model M]... [--route faust|gen]... [--device D]...
 
-runs the page in headless Chrome (CHROME=<path> if it is not in the usual place; Node 22 or later) on every
-model, route and device view: the build loads and registers every parameter with the page's default, the panel
+runs the page in headless Chrome (CHROME=<path> if it is not in the usual place; Node 22 or later), or with
+`--browser firefox` in headless Firefox (FIREFOX=<path>; driven over its built-in WebDriver BiDi, no
+geckodriver, a fresh profile under `build/`), on every model, route and device view: the build loads and registers every parameter with the page's default, the panel
 draws, a mapped control moves its parameter in the patch and a double-click restores it, and the output is above
--80 dBFS. A model that reads the buttons shows them in its buttons table, and where the device has the first
+-80 dBFS. A model that reads the buttons shows them in its buttons table, its note says what a press of each
+does by its kind (D88), and where the device has the first
 button, pressing it on the drawing does what its kind in the data says (`buttons[].kind`, scripts/web-data.py
 BUTTON_KINDS, issue 2fa19418): a `trigger` button (bernoulli-gate, poisson-cloud) fires a model that is silent
 before the press with the input silent; a `reset` button (ufo, ufo-core, ufo-core-simple, free-running LFOs)
 restarts the phase: the test runs the LFO at 1 Hz from a press, stops it (freq at its minimum) half a cycle on,
 and checks the output is quiet without a press and jumps on the next one (a `stop` button, poisson-cloud's
-ButtonB, ends a burst before a trigger test). It serves `web/` and runs Chrome's DevTools on 127.0.0.1 only and stops both at the end. Results in
-`build/webtest/results.json`; about ten seconds per model and route. Not part of `make check` (it needs Chrome).
+ButtonB, ends a burst before a trigger test). It serves `web/` and runs Chrome's DevTools (or Firefox's
+WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
+(`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
+part of `make check` (it needs a browser).
 Chrome runs with `--disable-audio-output`: the page renders into Chrome's fake output stream, in real time, so
 the test does not need a working sound device on the host (on 2026-11-18 the Mac's output stopped pulling audio
 and every view failed with the clock standing still, issue be6e8ae1); the test fails early, saying so, if the
-audio clock does not advance.
+audio clock does not advance. Firefox has no such fake output: it plays into the host's sound device at volume
+0, so a Firefox run needs a working output (its null audio backend leaves the AudioContext suspended).
 
 ## Add a model
 
