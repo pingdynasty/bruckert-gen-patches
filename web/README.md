@@ -103,7 +103,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
   time and a click (a push) chooses the next one they can reach, as on the devices. The Magus encoder R chooses
-  encoder L's parameter: turning or pushing it shows L's parameters on the OLED as the firmware's selection list
+  encoder L's parameter (a push steps to the next here; on the device it opens the Status page, and the list
+  stops at its ends where the page wraps round): turning or pushing it shows L's parameters on the OLED as the firmware's selection list
   does (OpenWare `Source/MagusParameterController.hpp`, `drawGlobalParameterNames`: the title, then the previous,
   the selected, inverted on the left half of the screen, and the next), until another control moves (on the
   drawing or in a table), which brings back the standard page.
