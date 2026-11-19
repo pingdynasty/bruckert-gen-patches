@@ -173,11 +173,16 @@ ul.legend li.empty { color: var(--muted); white-space: normal; }
 .jack-hole { fill: #050505; }
 .jack.out .jack-nut { fill: var(--jack-out); }
 .jack.cv-used .jack-nut, .port.used .jack-nut { stroke: var(--hl, var(--accent)); stroke-width: .6; }
+/* a jack, port or button LED an output of the patch drives (data: outputs): dashed, in the highlight colour */
+.jack.out-used .jack-nut, .port.out-used .jack-nut, .button.out-used .btn-ring { stroke: var(--hl, var(--accent)); stroke-width: .6; stroke-dasharray: .9 .5; }
 .port-led { fill: #1d2024; stroke: #000; stroke-width: .2; }
 .oled-bezel { fill: #000; }
 .oled { fill: #04070a; }
 .oled-text { font: 3px var(--mono); fill: #8fd9ff; }
 .oled-text.small { font-size: 2.6px; }
 .oled-bar { fill: #8fd9ff; }
+/* the Magus selection list's selected row, inverted as the firmware draws it */
+.oled-inv { fill: #8fd9ff; }
+.oled-text.inv { fill: #04070a; }
 .seg-bg { fill: #120606; }
 .seg-digit { font: 700 11px var(--mono); fill: #ff3b30; }

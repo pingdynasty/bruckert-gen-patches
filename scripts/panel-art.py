@@ -11,8 +11,11 @@ Sources (owned by the operator, published under GPLv3 with the source cited: pro
 - `--repo`: github.com/RebelTechnology/RebelTechnology at commit f01210b (default
   $LOOP_ROOT/vendor/RebelTechnology): `drawings/RebelTechnologyLogo.svg` (the logo), `OwlModular/drawings/
   OwlModular.svg`, `Genius/drawings/GeniusMockup.svg` and `Magus/designs/MagusEurorack.svg` and `Magus.svg`;
-- `--witch`: `img/WitchSubTract.svg` from witch.rebeltech.org (fetched 2026-11-19), the Witch's print with its
-  lettering outlined (the repo's `Witch/drawings/Witch.svg` holds its labels as text in an unnamed sans-serif).
+- `--witch`: `img/WitchSubTract.svg` from witch.rebeltech.org, the Witch's print with its lettering outlined (the
+  repo's `Witch/drawings/Witch.svg` holds its labels as text in an unnamed sans-serif). Default: the copy
+  committed as `scripts/data/WitchSubTract.svg` (https://witch.rebeltech.org/img/WitchSubTract.svg, fetched
+  2026-11-19, 260276 bytes, sha256 943ddb23...f7371edc; the operator's, GPLv3), so the script reruns with no
+  download and reproduces web/panel-art.js byte for byte.
 
 The Genius labels are text in the panel file (Helvetica; the name in Caviar Dreams) with no outlines, so the page
 sets them in Helvetica (the panel's font, a system font: nothing is copied) and draws the name itself
@@ -169,7 +172,8 @@ HEAD = """// owl-gen-patches web page (DEL6): the Rebel Technology panels' print
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--repo", default=os.path.join(os.environ.get("LOOP_ROOT", ""), "vendor/RebelTechnology"))
-    ap.add_argument("--witch", required=True, help="WitchSubTract.svg from witch.rebeltech.org/img/")
+    ap.add_argument("--witch", default=os.path.join(ROOT, "scripts/data/WitchSubTract.svg"),
+                    help="WitchSubTract.svg from witch.rebeltech.org/img/ (default: the committed copy)")
     ap.add_argument("--out", default=os.path.join(ROOT, "web/panel-art.js"))
     a = ap.parse_args()
     data = {"Modular": modular(a.repo), "Genius": genius(a.repo), "Witch": witch(a.witch), "Magus": magus(a.repo)}

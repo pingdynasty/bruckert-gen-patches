@@ -27,6 +27,12 @@
 //     LFO stopped half a cycle from its start (freq at 1 Hz, then its minimum) the output is quiet without a
 //     press and jumps on the press; and, on every device, also one without the button, holding the button's
 //     State in the buttons table does the same (Space held presses it too, its release lets go);
+//   - the highlight (backlog dea4433a): pointing at an encoder with more than one choice highlights its
+//     parameter's row, and a push (an arrow key on the Magus encoder R) moves the row, the halo and the legend
+//     row to the new one; every output the device has (its Jack not "none") marks one control of the drawing,
+//     and the row and the control highlight each other; on the Magus, encoder R shows the OLED's selection list
+//     with encoder L's parameter inverted, a table Value moving brings back the standard page, and the 16 port
+//     LEDs have the firmware's colours (devices.js ledColour) for their values, input or output;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -84,7 +90,8 @@ function args(argv) {
 }
 function usage() {
   const src = fs.readFileSync(__filename, "utf8").split("\n");
-  console.error(src.slice(1, 28).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
+  // the header, up to the paragraph on Chrome and Firefox ("Not part of `make check`")
+  console.error(src.slice(1, src.findIndex((l) => l.startsWith("// Not part of"))).map((l) => l.replace(/^\/\/ ?/, "")).join("\n"));
   process.exit(2);
 }
 
@@ -631,6 +638,97 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
         if (s.held) out.problems.push("button test (" + how + "): a press is still held after the release (" + s.held + ")");
         port.postMessage({ type: "source", kind: s.source });
       }
+    }
+  }
+  // the highlight follows an encoder's selection (backlog dea4433a, item 3): pointing at an encoder with more than
+  // one choice highlights its parameter's row; a push (Enter; on the Magus encoder R, an arrow key: it selects
+  // encoder L's parameter) moves the row, the halo and the legend row to the new one at once
+  out.highlight = [];
+  const hlRows = () => [...document.getElementById("mapping").children, ...document.getElementById("outputs").children]
+    .filter((tr) => tr.classList.contains("hl")).map((tr) => tr.dataset.hkey);
+  for (const g of svg.querySelectorAll("g.encoder.mapped[data-slot]")) {
+    const slot = g.dataset.slot, of = slot === "R" ? "L" : slot, sel = s.panel.selection;
+    const n = +g.dataset.choices;
+    if (!(n > 1)) continue;
+    const bad = (m) => out.problems.push("highlight, encoder " + slot + ": " + m);
+    g.dispatchEvent(new PointerEvent("pointerenter"));
+    const before = sel[of], rows0 = hlRows();
+    if (rows0.join() !== "p" + before.pid) bad("pointing at it highlights rows " + JSON.stringify(rows0) + ", not " + before.name);
+    g.dispatchEvent(new KeyboardEvent("keydown", { key: slot === "R" ? "ArrowUp" : "Enter", bubbles: true, cancelable: true }));
+    const after = sel[of], rows1 = hlRows();
+    if (after === before) bad("the push did not select another parameter");
+    else if (rows1.join() !== "p" + after.pid) bad("after selecting " + after.name + " the rows " + JSON.stringify(rows1) + " are highlighted");
+    if (!g.classList.contains("hl")) bad("its halo is off after the selection");
+    const lis = [...document.querySelectorAll("#panel ul.legend li.hl")].map((li) => li.textContent);
+    if (!lis.some((t) => t.includes(after.name))) bad("no highlighted legend row names " + after.name + ": " + JSON.stringify(lis));
+    g.dispatchEvent(new PointerEvent("pointerleave"));
+    if (hlRows().length) bad("rows stay highlighted after the pointer leaves: " + JSON.stringify(hlRows()));
+    out.highlight.push({ encoder: slot, from: before.name, to: after.name });
+  }
+  // the outputs cross-highlight (backlog dea4433a, item 1): every output the device has (its Jack not "none")
+  // marks a jack, port or button LED on the drawing; pointing at its row highlights that control, and pointing
+  // at the control highlights the row and a legend row naming the output
+  out.outputs_drawn = [];
+  (s.model.outputs || []).forEach((o, i) => {
+    const at = o.devices[${JSON.stringify(dev)}], key = "o" + i;
+    const gs = [...svg.querySelectorAll("g[data-out]")].filter((g) => g.dataset.out.split(" ").includes(key));
+    const bad = (m) => out.problems.push("output " + o.name + " (" + at + "): " + m);
+    if (at.startsWith("none")) { if (gs.length) bad("the device has no jack for it, but the drawing marks one"); return; }
+    if (gs.length !== 1) { bad(gs.length + " controls of the drawing show it, not 1"); return; }
+    const g = gs[0], tr = [...document.getElementById("outputs").children].find((x) => x.dataset.hkey === key);
+    if (!tr) { bad("no row in the outputs table"); return; }
+    tr.dispatchEvent(new PointerEvent("pointerenter"));
+    if (!g.classList.contains("hl")) bad("pointing at its row does not highlight it on the drawing");
+    tr.dispatchEvent(new PointerEvent("pointerleave"));
+    if (g.classList.contains("hl")) bad("its drawing stays highlighted after the row");
+    g.dispatchEvent(new PointerEvent("pointerenter"));
+    const rows = hlRows(), lis = [...document.querySelectorAll("#panel ul.legend li.hl")].map((li) => li.textContent);
+    if (rows.join() !== key) bad("pointing at it highlights rows " + JSON.stringify(rows) + ", not its own");
+    if (!lis.some((t) => t.includes(o.name))) bad("no highlighted legend row names it: " + JSON.stringify(lis));
+    g.dispatchEvent(new PointerEvent("pointerleave"));
+    if (hlRows().length) bad("rows stay highlighted after the pointer leaves");
+    out.outputs_drawn.push({ output: o.name, at, control: (g.querySelector("title") || {}).textContent.split(":")[0] });
+  });
+  // the Magus encoder R and the OLED (backlog dea4433a, item 2): turning R shows encoder L's parameters as the
+  // firmware's selection list (the selected one inverted); another control moving (a table's Value here) brings
+  // back the standard page
+  const rG = [...svg.querySelectorAll("g.encoder.mapped[data-slot=R]")][0], oledEl = svg.querySelector("rect.oled");
+  if (rG && oledEl) {
+    const bad = (m) => out.problems.push("Magus OLED: " + m);
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    const inv = svg.querySelector("text.oled-text.inv"), name = s.panel.selection.L.name;
+    if (oledEl.dataset.page !== "list") bad("encoder R does not show the selection list (" + oledEl.dataset.page + ")");
+    else if (!inv || !(inv.textContent === name || (inv.textContent.endsWith(".") && name.startsWith(inv.textContent.slice(0, -1)))))
+      bad("the list's selected row says " + (inv && inv.textContent) + ", encoder L has " + name);
+    out.oled_list = inv ? inv.textContent : null;
+    const td = document.getElementById("mapping").children[0].lastChild;
+    td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    if (oledEl.dataset.page !== "standard" || svg.querySelector("text.oled-text.inv")) bad("a table Value moving does not bring back the standard page");
+  }
+  // the Magus port LEDs (backlog dea4433a, item 4): all 16 lit in the firmware's colours (devices.js ledColour,
+  // the tables of magus-leds.js), an input port by its parameter's value, an output port (data: outputs, "Port 6
+  // (output)") by the patch's output value from the meter, in the output table
+  if (${JSON.stringify(dev)} === "Magus") {
+    const { ledColour } = await import("./devices.js");
+    const leds = [...svg.querySelectorAll("g.port rect.port-led")];
+    if (leds.length !== 16) out.problems.push("Magus: " + leds.length + " port LEDs, not 16");
+    s.panel.live(s.buttons | s.held);
+    const vals = s.outValues;
+    const portOf = (g) => +/^Port (\\d+)/.exec((g.querySelector("title") || {}).textContent || "")[1];
+    out.port_leds = {};
+    for (const r of leds) {
+      const g = r.closest("g.port"), n = portOf(g), mode = r.dataset.mode;
+      const o = (s.model.outputs || []).find((x) => x.devices.Magus === "Port " + n + " (output)");
+      const p = s.model.parameters.find((q) => (s.model.devices.Magus[q.name] || {}).port === n);
+      const want = o ? ledColour("orange-red-pink", vals[o.pid] ?? 0) : ledColour("purple-blue-cyan", p ? s.values[p.pid] ?? 0 : 0);
+      if ((o ? "output" : "input") !== mode) out.problems.push("Magus port " + n + ": LED in " + mode + " mode");
+      // the browser may give the colour back in its own form: compare it as the computed style
+      const probe = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      probe.style.fill = want; svg.appendChild(probe);
+      const w = getComputedStyle(probe).fill; probe.remove();
+      if (getComputedStyle(r).fill !== w) out.problems.push("Magus port " + n + ": LED " + getComputedStyle(r).fill + ", not " + w);
+      out.port_leds[n] = mode + " " + getComputedStyle(r).fill;
     }
   }
   const st = document.getElementById("status");

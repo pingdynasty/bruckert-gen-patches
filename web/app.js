@@ -95,11 +95,14 @@ function draw() {
   $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
   state.panel = renderDevice($("panel"), state.device, m, {
     values: () => state.values,
+    // the outputs' values, from the build with the meter ({pid: 0..1}; the gates are in the button state)
+    outs: () => state.outValues,
     set: (p, v) => setParam(p, v),
     button: (ids, down) => press(ids, down),
     touched: () => update(),
     // pointing at a mapped control (or its legend row) highlights its parameter's row here, and back (issue 818e719a)
-    hover: (pid) => { for (const tr of $("mapping").children) tr.classList.toggle("hl", pid !== null && +tr.dataset.pid === pid); },
+    // (the key: "p<pid>" a parameter, "o<index>" an output; it follows an encoder's selection as it changes)
+    hover: (key) => { for (const tr of [...$("mapping").children, ...$("outputs").children]) tr.classList.toggle("hl", key !== null && tr.dataset.hkey === key); },
   });
   // the mapping table: every parameter, its id and its control on this device (docs/mappings.md), in the order
   // of the OwlProgram ids (A..H, AA..AH, BA..BH, ...; web/names.js, issue 2470592c)
@@ -116,7 +119,8 @@ function draw() {
     valueControl(tr.lastChild, p);
     tr.title = p.does || "";
     tr.dataset.pid = p.pid;
-    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(p.pid); };
+    tr.dataset.hkey = `p${p.pid}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(tr.dataset.hkey); };
     tr.onpointerleave = () => { tr.classList.remove("hl"); state.panel.highlight(null); };
     tb.appendChild(tr);
   }
@@ -177,6 +181,7 @@ const BITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 // a press on the page, from the drawing or the buttons table: the build gets it, and the drawing and the table
 // show it at once, also before the audio runs (the build's own button state follows with the meter)
 function press(ids, down) {
+  if (state.panel && down) state.panel.leave();
   for (const id of ids) state.held = down ? state.held | (1 << id) : state.held & ~(1 << id);
   post({ type: "button", ids, value: down });
   update();
@@ -270,13 +275,17 @@ function drawOutputs() {
     for (const s of [o.name, idName(o.id), jack, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
     tr.dataset.index = outs.indexOf(o);
+    // pointing at it highlights the jack, port or LED it drives on the drawing, and back (backlog dea4433a)
+    tr.dataset.hkey = `o${outs.indexOf(o)}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(tr.dataset.hkey); };
+    tr.onpointerleave = () => { tr.classList.remove("hl"); state.panel.highlight(null); };
     tr.title = `the port's out ${o.output}${o.button ? " as a gate" : ", 0..1"}`;
     tb.appendChild(tr);
   }
   const a = m.audio || {};
   const list = (k) => (a[k] || []).map((n) => `out ${n}`).join(" + ") || "nothing";
   $("audioNote").textContent = outs.length
-    ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}. The outputs above are not in the audio: they drive the device's CV and gate jacks (none on the page), and their values show here.`
+    ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}. The outputs above are not in the audio: they drive the device's CV and gate jacks (and LEDs), which the drawing marks with a dashed ring and its legend lists with their values; point at a row to find its jack.`
     : "";
   updateOutputs();
 }
@@ -304,7 +313,10 @@ function update() {
   }
 }
 
+// a parameter set from the page (a control of the drawing, or a table's Value): another control than the Magus
+// encoder R moved, so its OLED leaves the selection list for its standard page
 function setParam(p, v) {
+  if (state.panel) state.panel.leave();
   state.values[p.pid] = v;
   post({ type: "param", pid: p.pid, value: v });
   update();
@@ -372,6 +384,8 @@ function message(m) {
     }
     if (m.buttons !== state.buttons) { state.buttons = m.buttons; update(); }
     if (m.values) state.outValues = m.values;
+    // the drawing follows the outputs (their legend rows, the Magus port LEDs), not only the parameters
+    if (state.panel) state.panel.live(state.buttons | state.held);
     updateButtons();
     updateOutputs();
   }

@@ -16,8 +16,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 
 | Browser | Version | How | Date | Result |
 |---|---|---|---|---|
-| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print |
-| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19) |
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome |
 | Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
 
 To test Safari by hand (an operator, once):
@@ -56,7 +56,11 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
 - **Outputs** (D56): the audio outputs play what the device's do. An adapted model's CV and gate outputs (D49)
   are not mixed in: a table under the mapping lists each, the jack it drives on the chosen device
   (docs/mappings.md, D54) and its live value; a gate set in any block shows until the next meter update (20 Hz),
-  and lights a button LED it drives.
+  and lights a button LED it drives. The drawing marks the jack, Magus port or button LED each drives with a
+  dashed ring in the highlight colour, and its legend lists it (`out: <name>`) with the same live value; pointing
+  at the output's row, the control or its legend row highlights the other two (backlog dea4433a). Which control
+  an output drives comes from the table's Jack text: each control lists the texts it answers to (`outs` in
+  `devices.js`: "CV A out", "Gate out 1", "Button 2 LED"; a Magus port "Port 6 (output)").
 - **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
@@ -74,8 +78,10 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     `Magus/designs/MagusEurorack.svg` (the name, the line joining ports 17-20, an X in each block of four: the
     Magus prints no port numbers or encoder names) and `Magus/designs/Magus.svg` (the web of lines: the desktop
     panel prints it whole, as its photo shows; the Eurorack file clips it to the holes); and for the Witch
-    [witch.rebeltech.org](https://witch.rebeltech.org/) `img/WitchSubTract.svg` (fetched 2026-11-19: its name,
-    labels, jack symbols and web, outlined; the repo's `Witch.svg` has its labels as text only).
+    [witch.rebeltech.org](https://witch.rebeltech.org/) `img/WitchSubTract.svg` (fetched 2026-11-19 and committed
+    unchanged as [scripts/data/WitchSubTract.svg](../scripts/data/WitchSubTract.svg), the generator's default, so
+    `scripts/panel-art.py` reruns with no download and writes `panel-art.js` byte for byte: its name, labels, jack
+    symbols and web, outlined; the repo's `Witch.svg` has its labels as text only).
     `OwlModularLabels.svg` and `MagusEuroLabels.svg` are sticker sheets (logo, name, barcode), not panel labels;
   - the colours and knob caps, which the line drawings do not give: the product photos on
     [rebeltech.org](https://www.rebeltech.org/) (the Modular and Genius brushed aluminium with black print and
@@ -92,17 +98,43 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   printed labels and scale rings, the lines from the CV attenuators to their jacks and the red output jacks on
   white pads; page 3 for what each part does. Its four CV attenuators are hardware: drawn, but inert (no patch
   reads them and the page does not simulate CV); its gate-out LED lights while the patch sets the gate out
-  (`PUSHBUTTON` or `BUTTON_C`). The controls are those of
+  (the Pushbutton or Button C). The controls are those of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
-  time and a click (a push) chooses the next one they can reach, as on the devices.
+  time and a click (a push) chooses the next one they can reach, as on the devices. The Magus encoder R chooses
+  encoder L's parameter (a push steps to the next here; on the device it opens the Status page, and the list
+  stops at its ends where the page wraps round): turning or pushing it shows L's parameters on the OLED as the firmware's selection list
+  does (OpenWare `Source/MagusParameterController.hpp`, `drawGlobalParameterNames`: the title, then the previous,
+  the selected, inverted on the left half of the screen, and the next), until another control moves (on the
+  drawing or in a table), which brings back the standard page.
+- **The Magus port LEDs** light as the firmware lights them (OpenWare `Magus/Src/Magus.cpp` and
+  `Magus3/Src/Magus.cpp`, `onScreenDraw`): the port's value, 10 bits, indexes a colour table, the input table for
+  a port the patch reads (and an unused one, at 0) and the output table for a port it sends an output to (data:
+  outputs, "Port 6 (output)", from the meter's values about 20 times a second). The tables are the firmware's,
+  copied by [scripts/magus-leds.py](../scripts/magus-leds.py) into `magus-leds.js` (every 16th of their 1024
+  entries and the last, interpolated; RebelTechnology/OpenWare, the operator's): `Source/purple-blue-cyan.h`
+  (inputs) and `Source/orange-red-pink.h` (outputs), the pair the firmware builds with, and the alternatives it
+  can load as a resource, `purple-indigo-violet-pink.h` (inputs) and `crimson-orangered-gold-darkorange.h`
+  (outputs). The choice is one line, `MAGUS_LEDS` in `devices.js`. A table entry is the LED driver's PWM level
+  per colour (light, linear), so the page shows it sRGB-encoded.
 - **Labels and the mapping** (issue 818e719a), the same on every device: the panel shows only what the device
   prints, and nothing covers it. What a control drives is shown apart: a mapped control is marked in the
   highlight colour (a knob's value arc, a CV jack's or Magus port's ring, an encoder's dot; unmapped controls
   are dimmed), its tooltip gives the parameter, id and value, and the legend under the panel lists each mapped
   control (as the device names it: Knob A, Encoder 1, Port 3, CV in A) with its parameter and live value.
-  Pointing at a control, its legend row or its row in the mapping table highlights the other two.
+  Pointing at a control, its legend row or its row in the mapping table highlights the other two, and every
+  control driving the same parameter (the Magus encoders L and R and a port). The highlight follows the
+  selection: pushing an encoder, or turning the Magus encoder R, while pointing at it moves the row, the halo
+  and the legend row to the parameter it now drives (backlog dea4433a).
+- **Names and tables** (D95, D96): [names.js](names.js) names the OwlProgram ids readably ("Parameter AA",
+  "Button A", "Pushbutton"; never `PARAMETER_AA` or GenPatch's `ButtonA`), in the tables and the drawing's
+  tooltips, and sorts the parameter, button and output tables by OwlProgram number (A..H, AA..AH, BA..BH,
+  CA..CH, DA..DH, then the buttons). In the parameters table every Value, mapped or not, is an up-down control
+  like the drawing's knobs (drag up and down, the wheel or the arrow keys, shift for fine, Page Up/Down, Home,
+  End; double-click for the default); in the buttons table every State is a held button (the pointer, Space or
+  Enter) that presses the button in the patch on every device, also one without it (the first button presses
+  the Pushbutton with Button A, as the devices' first buttons do). Their look is [tables.css](tables.css).
 - **Data** (`data/models.json`, `patches/<model>.<route>.js`): generated by
   [scripts/web-data.py](../scripts/web-data.py) from `patches/<model>/params.json`, the Faust program (ranges,
   defaults, units, taper), `DESIGN.md` (description, route chosen) and [docs/mappings.md](../docs/mappings.md);
@@ -134,7 +166,12 @@ BUTTON_KINDS, issue 2fa19418): a `trigger` button (bernoulli-gate, poisson-cloud
 before the press with the input silent; a `reset` button (ufo, ufo-core, ufo-core-simple, free-running LFOs)
 restarts the phase: the test runs the LFO at 1 Hz from a press, stops it (freq at its minimum) half a cycle on,
 and checks the output is quiet without a press and jumps on the next one (a `stop` button, poisson-cloud's
-ButtonB, ends a burst before a trigger test). It serves `web/` and runs Chrome's DevTools (or Firefox's
+ButtonB, ends a burst before a trigger test). It also checks the highlight (backlog dea4433a): on every
+encoder with more than one choice, a push (or a turn of the Magus encoder R) while pointing at it moves the
+highlighted row, halo and legend row to the new parameter; every output the device has marks one control, and
+its row and that control highlight each other; on the Magus, encoder R shows the selection list on the OLED with
+L's parameter selected until a table Value moves, and the 16 port LEDs have the firmware's colours for their
+values (input or output table). It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

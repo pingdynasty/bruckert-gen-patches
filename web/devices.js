@@ -44,6 +44,10 @@
 // scripts/web-data.py from docs/mappings.md). Nothing here is per model: a new model only adds data.
 
 import { LOGO, PANEL_ART } from "./panel-art.js";
+// the Magus firmware's port LED colours (scripts/magus-leds.py; the choice: MAGUS_LEDS)
+import { LED_TABLES, STEP as LED_STEP } from "./magus-leds.js";
+// the readable OwlProgram names, "Parameter F", "Button A", "Pushbutton" (issue 2470592c, D95)
+import { buttonName, idName, paramName } from "./names.js";
 
 /** The Magus port columns (Magus.xml: x = -1.75..1.75 in, 0.5 in apart). */
 const MAGUS_X = [6.2, 18.9, 31.6, 44.3, 57, 69.7, 82.4, 95.1];
@@ -99,8 +103,8 @@ export const DEVICES = {
       ...jackRow(94.7, [[10, "L", "In L"], [25.25, "A", "CV A", "A"], [37.95, "B", "CV B", "B"], [63.35, "C", "CV C", "C"],
         [76.05, "D", "CV D", "D"], [91.3, "L", "Out L", null, true]], -5.1),
       ...jackRow(107.4, [[10, "R", "In R"], [37.95, "PUSH", "Push gate in"],
-        [50.65, "EXP", "Expression in (PARAMETER_E is not known to reach the patch on the Modular, docs/devices.md)"],
-        [63.35, "PUSH", "Push gate out", null, true], [91.3, "R", "Out R", null, true]], 7.1),
+        [50.65, "EXP", "Expression in (Parameter E is not known to reach the patch on the Modular, docs/devices.md)"],
+        [63.35, "PUSH", "Push gate out", null, true, ["Push gate out + LED"]], [91.3, "R", "Out R", null, true]], 7.1),
       { kind: "label", x: 10, y: 102.2, text: "IN" }, { kind: "label", x: 91.3, y: 102.2, text: "OUT" },
     ],
   },
@@ -140,7 +144,7 @@ export const DEVICES = {
       { kind: "button", label: "", name: "Mode", ids: [], x: 59.75, y: 43.2, r: 2.2, cap: "#d9d9de",
         title: "Mode button (firmware only): held, buttons 1-4 select the patch, knob E sets the output volume and knobs A-D the attenuation of CV in A-D (witch.rebeltech.org, instructions)" },
       ...[1, 2, 3, 4].map((n, i) => ({ kind: "button", label: String(n), ly: 78.8, name: `Button ${n}`, ids: [[PUSHBUTTON, BUTTON_A], [BUTTON_B], [BUTTON_C], [BUTTON_D]][i],
-        led: [BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_D][i], x: [21.6, 35.6, 83.9, 97.9][i], y: 85.1, r: 3.4 })),
+        led: [BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_D][i], outs: [`Button ${n} LED`], x: [21.6, 35.6, 83.9, 97.9][i], y: 85.1, r: 3.4 })),
       // CV in A-D (1-4) and their LEDs; the letters are printed over the knobs, not by the jacks
       ...["A", "B", "C", "D"].flatMap((l, i) => {
         const x = [21.6, 35.6, 83.9, 97.9][i];
@@ -151,9 +155,10 @@ export const DEVICES = {
       }),
       ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: "", x, y: 69.9,
         name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)` })),
-      ...[["F", 52.4, 24.1, 31.8, "CV out F (1)"], ["G", 67.1, 24.1, 31.8, "CV out G (2)"], ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)"]]
-        .flatMap(([l, x, y, ly, name]) => [
-          { kind: "jack", label: l, name, out: true, x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1 },
+      ...[["F", 52.4, 24.1, 31.8, "CV out F (1)", "CV out 1"], ["G", 67.1, 24.1, 31.8, "CV out G (2)", "CV out 2"],
+        ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)", "Gate out 1"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)", "Gate out 2"]]
+        .flatMap(([l, x, y, ly, name, out]) => [
+          { kind: "jack", label: l, name, out: true, outs: [out], x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1 },
           { kind: "led", x, y: ly, title: l === "F" || l === "G"
             ? `LED ${l}: the level of ${name}; with LED ${l === "F" ? "G" : "F"}, fully lit while knob E is in takeover (after a turn with Mode held, or a MIDI change): turn knob E to the value to take it back (witch.rebeltech.org, instructions; Witch/Src/Witch.cpp:293-297)`
             : `LED ${l}: by ${name} (not driven by the firmware's LED code; presumably wired to the gate)` },
@@ -235,8 +240,8 @@ function lichPanel() {
     { kind: "knob", slot: "D", x: LICH_X[3], y: 56, r: 5, ring: 1.2 },
     label(15.3, 52.5, "A"), label(45.3, 47.1, "B"), label(37.8, 64.2, "C"), label(52.6, 64.2, "D"),
     // the push buttons, white and lit (no print)
-    { kind: "button", label: "", name: "Button 1", ids: [PUSHBUTTON, BUTTON_A], led: BUTTON_A, x: LICH_X[0], y: 58.5, r: 4.45, cap: "#f1f1ee" },
-    { kind: "button", label: "", name: "Button 2", ids: [BUTTON_B], led: BUTTON_B, x: LICH_X[1], y: 58.5, r: 4.45, cap: "#f1f1ee" },
+    { kind: "button", label: "", name: "Button 1", ids: [PUSHBUTTON, BUTTON_A], led: BUTTON_A, outs: ["Button 1 LED"], x: LICH_X[0], y: 58.5, r: 4.45, cap: "#f1f1ee" },
+    { kind: "button", label: "", name: "Button 2", ids: [BUTTON_B], led: BUTTON_B, outs: ["Button 2 LED"], x: LICH_X[1], y: 58.5, r: 4.45, cap: "#f1f1ee" },
   ];
   ["A", "B", "C", "D"].forEach((s, i) => {
     const ax = LICH_X[i], jx = [12.3, 24.25, 36.25, 48.2][i];
@@ -251,15 +256,17 @@ function lichPanel() {
   const jacks = [
     [0, 0, "IN L", 3.6, "In L"], [0, 1, "IN R", 3.6, "In R"],
     [1, 0, "GATE 1", 6.6, "Gate in 1 (ORed with button 1)"], [1, 1, "GATE 2", 6.6, "Gate in 2 (ORed with button 2)"],
-    [3, 0, "CV OUT 1", 8.8, "CV out 1 (PARAMETER_F, about 0-10 V)"], [3, 1, "CV OUT 2", 8.8, "CV out 2 (PARAMETER_G, about 0-10 V)"],
+    [3, 0, "CV OUT 1", 8.8, "CV out 1 (Parameter F, about 0-10 V)"], [3, 1, "CV OUT 2", 8.8, "CV out 2 (Parameter G, about 0-10 V)"],
     [4, 0, "OUT L", 5, "Out L"], [4, 1, "OUT R", 5, "Out R"],
   ];
   for (const [c, r, text, lw, name] of jacks) {
-    out.push({ kind: "jack", label: text, lw, name, out: c > 2, x: LICH_BX[c], y: LICH_BY[r], ly: LICH_BY[r] + 6.95 });
+    // the outputs table's names of the CV outs (docs/mappings.md): "CV out 1", "CV out 2"
+    const outs = c === 3 ? [`CV out ${r + 1}`] : [];
+    out.push({ kind: "jack", label: text, lw, name, out: c > 2, outs, x: LICH_BX[c], y: LICH_BY[r], ly: LICH_BY[r] + 6.95 });
   }
   out.push(
-    { kind: "led", x: 30.3, y: 100.8, r: 1, bits: [PUSHBUTTON, BUTTON_C], title: "Gate out LED: lit while the gate out is high (the patch sets PUSHBUTTON or BUTTON_C)" },
-    { kind: "jack", label: "GATE OUT", lw: 8.8, name: "Gate out (PUSHBUTTON or BUTTON_C)", out: true, x: 30.3, y: 109, ly: 116.1 },
+    { kind: "led", x: 30.3, y: 100.8, r: 1, bits: [PUSHBUTTON, BUTTON_C], title: "Gate out LED: lit while the gate out is high (the patch sets the Pushbutton or Button C)" },
+    { kind: "jack", label: "GATE OUT", lw: 8.8, name: "Gate out (Pushbutton or Button C)", out: true, outs: ["Gate out"], x: 30.3, y: 109, ly: 116.1 },
   );
   return out;
 }
@@ -300,9 +307,12 @@ function geniusName(x0, y, h) {
 /** Eurorack mounting holes: 7.5 mm in, 3 mm from the top and bottom of a 128.5 mm panel. */
 function euroHoles(w) { return [[7.5, 3], [w - 7.5, 3], [7.5, 125.5], [w - 7.5, 125.5]]; }
 
-/** A row of jacks at height y: [x, printed label, name, cv, out]; labels `dy` above (negative) or below. */
+/**
+ * A row of jacks at height y: [x, printed label, name, cv, out, outs (the data's names of an output jack: the
+ * outputs table's Jack column)]; labels `dy` above (negative) or below.
+ */
 function jackRow(y, specs, dy = -4.4) {
-  return specs.map(([x, label, name, cv = null, out = false]) => ({ kind: "jack", label, name, cv, out, x, y, ly: y + dy }));
+  return specs.map(([x, label, name, cv = null, out = false, outs = []]) => ({ kind: "jack", label, name, cv, out, outs, x, y, ly: y + dy }));
 }
 
 /** A column of Genius jacks (Genius.xml: x = -0.75 or 0.75 in), labelled beside, as on GeniusMockup.svg. */
@@ -312,6 +322,8 @@ function geniusSide(x, dx, anchor, side) {
   const io = side === "in" ? "in" : "out";
   return rows.map(([y, l, kind, cv]) => ({
     kind: "jack", label: l, x, y, lx: x + dx, ly: y + 0.95, anchor, out: side === "out", cv: side === "in" ? cv : null,
+    // the outputs table's names of the output jacks (docs/mappings.md): "Trigger out A", "CV A out"
+    outs: side !== "out" ? [] : kind === "Trig" ? [`Trigger out ${l === "1" ? "A" : "B"}`] : kind === "CV" ? [`CV ${l} out`] : [],
     name: kind ? `${kind} ${io} ${l === "1" ? "A" : l === "2" ? "B" : l}${kind === "Trig" ? ` (${l})` : ""}` : `${side === "in" ? "In" : "Out"} ${l}`,
   }));
 }
@@ -465,14 +477,36 @@ export function renderDevice(host, device, model, api) {
   const sel = {}; // encoder slot -> selected parameter
   for (const [slot, e] of Object.entries(a.encoders)) sel[slot] = e.initial;
   let lastTouched = null;
-  const touch = (p) => { lastTouched = p; api.touched && api.touched(p); };
+  // every change of a value or of an encoder's selection: the highlight follows it (refresh, below)
+  // the Magus OLED's page: "standard", or "list" (encoder L's parameters, as the firmware's selection list shows
+  // them) after encoder R turns or is pushed, until another control moves (touch from it, leave())
+  const oled = { page: "standard" };
+  const touch = (p, from = null) => {
+    lastTouched = p; oled.page = from === "R" ? "list" : "standard";
+    api.touched && api.touched(p); refresh();
+  };
   // the legend: one entry per mapped control, {g, key, param() (its parameter now), text(values)}
   const legend = [];
   const reg = (entry) => {
     entry.g.insertBefore(el("circle", { cx: entry.x, cy: entry.y, r: entry.r, class: "halo" }), entry.g.firstChild);
     legend.push(entry);
   };
-  const ctx = { svg, d, api, touch, reg, sel };
+  // the model's routed outputs (data: `outputs`, D49, D54): each drives the control whose `outs` lists the jack
+  // the data names on this device ("CV A out", "Port 6 (output)"); a legend entry each, keyed "o<index>", with its
+  // live value (the meter's, live() below)
+  const outputs = (model.outputs || []).map((o, i) => ({ o, i, at: o.devices[device] }));
+  const lives = []; // the updaters that follow the meter: output values, the Magus port LEDs
+  const outsOf = (c) => outputs.filter((x) => (c.outs || []).includes(x.at));
+  const regOut = (g, c, key, r) => {
+    const xs = outsOf(c);
+    for (const x of xs) {
+      reg({ g, key, x: c.x, y: c.y, r, outKey: `o${x.i}`, param: () => null, name: () => `out: ${x.o.name}`,
+        text: (values, buttons) => outText(x.o, buttons, api.outs ? api.outs() : {}) });
+    }
+    if (xs.length) { g.classList.add("out-used"); g.dataset.out = xs.map((x) => `o${x.i}`).join(" "); }
+    return xs;
+  };
+  const ctx = { svg, d, api, touch, reg, regOut, sel, lives, oled };
 
   for (const c of d.controls) {
     if (c.kind === "knob") updaters.push(knob(ctx, c, a.knobs[c.slot]));
@@ -485,7 +519,7 @@ export function renderDevice(host, device, model, api) {
     else if (c.kind === "deco") deco(svg, c, clip);
     else if (c.kind === "led") updaters.push(led(svg, c));
     else if (c.kind === "pot") pot(svg, c, d);
-    else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched));
+    else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched, oled, (a.encoders.L || {}).choices || []));
   }
 
   // the legend under the panel, in the panel's order
@@ -501,13 +535,23 @@ export function renderDevice(host, device, model, api) {
   }
   const mark = (entry, on) => {
     entry.g.classList.toggle("hl", on);
-    entry.li.classList.toggle("hl", on);
+    if (entry.li) entry.li.classList.toggle("hl", on);
   };
-  const hover = (entry, on) => {
-    mark(entry, on);
-    const p = entry.param();
-    if (api.hover) api.hover(on && p ? p.pid : null);
+  // The highlight: the control the pointer is on (else the one with the focus), every control driving the same
+  // parameter, its legend rows and its row in the page's tables; or, pointing at a table row, what drives that
+  // row's parameter (`outside`). Recomputed on every change (touch), so that it follows an encoder's selection
+  // (pushing encoder L, turning or pushing R, pushing a Genius encoder), not only the pointer.
+  let hovered = null, focused = null, outside = null, sent = null;
+  const refresh = () => {
+    const act = hovered || focused;
+    const k = act ? hkey(act) : outside;
+    for (const e of legend) mark(e, e === act || (k !== null && hkey(e) === k));
+    const s = act ? k : null;
+    if (api.hover && (s !== null || sent !== null)) api.hover(s);
+    sent = s;
   };
+  const hover = (entry, on) => { hovered = on ? entry : hovered === entry ? null : hovered; refresh(); };
+  const focus = (entry, on) => { focused = on ? entry : focused === entry ? null : focused; refresh(); };
   for (const entry of legend) {
     const li = document.createElement("li");
     const k = document.createElement("b"), n = document.createElement("span"), v = document.createElement("span");
@@ -520,22 +564,52 @@ export function renderDevice(host, device, model, api) {
       node.addEventListener("pointerenter", () => hover(entry, true));
       node.addEventListener("pointerleave", () => hover(entry, false));
     }
-    entry.g.addEventListener("focus", () => hover(entry, true));
-    entry.g.addEventListener("blur", () => hover(entry, false));
+    entry.g.addEventListener("focus", () => focus(entry, true));
+    entry.g.addEventListener("blur", () => focus(entry, false));
   }
-  const redrawLegend = (values) => {
+  let lastValues = {}, lastButtons = 0;
+  const redrawLegend = (values, buttons, only = null) => {
     for (const e of legend) {
+      if (only && !only(e)) continue;
       const p = e.param();
       e.nameEl.textContent = e.name ? e.name() : p ? p.name : "";
-      e.valEl.textContent = e.text ? e.text(values) : p ? format(p, values[p.pid] ?? 0) : "";
+      e.valEl.textContent = e.text ? e.text(values, buttons) : p ? format(p, values[p.pid] ?? 0) : "";
     }
   };
-  return {
-    update(values, buttons) { for (const u of updaters) if (u) u(values, buttons); redrawLegend(values); },
-    selection: sel,
-    /** highlight the controls driving parameter `pid` (null: none), as when pointing at them */
-    highlight(pid) { for (const e of legend) { const p = e.param(); mark(e, pid !== null && !!p && p.pid === pid); } },
+  const live = (buttons) => {
+    lastButtons = buttons;
+    const outs = api.outs ? api.outs() : {};
+    for (const u of lives) u(lastValues, buttons, outs);
+    redrawLegend(lastValues, buttons, (e) => !!e.outKey);
   };
+  return {
+    update(values, buttons) {
+      lastValues = values;
+      for (const u of updaters) if (u) u(values, buttons);
+      redrawLegend(values, buttons);
+      live(buttons);
+    },
+    /** the outputs' values changed (the meter, about 20 Hz): their legend rows and the lights they drive */
+    live,
+    selection: sel,
+    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page */
+    leave() { oled.page = "standard"; },
+    /** highlight the controls driving `key` (hkey: "p<pid>" a parameter, "o<index>" an output; null: none) */
+    highlight(key) { outside = key; refresh(); },
+  };
+}
+
+/** An output's value as the outputs table shows it: a gate "on" / "off", else its value 0..1. */
+function outText(o, buttons, outs) {
+  if (o.button !== undefined) return (buttons & (1 << o.button)) !== 0 ? "on" : "off";
+  return (outs[o.pid] ?? 0).toFixed(2);
+}
+
+/** A legend entry's highlight key: "o<index>" an output it shows, "p<pid>" the parameter it drives now, or null. */
+function hkey(e) {
+  if (e.outKey) return e.outKey;
+  const p = e.param ? e.param() : null;
+  return p ? `p${p.pid}` : null;
 }
 
 /** Printed text; `w`: its width in mm (squeezed or spread to it, as the narrow print of the Lich). */
@@ -661,7 +735,7 @@ function knob(ctx, c, p) {
     const v = values[p.pid] ?? 0;
     val.setAttribute("d", arc(Math.max(v, 0.0001)));
     ptr.setAttribute("transform", `rotate(${-135 + 270 * v} ${c.x} ${c.y})`);
-    title.textContent = `${key}: ${p.name} ${format(p, v)} (PARAMETER_${p.id})${p.does ? ": " + p.does : ""}. Drag, scroll or arrow keys; double-click: default.`;
+    title.textContent = `${key}: ${p.name} ${format(p, v)} (${paramName(p.id)})${p.does ? ": " + p.does : ""}. Drag, scroll or arrow keys; double-click: default.`;
   };
 }
 
@@ -686,6 +760,7 @@ function encoder(ctx, c, e) {
     title.textContent = c.title || `Encoder ${c.label}: no parameter of this patch`;
     return null;
   }
+  g.dataset.slot = slot; g.dataset.choices = e.choices.length;
   reg({ g, key: `Encoder ${c.label}`, x: c.x, y: c.y, r: c.r + 1.2, param: () => sel[slot] });
   // endless: the cap shows how far it has been turned, not the value (which stops at 0 and 100%)
   let angle = 0;
@@ -701,7 +776,7 @@ function encoder(ctx, c, e) {
     const p = sel[slot];
     if (!p) return;
     const v = values[p.pid] ?? 0;
-    title.textContent = `Encoder ${c.label}: ${p.name} ${format(p, v)} (PARAMETER_${p.id}). Drag or scroll to turn; click (push) to choose the next of ${e.choices.map((q) => q.name).join(", ")}.`;
+    title.textContent = `Encoder ${c.label}: ${p.name} ${format(p, v)} (${paramName(p.id)}). Drag or scroll to turn; click (push) to choose the next of ${e.choices.map((q) => q.name).join(", ")}.`;
   };
 }
 
@@ -711,14 +786,15 @@ function selector(ctx, c, e) {
   const g = el("g", { class: `encoder ${d.encoders || ""}` + (e && e.choices.length ? " mapped" : " unmapped"), tabindex: "0" }, svg);
   const dot = encoderShape(g, c);
   const title = el("title", {}, g);
-  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click)";
+  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click); the OLED shows the list until another control moves";
   if (!e || !e.choices.length) return null;
+  g.dataset.slot = "R"; g.dataset.choices = e.choices.length;
   reg({ g, key: "Encoder R", x: c.x, y: c.y, r: c.r + 1.2, param: () => sel.L, name: () => "selects L:",
     text: () => (sel.L ? sel.L.name : "") });
   const step = (k) => {
     const list = e.choices, i = Math.max(0, list.indexOf(sel.L));
     sel.L = list[(i + k + list.length) % list.length];
-    touch(sel.L);
+    touch(sel.L, "R");
   };
   let y0 = null, acc = 0, moved = false;
   g.addEventListener("pointerdown", (ev) => { y0 = ev.clientY; acc = 0; moved = false; g.setPointerCapture(ev.pointerId); ev.preventDefault(); });
@@ -748,10 +824,13 @@ function button(ctx, c) {
   if (c.label && d.lettering !== "art") labelText(svg, c.x, c.ly ?? c.y + c.r + 3.6, c.label, "dev-small", d.ink);
   const title = el("title", {}, g);
   const what = c.name || `Button ${c.label}`;
-  title.textContent = c.title || `${what}: OwlProgram ${c.ids.map(buttonName).join(" + ")}`;
+  // a button whose LED shows an output of the patch (data: outputs, "Button 2 LED")
+  const xs = ctx.regOut(g, c, `${what} LED`, c.r + 1.6);
+  title.textContent = c.title || `${what}: OwlProgram ${c.ids.map(buttonName).join(" + ")}`
+    + (xs.length ? `; its LED shows the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : "");
   if (c.ids.length) {
     g.setAttribute("tabindex", "0");
-    const down = (e) => { e.preventDefault(); g.classList.add("down"); api.button(c.ids, true); };
+    const down = (e) => { e.preventDefault(); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
     const up = () => { if (g.classList.contains("down")) { g.classList.remove("down"); api.button(c.ids, false); } };
     g.addEventListener("pointerdown", down);
     g.addEventListener("pointerup", up);
@@ -769,12 +848,10 @@ function button(ctx, c) {
     }
   };
 }
-// the readable OwlProgram button names, "Button A", "Pushbutton" (web/names.js, issue 2470592c)
-import { buttonName } from "./names.js";
 
 /** A jack, its printed label at (lx, ly) (default: centred above), its name and CV parameter in the tooltip. */
 function jack(ctx, c, p) {
-  const { svg, d, reg } = ctx;
+  const { svg, d, reg, regOut } = ctx;
   const g = el("g", { class: "jack" + (c.out ? " out" : "") }, svg);
   if (d.jackRing) el("circle", { cx: c.x, cy: c.y, r: d.jackRing, class: "jack-ring" }, g);
   el("circle", { cx: c.x, cy: c.y, r: 3.1, class: "jack-nut" }, g);
@@ -782,10 +859,14 @@ function jack(ctx, c, p) {
   if (c.label && d.lettering !== "art") labelText(svg, c.lx ?? c.x, c.ly ?? c.y - 4.4, c.label, "dev-small", d.ink, c.anchor, c.lw);
   const title = el("title", {}, g);
   const what = c.name || c.label;
-  title.textContent = p ? `${what}: adds to ${p.name} (PARAMETER_${p.id})` : what;
+  const key = c.key || what.replace(/ \(.*\)$/, "");
+  // an output jack: what the patch sends to it (data: outputs)
+  const xs = regOut(g, c, key, Math.max(4.2, (d.jackRing || 0) + 0.6));
+  title.textContent = p ? `${what}: adds to ${p.name} (${paramName(p.id)})`
+    : xs.length ? `${what}: the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : what;
   if (!p) return;
   g.classList.add("cv-used");
-  reg({ g, key: c.key || what.replace(/ \(.*\)$/, ""), x: c.x, y: c.y, r: Math.max(4.2, (d.jackRing || 0) + 0.6), param: () => p, name: () => `adds to ${p.name}`, text: () => "" });
+  reg({ g, key, x: c.x, y: c.y, r: Math.max(4.2, (d.jackRing || 0) + 0.6), param: () => p, name: () => `adds to ${p.name}`, text: () => "" });
 }
 
 /** An LED: decoration, or (`bits`) lit while the patch sets one of those OwlProgram buttons. */
@@ -803,17 +884,56 @@ function port(ctx, c, p) {
   // ports 1-16 have an RGB LED (Magus.xml: a 3 mm light pipe over the top row, under the bottom row)
   const led = c.port <= 16 ? el("rect", { x: c.x - 1.5, y: c.y + (c.ledDy ?? -7.6) - 1.5, width: 3, height: 3, rx: 0.3, class: "port-led" }, g) : null;
   const title = el("title", {}, g);
-  title.textContent = p ? `Port ${c.port}: ${p.name} (PARAMETER_${p.id}), 0-10 V CV in` : `Port ${c.port}: no parameter of this patch`;
-  if (!p) return null;
-  reg({ g, key: `Port ${c.port}`, x: c.x, y: c.y, r: 4.2, param: () => p });
+  // a port the patch uses as an output (data: outputs, "Port 6 (output)"): the firmware sets it to a CV out
+  const xs = p ? [] : ctx.regOut(g, { ...c, outs: [`Port ${c.port} (output)`] }, `Port ${c.port}`, 4.2);
+  title.textContent = p ? `Port ${c.port}: ${p.name} (${paramName(p.id)}), 0-10 V CV in`
+    : xs.length ? `Port ${c.port}: the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}, 0-10 V CV out`
+      : `Port ${c.port}: no parameter of this patch`;
+  if (p) reg({ g, key: `Port ${c.port}`, x: c.x, y: c.y, r: 4.2, param: () => p });
   if (!led) return null;
-  return (values) => {
-    const v = values[p.pid] ?? 0;
-    led.style.fill = `hsl(${200 - 200 * v} 90% ${30 + 35 * v}%)`;
-  };
+  // the LED, as the firmware lights it (Magus.cpp onScreenDraw): the port's value in the input table, or for an
+  // output port the patch's output value in the output table; a port no parameter uses reads 0 (MAGUS_LEDS)
+  const out = xs.length ? xs[0].o : null;
+  led.dataset.mode = out ? "output" : "input";
+  ctx.lives.push((values, buttons, outs) => {
+    const v = out ? outs[out.pid] ?? 0 : p ? values[p.pid] ?? 0 : 0;
+    led.style.fill = ledColour(out ? MAGUS_LEDS.outputs : MAGUS_LEDS.inputs, v);
+  });
+  return null;
 }
 
-function screen(svg, c, model, sel, last) {
+/**
+ * The colour tables of the Magus port LEDs (magus-leds.js, copied from the OpenWare firmware's Source/<name>.h):
+ * the pair the firmware builds with. The alternatives it can load as a resource are "purple-indigo-violet-pink"
+ * (inputs) and "crimson-orangered-gold-darkorange" (outputs): changing a name here changes the drawing.
+ */
+const MAGUS_LEDS = { inputs: "purple-blue-cyan", outputs: "orange-red-pink" };
+
+/**
+ * A port LED's colour for a value 0..1: the firmware's 10-bit index (getValue >> 2) into the table, interpolated
+ * between the copied entries; each colour's 10-bit PWM level is light, linear, so it is shown sRGB-encoded.
+ */
+export function ledColour(name, v) {
+  const t = LED_TABLES[name].entries;
+  const x = Math.min(1023, Math.max(0, Math.round(v * 1023))) / LED_STEP;
+  const i = Math.min(t.length - 2, Math.floor(x)), f = x - i;
+  // the last copied entry is index 1023, one step of 15 after 1008
+  const span = i === t.length - 2 ? (1023 - i * LED_STEP) / LED_STEP : 1, w = Math.min(1, f / span);
+  const ch = (k) => {
+    const a = (t[i] >> k) & 0x3ff, b = (t[i + 1] >> k) & 0x3ff, l = (a + (b - a) * w) / 1023;
+    const s = l <= 0.0031308 ? 12.92 * l : 1.055 * Math.pow(l, 1 / 2.4) - 0.055;
+    return Math.round(255 * s);
+  };
+  return `rgb(${ch(20)}, ${ch(10)}, ${ch(0)})`;
+}
+
+/**
+ * The OLED (or the Lich's digit). The Genius shows its standard page; the Magus its standard page, or after a
+ * turn or push of encoder R (oled.page "list") encoder L's parameters as the firmware's selection list shows
+ * them (MagusParameterController.hpp drawGlobalParameterNames): the title, then the previous, the selected
+ * (inverted, the left half of the screen) and the next name, in the order L chooses them (`list`).
+ */
+function screen(svg, c, model, sel, last, oled, list) {
   if (c.screen === "seg7") {
     el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: 1, class: "seg-bg" }, svg);
     const t = el("text", { x: c.x + c.w / 2, y: c.y + c.h * 0.8, "text-anchor": "middle", class: "seg-digit" }, svg);
@@ -824,7 +944,10 @@ function screen(svg, c, model, sel, last) {
   }
   // the OLED's viewing area (37 x 19.5 mm on both: Genius.xml, Magus.xml)
   el("rect", { x: c.x - 0.8, y: c.y - 0.8, width: c.w + 1.6, height: c.h + 1.6, rx: 0.8, class: "oled-bezel" }, svg);
-  el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, class: "oled" }, svg);
+  const face = el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, class: "oled" }, svg);
+  // the selection list's inverted row (firmware: invert(0, 25, 64, 10), 10 of the 64 pixel rows)
+  const inv = el("rect", { x: c.x, y: c.y + 3.5 + 2 * 3.3 - 2.35, width: c.w / 2, height: c.h * 10 / 64, class: "oled-inv" }, svg);
+  inv.style.display = "none";
   const n = c.screen === "genius" ? 3 : 5, dy = c.screen === "genius" ? 6 : 3.3;
   const lines = [];
   for (let i = 0; i < n; i++) {
@@ -842,8 +965,26 @@ function screen(svg, c, model, sel, last) {
         bars[i].setAttribute("y", c.y + 4.6 + (i + 1) * dy);
         bars[i].setAttribute("width", p ? (c.w - 2.8) * (values[p.pid] ?? 0) : 0);
       });
+    } else if (oled.page === "list" && sel.L) {
+      // Magus, the selection list: the title, encoder L's previous, selected (inverted) and next parameter
+      face.dataset.page = "list";
+      inv.style.display = "";
+      const i = list.indexOf(sel.L);
+      lines[0].textContent = short(model.model, 24);
+      // the rows at the firmware's pixel rows 24, 34 and 44 of 64: lines 1-3 here, the selected one on line 2
+      [-1, 0, 1].forEach((k, j) => {
+        const p = list[i + k];
+        lines[1 + j].textContent = p ? short(p.name, 11) : "";
+        lines[1 + j].classList.toggle("inv", k === 0);
+      });
+      lines[4].textContent = "";
+      bars[0].setAttribute("width", 0);
+      bars[1].setAttribute("width", 0);
     } else {
       // Magus: the patch, the four block encoders' parameters, and a bar for encoder L's (or the last moved)
+      face.dataset.page = "standard";
+      inv.style.display = "none";
+      for (const t of lines) t.classList.remove("inv");
       lines[0].textContent = short(model.model, 24);
       [1, 2, 3, 4].forEach((k, i) => {
         const p = sel[k];
