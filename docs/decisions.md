@@ -1048,3 +1048,53 @@ shift for fine, double-click for the default). Each button's State cell is a hel
 that presses the button in the patch on every device, also one without it; a table press of the first button
 sends `PUSHBUTTON` together with `BUTTON_A`, as the devices' first buttons do. `tools/webtest` checks both.
 `web/app.js`, `web/tables.css`, `tools/webtest`.
+
+## D97. The Magus port LEDs light in the firmware's colour tables (2026-11-19)
+
+Proposed by task magus-web (cycle 17), numbered by the Curator; backlog dea4433a item 4. The web page's Magus
+port LEDs use the firmware's colour tables, sampled (every 16th entry and the last) from OpenWare's `Source/*.h`
+(the operator's, prompts/common.md Rights) into the generated `web/magus-leds.js` (`scripts/magus-leds.py`). The
+firmware's default pair, purple-blue-cyan for inputs and orange-red-pink for outputs, is chosen in one place
+(`MAGUS_LEDS` in `web/devices.js`). An input port lights from its parameter's value, an output port from the
+patch's output value (the meter messages); unused ports stay dark. PWM levels are shown sRGB-encoded.
+`web/magus-leds.js`, `web/devices.js`, `web/app.js`, `ATTRIBUTIONS.md`.
+
+## D98. Routed outputs are shown and cross-highlighted on the drawing (2026-11-19)
+
+Proposed by task magus-web (cycle 17), numbered by the Curator; backlog dea4433a items 1 and 3. A routed output
+is marked (a dashed ring) on the drawing at the jack, port or LED its `docs/mappings.md` Jack text names (the
+controls' `outs` lists in `web/devices.js`), with a legend row and its live value, and is cross-highlighted with
+its outputs row and legend row as a parameter is. Every highlight follows each selection change of an encoder.
+`web/devices.js`, `web/app.js`, `web/style.css`, `tools/webtest`.
+
+## D99. The Magus encoder R shows encoder L's parameter list on the OLED (2026-11-19)
+
+Proposed by task magus-web (cycle 17), numbered by the Curator; backlog dea4433a item 2. Turning or pushing the
+Magus encoder R shows encoder L's parameters on the OLED as the firmware's selection list does
+(`drawGlobalParameterNames`: title, previous, selected inverted, next), until another control moves. Unlike the
+firmware, the page's list wraps around and a push of R steps rather than opening the Status page (`web/README.md`).
+`web/devices.js`, `web/app.js`.
+
+## D100. Sources of generated web assets are committed so the generators run offline (2026-11-19)
+
+Proposed by task magus-web (cycle 17), numbered by the Curator; backlog 09fba841. A generator's source that is the
+operator's but hosted outside the vendored repositories (the Witch print, witch.rebeltech.org
+`img/WitchSubTract.svg`) is committed unchanged under `scripts/data/`, with its URL, fetch date and checksum, a
+license rule and an `ATTRIBUTIONS.md` entry; the generator defaults to it and reproduces its output byte for byte.
+`scripts/data/WitchSubTract.svg`, `scripts/panel-art.py`, `scripts/check-license.py`.
+
+## D101. The Faust route's CPU excess on the OWL is structural and not chased by port changes (2026-11-19)
+
+Proposed by task perf-research (cycle 17), numbered by the Curator; backlog 9e4b09ad; `docs/performance.md`.
+The Faust route's extra CPU comes mainly from `select2` evaluating both branches every sample, where the gen~
+codebox runs the work only on events or in the taken branch (finding F1); on the OWL it adds newlib calls under
+`-fno-builtin` (F2) and the `-mem` pointer indirection (F3). Port source changes to close the gap are made only
+where a model's chosen Faust route needs headroom (backlog da8ce7d4); route choices on CPU grounds keep
+preferring Gen where it is lighter (D10's order: agreement, then the platform limits, then CPU).
+
+## D102. faustmath.h maps the rounding and root functions to builtins on OWL3, after a device A/B (2026-11-19)
+
+Proposed by task perf-research (cycle 17), numbered by the Curator; provisional. OwlProgram's
+`FaustSource/faustmath.h` should map `floorf`, `ceilf`, `sqrtf`, `rintf` and `roundf` to `__builtin_*` on OWL3
+(single Cortex-M7 instructions instead of newlib calls under `-fno-builtin`), as a separate, minimal OwlProgram
+commit, once a Genius A/B confirms the gain (backlog 1ac4cde5, then 96648da9). Settled by that A/B.
