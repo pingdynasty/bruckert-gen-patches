@@ -8,7 +8,8 @@ import { byId, idName, paramName } from "./names.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
-  data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, outValues: {},
+  // buttons: what the build reports (its button state, read with the meter); held: the presses on the page
+  data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, held: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
 };
@@ -32,9 +33,12 @@ function choose(id, route) {
 
 function defaults(model) {
   const v = {};
-  for (const p of model.parameters) v[p.pid] = Math.min(1, Math.max(0, positionOf(p, p.init)));
+  for (const p of model.parameters) v[p.pid] = defaultOf(p);
   return v;
 }
+
+const clamp = (v) => Math.min(1, Math.max(0, v));
+const defaultOf = (p) => clamp(positionOf(p, p.init));
 
 // ---------------------------------------------------------------- the menus
 
@@ -92,7 +96,7 @@ function draw() {
   state.panel = renderDevice($("panel"), state.device, m, {
     values: () => state.values,
     set: (p, v) => setParam(p, v),
-    button: (ids, down) => post({ type: "button", ids, value: down }),
+    button: (ids, down) => press(ids, down),
     touched: () => update(),
     // pointing at a mapped control (or its legend row) highlights its parameter's row here, and back (issue 818e719a)
     hover: (pid) => { for (const tr of $("mapping").children) tr.classList.toggle("hl", pid !== null && +tr.dataset.pid === pid); },
@@ -109,6 +113,7 @@ function draw() {
     const cells = [p.name, paramName(p.id), c.text, ""];
     for (const s of cells) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
+    valueControl(tr.lastChild, p);
     tr.title = p.does || "";
     tr.dataset.pid = p.pid;
     tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(p.pid); };
@@ -117,7 +122,7 @@ function draw() {
   }
   const off = m.parameters.filter((p) => map[p.name].kind === "none");
   $("offNote").textContent = off.length
-    ? `Not on the ${state.device}: ${off.map((p) => `${p.name} (stays at ${format(p, positionOf(p, p.init))})`).join(", ")}. The page keeps them at their default too.`
+    ? `Not on the ${state.device}: ${off.map((p) => `${p.name} (stays at ${format(p, defaultOf(p))})`).join(", ")}. On the device they keep their default; here the table's Value sets them too.`
     : `Every parameter has a control on the ${state.device}.`;
   // menus this route does not quantize (data: `unquantized`, from scripts/web-data.py): as on the device
   const uq = m.parameters.filter((p) => (p.unquantized || []).includes(state.route));
@@ -139,6 +144,8 @@ function drawButtons() {
   const bs = state.model.buttons || [];
   $("buttonsBox").hidden = !bs.length;
   const tb = $("buttons");
+  // a press held when the view is redrawn is let go (its button is gone)
+  if (state.held) press(BITS.filter((n) => state.held & (1 << n)), false);
   tb.textContent = "";
   for (const b of byId(bs, (x) => x.id)) {
     const ctl = b.devices[state.device];
@@ -147,26 +154,104 @@ function drawButtons() {
     for (const s of [b.name, idName(b.id), ctl, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
     tr.dataset.index = bs.indexOf(b);
+    holdButton(tr.lastChild, b);
     tb.appendChild(tr);
   }
   // what a press does follows the button's kind (data: `buttons[].kind`, docs/decisions.md D88)
-  const does = { trigger: "fires the patch", reset: "restarts the LFO's phase", stop: "ends the burst" };
   const here = bs.filter((b) => !b.devices[state.device].startsWith("none"));
-  const what = here.map((b) => `${b.name} ${does[b.kind] || "acts"}`);
-  const list = what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what[what.length - 1]}` : what[0];
+  const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+  const list = and(bs.map((b) => `${b.name} ${DOES[b.kind] || "acts"}`));
+  const away = bs.filter((b) => !here.includes(b)).map((b) => b.name);
   $("buttonsNote").textContent = !bs.length ? ""
-    : here.length ? `On the drawing, pressing ${list}${here.length < bs.length ? " (the others are not on this device)" : ""}; on the device, so does its control in the table, read once per block.`
-    : "This device has no buttons for them: the table says what the model reads instead.";
+    : `Hold a button's State in the table${here.length ? ", or press it on the drawing," : ""} to press it in the patch: ${list}. `
+      + (!here.length ? `The ${state.device} has no buttons for them: the table says what the model reads instead.`
+        : `On the device, the control in the table presses it, read once per block${away.length ? `; ${and(away)} ${away.length > 1 ? "are" : "is"} not on the ${state.device}, the table presses ${away.length > 1 ? "them" : "it"} anyway` : ""}.`);
   updateButtons();
+}
+
+// what a press of each kind of button does (data: `buttons[].kind`, docs/decisions.md D88)
+const DOES = { trigger: "fires the patch", reset: "restarts the LFO's phase", stop: "ends the burst" };
+// the OwlProgram button numbers: PUSHBUTTON 1, GREEN_BUTTON 2, RED_BUTTON 3, BUTTON_A..H 4..11
+const BITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+
+// a press on the page, from the drawing or the buttons table: the build gets it, and the drawing and the table
+// show it at once, also before the audio runs (the build's own button state follows with the meter)
+function press(ids, down) {
+  for (const id of ids) state.held = down ? state.held | (1 << id) : state.held & ~(1 << id);
+  post({ type: "button", ids, value: down });
+  update();
+  updateButtons();
+}
+
+// a button's State cell: a button held while pressed, by the pointer or Space / Enter, that presses the model's
+// button in the patch whether or not this device has it (issue 2470592c). The first button presses PUSHBUTTON
+// with BUTTON_A, as the first button of every device does (web/devices.js), the others their own.
+function holdButton(td, b) {
+  const ids = b.button === 4 ? [1, 4] : [b.button];
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "hold";
+  btn.setAttribute("aria-pressed", "false");
+  btn.setAttribute("aria-label", `${b.name}: hold to press`);
+  btn.title = `Hold to press ${b.name} (${idName(b.id)}): it ${DOES[b.kind] || "acts"}. Pointer, Space or Enter.`;
+  let held = false;
+  const down = (e) => { e.preventDefault(); btn.focus(); if (held) return; held = true; press(ids, true); };
+  const up = () => { if (!held) return; held = false; press(ids, false); };
+  btn.addEventListener("pointerdown", (e) => { try { btn.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } down(e); });
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("pointercancel", up);
+  btn.addEventListener("lostpointercapture", up);
+  btn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") down(e); });
+  btn.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); up(); } });
+  btn.addEventListener("blur", up);
+  btn.addEventListener("click", (e) => e.preventDefault());
+  td.textContent = "";
+  td.appendChild(btn);
+}
+
+// a Value cell: an up-down control as the panel's knobs are (issue 2470592c), for every parameter, mapped or
+// not: drag up and down, the mouse wheel or the arrow keys (shift: fine) move its position 0..1, which the
+// parameter's range and taper map (valueOf); double-click restores the default. The drawing follows (update).
+function valueControl(td, p) {
+  td.classList.add("ctl");
+  td.tabIndex = 0;
+  td.setAttribute("role", "slider");
+  td.setAttribute("aria-label", `${p.name} (${paramName(p.id)})`);
+  td.setAttribute("aria-valuemin", "0");
+  td.setAttribute("aria-valuemax", "1");
+  td.title = `${p.name}: drag up and down, scroll or the arrow keys (shift: fine); double-click: default ${format(p, defaultOf(p))}`;
+  const get = () => state.values[p.pid] ?? 0;
+  const set = (v) => { const c = clamp(v); if (c !== get()) setParam(p, c); };
+  let startY = 0, startV = 0, dragging = false;
+  td.addEventListener("pointerdown", (e) => {
+    dragging = true; startY = e.clientY; startV = get();
+    try { td.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic event has no pointer to capture */ }
+    td.classList.add("drag"); td.focus(); e.preventDefault();
+  });
+  td.addEventListener("pointermove", (e) => { if (dragging) set(startV + (startY - e.clientY) / (e.shiftKey ? 600 : 150)); });
+  const end = () => { dragging = false; td.classList.remove("drag"); };
+  td.addEventListener("pointerup", end);
+  td.addEventListener("pointercancel", end);
+  td.addEventListener("wheel", (e) => { e.preventDefault(); set(get() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01)); }, { passive: false });
+  td.addEventListener("keydown", (e) => {
+    const step = e.shiftKey ? 0.002 : 0.01;
+    const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
+      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    set(to);
+  });
+  td.addEventListener("dblclick", (e) => { e.preventDefault(); set(defaultOf(p)); });
 }
 
 function updateButtons() {
   const bs = state.model.buttons || [];
   for (const tr of $("buttons").children) {
-    const b = bs[+tr.dataset.index], td = tr.lastChild;
-    if (!b) continue;
-    const on = (state.buttons & (1 << b.button)) !== 0;
-    td.textContent = on ? "pressed" : "";
+    const b = bs[+tr.dataset.index], td = tr.lastChild, btn = td.firstChild;
+    if (!b || !btn) continue;
+    const on = ((state.buttons | state.held) & (1 << b.button)) !== 0;
+    btn.textContent = on ? "pressed" : "press";
+    btn.setAttribute("aria-pressed", String(on));
     td.classList.toggle("lit", on);
   }
 }
@@ -209,10 +294,13 @@ function updateOutputs() {
 
 function update() {
   if (!state.panel) return;
-  state.panel.update(state.values, state.buttons);
+  state.panel.update(state.values, state.buttons | state.held);
   for (const tr of $("mapping").children) {
-    const p = state.model.parameters.find((q) => q.pid === +tr.dataset.pid);
-    tr.lastChild.textContent = format(p, state.values[p.pid] ?? 0);
+    const p = state.model.parameters.find((q) => q.pid === +tr.dataset.pid), v = state.values[p.pid] ?? 0;
+    const td = tr.lastChild;
+    td.textContent = format(p, v);
+    td.setAttribute("aria-valuenow", v.toFixed(4));
+    td.setAttribute("aria-valuetext", td.textContent);
   }
 }
 
