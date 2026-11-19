@@ -99,7 +99,8 @@ function draw() {
     button: (ids, down) => press(ids, down),
     touched: () => update(),
     // pointing at a mapped control (or its legend row) highlights its parameter's row here, and back (issue 818e719a)
-    hover: (pid) => { for (const tr of $("mapping").children) tr.classList.toggle("hl", pid !== null && +tr.dataset.pid === pid); },
+    // (the key: "p<pid>" a parameter, "o<index>" an output; it follows an encoder's selection as it changes)
+    hover: (key) => { for (const tr of [...$("mapping").children, ...$("outputs").children]) tr.classList.toggle("hl", key !== null && tr.dataset.hkey === key); },
   });
   // the mapping table: every parameter, its id and its control on this device (docs/mappings.md), in the order
   // of the OwlProgram ids (A..H, AA..AH, BA..BH, ...; web/names.js, issue 2470592c)
@@ -116,7 +117,8 @@ function draw() {
     valueControl(tr.lastChild, p);
     tr.title = p.does || "";
     tr.dataset.pid = p.pid;
-    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(p.pid); };
+    tr.dataset.hkey = `p${p.pid}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(tr.dataset.hkey); };
     tr.onpointerleave = () => { tr.classList.remove("hl"); state.panel.highlight(null); };
     tb.appendChild(tr);
   }

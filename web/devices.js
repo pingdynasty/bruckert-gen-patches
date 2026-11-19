@@ -465,7 +465,8 @@ export function renderDevice(host, device, model, api) {
   const sel = {}; // encoder slot -> selected parameter
   for (const [slot, e] of Object.entries(a.encoders)) sel[slot] = e.initial;
   let lastTouched = null;
-  const touch = (p) => { lastTouched = p; api.touched && api.touched(p); };
+  // every change of a value or of an encoder's selection: the highlight follows it (refresh, below)
+  const touch = (p) => { lastTouched = p; api.touched && api.touched(p); refresh(); };
   // the legend: one entry per mapped control, {g, key, param() (its parameter now), text(values)}
   const legend = [];
   const reg = (entry) => {
@@ -501,13 +502,23 @@ export function renderDevice(host, device, model, api) {
   }
   const mark = (entry, on) => {
     entry.g.classList.toggle("hl", on);
-    entry.li.classList.toggle("hl", on);
+    if (entry.li) entry.li.classList.toggle("hl", on);
   };
-  const hover = (entry, on) => {
-    mark(entry, on);
-    const p = entry.param();
-    if (api.hover) api.hover(on && p ? p.pid : null);
+  // The highlight: the control the pointer is on (else the one with the focus), every control driving the same
+  // parameter, its legend rows and its row in the page's tables; or, pointing at a table row, what drives that
+  // row's parameter (`outside`). Recomputed on every change (touch), so that it follows an encoder's selection
+  // (pushing encoder L, turning or pushing R, pushing a Genius encoder), not only the pointer.
+  let hovered = null, focused = null, outside = null, sent = null;
+  const refresh = () => {
+    const act = hovered || focused;
+    const k = act ? hkey(act) : outside;
+    for (const e of legend) mark(e, e === act || (k !== null && hkey(e) === k));
+    const s = act ? k : null;
+    if (api.hover && (s !== null || sent !== null)) api.hover(s);
+    sent = s;
   };
+  const hover = (entry, on) => { hovered = on ? entry : hovered === entry ? null : hovered; refresh(); };
+  const focus = (entry, on) => { focused = on ? entry : focused === entry ? null : focused; refresh(); };
   for (const entry of legend) {
     const li = document.createElement("li");
     const k = document.createElement("b"), n = document.createElement("span"), v = document.createElement("span");
@@ -520,8 +531,8 @@ export function renderDevice(host, device, model, api) {
       node.addEventListener("pointerenter", () => hover(entry, true));
       node.addEventListener("pointerleave", () => hover(entry, false));
     }
-    entry.g.addEventListener("focus", () => hover(entry, true));
-    entry.g.addEventListener("blur", () => hover(entry, false));
+    entry.g.addEventListener("focus", () => focus(entry, true));
+    entry.g.addEventListener("blur", () => focus(entry, false));
   }
   const redrawLegend = (values) => {
     for (const e of legend) {
@@ -533,9 +544,16 @@ export function renderDevice(host, device, model, api) {
   return {
     update(values, buttons) { for (const u of updaters) if (u) u(values, buttons); redrawLegend(values); },
     selection: sel,
-    /** highlight the controls driving parameter `pid` (null: none), as when pointing at them */
-    highlight(pid) { for (const e of legend) { const p = e.param(); mark(e, pid !== null && !!p && p.pid === pid); } },
+    /** highlight the controls driving `key` (hkey: "p<pid>" a parameter, "o<index>" an output; null: none) */
+    highlight(key) { outside = key; refresh(); },
   };
+}
+
+/** A legend entry's highlight key: "o<index>" an output it shows, "p<pid>" the parameter it drives now, or null. */
+function hkey(e) {
+  if (e.outKey) return e.outKey;
+  const p = e.param ? e.param() : null;
+  return p ? `p${p.pid}` : null;
 }
 
 /** Printed text; `w`: its width in mm (squeezed or spread to it, as the narrow print of the Lich). */
@@ -686,6 +704,7 @@ function encoder(ctx, c, e) {
     title.textContent = c.title || `Encoder ${c.label}: no parameter of this patch`;
     return null;
   }
+  g.dataset.slot = slot; g.dataset.choices = e.choices.length;
   reg({ g, key: `Encoder ${c.label}`, x: c.x, y: c.y, r: c.r + 1.2, param: () => sel[slot] });
   // endless: the cap shows how far it has been turned, not the value (which stops at 0 and 100%)
   let angle = 0;
@@ -713,6 +732,7 @@ function selector(ctx, c, e) {
   const title = el("title", {}, g);
   title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click)";
   if (!e || !e.choices.length) return null;
+  g.dataset.slot = "R"; g.dataset.choices = e.choices.length;
   reg({ g, key: "Encoder R", x: c.x, y: c.y, r: c.r + 1.2, param: () => sel.L, name: () => "selects L:",
     text: () => (sel.L ? sel.L.name : "") });
   const step = (k) => {
