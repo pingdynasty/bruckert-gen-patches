@@ -186,6 +186,8 @@ formats and how they are measured). Results from different devices are never mix
   the format of a `DESIGN.md`.
 - [docs/performance.md](docs/performance.md): why the Gen route uses less CPU than the Faust route on the Genius,
   from the generated code (disassembly, native timings), and what would close the gap.
+- [docs/patching.md](docs/patching.md): research for after the release, graphical patching on the web page
+  (virtual cables between jacks, CV first, then audio): prior art, feasibility, design options and a plan.
 
 The docs keep the history of how each choice was made, and cite the project's plan by shortname:
 
