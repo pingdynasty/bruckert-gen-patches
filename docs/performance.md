@@ -369,6 +369,8 @@ choices already reflect where CPU decided them (D59 for aether-particle; [README
 For the Faust routes kept for other reasons (lorenz-rossler-chaos, pulsar-synth, ...), F2 is the general,
 cheap fix, and F4 / the port changes above the model-specific ones.
 
-Follow-ups (backlog for the Planner, none done here): a device run of F2 (the *faust-fm* builds) and F3 (a
-no-`-mem` build) with `tools/owl-bench`; the F2 change itself as a separate, minimal OwlProgram commit; a
-device try of `-lang ocpp` once faust's `-lazyselect` no longer crashes.
+Follow-ups (backlog for the Planner, none done here): a Genius run of F2 (the *faust-fm* builds) and F3 (a
+no-`-mem` build) with `tools/owl-bench` (backlog 1ac4cde5); the F2 change itself as a separate, minimal
+OwlProgram commit (backlog 96648da9; on OWL1 / OWL2's Cortex-M4 there is no `vrint*`, so it only helps OWL3);
+`-lang ocpp` once faust's `-lazyselect` no longer crashes (backlog 81e8d992); the port changes above
+(backlog da8ce7d4).
