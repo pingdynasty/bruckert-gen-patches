@@ -173,6 +173,8 @@ ul.legend li.empty { color: var(--muted); white-space: normal; }
 .jack-hole { fill: #050505; }
 .jack.out .jack-nut { fill: var(--jack-out); }
 .jack.cv-used .jack-nut, .port.used .jack-nut { stroke: var(--hl, var(--accent)); stroke-width: .6; }
+/* a jack, port or button LED an output of the patch drives (data: outputs): dashed, in the highlight colour */
+.jack.out-used .jack-nut, .port.out-used .jack-nut, .button.out-used .btn-ring { stroke: var(--hl, var(--accent)); stroke-width: .6; stroke-dasharray: .9 .5; }
 .port-led { fill: #1d2024; stroke: #000; stroke-width: .2; }
 .oled-bezel { fill: #000; }
 .oled { fill: #04070a; }

@@ -658,6 +658,30 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     if (hlRows().length) bad("rows stay highlighted after the pointer leaves: " + JSON.stringify(hlRows()));
     out.highlight.push({ encoder: slot, from: before.name, to: after.name });
   }
+  // the outputs cross-highlight (backlog dea4433a, item 1): every output the device has (its Jack not "none")
+  // marks a jack, port or button LED on the drawing; pointing at its row highlights that control, and pointing
+  // at the control highlights the row and a legend row naming the output
+  out.outputs_drawn = [];
+  (s.model.outputs || []).forEach((o, i) => {
+    const at = o.devices[${JSON.stringify(dev)}], key = "o" + i;
+    const gs = [...svg.querySelectorAll("g[data-out]")].filter((g) => g.dataset.out.split(" ").includes(key));
+    const bad = (m) => out.problems.push("output " + o.name + " (" + at + "): " + m);
+    if (at.startsWith("none")) { if (gs.length) bad("the device has no jack for it, but the drawing marks one"); return; }
+    if (gs.length !== 1) { bad(gs.length + " controls of the drawing show it, not 1"); return; }
+    const g = gs[0], tr = [...document.getElementById("outputs").children].find((x) => x.dataset.hkey === key);
+    if (!tr) { bad("no row in the outputs table"); return; }
+    tr.dispatchEvent(new PointerEvent("pointerenter"));
+    if (!g.classList.contains("hl")) bad("pointing at its row does not highlight it on the drawing");
+    tr.dispatchEvent(new PointerEvent("pointerleave"));
+    if (g.classList.contains("hl")) bad("its drawing stays highlighted after the row");
+    g.dispatchEvent(new PointerEvent("pointerenter"));
+    const rows = hlRows(), lis = [...document.querySelectorAll("#panel ul.legend li.hl")].map((li) => li.textContent);
+    if (rows.join() !== key) bad("pointing at it highlights rows " + JSON.stringify(rows) + ", not its own");
+    if (!lis.some((t) => t.includes(o.name))) bad("no highlighted legend row names it: " + JSON.stringify(lis));
+    g.dispatchEvent(new PointerEvent("pointerleave"));
+    if (hlRows().length) bad("rows stay highlighted after the pointer leaves");
+    out.outputs_drawn.push({ output: o.name, at, control: (g.querySelector("title") || {}).textContent.split(":")[0] });
+  });
   const st = document.getElementById("status");
   if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
   return out;

@@ -95,6 +95,8 @@ function draw() {
   $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
   state.panel = renderDevice($("panel"), state.device, m, {
     values: () => state.values,
+    // the outputs' values, from the build with the meter ({pid: 0..1}; the gates are in the button state)
+    outs: () => state.outValues,
     set: (p, v) => setParam(p, v),
     button: (ids, down) => press(ids, down),
     touched: () => update(),
@@ -272,13 +274,17 @@ function drawOutputs() {
     for (const s of [o.name, idName(o.id), jack, ""]) { const td = document.createElement("td"); td.textContent = s; tr.appendChild(td); }
     tr.lastChild.className = "val";
     tr.dataset.index = outs.indexOf(o);
+    // pointing at it highlights the jack, port or LED it drives on the drawing, and back (backlog dea4433a)
+    tr.dataset.hkey = `o${outs.indexOf(o)}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); state.panel.highlight(tr.dataset.hkey); };
+    tr.onpointerleave = () => { tr.classList.remove("hl"); state.panel.highlight(null); };
     tr.title = `the port's out ${o.output}${o.button ? " as a gate" : ", 0..1"}`;
     tb.appendChild(tr);
   }
   const a = m.audio || {};
   const list = (k) => (a[k] || []).map((n) => `out ${n}`).join(" + ") || "nothing";
   $("audioNote").textContent = outs.length
-    ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}. The outputs above are not in the audio: they drive the device's CV and gate jacks (none on the page), and their values show here.`
+    ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}. The outputs above are not in the audio: they drive the device's CV and gate jacks (and LEDs), which the drawing marks with a dashed ring and its legend lists with their values; point at a row to find its jack.`
     : "";
   updateOutputs();
 }
@@ -374,6 +380,8 @@ function message(m) {
     }
     if (m.buttons !== state.buttons) { state.buttons = m.buttons; update(); }
     if (m.values) state.outValues = m.values;
+    // the drawing follows the outputs (their legend rows, the Magus port LEDs), not only the parameters
+    if (state.panel) state.panel.live(state.buttons | state.held);
     updateButtons();
     updateOutputs();
   }
