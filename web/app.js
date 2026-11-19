@@ -144,9 +144,14 @@ function drawButtons() {
     tr.lastChild.className = "val";
     tb.appendChild(tr);
   }
-  $("buttonsNote").textContent = bs.length
-    ? "Press the button on the drawing to trigger; on the device its gate input does the same, read once per block."
-    : "";
+  // what a press does follows the button's kind (data: `buttons[].kind`, docs/decisions.md D88)
+  const does = { trigger: "fires the patch", reset: "restarts the LFO's phase", stop: "ends the burst" };
+  const here = bs.filter((b) => !b.devices[state.device].startsWith("none"));
+  const what = here.map((b) => `${b.name} ${does[b.kind] || "acts"}`);
+  const list = what.length > 1 ? `${what.slice(0, -1).join(", ")} and ${what[what.length - 1]}` : what[0];
+  $("buttonsNote").textContent = !bs.length ? ""
+    : here.length ? `On the drawing, pressing ${list}${here.length < bs.length ? " (the others are not on this device)" : ""}; on the device, so does its control in the table, read once per block.`
+    : "This device has no buttons for them: the table says what the model reads instead.";
   updateButtons();
 }
 
