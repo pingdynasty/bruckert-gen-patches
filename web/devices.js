@@ -478,7 +478,13 @@ export function renderDevice(host, device, model, api) {
   for (const [slot, e] of Object.entries(a.encoders)) sel[slot] = e.initial;
   let lastTouched = null;
   // every change of a value or of an encoder's selection: the highlight follows it (refresh, below)
-  const touch = (p) => { lastTouched = p; api.touched && api.touched(p); refresh(); };
+  // the Magus OLED's page: "standard", or "list" (encoder L's parameters, as the firmware's selection list shows
+  // them) after encoder R turns or is pushed, until another control moves (touch from it, leave())
+  const oled = { page: "standard" };
+  const touch = (p, from = null) => {
+    lastTouched = p; oled.page = from === "R" ? "list" : "standard";
+    api.touched && api.touched(p); refresh();
+  };
   // the legend: one entry per mapped control, {g, key, param() (its parameter now), text(values)}
   const legend = [];
   const reg = (entry) => {
@@ -500,7 +506,7 @@ export function renderDevice(host, device, model, api) {
     if (xs.length) { g.classList.add("out-used"); g.dataset.out = xs.map((x) => `o${x.i}`).join(" "); }
     return xs;
   };
-  const ctx = { svg, d, api, touch, reg, regOut, sel, lives };
+  const ctx = { svg, d, api, touch, reg, regOut, sel, lives, oled };
 
   for (const c of d.controls) {
     if (c.kind === "knob") updaters.push(knob(ctx, c, a.knobs[c.slot]));
@@ -513,7 +519,7 @@ export function renderDevice(host, device, model, api) {
     else if (c.kind === "deco") deco(svg, c, clip);
     else if (c.kind === "led") updaters.push(led(svg, c));
     else if (c.kind === "pot") pot(svg, c, d);
-    else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched));
+    else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched, oled, (a.encoders.L || {}).choices || []));
   }
 
   // the legend under the panel, in the panel's order
@@ -586,6 +592,8 @@ export function renderDevice(host, device, model, api) {
     /** the outputs' values changed (the meter, about 20 Hz): their legend rows and the lights they drive */
     live,
     selection: sel,
+    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page */
+    leave() { oled.page = "standard"; },
     /** highlight the controls driving `key` (hkey: "p<pid>" a parameter, "o<index>" an output; null: none) */
     highlight(key) { outside = key; refresh(); },
   };
@@ -778,7 +786,7 @@ function selector(ctx, c, e) {
   const g = el("g", { class: `encoder ${d.encoders || ""}` + (e && e.choices.length ? " mapped" : " unmapped"), tabindex: "0" }, svg);
   const dot = encoderShape(g, c);
   const title = el("title", {}, g);
-  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click)";
+  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click); the OLED shows the list until another control moves";
   if (!e || !e.choices.length) return null;
   g.dataset.slot = "R"; g.dataset.choices = e.choices.length;
   reg({ g, key: "Encoder R", x: c.x, y: c.y, r: c.r + 1.2, param: () => sel.L, name: () => "selects L:",
@@ -786,7 +794,7 @@ function selector(ctx, c, e) {
   const step = (k) => {
     const list = e.choices, i = Math.max(0, list.indexOf(sel.L));
     sel.L = list[(i + k + list.length) % list.length];
-    touch(sel.L);
+    touch(sel.L, "R");
   };
   let y0 = null, acc = 0, moved = false;
   g.addEventListener("pointerdown", (ev) => { y0 = ev.clientY; acc = 0; moved = false; g.setPointerCapture(ev.pointerId); ev.preventDefault(); });
@@ -822,7 +830,7 @@ function button(ctx, c) {
     + (xs.length ? `; its LED shows the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : "");
   if (c.ids.length) {
     g.setAttribute("tabindex", "0");
-    const down = (e) => { e.preventDefault(); g.classList.add("down"); api.button(c.ids, true); };
+    const down = (e) => { e.preventDefault(); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
     const up = () => { if (g.classList.contains("down")) { g.classList.remove("down"); api.button(c.ids, false); } };
     g.addEventListener("pointerdown", down);
     g.addEventListener("pointerup", up);
@@ -919,7 +927,13 @@ export function ledColour(name, v) {
   return `rgb(${ch(20)}, ${ch(10)}, ${ch(0)})`;
 }
 
-function screen(svg, c, model, sel, last) {
+/**
+ * The OLED (or the Lich's digit). The Genius shows its standard page; the Magus its standard page, or after a
+ * turn or push of encoder R (oled.page "list") encoder L's parameters as the firmware's selection list shows
+ * them (MagusParameterController.hpp drawGlobalParameterNames): the title, then the previous, the selected
+ * (inverted, the left half of the screen) and the next name, in the order L chooses them (`list`).
+ */
+function screen(svg, c, model, sel, last, oled, list) {
   if (c.screen === "seg7") {
     el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, rx: 1, class: "seg-bg" }, svg);
     const t = el("text", { x: c.x + c.w / 2, y: c.y + c.h * 0.8, "text-anchor": "middle", class: "seg-digit" }, svg);
@@ -930,7 +944,10 @@ function screen(svg, c, model, sel, last) {
   }
   // the OLED's viewing area (37 x 19.5 mm on both: Genius.xml, Magus.xml)
   el("rect", { x: c.x - 0.8, y: c.y - 0.8, width: c.w + 1.6, height: c.h + 1.6, rx: 0.8, class: "oled-bezel" }, svg);
-  el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, class: "oled" }, svg);
+  const face = el("rect", { x: c.x, y: c.y, width: c.w, height: c.h, class: "oled" }, svg);
+  // the selection list's inverted row (firmware: invert(0, 25, 64, 10), 10 of the 64 pixel rows)
+  const inv = el("rect", { x: c.x, y: c.y + 3.5 + 2 * 3.3 - 2.35, width: c.w / 2, height: c.h * 10 / 64, class: "oled-inv" }, svg);
+  inv.style.display = "none";
   const n = c.screen === "genius" ? 3 : 5, dy = c.screen === "genius" ? 6 : 3.3;
   const lines = [];
   for (let i = 0; i < n; i++) {
@@ -948,8 +965,26 @@ function screen(svg, c, model, sel, last) {
         bars[i].setAttribute("y", c.y + 4.6 + (i + 1) * dy);
         bars[i].setAttribute("width", p ? (c.w - 2.8) * (values[p.pid] ?? 0) : 0);
       });
+    } else if (oled.page === "list" && sel.L) {
+      // Magus, the selection list: the title, encoder L's previous, selected (inverted) and next parameter
+      face.dataset.page = "list";
+      inv.style.display = "";
+      const i = list.indexOf(sel.L);
+      lines[0].textContent = short(model.model, 24);
+      // the rows at the firmware's pixel rows 24, 34 and 44 of 64: lines 1-3 here, the selected one on line 2
+      [-1, 0, 1].forEach((k, j) => {
+        const p = list[i + k];
+        lines[1 + j].textContent = p ? short(p.name, 11) : "";
+        lines[1 + j].classList.toggle("inv", k === 0);
+      });
+      lines[4].textContent = "";
+      bars[0].setAttribute("width", 0);
+      bars[1].setAttribute("width", 0);
     } else {
       // Magus: the patch, the four block encoders' parameters, and a bar for encoder L's (or the last moved)
+      face.dataset.page = "standard";
+      inv.style.display = "none";
+      for (const t of lines) t.classList.remove("inv");
       lines[0].textContent = short(model.model, 24);
       [1, 2, 3, 4].forEach((k, i) => {
         const p = sel[k];

@@ -682,6 +682,23 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     if (hlRows().length) bad("rows stay highlighted after the pointer leaves");
     out.outputs_drawn.push({ output: o.name, at, control: (g.querySelector("title") || {}).textContent.split(":")[0] });
   });
+  // the Magus encoder R and the OLED (backlog dea4433a, item 2): turning R shows encoder L's parameters as the
+  // firmware's selection list (the selected one inverted); another control moving (a table's Value here) brings
+  // back the standard page
+  const rG = [...svg.querySelectorAll("g.encoder.mapped[data-slot=R]")][0], oledEl = svg.querySelector("rect.oled");
+  if (rG && oledEl) {
+    const bad = (m) => out.problems.push("Magus OLED: " + m);
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    const inv = svg.querySelector("text.oled-text.inv"), name = s.panel.selection.L.name;
+    if (oledEl.dataset.page !== "list") bad("encoder R does not show the selection list (" + oledEl.dataset.page + ")");
+    else if (!inv || !(inv.textContent === name || (inv.textContent.endsWith(".") && name.startsWith(inv.textContent.slice(0, -1)))))
+      bad("the list's selected row says " + (inv && inv.textContent) + ", encoder L has " + name);
+    out.oled_list = inv ? inv.textContent : null;
+    const td = document.getElementById("mapping").children[0].lastChild;
+    td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    if (oledEl.dataset.page !== "standard" || svg.querySelector("text.oled-text.inv")) bad("a table Value moving does not bring back the standard page");
+  }
   // the Magus port LEDs (backlog dea4433a, item 4): all 16 lit in the firmware's colours (devices.js ledColour,
   // the tables of magus-leds.js), an input port by its parameter's value, an output port (data: outputs, "Port 6
   // (output)") by the patch's output value from the meter, in the output table

@@ -181,6 +181,7 @@ const BITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
 // a press on the page, from the drawing or the buttons table: the build gets it, and the drawing and the table
 // show it at once, also before the audio runs (the build's own button state follows with the meter)
 function press(ids, down) {
+  if (state.panel && down) state.panel.leave();
   for (const id of ids) state.held = down ? state.held | (1 << id) : state.held & ~(1 << id);
   post({ type: "button", ids, value: down });
   update();
@@ -312,7 +313,10 @@ function update() {
   }
 }
 
+// a parameter set from the page (a control of the drawing, or a table's Value): another control than the Magus
+// encoder R moved, so its OLED leaves the selection list for its standard page
 function setParam(p, v) {
+  if (state.panel) state.panel.leave();
   state.values[p.pid] = v;
   post({ type: "param", pid: p.pid, value: v });
   update();

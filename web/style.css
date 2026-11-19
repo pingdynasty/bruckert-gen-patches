@@ -181,5 +181,8 @@ ul.legend li.empty { color: var(--muted); white-space: normal; }
 .oled-text { font: 3px var(--mono); fill: #8fd9ff; }
 .oled-text.small { font-size: 2.6px; }
 .oled-bar { fill: #8fd9ff; }
+/* the Magus selection list's selected row, inverted as the firmware draws it */
+.oled-inv { fill: #8fd9ff; }
+.oled-text.inv { fill: #04070a; }
 .seg-bg { fill: #120606; }
 .seg-digit { font: 700 11px var(--mono); fill: #ff3b30; }
