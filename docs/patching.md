@@ -225,3 +225,112 @@ headless Chrome 157, the committed builds in `web/patches/`.
 with no change to OwlProgram; audio routing in the same worklet, zero latency forward and one block in a loop;
 memory and CPU fine for two to four typical devices on a laptop. The limits are CPU on slow machines and two
 facts missing from docs/devices.md (the Genius's and the Modular's CV ranges).
+
+## 3. Design options and a recommendation
+
+### One device with self-patching, or several devices side by side
+
+- **A. One device, self-patching.** The page as it is, plus cables between the jacks of the one drawing: a CV
+  or gate out back into a CV or gate in of the same patch (the Genius's CV A out into its CV A in, the Lich's
+  gate out into gate in 2, a Magus output port into an input port). Few layout changes; useful at once for the
+  models with outputs (data `outputs`: bernoulli-gate, cswitch-tremolo, delays-delays, lorenz-rossler-chaos,
+  offset-spline-random, poisson-cloud), but most models have none, and on them there is nothing to patch.
+- **B. Several devices side by side**, each with its own patch and route, in one row like a Eurorack case (the
+  Witch, a desktop unit, sits in the row at its own size), with cables between any two. This is where patching
+  becomes interesting: an LFO patch on a Lich modulating a filter patch on a Genius, a Witch's gate clocking a
+  Magus. It needs a layout for N panels, a patch menu and tables per device, a scale at which 2-4 panels fit a
+  laptop screen (the drawings are vector, so they scale), and CPU accounting.
+- **C. One device plus virtual utilities** (an LFO, a clock, a sequencer drawn as simple modules): useful, but
+  these are not OWL patches, which are the project's scope; the test-signal menu already covers audio sources.
+  Not recommended.
+
+**Recommendation: A, then B, on one model.** Build the cable model, the drawing and the worklet once, for a
+list of devices of length 1 (phase 1), then let the list grow (phase 2). The worklet is the single-worklet rack
+of section 2 from the start, so phase 2 adds no audio architecture.
+
+### The cable model
+
+```js
+// one cable, from an output jack to an input jack; each end names a device slot (0..N-1) and a jack key
+{ from: { dev: 0, jack: "cvAo" }, to: { dev: 1, jack: "cvBi" }, color: 3 }
+```
+
+- **Jack keys**: a short, stable key per jack in `devices.js` (`cvAo`, `cvAi`, `g1i`, `p7` for Magus port 7,
+  `inL`, `outR`), never the display name, so that saved patches survive relabelling. A jack's kind (`cv`,
+  `gate`, `audio`) and direction (`in`, `out`; a Magus port's from the loaded patch) come from `devices.js` and
+  the data.
+- **Rules**: a cable joins an output and an input, whichever end the drag starts at (section 1's common
+  behaviour); an output feeds any number of inputs; an input takes one cable, or several summed (decision 2
+  below). Like to like in phases 1-2 (CV, gate, audio). A Magus port changes direction with the patch: loading a
+  patch that turns an input port into an output drops its incoming cables, with a notice.
+- **Colour**: an index into a small palette, chosen in turn for each new cable, which the user can change (a
+  key or a context menu on the cable); saved with the cable. The palette must read on the light panels (Modular,
+  Genius) and the dark ones (Magus, Witch, Lich) and for colour-blind users; the cable's kind is also shown by
+  its plug (a ring for CV, a dot for a gate), not by colour alone.
+- **Drawing**: one SVG layer over all the panels, in their coordinates so it scales with them; each cable a
+  cubic Bezier from jack to jack sagging in proportion to its length, a plug at each end; over the panel, with
+  an opacity setting and a key to fade or hide all cables while turning knobs (VCV Rack, Voltage Modular,
+  Softube, section 1); the cable being dragged or pointed at on top, fully opaque. The jacks show that they are
+  patched (the plug), and while dragging, the compatible jacks light up and the others dim.
+- **Removal**: drag a plug off its jack and drop it on nothing; or point at a cable or a jack and press Delete
+  or Backspace; or a context menu (right-click or long press) on the cable; or the cable table's remove button.
+
+### Saving in the URL hash
+
+The page already keeps `device`, `patch` and `route` in the hash (`app.js`, `hash()`). Extend it, readable and
+short, with a version so that today's links keep working:
+
+```
+#v=2&rack=Genius:ufo,Lich:offset-spline-random:gen&cables=1.cv1o-0.cvAi.3,0.g1o-1.g1i.0
+```
+
+- `rack`: the devices left to right, each `device:patch[:route]` (the route only when it is not the model's
+  chosen one, as today); `device=..&patch=..` stays the one-device form.
+- `cables`: `dev.jack-dev.jack.colour`, comma-separated.
+- The controls' values too (`vals=0.A:0.42,...`), which the page does not save today: a patch is the cables and
+  the knobs together.
+- Unknown devices, models, routes or jacks are dropped with a notice, not an error. The link is the share: no
+  server, no account, as the page is static (DEL6). A "copy link" button; and in phase 2 the same data as a small
+  JSON file, exported and imported, for long patches.
+
+### Touch and keyboard
+
+- **Pointer**: drag from a jack (pointer events with capture, as the knobs already use); the cable follows the
+  pointer; drop on a compatible jack to connect, elsewhere to cancel. Dragging from a patched jack picks its
+  cable's plug up (to move or remove it); with Ctrl or Cmd held it starts a new cable instead (section 1).
+- **Touch**: the same with a finger. Jacks are small on a phone (a 3.5 mm socket at panel scale), so their hit
+  area grows to at least 24 CSS px (WCAG 2.2, 2.5.8 Target Size (Minimum)) and more on touch, and a tap-tap mode
+  (tap an output, then an input) avoids dragging across a scrolling page.
+- **Keyboard**: every jack focusable in panel order (Tab, and the arrow keys within a panel); Enter on a jack
+  picks it up, Enter on a second jack connects, Escape cancels, Delete removes the focused jack's cables. The
+  cables are also listed in a table under the panels (from, to, colour, a remove button): the accessible view,
+  what a screen reader announces ("CV out 1 on the Lich to CV A in on the Genius"), and what `tools/webtest`
+  checks.
+
+### Mobile
+
+The page targets desktop browsers today (web/README.md). On a phone one device fits the width, and phase 1
+works with touch and tap-tap. Side by side (phase 2) does not fit: the row scrolls sideways, or the panels stack
+and cables between them run long and vertical. Recommendation: on a narrow screen phase 2 offers at most two
+devices, stacked, with the cable table as the reliable view. CPU is the other limit on phones (section 2,
+experiment 2): the page measures and refuses a device that would overload it.
+
+### The decisions to make
+
+1. **Scope**: self-patching on one device first (A), then several devices (B), on one cable model and a
+   single-worklet rack (recommended); or B at once; or stop after A.
+2. **Several cables into one input**: one cable per input, as Bitwig Grid and Softube Modular (levels stay
+   honest; to merge, the user patches a mixer, which here would have to be an OWL patch); or summed, as gen~
+   and Voltage Modular (a passive multiple; what someone patching by ear expects, and free in the worklet).
+   Recommendation: sum CV and audio, OR gates, and show the sum on the destination's second arc: there is no
+   mixer module on this page to fall back on.
+3. **Kinds**: like to like only (recommended for phases 1-2), or audio to CV and CV to audio too (phase 3,
+   optional).
+4. **Block size**: 128 for every device, as today, or each device's firmware default (32 on the Lich, Magus and
+   Modular), which makes a self-patching loop as tight as on the device and costs more CPU (section 2,
+   experiment 2). Recommendation: 128 in phase 1, revisited with the CPU measurement in phase 2.
+
+**Questions for the operator**: the Genius's CV in and CV out voltage ranges and its trigger levels; the
+Modular's CV input range; whether the Witch's 0..5 V (its manual's specifications) holds for its CV and gate
+outputs; and the gate level of each device's gate outputs (for a gate cable into a CV input). docs/devices.md
+has none of these.
