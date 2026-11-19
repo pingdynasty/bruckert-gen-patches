@@ -102,7 +102,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
-  time and a click (a push) chooses the next one they can reach, as on the devices. The Magus encoder R chooses
+  time and a short click (a push: no drag, released within 300 ms, `SHORT_CLICK_MS`) chooses the next one
+  they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. The Magus encoder R chooses
   encoder L's parameter (a push steps to the next here; on the device it opens the Status page, and the list
   stops at its ends where the page wraps round): turning or pushing it shows L's parameters on the OLED as the firmware's selection list
   does (OpenWare `Source/MagusParameterController.hpp`, `drawGlobalParameterNames`: the title, then the previous,

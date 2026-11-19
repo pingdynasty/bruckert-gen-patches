@@ -70,7 +70,7 @@ const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
  *   knob    {slot, name, ticks, ring}  a pot; drives the parameter mapped to Knob `slot` (mappings: kind knob);
  *                              `name` is how the legend and tooltip call it (default `Knob <slot>`); `ring`: a
  *                              printed scale ring instead of ticks, `ring` mm outside the knob (the Lich)
- *   encoder {slot}             an endless push encoder; drives its selected parameter, a push selects the next
+ *   encoder {slot}             an endless push encoder; drives its selected parameter, a short click selects the next
  *   button  {ids, led, name}   a momentary button: presses the OwlProgram buttons `ids`; `led`: lit by button bit
  *   jack    {label, name, cv, out, lx, ly, lw, anchor}  a socket (`cv`: the CV input that sums into a parameter;
  *                              `label` as printed, at lx, ly, `lw` mm wide; `name` in its tooltip and legend;
@@ -112,7 +112,7 @@ export const DEVICES = {
     title: "OWL Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white", small: 2.82, lettering: "helvetica",
     holes: euroHoles(50.5), print: null, brand: "logo",
-    note: "10HP. Two push encoders around buttons 1 and 2, under a 128x64 OLED: each encoder drives one parameter; push it to choose its parameter. Inputs on the left, outputs on the right: triggers 1, 2, CV A, B (CV A/B in add to the first two parameters assigned at load), audio L, R; MIDI in/out, USB device and host in the middle.",
+    note: "10HP. Two push encoders around buttons 1 and 2, under a 128x64 OLED: each encoder drives one parameter; a short click (push) chooses its parameter, a drag turns it. Inputs on the left, outputs on the right: triggers 1, 2, CV A, B (CV A/B in add to the first two parameters assigned at load), audio L, R; MIDI in/out, USB device and host in the middle.",
     controls: [
       // the name, as printed (GeniusMockup.svg: Caviar Dreams, a thin geometric sans), redrawn as strokes
       { kind: "deco", shape: "path", d: geniusName(12.2, 10.9, 4.9), cls: "print-name" },
@@ -172,7 +172,7 @@ export const DEVICES = {
     title: "OWL Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#121418", face2: "#22252b", ink: "#f2f2ee",
     encoders: "white",
     holes: euroHoles(101.3), print: null, brand: "logo", lettering: "art",
-    note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (push to choose); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
+    note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (a short click, a push, chooses it); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
     controls: [
       // each block's X (printed: panel-art.js), for its tooltip
       ...[0, 1, 2, 3].map((k) => {
@@ -624,12 +624,12 @@ function labelText(svg, x, y, text, cls, fill, anchor = "middle", w = null) {
  * opts.turn(dv): each move's turn before clipping (an endless encoder's cap turns on past either end).
  */
 function draggable(g, getV, setV, opts = {}) {
-  let startY = 0, startV = 0, lastDy = 0, moved = false, dragging = false;
+  let startY = 0, startV = 0, lastDy = 0, moved = false, dragging = false, t0 = 0;
   const turn = (dv) => { if (opts.turn && dv) opts.turn(dv); };
   g.setAttribute("tabindex", "0");
   g.addEventListener("pointerdown", (e) => {
-    dragging = true; moved = false; startY = e.clientY; startV = getV(); lastDy = 0;
-    g.setPointerCapture(e.pointerId); e.preventDefault();
+    dragging = true; moved = false; startY = e.clientY; startV = getV(); lastDy = 0; t0 = e.timeStamp;
+    capture(g, e); e.preventDefault();
   });
   g.addEventListener("pointermove", (e) => {
     if (!dragging) return;
@@ -640,7 +640,8 @@ function draggable(g, getV, setV, opts = {}) {
     turn((dy - lastDy) / scale); lastDy = dy;
     setV(clamp(startV + dy / scale));
   });
-  const end = () => { if (dragging && !moved && opts.click) opts.click(); dragging = false; };
+  // a push of the encoder: a short click only (no drag, released within SHORT_CLICK_MS); a long press does nothing
+  const end = (e) => { if (dragging && !moved && e.timeStamp - t0 < SHORT_CLICK_MS && opts.click) opts.click(); dragging = false; };
   g.addEventListener("pointerup", end);
   g.addEventListener("pointercancel", () => { dragging = false; });
   g.addEventListener("wheel", (e) => {
@@ -657,6 +658,13 @@ function draggable(g, getV, setV, opts = {}) {
   if (opts.reset) g.addEventListener("dblclick", opts.reset);
 }
 const clamp = (v) => Math.min(1, Math.max(0, v));
+/**
+ * The longest press that counts as a click (ms; issue 74dad660): an encoder's push, released sooner without a drag,
+ * chooses its next parameter; a longer press without a drag does nothing, and a drag only turns it.
+ */
+export const SHORT_CLICK_MS = 300;
+/** The pointer capture for a drag; a synthetic event (the tests) has no pointer to capture. */
+function capture(g, e) { try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
 const defaultPos = (p) => clamp(positionOf(p, p.init));
 
 function tip(node, text) {
@@ -776,7 +784,7 @@ function encoder(ctx, c, e) {
     const p = sel[slot];
     if (!p) return;
     const v = values[p.pid] ?? 0;
-    title.textContent = `Encoder ${c.label}: ${p.name} ${format(p, v)} (${paramName(p.id)}). Drag or scroll to turn; click (push) to choose the next of ${e.choices.map((q) => q.name).join(", ")}.`;
+    title.textContent = `Encoder ${c.label}: ${p.name} ${format(p, v)} (${paramName(p.id)}). Drag or scroll to turn; short click (push) to choose the next of ${e.choices.map((q) => q.name).join(", ")}.`;
   };
 }
 
@@ -786,7 +794,7 @@ function selector(ctx, c, e) {
   const g = el("g", { class: `encoder ${d.encoders || ""}` + (e && e.choices.length ? " mapped" : " unmapped"), tabindex: "0" }, svg);
   const dot = encoderShape(g, c);
   const title = el("title", {}, g);
-  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or click); the OLED shows the list until another control moves";
+  title.textContent = "Encoder R: chooses encoder L's parameter (scroll, drag or short click); the OLED shows the list until another control moves";
   if (!e || !e.choices.length) return null;
   g.dataset.slot = "R"; g.dataset.choices = e.choices.length;
   reg({ g, key: "Encoder R", x: c.x, y: c.y, r: c.r + 1.2, param: () => sel.L, name: () => "selects L:",
@@ -796,17 +804,21 @@ function selector(ctx, c, e) {
     sel.L = list[(i + k + list.length) % list.length];
     touch(sel.L, "R");
   };
-  let y0 = null, acc = 0, moved = false;
-  g.addEventListener("pointerdown", (ev) => { y0 = ev.clientY; acc = 0; moved = false; g.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+  // a drag turns it (a step each 20 px); a short click (no drag, SHORT_CLICK_MS) pushes it, a step on; a long
+  // press without a drag does nothing (issue 74dad660)
+  let y0 = null, yStart = 0, acc = 0, moved = false, t0 = 0;
+  g.addEventListener("pointerdown", (ev) => { y0 = yStart = ev.clientY; acc = 0; moved = false; t0 = ev.timeStamp; capture(g, ev); ev.preventDefault(); });
   g.addEventListener("pointermove", (ev) => {
     if (y0 === null) return;
+    if (Math.abs(ev.clientY - yStart) > 2) moved = true;
     acc += y0 - ev.clientY; y0 = ev.clientY;
-    while (Math.abs(acc) >= 20) { moved = true; step(acc > 0 ? 1 : -1); acc -= 20 * Math.sign(acc); }
+    while (Math.abs(acc) >= 20) { step(acc > 0 ? 1 : -1); acc -= 20 * Math.sign(acc); }
   });
-  g.addEventListener("pointerup", () => { if (y0 !== null && !moved) step(1); y0 = null; });
+  g.addEventListener("pointerup", (ev) => { if (y0 !== null && !moved && ev.timeStamp - t0 < SHORT_CLICK_MS) step(1); y0 = null; });
+  g.addEventListener("pointercancel", () => { y0 = null; });
   g.addEventListener("wheel", (ev) => { ev.preventDefault(); step(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
   g.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowUp" || ev.key === "ArrowRight" || ev.key === "Enter") { step(1); ev.preventDefault(); }
+    if (ev.key === "ArrowUp" || ev.key === "ArrowRight" || ev.key === "Enter" || ev.key === " ") { step(1); ev.preventDefault(); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { step(-1); ev.preventDefault(); }
   });
   return () => {

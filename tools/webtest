@@ -33,6 +33,9 @@
 //     and the row and the control highlight each other; on the Magus, encoder R shows the OLED's selection list
 //     with encoder L's parameter inverted, a table Value moving brings back the standard page, and the 16 port
 //     LEDs have the firmware's colours (devices.js ledColour) for their values, input or output;
+//   - the encoders' pushes (issue 74dad660): on an encoder with more than one choice, a short click (no drag,
+//     under SHORT_CLICK_MS) chooses the next parameter, a press and drag changes only the value (the Magus R: a
+//     turn, one step per 20 px), and a long press without a drag changes neither;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -729,6 +732,54 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       const w = getComputedStyle(probe).fill; probe.remove();
       if (getComputedStyle(r).fill !== w) out.problems.push("Magus port " + n + ": LED " + getComputedStyle(r).fill + ", not " + w);
       out.port_leds[n] = mode + " " + getComputedStyle(r).fill;
+    }
+  }
+  // the encoders' pushes (issue 74dad660): on every encoder with more than one choice, a short click (pointer down
+  // and up, no move) chooses the next parameter; a press and drag turns it (the value moves, the selection stays;
+  // on the Magus encoder R a drag of 30 px is one step of the turn, 10 px none, and no push on top); a long press
+  // without a drag (over SHORT_CLICK_MS) changes neither
+  out.clicks = [];
+  {
+    const { SHORT_CLICK_MS } = await import("./devices.js");
+    for (const g of svg.querySelectorAll("g.encoder.mapped[data-slot]")) {
+      const slot = g.dataset.slot, of = slot === "R" ? "L" : slot, sel = s.panel.selection;
+      if (!(+g.dataset.choices > 1)) continue;
+      const bad = (m) => out.problems.push("encoder " + slot + " click: " + m);
+      const ev = (type, y) => g.dispatchEvent(new PointerEvent(type, { clientY: y, pointerId: 9, bubbles: true, cancelable: true }));
+      const r = { encoder: slot };
+      // a short click
+      let before = sel[of];
+      ev("pointerdown", 300); ev("pointerup", 300);
+      if (sel[of] === before) bad("a short click did not choose another parameter (" + before.name + ")");
+      r.click = before.name + " -> " + sel[of].name;
+      // a press and drag
+      before = sel[of];
+      if (slot === "R") {
+        ev("pointerdown", 300); ev("pointermove", 290); ev("pointerup", 290);
+        if (sel[of] !== before) bad("a drag of 10 px changed L's parameter to " + sel[of].name);
+        ev("pointerdown", 300); ev("pointermove", 270); ev("pointerup", 270);
+        if (sel[of] === before) bad("a drag of 30 px did not turn it");
+        r.drag = before.name + " -> " + sel[of].name;
+        // one step, not a step and a push: the next drag down undoes it
+        ev("pointerdown", 300); ev("pointermove", 330); ev("pointerup", 330);
+        if (sel[of] !== before) bad("a drag of 30 px down did not turn it back to " + before.name + " (" + sel[of].name + ")");
+      } else {
+        const v0 = s.values[before.pid], dy = v0 >= 0.5 ? -30 : 30;
+        ev("pointerdown", 300); ev("pointermove", 300 - dy); ev("pointerup", 300 - dy);
+        if (sel[of] !== before) bad("a press and drag changed the selection to " + sel[of].name);
+        if (!(Math.abs(s.values[before.pid] - v0) > 0.1)) bad("a press and drag did not move " + before.name + " (" + v0 + " -> " + s.values[before.pid] + ")");
+        r.drag = before.name + " " + v0.toFixed(3) + " -> " + s.values[before.pid].toFixed(3);
+      }
+      // a long press without a drag
+      before = sel[of];
+      const v1 = s.values[before.pid];
+      ev("pointerdown", 300);
+      await sleep(SHORT_CLICK_MS + 150);
+      ev("pointerup", 300);
+      if (sel[of] !== before) bad("a long press changed the selection to " + sel[of].name);
+      if (s.values[before.pid] !== v1) bad("a long press changed " + before.name);
+      r.long_press = "kept " + sel[of].name;
+      out.clicks.push(r);
     }
   }
   const st = document.getElementById("status");
