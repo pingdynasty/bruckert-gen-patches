@@ -184,6 +184,8 @@ formats and how they are measured). Results from different devices are never mix
 - [docs/mappings.md](docs/mappings.md): every model's controls on every device, one table per device.
 - [docs/devices.md](docs/devices.md): the device inventory. [docs/design-template.md](docs/design-template.md):
   the format of a `DESIGN.md`.
+- [docs/performance.md](docs/performance.md): why the Gen route uses less CPU than the Faust route on the Genius,
+  from the generated code (disassembly, native timings), and what would close the gap.
 
 The docs keep the history of how each choice was made, and cite the project's plan by shortname:
 
