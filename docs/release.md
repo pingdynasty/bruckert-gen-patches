@@ -38,7 +38,9 @@ GPLv3, as the other docs.
 - GitHub Pages from the repository's root on `main` serves it at `https://<owner>.github.io/<repository>/web/`.
   Serving `web/` as the site's root would need it moved or a Pages workflow; neither is set up.
 - Locally: `cd web && python3 -m http.server --bind 127.0.0.1 8770`, then http://127.0.0.1:8770/.
-- Tested in headless Chrome (`tools/webtest`); not tested in Firefox or Safari.
+- Tested in headless Chrome and Firefox (`tools/webtest`, all 250 views); not tested in Safari, whose
+  automation needs an administrator's password: [web/README.md](../web/README.md) has a checklist to test it by
+  hand.
 
 ## OwlProgram: the upstream pull request (ESC1)
 

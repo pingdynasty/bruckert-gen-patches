@@ -985,3 +985,28 @@ Pythons and the device lock; the loop's vendored paths under `$LOOP_ROOT/vendor`
 `LOOP_ROOT` is set, and no committed tool defaults to a private directory. A tool that needs a missing source
 stops naming the variable to set; `make check` skips what needs them, saying why. Inside the loop the device
 lock is always `$LOOP_ROOT/.owl-device.lock`. `README.md` (Building).
+
+## D90. README's Building section is checked from a fresh clone before each release (2026-11-19)
+
+Proposed by task fresh-build (cycle 15), numbered by the Curator. Before a release, owl-gen-patches and
+OwlProgram `feature/bruckert` are cloned into a scratch directory (no prebuilt libraries, no `build/`), with
+`LOOP_ROOT` unset and only the variables README tells a reader to set, and README's Building section is followed
+word for word: `make libs` in OwlProgram, `make check`, both routes for OWL3, OWL2 and web, and
+`tools/native-render`. First checked on macOS (Homebrew tools), 2026-11-19; not yet on Linux. `README.md`
+(Building).
+
+## D91. The docs keep their decision history; README's key explains the loop's shortnames (2026-11-19)
+
+Proposed by task release-review (cycle 15), numbered by the Curator. The docs keep the ids of the development
+loop that built the repository (cycles, tasks, issue and backlog ids, ESC, PH, G and DEL shortnames) and are not
+rewritten for the release; README.md's "Decisions and mappings" section is the key to them, and says the issue
+tracker is not published. `README.md`, `docs/release.md`.
+
+## D92. The web test drives Chrome and Firefox; a browser is listed as tested only after a full run (2026-11-19)
+
+Proposed by task web-browsers (cycle 15), numbered by the Curator; builds on D88. `tools/webtest --browser
+firefox` runs the same in-page checks in headless Firefox over its built-in WebDriver BiDi (no geckodriver),
+served and driven on 127.0.0.1 only. Chrome stays the default, since only Chrome has a fake audio output
+(`--disable-audio-output`); a Firefox run plays into the host's sound device at volume 0 and needs a working
+output. A browser is listed as tested in `web/README.md` (Browsers tested) only after a full `tools/webtest` run
+on every view, or, for Safari, the hand checklist there. `tools/webtest`, `web/README.md`.

@@ -162,8 +162,8 @@ of both routes ([web/README.md](web/README.md)). It must be served over http:
 
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
-then open http://127.0.0.1:8770/ and press **Play**. Tested in Chrome (`tools/webtest`, headless); Firefox and Safari
-are not tested yet.
+then open http://127.0.0.1:8770/ and press **Play**. Tested in Chrome and Firefox (`tools/webtest`, headless); Safari
+is not tested yet ([web/README.md](web/README.md), Browsers tested).
 
 ## Results
 
