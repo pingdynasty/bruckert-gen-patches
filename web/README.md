@@ -16,8 +16,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 
 | Browser | Version | How | Date | Result |
 |---|---|---|---|---|
-| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say) |
-| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome |
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19) |
 | Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
 
 To test Safari by hand (an operator, once):
@@ -60,25 +60,33 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
 - **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
-  desktop box), redrawn with no artwork copied, from these sources in
+  desktop box), the controls redrawn and the print copied, from these sources in
   [RebelTechnology/RebelTechnology](https://github.com/RebelTechnology/RebelTechnology) (commit f01210b):
   - positions in millimetres: the drill files `OwlModular/drawings/module.xml`, `Genius/drawings/Genius.xml`,
     `Witch/drawings/Witch.xml` and `Magus/drawings/Magus.xml`, checked against `OwlModularPanel.svg`,
     `Genius.svg` and `MagusEurorack.svg`;
-  - the printed labels and line art: `OwlModular.svg` (the owl, the knob letters A-D, the jack labels, the drips
-    along the bottom), `GeniusMockup.svg` (the diamonds down the centre, the jack numbers and signal symbols),
-    `MagusEurorack.svg` (only the name, the line joining ports 17-20 and an X in each block of four: the Magus
-    prints no port numbers or encoder names) and `Witch.svg`. `OwlModularLabels.svg` and `MagusEuroLabels.svg`
-    are sticker sheets (logo, name, barcode), not panel labels;
-  - the colours, knob caps and fonts, which the line drawings do not give: the product photos on
+  - the print (issues c8bd79e7, 7f75ef99), copied as outlined paths into `panel-art.js` by
+    [scripts/panel-art.py](../scripts/panel-art.py) (Rebel Technology's files are the operator's, published here
+    under GPLv3; no font is committed): the logo, `drawings/RebelTechnologyLogo.svg`, on the Modular, Genius,
+    Witch and Magus where each panel file puts it; `OwlModular.svg` (the owl, the drips, the knob letters A-D and
+    the jack labels); `GeniusMockup.svg` (the diamonds down the centre, the signal symbols; its labels are text in
+    the file, so the page sets them in its font, Helvetica, and redraws its name, Caviar Dreams, as strokes);
+    `Magus/designs/MagusEurorack.svg` (the name, the line joining ports 17-20, an X in each block of four: the
+    Magus prints no port numbers or encoder names) and `Magus/designs/Magus.svg` (the web of lines: the desktop
+    panel prints it whole, as its photo shows; the Eurorack file clips it to the holes); and for the Witch
+    [witch.rebeltech.org](https://witch.rebeltech.org/) `img/WitchSubTract.svg` (fetched 2026-11-19: its name,
+    labels, jack symbols and web, outlined; the repo's `Witch.svg` has its labels as text only).
+    `OwlModularLabels.svg` and `MagusEuroLabels.svg` are sticker sheets (logo, name, barcode), not panel labels;
+  - the colours and knob caps, which the line drawings do not give: the product photos on
     [rebeltech.org](https://www.rebeltech.org/) (the Modular and Genius brushed aluminium with black print and
     white knobs; the Magus black with white print and white encoders);
   - the Witch, also [witch.rebeltech.org](https://witch.rebeltech.org/): its panel drawings
     (`img/WitchSubTract.svg` and the three like it), the photo `img/WitchProfile.jpg` (black knobs with a white
-    pointer, white translucent buttons, the hex-nut DC jack, the USB sockets, the web of lines) and
-    `instructions.html` (the takeover LEDs, the Mode functions).
+    pointer, white translucent buttons, the hex-nut DC jack, the USB sockets) and `instructions.html` (the
+    takeover LEDs, the Mode functions).
 
-  The Lich, which has no drawing there, is laid out after Befaco's
+  The Lich, which has no drawing there, keeps a neutral lettering (a system sans; its print is Befaco's, not
+  copied) and is laid out after Befaco's
   [Lich v1 user manual](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf) (Rev 12/2020; looked at, not copied
   or committed): its page 2 panel overview, measured, for the positions and relative sizes, the grey zones, the
   printed labels and scale rings, the lines from the CV attenuators to their jacks and the red output jacks on
