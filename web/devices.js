@@ -16,7 +16,7 @@
 //     img/WitchSubTract.svg). The Genius file holds its labels as text only: they are set here in its font,
 //     Helvetica (a system font), and its name (Caviar Dreams) is redrawn as strokes (geniusName).
 //     OwlModularLabels.svg and MagusEuroLabels.svg are sticker sheets (logo, name, barcode), not panel labels;
-//   - the colours, knob caps and fonts, which the line drawings do not give: the product photos on rebeltech.org
+//   - the colours and knob caps, which the line drawings do not give: the product photos on rebeltech.org
 //     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: black, white print,
 //     white encoders);
 //   - the Witch, also from witch.rebeltech.org (read 2026-11-18; issue 7909e08c): its panel drawings
