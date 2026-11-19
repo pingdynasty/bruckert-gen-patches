@@ -1098,3 +1098,44 @@ Proposed by task perf-research (cycle 17), numbered by the Curator; provisional.
 `FaustSource/faustmath.h` should map `floorf`, `ceilf`, `sqrtf`, `rintf` and `roundf` to `__builtin_*` on OWL3
 (single Cortex-M7 instructions instead of newlib calls under `-fno-builtin`), as a separate, minimal OwlProgram
 commit, once a Genius A/B confirms the gain (backlog 1ac4cde5, then 96648da9). Settled by that A/B.
+
+## D103. Graphical patching starts with self-patching on one device, then several, in one rack worklet (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch; backlog
+74b707e5, [patching.md](patching.md) section 3. Graphical patching on the web page (DEL6) starts with CV and gate
+self-patching on one device (phase 1), then several devices side by side (phase 2), on one cable model and a
+single "rack" AudioWorklet that holds every build (not one worklet per device): one AudioWorklet runs several
+OwlProgram web builds as independent instances, and audio between worklets costs a block per loop. Settled by
+the answer to ESC6 (c8c16bf7) when the phases are scheduled (backlog 6672c95a).
+
+## D104. A cable carries volts, and an input adds to its control's value as on the hardware (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
+[patching.md](patching.md) section 3. Each jack converts with its device's range (docs/devices.md); an input adds
+to its control: Lich and Modular knob + CV x attenuator, Genius encoder + CV + offset, Witch knob + CV x
+attenuation (D67), Magus encoder + CV. The ranges the docs lack (Genius CV and trigger levels, Modular CV in,
+Witch outputs, gate levels) are asked of the operator in ESC6. Settled with D103.
+
+## D105. Several cables into one input are summed, gates OR-ed (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
+[patching.md](patching.md) section 3, decision 2. As in gen~ and Voltage Modular, since the page has no mixer
+module to fall back on; the sum shows on the destination's second arc. Settled with D103.
+
+## D106. Like-to-like cables only in patching phases 1 and 2 (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
+[patching.md](patching.md) section 3, decision 3. CV to CV, gate to gate, audio to audio; audio to CV and CV to
+audio are optional in phase 3. Settled with D103.
+
+## D107. Patches are saved in the URL hash with a version, and today's links still load (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
+[patching.md](patching.md) section 3, "Saving in the URL hash". The hash gets `v=2` with the rack, the cables and
+the controls' values; a hash without `v` is read as today's. Settled with D103.
+
+## D108. Every device runs at block 128 in patching phase 1 (2026-11-19)
+
+Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
+[patching.md](patching.md) section 3, decision 4. As the page does now; each device's firmware default (32 on the
+Lich, Magus and Modular) is revisited with a CPU measurement in phase 2. Settled with D103.
