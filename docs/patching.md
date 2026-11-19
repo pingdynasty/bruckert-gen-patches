@@ -422,5 +422,5 @@ latency of loops; CPU.
 
 ### Not in the plan
 
-Polyphonic cables; MIDI cables (the builds take MIDI, `WEB_processMidi`, but only the Genius has a MIDI jack,
-which means nothing between two web builds); virtual utility modules (section 3, option C).
+Polyphonic cables; MIDI cables (the builds take MIDI, `WEB_processMidi`, but only the Genius and the OWL2 Magus have
+MIDI jacks, and a MIDI cable between two web builds is a feature of its own); virtual utility modules (section 3, option C).
