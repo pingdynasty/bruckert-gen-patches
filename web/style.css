@@ -70,22 +70,10 @@ td.best .cpu-bar { background: var(--accent); }
 .face { stroke: #000; stroke-width: .5; }
 .hole { fill: #07080a; stroke: rgba(255,255,255,.18); stroke-width: .3; }
 .dev-title { font: 600 4px var(--font); letter-spacing: .08em; }
-.dev-title.serif { font: 700 6px Georgia, "Times New Roman", serif; letter-spacing: .02em; }
-.dev-title.thin { font: 200 7px var(--font); letter-spacing: .04em; }
 .dev-brand { font: 700 2.3px var(--font); opacity: .85; }
 .tick { stroke: var(--ink); stroke-width: .3; opacity: .55; }
-.art { fill: none; stroke: var(--ink); stroke-width: .3; opacity: .55; }
-.art-fill { fill: rgba(255,255,255,.035); stroke: var(--ink); stroke-width: .25; opacity: .5; }
-.art-faint { fill: none; stroke: var(--ink); stroke-width: .25; opacity: .09; }
-.art-line { fill: none; stroke: var(--ink); stroke-width: .7; opacity: .6; }
-.sym { fill: none; stroke: var(--ink); stroke-width: .3; opacity: .8; }
 .usb { fill: #0b0c0e; stroke: #6b717a; stroke-width: .3; }
-.dc { fill: #2b2d31; stroke: #8b929c; stroke-width: .4; }
-/* the Witch (devices.js; witch.rebeltech.org, its photo): the web of lines, the printed symbols, the hex-nut DC
-   jack and the metal USB shells */
-.art-web { fill: none; stroke: var(--ink); stroke-width: .18; opacity: .2; }
-.sym-print { fill: none; stroke: var(--ink); stroke-width: .35; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
-.sym-dot { fill: var(--ink); opacity: .9; }
+/* the Witch (devices.js; witch.rebeltech.org, its photo): the hex-nut DC jack and the metal USB shells */
 .dc-nut { fill: #b7bbc1; stroke: #5d626a; stroke-width: .3; }
 .dc-ring { fill: #8d929a; stroke: #e4e6ea; stroke-width: .3; }
 .dc-hole { fill: #0b0c0e; }
@@ -93,9 +81,22 @@ td.best .cpu-bar { background: var(--accent); }
 .usb-shell { fill: #a7acb3; stroke: #5d626a; stroke-width: .3; }
 .usb-open { fill: #0b0c0e; }
 .usb-tongue { fill: #e9eaec; }
-.bold-print .dev-small { font-weight: 700; opacity: .95; }
 .led { fill: #3a1012; stroke: #000; stroke-width: .2; }
 .pot { opacity: .8; }
+/* the Rebel Technology print (panel-art.js: outlined from the panel files; devices.js draws it): the logo, the
+   letters (bold: stroked as printed; halo: a rim of the face's colour where they cross the line art), the line art
+   and the web of thin lines; the Genius labels in the panel's Helvetica, its name in thin strokes */
+.dev-logo { stroke: none; }
+.pa-print { fill: var(--ink); stroke: none; }
+.pa-print-bold { fill: var(--ink); stroke: var(--ink); stroke-linejoin: round; }
+.pa-print-halo { fill: var(--ink); stroke: var(--face, #000); paint-order: stroke; stroke-linejoin: round; }
+.pa-print-sym { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+.pa-art-line { fill: none; stroke: var(--ink); stroke-linecap: butt; }
+.pa-art-web { fill: none; stroke: var(--ink); opacity: .45; }
+svg[data-device="Witch"] .pa-art-web { opacity: .22; }
+.art-hit { fill: none; stroke: transparent; stroke-width: 2.5; }
+.print-name { fill: none; stroke: var(--ink); stroke-width: .3; stroke-linecap: butt; }
+.lettering-helvetica .dev-small { font-family: "Helvetica Neue", Helvetica, Arial, "Nimbus Sans", "Liberation Sans", sans-serif; opacity: 1; }
 /* the printed labels only: what a control drives is in the legend and tooltips, never on the panel */
 .dev-small { font: var(--small, 2.1px) var(--font); opacity: .85; }
 .knob, .encoder, .button { cursor: ns-resize; outline: none; }
