@@ -447,7 +447,8 @@ export function renderDevice(host, device, model, api) {
   }
   if (d.brand === "logo") {
     const [lx, ly, lw] = art.logo;
-    tip(el("path", { d: LOGO.d, class: "dev-logo", fill: d.ink, transform: `translate(${lx} ${ly}) scale(${lw / LOGO.w})` }, svg),
+    const halo = art.logoHalo ? { stroke: d.face, "stroke-width": (art.logoHalo * LOGO.w / lw).toFixed(2), "paint-order": "stroke" } : {};
+    tip(el("path", { d: LOGO.d, class: "dev-logo", fill: d.ink, ...halo, transform: `translate(${lx} ${ly}) scale(${lw / LOGO.w})` }, svg),
       "Rebel Technology");
   } else if (d.brand) {
     const b = el("text", { x: d.brand.x, y: d.brand.y, "text-anchor": "middle", class: "dev-brand", fill: d.ink,

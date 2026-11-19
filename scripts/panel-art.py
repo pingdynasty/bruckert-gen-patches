@@ -137,8 +137,10 @@ def magus(repo):
              "path4279", "path4281", "path4283"]
     (title,) = items(doc, ["g6686"], m, "print-halo")
     title["sw"] = round(stroke_width(doc, doc.ids["g9076"], m), 3)
-    return {"art": [*items(doc, lines, m, "art-line", "own"), title],
-            "logo": place(doc, ["g9696"], m)}
+    return {"art": [*items(desk, ["g4861"], dm, "art-web", "own"), *items(doc, lines, m, "art-line", "own"), title],
+            "logo": place(doc, ["g9696"], m),
+            # the logo's rim of the face's colour where the web crosses it (g9552, stroked under the letters)
+            "logoHalo": round(stroke_width(doc, doc.ids["path9554"], m), 3)}
 
 
 def witch(path):

@@ -86,7 +86,7 @@ td.best .cpu-bar { background: var(--accent); }
 /* the Rebel Technology print (panel-art.js: outlined from the panel files; devices.js draws it): the logo, the
    letters (bold: stroked as printed; halo: a rim of the face's colour where they cross the line art), the line art
    and the web of thin lines; the Genius labels in the panel's Helvetica, its name in thin strokes */
-.dev-logo { stroke: none; }
+.dev-logo { stroke-linejoin: round; }
 .pa-print { fill: var(--ink); stroke: none; }
 .pa-print-bold { fill: var(--ink); stroke: var(--ink); stroke-linejoin: round; }
 .pa-print-halo { fill: var(--ink); stroke: var(--face, #000); paint-order: stroke; stroke-linejoin: round; }
