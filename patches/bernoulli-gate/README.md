@@ -11,9 +11,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | probability | 0 .. 1 | 0.5 | 0 .. 1 |
-| B | trigmode | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
-| C | frequency | 0.1 .. 100 (log) | 1 | 0.1 .. 100 (log) |
+| Parameter A | probability | 0 .. 1 | 0.5 | 0 .. 1 |
+| Parameter B | trigmode | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| Parameter C | frequency | 0.1 .. 100 (log) | 1 | 0.1 .. 100 (log) |
 
 ## Builds
 
@@ -32,7 +32,7 @@ on the audio outputs, pulse A (out1) on the left and pulse B (out2) on the right
 outputs, A on PUSH and B on B2 (BUTTON_B) and B6 (BUTTON_F, the Witch's gate out 2, D54), for the trigger jacks; the latched state (out3, 0 = A, 1 = B) on
 output parameter F (`state>`), a CV. The trigger input is the left input (the export's one input), and the
 device's first button and gate in (issue a13e3dbd): the external trigger is a rising edge of in1 through 0.1
-or of `ButtonA` (`BUTTON_A`; `[OWL:B1]` on the Faust route, an export parameter added through MODEL_FIXES
+or of Button A (`BUTTON_A`; `[OWL:B1]` on the Faust route, an export parameter added through MODEL_FIXES
 "gen" that GenPatch maps by its name), instead of the port's every falling sample or upward zero crossing,
 which fire on an audio input's noise floor (params.json `"buttons"`, DESIGN.md Adaptations). trigmode,
 a menu the port compares with 0.5, is stepped (D39): two halves of the knob, menu2 / GEN_SCALE_INT, 2.

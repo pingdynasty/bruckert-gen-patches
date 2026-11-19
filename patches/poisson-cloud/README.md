@@ -11,11 +11,11 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| C | occurrences | 1 .. 1000 (log) | 16 | 1 .. 1000 (log) |
-| A | interval | 1 .. 30000 (log) | 250 | 1 .. 30000 (log) |
-| E | width | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
-| D | loop | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
-| B | jitter | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter C | occurrences | 1 .. 1000 (log) | 16 | 1 .. 1000 (log) |
+| Parameter A | interval | 1 .. 30000 (log) | 250 | 1 .. 30000 (log) |
+| Parameter E | width | 0.01 .. 0.99 | 0.5 | 0.01 .. 0.99 |
+| Parameter D | loop | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| Parameter B | jitter | 0 .. 1 | 0 | 0 .. 1 |
 
 ## Builds
 
@@ -33,8 +33,8 @@ Adaptation (G1, 2 in / 3 out to 2 / 2, D51, routing D49): the pulse stream (out1
 and on the gate output PUSH; the activity (out3, 1 while a burst runs) on the right and on output parameter G
 (`active>`); the counter (out2, 1..occurrences) on output parameter F as count / occurrences (`count>`, the
 burst's progress, 0..1). The start and stop triggers stay the left and right inputs, ORed with the device's
-buttons and gate ins (issue a13e3dbd): a rising edge of `ButtonA` (`BUTTON_A`) also starts a burst and
-`ButtonB` (`BUTTON_B`) held also stops it (`[OWL:B1]`, `[OWL:B2]` on the Faust route; export parameters added
+buttons and gate ins (issue a13e3dbd): a rising edge of Button A (`BUTTON_A`) also starts a burst and
+Button B (`BUTTON_B`) held also stops it (`[OWL:B1]`, `[OWL:B2]` on the Faust route; export parameters added
 through MODEL_FIXES "gen" that GenPatch maps by their names; params.json `"buttons"`). loop (0/1, compared with
 0.5) is stepped (D39, menu2 / GEN_SCALE_INT, 2); interval (1..30000 ms) gets a log taper by hand (D51: D4
 covers Hz parameters only; linear, the default 250 ms would sit at 0.8 % of the knob).

@@ -29,7 +29,7 @@ frequency has a log taper (D4): 1 Hz at a third of the travel, 10 Hz at two thir
 ## Inputs and outputs
 
 - The external trigger (trigmode external), two sources ORed: a rising edge of audio in 1 through 0.1 (-20
-  dBFS; a gate, a clock or a 0..1 phasor gives one trigger per rise), and a rising edge of `ButtonA`, the
+  dBFS; a gate, a clock or a 0..1 phasor gives one trigger per rise), and a rising edge of Button A, the
   first button (`BUTTON_A`, `[OWL:B1]`), which the devices' first gate input also sets: the Modular's
   pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1 (the Witch reads no
   gate input), the Lich's button 1 and gate in 1. The Magus has no buttons. A patch reads the buttons once per
@@ -98,7 +98,7 @@ the button 2 LED and audio out R, the state on CV out 1.
 | gate1> | PUSH | Push gate out + LED | Trigger out A | Gate out 1 | none (no gate out; pulse A on audio out L) | Gate out |
 | gate2> | B2 | none (pulse B on audio out R) | Trigger out B | Button 2 LED | none (no gate out; pulse B on audio out R) | Button 2 LED |
 | gate2f> | B6 | none (pulse B on audio out R) | none (on trigger out B) | Gate out 2 | none (no gate out; pulse B on audio out R) | none (on the button 2 LED) |
-| ButtonA | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; audio in 1 only) | Button 1 + gate in 1 |
+| Button A | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; audio in 1 only) | Button 1 + gate in 1 |
 
 The rows state> to gate2f> are the routed outputs (D49, D54): an output parameter or a gate output, and the
 jack it drives on each device. The last row is the button that triggers in external mode (issue a13e3dbd), and
@@ -113,7 +113,7 @@ the controls that set it.
   each, the default exact; `--ranges`: probability and frequency reach the Faust range on the Gen route).
 - frequency (0.1..100 Hz) has the D4 log taper. Ids in the port's order, which is already by importance (D3).
 - The external trigger (issue a13e3dbd, cycle 9; D68): a rising edge of audio in 1 through
-  0.1 (`in1 > 0.1` after `in1' <= 0.1`) ORed with a rising edge of the button `ButtonA` (`BUTTON_A`), on both
+  0.1 (`in1 > 0.1` after `in1' <= 0.1`) ORed with a rising edge of Button A (`BUTTON_A`), on both
   routes: `button("ButtonA [OWL:B1]")` on the Faust route, and on the Gen route a parameter `ButtonA` added
   to the export (MODEL_FIXES "gen", D47), which GenPatch maps to `BUTTON_A` by its name. The port's trigger,
   every falling sample or an upward zero crossing of in1, fires on about half the samples of an unpatched OWL

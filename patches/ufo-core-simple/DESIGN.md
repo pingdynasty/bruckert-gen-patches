@@ -32,7 +32,7 @@ freq has the D4 log taper (five decades), as ufo's: its default 1 Hz sits at 40%
 
 - Audio in 1, 2: not used (G1, D63). In the source in 1 is the frequency and in 6 the trigger, which an OWL
   would feed with audio; they are the parameters freq and trig, and in 2..5 (offsets on exp1, expc, oneshot and
-  shotnumbers) are 0. On both routes the trigger is also the first button (`ButtonA`, `[OWL:B1]`, `BUTTON_A`,
+  shotnumbers) are 0. On both routes the trigger is also the first button (Button A, `[OWL:B1]`, `BUTTON_A`,
   D68): the
   Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1, the
   Lich's button 1 and gate in 1. The Magus has no button; its port 9 (trig) takes a gate as 0-10 V CV (above
@@ -58,7 +58,7 @@ the Faust build is 50268 bytes (14.9K under 64K), the heap 100 bytes.
 Encoder 1 on freq and encoder 2 on exp1 at load, every other parameter by encoder select. CV A in goes to exp1
 and CV B in to expc, the first two names in alphabetical order (D11): CV over the curve; reassign CV A to freq
 on the assign page for CV over the rate. Button A and trigger in A restart the cycle or fire the one-shot.
-Measured on the Genius (v22.4.0, block 128, before the Gen route's ButtonA): 3% CPU on both routes.
+Measured on the Genius (v22.4.0, block 128, before the Gen route's Button A): 3% CPU on both routes.
 
 ### Witch
 
@@ -88,15 +88,15 @@ the cycle. oneshot free running.
 | shotnumbers | D | Knob + CV D | Encoder (select) | Knob 4 + CV in 4 | Port 4 (encoder 2, select) | Knob + CV D |
 | oneshot | E | none (default 0) | Encoder (select) | Knob 5 | Port 5 (encoder 3 at load) | none (default 0) |
 | trig | AA | none (default 0) | Encoder (select) | none (default 0) | Port 9 (encoder 1, select) | none (default 0) |
-| ButtonA | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; trig on port 9) | Button 1 + gate in 1 |
+| Button A | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; trig on port 9) | Button 1 + gate in 1 |
 
-ButtonA, the trigger button (`BUTTON_A`, both routes, D68), is not a parameter (no OWL parameter id).
+Button A, the trigger button (`BUTTON_A`, both routes, D68), is not a parameter (no OWL parameter id).
 
 ## Adaptations
 
 - 6 in / 1 out to 2 / 2 (G1, D63, as ufo's D46): freq and trig replace inputs 1 and 6, on both routes; the
-  trigger is the larger of trig and the first button, ButtonA (D68, issue ff2d6b1a: the Faust route's
-  `button("ButtonA [OWL:B1]")`, the Gen route's export parameter ButtonA, which GenPatch maps to BUTTON_A). Inputs 2..5 are 0, the audio inputs are not read, and out 2
+  trigger is the larger of trig and the first button, Button A (D68, issue ff2d6b1a: the Faust route's
+  `button("ButtonA [OWL:B1]")`, the Gen route's export parameter `ButtonA`, which GenPatch maps to `BUTTON_A`). Inputs 2..5 are 0, the audio inputs are not read, and out 2
   repeats out 1. The Gen export is edited by hand for it (D47): no input read, a second output, every parameter
   with the Faust port's range instead of the 0..1 the export gives a parameter declared without one.
 - oneshot, which the core selects with int(oneshot + 1), is stepped (D39): two halves of the knob, `menu2` /
@@ -107,11 +107,11 @@ ButtonA, the trigger button (`BUTTON_A`, both routes, D68), is not a parameter (
 ## Route
 
 **Faust** (D66). The routes are bit-exact in float32 (`results/native.md`, both patched sources; also in the
-one-shot and at 1000 Hz, README, and with ButtonA held, one-shot, 7 Hz), cost 5.1 (Faust) against 8.6 (Gen)
+one-shot and at 1000 Hz, README, and with Button A held, one-shot, 7 Hz), cost 5.1 (Faust) against 8.6 (Gen)
 ns/sample on the host (2026-11-18) and 3% CPU each on the Genius (v22.4.0, block 128, `results/device-genius.md`,
-before the Gen route's ButtonA). Both fit every platform: Faust 50268 bytes on OWL1 and OWL2 and 48940 on OWL3,
+before the Gen route's Button A). Both fit every platform: Faust 50268 bytes on OWL1 and OWL2 and 48940 on OWL3,
 Gen 20588 and 18812 (limits 64K, 144K, 512K); the heap is 100 and 396 bytes. D66 chose Faust for the trigger, as
 D48 for ufo, which only the Faust route put on the first button; since D79 (issue ff2d6b1a) both routes read
-ButtonA, the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's and Lich's
+Button A, the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's and Lich's
 button 1, so the trigger no longer decides. Faust is kept: the cheaper on the host, the same on the Genius, and
 the route the web page and device rows already use.

@@ -36,7 +36,7 @@ export dereferenced twelve input pointers where GenPatch gives two (D72).
 | trig | AG | 0 .. 1 | | 0 | linear | the trigger (audio in 12 in the source, G1): a rising edge above 0.5 restarts the cycle |
 
 freq has a log taper (D4): 1 Hz at 40% of the travel, 10 Hz at 60%, 100 Hz at 80%. On both routes the trigger
-is also the first button (`ButtonA`, `[OWL:B1]`: `BUTTON_A`; D73): the trigger is the larger of the button and
+is also the first button (Button A, `[OWL:B1]`: `BUTTON_A`; D73): the trigger is the larger of the button and
 trig, read once per block (up to 2.7 ms late at block 128).
 
 ## Inputs and outputs
@@ -110,20 +110,20 @@ cycle. The rest at their defaults.
 | invert | AE | none (default 0) | Encoder (select) | none (default 0) | Port 13 (encoder 3, select) | none (default 0) |
 | unipolar | AF | none (default 0) | Encoder (select) | none (default 0) | Port 14 (encoder 3, select) | none (default 0) |
 | trig | AG | none (default 0) | Encoder (select) | none (default 0) | Port 15 (encoder 4, select) | none (default 0) |
-| ButtonA | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; trig on port 15) | Button 1 + gate in 1 |
+| Button A | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; trig on port 15) | Button 1 + gate in 1 |
 
-ButtonA, the trigger button (`BUTTON_A`, both routes, D73), is not a parameter (no OWL parameter id).
+Button A, the trigger button (`BUTTON_A`, both routes, D73), is not a parameter (no OWL parameter id).
 
 ## Adaptations
 
 - 12 in / 1 out to 2 / 2 (G1, D72, as ufo's D46 and ufo-core-simple's D63): in1 (the frequency) and in12 (the
   trigger) become the parameters freq (0.01..1000 Hz, default 1, log, D4) and trig (0/1), on both routes; in2..in11
   are 0; the audio inputs are not read, and out 2 repeats out 1.
-- The trigger is the larger of trig and the first button, ButtonA (D73): the Faust route's
-  `button("ButtonA [OWL:B1]")`, on the Gen route an export parameter ButtonA, which GenPatch maps to BUTTON_A by
+- The trigger is the larger of trig and the first button, Button A (D73): the Faust route's
+  `button("ButtonA [OWL:B1]")`, on the Gen route an export parameter `ButtonA`, which GenPatch maps to `BUTTON_A` by
   its name (as D68's bernoulli-gate and poisson-cloud).
 - The Gen export is edited by hand (D47, `scripts/prepare-patch.py` MODEL_FIXES "gen", ufo's edits): no input
-  read (it dereferenced 12 input pointers), a second output, the two parameters and ButtonA, and every parameter
+  read (it dereferenced 12 input pointers), a second output, the two parameters and Button A, and every parameter
   clamped to the Faust range instead of the 0..1 the export gives a parameter declared without one.
 - The menus lfosel, oneshot, invert and unipolar, chosen by int(x + 1), are stepped (D39): `menu6` and `menu2` on
   the Faust route, `GEN_SCALE_INT` 6 and 2 on the Gen route (`tools/native/check-steps.py ufo-core --ranges`:

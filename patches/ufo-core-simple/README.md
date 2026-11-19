@@ -11,12 +11,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| B | exp1 | 0.1 .. 20 | 1 | 0.1 .. 20 |
-| C | expc | 0 .. 4 | 1 | 0 .. 4 |
-| E | oneshot | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
-| D | shotnumbers | 0 .. 128 | 1 | 0 .. 128 |
-| A | freq | 0.01 .. 1000 (log) | 1 | 0.01 .. 1000 (log) |
-| AA | trig | 0 .. 1 | 0 | 0 .. 1 |
+| Parameter B | exp1 | 0.1 .. 20 | 1 | 0.1 .. 20 |
+| Parameter C | expc | 0 .. 4 | 1 | 0 .. 4 |
+| Parameter E | oneshot | 0 .. 1 (2 steps) | 0 | 0 .. 1 (2 steps) |
+| Parameter D | shotnumbers | 0 .. 128 | 1 | 0 .. 128 |
+| Parameter A | freq | 0.01 .. 1000 (log) | 1 | 0.01 .. 1000 (log) |
+| Parameter AA | trig | 0 .. 1 | 0 | 0 .. 1 |
 
 ## Builds
 
@@ -35,8 +35,8 @@ phase core. Its frequency (in1) and its trigger (in6, a rising edge above 0.5 re
 one-shot) are control signals an OWL would feed with audio, so they become the parameters freq (0.01..1000 Hz,
 default 1 Hz, the D4 log taper, as ufo's) and trig (0/1), on both routes; the trigger is also
 the first button (`[OWL:B1]`: the pushbutton, or the gate / trigger in where a device has one) on both routes (D68,
-issue ff2d6b1a): the Faust route's `button("ButtonA [OWL:B1]")`, the Gen route's export parameter ButtonA, which
-GenPatch maps to BUTTON_A by its name; the trigger is the larger of trig and the button. in2..in5 add to exp1, expc, oneshot and
+issue ff2d6b1a): the Faust route's `button("ButtonA [OWL:B1]")`, the Gen route's export parameter `ButtonA`, which
+GenPatch maps to `BUTTON_A` by its name; the trigger is the larger of trig and the button. in2..in5 add to exp1, expc, oneshot and
 shotnumbers in the port; they are 0 here, and the knobs give each parameter its whole range. The audio inputs are
 not read; out 1 and out 2 both carry the phase. oneshot is stepped (D39, menu2 / GEN_SCALE_INT, 2): the core
 selects with int(oneshot + 1), which a 12-bit knob never takes to the one-shot mode. The ids by importance: freq A,

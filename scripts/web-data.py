@@ -18,7 +18,8 @@ delete web/patches/*.js). Nothing about a model is written by hand: for each one
 An adapted model also gets its routed outputs (params.json "outputs" and the output rows of docs/mappings.md,
 D54, D56: `outputs`, each with its jack per device, and `audio`, the port outputs on left and right); a model
 that reads the device buttons its `buttons` (params.json "buttons" and the button rows of docs/mappings.md,
-issue a13e3dbd: each with its control per device, and its kind, BUTTON_KINDS: trigger, reset or stop). It
+issue a13e3dbd: each with its control per device, and its kind, BUTTON_KINDS: trigger, reset or stop; named
+"Button A" ..., as the page shows it, with GenPatch's name ButtonA ... as "param", issue 2470592c). It
 copies the two web builds (the patch as the device runs it, compiled to JavaScript by emscripten) into
 web/patches/. The control strings of docs/mappings.md are parsed into structured controls (CONTROL_FORMS);
 an unknown form is an error, so a new kind of mapping needs a rule here and a drawing in web/devices.js.
@@ -304,7 +305,9 @@ def model_buttons(model, pj, rows):
         kind = BUTTON_KINDS.get(model, {}).get(b["name"])
         if kind not in ("trigger", "reset", "stop"):
             raise SystemExit(f"web-data: {model}: button {b['name']} has no kind in BUTTON_KINDS (trigger, reset, stop)")
-        e = {"name": b["name"], "id": bid, "button": 4 + "ABCD".index(bid[-1]), "kind": kind, "devices": {}}
+        # the readable name the page shows, "Button A" (issue 2470592c); "param" is GenPatch's name, ButtonA
+        e = {"name": "Button " + bid[-1], "param": b["name"], "id": bid, "button": 4 + "ABCD".index(bid[-1]),
+             "kind": kind, "devices": {}}
         for d in DEVICES:
             got = [r for r in rows.get(d, []) if r[0] == model and r[1] == b["name"]]
             if len(got) != 1 or got[0][2] != bid:
@@ -312,7 +315,7 @@ def model_buttons(model, pj, rows):
             e["devices"][d] = got[0][3]
         out.append(e)
     for d in DEVICES:
-        extra = sorted({r[1] for r in rows.get(d, []) if r[0] == model} - {b["name"] for b in out})
+        extra = sorted({r[1] for r in rows.get(d, []) if r[0] == model} - {b["param"] for b in out})
         if extra:
             raise SystemExit(f"web-data: {model} on {d}: mappings.md has buttons {extra} that params.json does not list")
     return out

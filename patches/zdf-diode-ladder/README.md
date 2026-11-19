@@ -11,11 +11,11 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | cutoff | 20 .. 20000 (log) | 1200 | 20 .. 20000 (log) |
-| B | resonance | 0 .. 1.2 | 0.75 | 0 .. 1.2 |
-| C | drive | 0 .. 100 | 20 | 0 .. 100 |
-| D | env_mod | -100 .. 100 | 0 | -100 .. 100 |
-| E | accent | 0 .. 100 | 0 | 0 .. 100 |
+| Parameter A | cutoff | 20 .. 20000 (log) | 1200 | 20 .. 20000 (log) |
+| Parameter B | resonance | 0 .. 1.2 | 0.75 | 0 .. 1.2 |
+| Parameter C | drive | 0 .. 100 | 20 | 0 .. 100 |
+| Parameter D | env_mod | -100 .. 100 | 0 | -100 .. 100 |
+| Parameter E | accent | 0 .. 100 | 0 | 0 .. 100 |
 
 ## Builds
 

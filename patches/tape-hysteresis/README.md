@@ -11,13 +11,13 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 | OWL | name | Faust range | Faust default | Gen range |
 |---|---|---|---|---|
-| A | drive | 0 .. 100 | 40 | 0 .. 100 |
-| B | bias | 0 .. 100 | 50 | 0 .. 100 |
-| C | coercivity | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
-| AA | remanence | 0 .. 1 | 0.25 | 0 .. 1 |
-| AB | speed_khz | 4 .. 20 | 15 | 4 .. 20 |
-| E | mix_pct | 0 .. 100 | 100 | 0 .. 100 |
-| D | gainout | -24 .. 12 | 0 | -24 .. 12 |
+| Parameter A | drive | 0 .. 100 | 40 | 0 .. 100 |
+| Parameter B | bias | 0 .. 100 | 50 | 0 .. 100 |
+| Parameter C | coercivity | 0.01 .. 1 | 0.3 | 0.01 .. 1 |
+| Parameter AA | remanence | 0 .. 1 | 0.25 | 0 .. 1 |
+| Parameter AB | speed_khz | 4 .. 20 | 15 | 4 .. 20 |
+| Parameter E | mix_pct | 0 .. 100 | 100 | 0 .. 100 |
+| Parameter D | gainout | -24 .. 12 | 0 | -24 .. 12 |
 
 ## Builds
 

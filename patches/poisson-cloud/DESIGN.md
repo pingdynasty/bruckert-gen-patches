@@ -31,10 +31,10 @@ interval and occurrences have log tapers (D51, D53): 250 ms at 54% of the travel
 ## Inputs and outputs
 
 - Start: audio in 1 above 0.1 (while it stays high the burst restarts at every sample), ORed with a rising
-  edge of `ButtonA`, the first button (`BUTTON_A`, `[OWL:B1]`), which the devices' first gate input also
+  edge of Button A, the first button (`BUTTON_A`, `[OWL:B1]`), which the devices' first gate input also
   sets: the Modular's pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1,
   the Lich's button 1 and gate in 1. The button starts a burst once per press, however long it is held, so a
-  gate of any length is a clean start. Stop: audio in 2 above 0.1, ORed with `ButtonB` (`BUTTON_B`, `[OWL:B2]`)
+  gate of any length is a clean start. Stop: audio in 2 above 0.1, ORed with Button B (`BUTTON_B`, `[OWL:B2]`)
   while it is high: the Genius's button B and trigger in B, the Witch's button 2, the Lich's button 2 and gate
   in 2 (issue a13e3dbd). Nothing runs until a start: with no input the model is silent until a button press or
   a trigger (with loop on, one start runs forever). The Magus has no buttons, so there the triggers are the
@@ -102,11 +102,11 @@ the activity on CV out 2.
 | count> | F | none (no CV out) | CV A out | CV out 1 | Port 6 (output) | CV out 1 |
 | active> | G | none (no CV out; activity on audio out R) | CV B out | CV out 2 | Port 7 (output) | CV out 2 |
 | gate1> | PUSH | Push gate out + LED | Trigger out A | Gate out 1 | none (no gate out; pulses on audio out L) | Gate out |
-| ButtonA | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; start on audio in 1) | Button 1 + gate in 1 |
-| ButtonB | B2 | none (one button; stop on audio in 2) | Button B + trigger in B | Button 2 | none (no buttons; stop on audio in 2) | Button 2 + gate in 2 |
+| Button A | B1 | Pushbutton + push gate in | Button A + trigger in A | Button 1 | none (no buttons; start on audio in 1) | Button 1 + gate in 1 |
+| Button B | B2 | none (one button; stop on audio in 2) | Button B + trigger in B | Button 2 | none (no buttons; stop on audio in 2) | Button 2 + gate in 2 |
 
 The rows count> to gate1> are the routed outputs (D49, D54): an output parameter or a gate output, and the jack
-it drives on each device. The last two are the buttons that start (ButtonA) and stop (ButtonB) a burst (issue
+it drives on each device. The last two are the buttons that start (Button A) and stop (Button B) a burst (issue
 a13e3dbd), and the controls that set them.
 
 ## Adaptations
@@ -114,8 +114,8 @@ a13e3dbd), and the controls that set them.
 - 2 in / 3 out to 2 / 2 (G1, D51, routing D49): the pulses on out L and PUSH, the activity on out R and G, the
   counter on F divided by occurrences. The start and stop triggers stay the audio inputs, with the buttons
   ORed in (below).
-- The buttons (issue a13e3dbd, cycle 9; D68): a rising edge of `ButtonA` (`BUTTON_A`) also
-  starts a burst, and `ButtonB` (`BUTTON_B`) held also stops it, on both routes: `button("ButtonA [OWL:B1]")`
+- The buttons (issue a13e3dbd, cycle 9; D68): a rising edge of Button A (`BUTTON_A`) also
+  starts a burst, and Button B (`BUTTON_B`) held also stops it, on both routes: `button("ButtonA [OWL:B1]")`
   and `button("ButtonB [OWL:B2]")` on the Faust route, and on the Gen route the parameters `ButtonA` and
   `ButtonB` added to the export (MODEL_FIXES "gen", D47), which GenPatch maps to the buttons by their names.
   The start is an edge, not the level as for audio in 1, so that a held button or a long gate does not

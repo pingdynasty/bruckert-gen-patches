@@ -10,6 +10,11 @@
 //     patch (WEB_getParameter, read back from the worklet) takes the new value, and a double-click restores
 //     the default; a view where the model has no mapped control (waveguide-string on the Modular, D36) is
 //     recorded as such, not as a failure;
+//   - the tables are in the order of the OwlProgram ids (A..H, AA..AH, BA..BH, CA..CH, DA..DH, then the buttons
+//     by number) with readable ids (Parameter AA, Button A, Pushbutton; web/names.js, issue 2470592c), and every
+//     parameter's Value is an up-down control: for the first mapped parameter and the first one the device has
+//     no control for, arrow keys, shift, the wheel and a drag move it by the knobs' steps, the patch takes the
+//     new value, the drawing follows (the mapped one), and a double-click restores the default;
 //   - the audio runs and the output peak over `--seconds` (default 1) is above -80 dBFS, on the bass loop
 //     (the phase ramp for curvature-shaper, the clock for the trigger-driven bernoulli-gate and poisson-cloud);
 //   - an adapted model's output parameters (data: outputs) register with their names, and its outputs table
@@ -20,7 +25,8 @@
 //     2fa19418): a trigger button (bernoulli-gate, poisson-cloud) fires the model, silent before with the input
 //     silent; a reset button (ufo, ufo-core, ufo-core-simple: free-running LFOs) restarts the phase: with the
 //     LFO stopped half a cycle from its start (freq at 1 Hz, then its minimum) the output is quiet without a
-//     press and jumps on the press;
+//     press and jumps on the press; and, on every device, also one without the button, holding the button's
+//     State in the buttons table does the same (Space held presses it too, its release lets go);
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -382,6 +388,31 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   out.title = svg.getAttribute("aria-label");
   out.controls = svg.querySelectorAll("g.knob, g.encoder, g.button, g.jack, g.port").length;
   out.mapped = Object.values(s.model.devices[${JSON.stringify(dev)}]).filter((c) => c.kind !== "none").length;
+  // the tables in the order of the OwlProgram ids, with readable names (issue 2470592c): the parameters A..H,
+  // AA..AH, BA..BH, CA..CH, DA..DH ("Parameter AA"), then the buttons by number ("Pushbutton" 1, "Button A" 4..)
+  const L = "ABCDEFGH";
+  const idKey = (t) => {
+    let m = /^Parameter ([A-H])$/.exec(t);
+    if (m) return L.indexOf(m[1]);
+    m = /^Parameter ([A-D])([A-H])$/.exec(t);
+    if (m) return 8 * (1 + "ABCD".indexOf(m[1])) + L.indexOf(m[2]);
+    if (t === "Pushbutton") return 101;
+    m = /^Button ([A-H])$/.exec(t);
+    return m ? 104 + L.indexOf(m[1]) : null;
+  };
+  const owlId = (id) => id.startsWith("PARAMETER_") ? id.slice(10) : id;
+  for (const [tbody, items] of [["mapping", s.model.parameters], ["buttons", s.model.buttons || []], ["outputs", s.model.outputs || []]]) {
+    const rows = [...document.getElementById(tbody).children], keys = rows.map((tr) => idKey(tr.children[1].textContent));
+    if (rows.length !== items.length) out.problems.push(tbody + " table: " + rows.length + " rows, the data has " + items.length);
+    rows.forEach((tr, i) => {
+      const it = tbody === "mapping" ? items.find((p) => p.pid === +tr.dataset.pid) : items[+tr.dataset.index];
+      const want = it && (tbody === "mapping" ? idKey("Parameter " + it.id) : idKey(it.id === "PUSHBUTTON" ? "Pushbutton"
+        : it.id.startsWith("BUTTON_") ? "Button " + it.id.slice(7) : "Parameter " + owlId(it.id)));
+      if (keys[i] === null) out.problems.push(tbody + " table: id " + tr.children[1].textContent + " is not a readable OwlProgram id");
+      else if (keys[i] !== want) out.problems.push(tbody + " table: row " + tr.children[0].textContent + " shows " + tr.children[1].textContent + ", the data has " + (it && it.id));
+      if (i && keys[i] !== null && keys[i - 1] !== null && keys[i] < keys[i - 1]) out.problems.push(tbody + " table: " + tr.children[1].textContent + " after " + rows[i - 1].children[1].textContent);
+    });
+  }
   // the first control that drives a parameter (a knob, or an encoder; the Magus selector R only selects)
   const ctl = [...svg.querySelectorAll("g.knob:not(.unmapped), g.encoder:not(.unmapped)")]
     .find((g) => !(g.querySelector("title") || {}).textContent.startsWith("Encoder R:"));
@@ -413,6 +444,55 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       out.restored = s.values[pid];
     }
   }
+  // the parameters table (issue 2470592c): every Value is an up-down control; for the first mapped parameter
+  // and the first this device has no control for, ten arrow keys on its Value move it by 0.1 and the patch
+  // takes the new value, shift moves it finely (0.002), the wheel by 0.01, a drag of 15 px by 0.1, a
+  // double-click restores the default, and for the mapped one the drawing follows (its control's tooltip)
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const pos = (p, x) => (p.scale === "log" && p.min > 0 && p.max > p.min) ? Math.log(x / p.min) / Math.log(p.max / p.min)
+    : (p.max === p.min ? 0 : (x - p.min) / (p.max - p.min));
+  const trs = [...document.getElementById("mapping").children];
+  const notCtl = trs.filter((tr) => tr.lastChild.getAttribute("role") !== "slider" || tr.lastChild.tabIndex !== 0);
+  if (notCtl.length) out.problems.push("the parameters table: " + notCtl.length + " Values are not up-down controls");
+  const drawnText = () => [...svg.querySelectorAll("g.knob title, g.encoder title")].map((t) => t.textContent).join("|");
+  const picks = [trs.find((tr) => !tr.classList.contains("none")), trs.find((tr) => tr.classList.contains("none"))].filter(Boolean);
+  out.table_set = [];
+  for (const tr of picks) {
+    const td = tr.lastChild, p = s.model.parameters.find((q) => q.pid === +tr.dataset.pid), mapped = !tr.classList.contains("none");
+    if (notCtl.includes(tr)) continue;
+    const near = (a, b) => Math.abs(a - b) < 1e-6, bad = (m) => out.problems.push("table Value " + p.name + ": " + m);
+    const dflt = clamp(pos(p, p.init)), before = s.values[p.pid], drawn = drawnText(), text = td.textContent;
+    const dir = before >= 0.5 ? -1 : 1;
+    const key = (k, shiftKey = false) => td.dispatchEvent(new KeyboardEvent("keydown", { key: k, shiftKey, bubbles: true, cancelable: true }));
+    td.focus();
+    for (let i = 0; i < 10; i++) key(dir > 0 ? "ArrowUp" : "ArrowDown");
+    const want = s.values[p.pid];
+    if (!near(want, before + dir * 0.1)) bad("ten arrow keys moved it from " + before + " to " + want + ", not by 0.1");
+    if (td.textContent === text) bad("the value shown did not change (" + text + ")");
+    let got = null;
+    const t0 = Date.now();
+    while (Date.now() - t0 < 2000) {
+      await sleep(60);
+      const m = window.__wt.meter;
+      if (m && Math.abs(m.values[p.pid] - want) <= 1 / 4096 + 1e-6) { got = m.values[p.pid]; break; }
+    }
+    if (got === null) bad("the patch did not take the new value " + want.toFixed(4) + " (reads " + (window.__wt.meter ? window.__wt.meter.values[p.pid] : "nothing") + ")");
+    const followed = drawnText() !== drawn;
+    if (mapped && drawn.includes(": " + p.name + " ") && !followed) bad("the drawing did not follow (its control still says " + drawn + ")");
+    key(dir > 0 ? "ArrowUp" : "ArrowDown", true);
+    if (!near(s.values[p.pid], want + dir * 0.002)) bad("shift and an arrow key moved it to " + s.values[p.pid] + ", not by 0.002");
+    key(dir > 0 ? "ArrowDown" : "ArrowUp", true);
+    td.dispatchEvent(new WheelEvent("wheel", { deltaY: -dir * 100, bubbles: true, cancelable: true }));
+    if (!near(s.values[p.pid], want + dir * 0.01)) bad("the wheel moved it to " + s.values[p.pid] + ", not by 0.01");
+    td.dispatchEvent(new WheelEvent("wheel", { deltaY: dir * 100, bubbles: true, cancelable: true }));
+    td.dispatchEvent(new PointerEvent("pointerdown", { clientY: 300, pointerId: 7, bubbles: true, cancelable: true }));
+    td.dispatchEvent(new PointerEvent("pointermove", { clientY: 300 - dir * 15, pointerId: 7, bubbles: true }));
+    td.dispatchEvent(new PointerEvent("pointerup", { clientY: 300 - dir * 15, pointerId: 7, bubbles: true }));
+    if (!near(s.values[p.pid], want + dir * 0.1)) bad("a drag of 15 px moved it to " + s.values[p.pid] + ", not by 0.1");
+    td.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    if (!near(s.values[p.pid], dflt)) bad("double-click did not restore the default " + dflt + " (" + s.values[p.pid] + ")");
+    out.table_set.push({ param: p.name, mapped, from: before, to: want, patch: got, drawing_followed: followed });
+  }
   window.__wt.peak = 0;
   // an adapted model's outputs table (D56): a row per routed output with its jack on this device, its value
   // read from the build while the audio runs (seen: an output parameter above 0, or a gate on, at any read)
@@ -420,17 +500,17 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   const t1 = Date.now();
   while (Date.now() - t1 < ${Math.round(seconds * 1000)}) {
     await sleep(25);
-    [...document.getElementById("outputs").children].forEach((tr, i) => {
-      const v = tr.lastChild.textContent;
-      if (outs[i] && v && v !== "off" && +v !== 0) seen.add(outs[i].name);
-    });
+    for (const tr of document.getElementById("outputs").children) {
+      const v = tr.lastChild.textContent, o = outs[+tr.dataset.index];
+      if (o && v && v !== "off" && +v !== 0) seen.add(o.name);
+    }
   }
   if (outs.length) {
     const rows = [...document.getElementById("outputs").children];
     if (document.getElementById("outputsBox").hidden) out.problems.push("the outputs table is hidden");
     if (rows.length !== outs.length) out.problems.push(rows.length + " output rows, the data has " + outs.length);
     rows.forEach((tr, i) => {
-      const o = outs[i], jack = o && o.devices[${JSON.stringify(dev)}];
+      const o = outs[+tr.dataset.index], jack = o && o.devices[${JSON.stringify(dev)}];
       if (o && tr.children[2].textContent !== jack) out.problems.push(o.name + ": jack " + tr.children[2].textContent + ", the data says " + jack);
       if (!tr.lastChild.textContent) out.problems.push((o ? o.name : i) + ": no value shown");
     });
@@ -457,9 +537,9 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     const rows = [...document.getElementById("buttons").children];
     if (document.getElementById("buttonsBox").hidden) out.problems.push("the buttons table is hidden");
     if (rows.length !== bs.length) out.problems.push(rows.length + " button rows, the data has " + bs.length);
-    rows.forEach((tr, i) => {
-      const want = bs[i] && bs[i].devices[${JSON.stringify(dev)}];
-      if (bs[i] && tr.children[2].textContent !== want) out.problems.push(bs[i].name + ": control " + tr.children[2].textContent + ", the data says " + want);
+    rows.forEach((tr) => {
+      const b = bs[+tr.dataset.index], want = b && b.devices[${JSON.stringify(dev)}];
+      if (b && tr.children[2].textContent !== want) out.problems.push(b.name + ": control " + tr.children[2].textContent + ", the data says " + want);
     });
     // the note says what a press does by the button's kind (D88), for the buttons this device has
     const note = document.getElementById("buttonsNote").textContent;
@@ -469,13 +549,29 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       if (!note.includes(b.name + " " + (DOES[b.kind] || "?"))) out.problems.push("the buttons note does not say " + b.name + " " + (DOES[b.kind] || b.kind) + ": " + note);
     }
     const first = bs.find((b) => b.id === "BUTTON_A");
-    if (first && !first.devices[${JSON.stringify(dev)}].startsWith("none")) {
-      const g = [...svg.querySelectorAll("g.button")].find((x) => ((x.querySelector("title") || {}).textContent || "").includes("BUTTON_A"));
-      if (!g) out.problems.push("no button of the drawing presses BUTTON_A");
-      else if (first.kind !== "trigger" && first.kind !== "reset") {
+    if (first) {
+      const D = ${JSON.stringify(dev)}, onDev = !first.devices[D].startsWith("none");
+      const g = onDev ? [...svg.querySelectorAll("g.button")].find((x) => /OwlProgram .*\\bButton A\\b/.test((x.querySelector("title") || {}).textContent || "")) : null;
+      if (onDev && !g) out.problems.push("no button of the drawing presses Button A (BUTTON_A)");
+      // the buttons table's State (issue 2470592c): a held button on every device, also one without the button
+      const hold = () => { const tr = [...document.getElementById("buttons").children].find((x) => +x.dataset.index === bs.indexOf(first)); return tr && tr.lastChild.querySelector("button.hold"); };
+      if (!hold()) out.problems.push("the buttons table has no State button for " + first.name);
+      else {
+        // the keyboard: Space held presses it, its release lets go
+        const b = hold(), bit = 1 << first.button;
+        b.focus();
+        b.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true }));
+        const kd = { held: (s.held & bit) !== 0, shown: b.textContent, aria: b.getAttribute("aria-pressed") };
+        b.dispatchEvent(new KeyboardEvent("keyup", { key: " ", bubbles: true, cancelable: true }));
+        if (!kd.held || kd.shown !== "pressed" || kd.aria !== "true") out.problems.push("button test: Space on the table's " + first.name + " did not press it (" + JSON.stringify(kd) + ")");
+        if ((s.held & bit) !== 0) out.problems.push("button test: the table's " + first.name + " stays pressed after Space is let go");
+        await sleep(150);
+      }
+      const ways = [...(g ? [["drawing", () => g]] : []), ...(hold() ? [["table", hold]] : [])];
+      if (first.kind !== "trigger" && first.kind !== "reset") {
         out.problems.push("button test: " + first.name + " has kind " + first.kind + ", not trigger or reset");
-      } else {
-        const port = s.node.port, what = first.devices[${JSON.stringify(dev)}];
+      } else for (const [how, target] of ways) {
+        const port = s.node.port, what = how === "table" ? "the table's " + first.name : first.devices[D];
         // the audio clock, not the page's: a press lands at the next block, and a lagging render stays in step
         const until = async (t) => { const t0 = Date.now(); while (s.ctx.currentTime < t && Date.now() - t0 < 5000) await sleep(10); };
         port.postMessage({ type: "source", kind: "silence" });
@@ -511,24 +607,28 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
         await sleep(60); // the meter message of the window's last block
         const quiet = window.__wt.peak;
         window.__wt.peak = 0;
-        g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        const t = target();
+        t.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true }));
         await sleep(200);
-        const shown = (rows[bs.indexOf(first)] || { lastChild: {} }).lastChild.textContent;
-        g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+        const tr = [...document.getElementById("buttons").children].find((x) => +x.dataset.index === bs.indexOf(first));
+        const shown = tr ? tr.lastChild.textContent : "";
+        t.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
         await sleep(250);
-        out.button = { kind: first.kind, quiet_peak: quiet, peak: window.__wt.peak, shown };
+        out.button = out.button || {};
+        out.button[how] = { kind: first.kind, quiet_peak: quiet, peak: window.__wt.peak, shown };
         if (first.kind === "trigger") {
-          if (!(quiet <= 1e-4)) out.problems.push("button test: the output is not silent before the press (peak " + quiet + ")");
+          if (!(quiet <= 1e-4)) out.problems.push("button test (" + how + "): the output is not silent before the press (peak " + quiet + ")");
           // a full-scale pulse, through the page's output gain (-6 dB at the default)
           if (!(window.__wt.peak > 0.1)) out.problems.push("button test: pressing " + what + " did not trigger (peak " + window.__wt.peak + ")");
         } else if (rate) {
           // the stopped LFO is quiet without a press (under -40 dBFS), and the reset's step (half the full scale
           // of a ramp, the full scale of a cosine, through the -6 dB output gain) far above it
-          if (!(quiet <= 0.01)) out.problems.push("button test: the stopped LFO is not quiet without a press (peak " + quiet + ")");
+          if (!(quiet <= 0.01)) out.problems.push("button test (" + how + "): the stopped LFO is not quiet without a press (peak " + quiet + ")");
           if (!(window.__wt.peak > 0.1 && window.__wt.peak > 10 * quiet)) out.problems.push("button test: pressing " + what + " did not reset the phase (peak " + window.__wt.peak + ", " + quiet + " without the press)");
           port.postMessage({ type: "param", pid: rate.pid, value: restore });
         }
-        if (shown !== "pressed") out.problems.push("button test: the buttons table did not show " + first.name + " pressed");
+        if (shown !== "pressed") out.problems.push("button test (" + how + "): the buttons table did not show " + first.name + " pressed");
+        if (s.held) out.problems.push("button test (" + how + "): a press is still held after the release (" + s.held + ")");
         port.postMessage({ type: "source", kind: s.source });
       }
     }

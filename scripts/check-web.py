@@ -3,8 +3,8 @@
 
     scripts/check-web.py [--strict]
 
-- the page's files exist (index.html, style.css, app.js, devices.js, owl-worklet.js, data/models.json) and
-  reference each other;
+- the page's files exist (index.html, style.css, tables.css, app.js, devices.js, names.js, owl-worklet.js,
+  data/models.json) and reference each other;
 - data/models.json lists the five devices, and every model in it has a control for every parameter on every
   device, and both routes' patch files (web/patches/<model>.<route>.js, OwlProgram web builds);
 - the data matches docs/mappings.md (the same parameters, OwlProgram ids and control text per device, and the
@@ -26,7 +26,7 @@ import importlib.util, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
-FILES = ["index.html", "style.css", "app.js", "devices.js", "owl-worklet.js", "data/models.json"]
+FILES = ["index.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "owl-worklet.js", "data/models.json"]
 
 spec = importlib.util.spec_from_file_location("web_data", os.path.join(ROOT, "scripts", "web-data.py"))
 wd = importlib.util.module_from_spec(spec)
@@ -43,13 +43,13 @@ def main():
         return report(errs, notes)
     read = lambda f: open(os.path.join(WEB, f), encoding="utf-8").read()
     html, app = read("index.html"), read("app.js")
-    for ref in ("style.css", "app.js"):
+    for ref in ("style.css", "tables.css", "app.js"):
         if ref not in html:
             errs.append(f"web/index.html does not load {ref}")
-    for ref in ("./devices.js", "owl-worklet.js", "data/models.json"):
+    for ref in ("./devices.js", "./names.js", "owl-worklet.js", "data/models.json"):
         if ref not in app:
             errs.append(f"web/app.js does not use {ref}")
-    for f in ("app.js", "devices.js", "owl-worklet.js", "style.css", "index.html"):
+    for f in ("app.js", "devices.js", "names.js", "owl-worklet.js", "style.css", "tables.css", "index.html"):
         if "GPLv3" not in read(f)[:400]:
             errs.append(f"web/{f}: no license line in its header")
 
