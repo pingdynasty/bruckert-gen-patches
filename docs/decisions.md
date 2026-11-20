@@ -1169,3 +1169,11 @@ lowers aether-particle from 51..59% to 44..53%, volt-drama 25 to 23%, pulsar-syn
 `db3e137f` applies it where the FPU has directed rounding (FPv5, OWL3), the Cortex-M4 keeps the library calls.
 F3 (no `-mem`) puts the delay lines' state in SDRAM and costs more (volt-drama 25 to 63%): dropped in this form.
 The Faust rows of `results/device-genius.md` predate `db3e137f`.
+
+## D113. The Modular's pushbutton LED on the page follows the OWL_MODULAR firmware (2026-11-20)
+
+Proposed by task web-panels (cycle 20, backlog 755bfbf7 part 2), numbered by the Curator; provisional until the
+operator confirms it on a device (ESC7, 7cc0814a). Green while a patch runs; red while the button is pressed, the
+push gate in is high, or the patch sets the Pushbutton, Button A (512 or more) or RED_BUTTON
+(`OwlPedal/Src/OwlPedal.cpp:201-215`, `241-264`, `346-348`). If the device shows green on a press, its LED pins are
+swapped and the page swaps them too. `web/devices.js`, `docs/devices.md`.
