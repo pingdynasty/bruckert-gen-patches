@@ -140,7 +140,7 @@ Pins from `OwlPedal/Inc/main.h`.
 | Pushbutton | `SW1` | `PUSHBUTTON` and `BUTTON_1` (= `BUTTON_A`); also sends MIDI CC `PATCH_BUTTON` (25) | `OwlPedal/Src/OwlPedal.cpp:201-207` |
 | Push gate in | `PUSH_GATE_IN` | `PUSHBUTTON` and `BUTTON_1`, same as the button | `OwlPedal/Src/OwlPedal.cpp:209-216` |
 | Push gate out | `PUSH_GATE_OUT` | written by `setButton(PUSHBUTTON or BUTTON_1)` | `OwlPedal/Src/OwlPedal.cpp:241-250` |
-| LED (red/green) | `LED_RED`, `LED_GREEN` (not PWM on this build) | `setButton(PUSHBUTTON or BUTTON_1)`: red when on, green when off; `GREEN_BUTTON`, `RED_BUTTON`: that colour on/off; the pushbutton also lights it red | `OwlPedal/Src/OwlPedal.cpp:47-48`, `160-184`, `237-266` |
+| LED (red/green) | `LED_RED`, `LED_GREEN` (not PWM on this build) | green by default: set green when a patch starts, and red only while the pushbutton is pressed or the push gate in is high (back to green on release), while the patch sets `PUSHBUTTON` or `BUTTON_1` (red at 512 or more, green below) and while it sets `RED_BUTTON`; `GREEN_BUTTON` lights it green; red at boot until the first patch starts; off in configure mode. The page draws it so (issue 755bfbf7) | `OwlPedal/Src/OwlPedal.cpp:47-48`, `160-184` (setLed), `201-215` (press, gate in), `241-264` (setGateValue), `340` (boot), `346-348` (onStartProgram), `350-363` (mode) |
 | CV out | none (no `USE_DAC`) | none | `OwlPedal/Inc/hardware.h` |
 | Screen, encoders | none | | |
 

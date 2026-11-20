@@ -17,8 +17,13 @@
 //     Helvetica (a system font), and its name (Caviar Dreams) is redrawn as strokes (geniusName).
 //     OwlModularLabels.svg and MagusEuroLabels.svg are sticker sheets (logo, name, barcode), not panel labels;
 //   - the colours and knob caps, which the line drawings do not give: the product photos on rebeltech.org
-//     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: black, white print,
-//     white encoders);
+//     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: white encoders). The
+//     Eurorack Magus's panel is natural aluminium too, with dark print, the Modular's colours (operator, 2026-11-20,
+//     issue 755bfbf7; it was drawn black before), its web of lines as drawn;
+//   - the USB sockets (issue 755bfbf7): their cut-outs in the drill files; which socket, its orientation and its
+//     tongue from the photos rebeltech.org/wp-content/uploads/2017/08/OWLModular.jpg and 2022/01/Genius-Front.png
+//     (read 2026-11-20) and the Genius board (Genius/schematics/GeniusTop.brd: X2 USB-B-PTH-VERTICAL, X1 KUSBVX
+//     at R180). The Modular has one, USB B; the Genius USB B (device) over USB A (host), flat;
 //   - the Witch, also from witch.rebeltech.org (read 2026-11-18; issue 7909e08c): its panel drawings
 //     img/WitchSubTract.svg, WitchVosim.svg, WitchWaveBank.svg and WitchQuadSampler.svg (the positions, to within
 //     about 1 mm of Witch.xml; the symbols over the input, output and 9 V jacks), the photo img/WitchProfile.jpg
@@ -62,7 +67,7 @@ const LICH_BX = [6.4, 18.4, 30.3, 42.1, 54.3], LICH_BY = [102.65, 115.35];
 /** The Witch's printed knob scale: short ticks close to the cap (photo, WitchSubTract.svg). */
 const WITCH_TICK = [0.4, 1.1, 1.7];
 
-const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7, BUTTON_E = 8, BUTTON_F = 9;
+const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7, BUTTON_E = 8, BUTTON_F = 9;
 
 /**
  * Each device: its size (mm), colours (face, ink: the print; hl: the mapping highlight), mounting holes, printed
@@ -93,14 +98,15 @@ export const DEVICES = {
     title: "OWL Modular", platform: "OWL1", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", knobs: "white", small: 2.7, lettering: "art",
     holes: euroHoles(101.3), print: null, brand: "logo",
-    note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED; an expression jack; USB B between jacks B and C.",
+    note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED: green while a patch runs, red while the button is pressed or the push gate is high (in, or out from the patch); an expression jack; USB B between jacks B and C.",
     controls: [
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "knob", slot: s, x: MOD_X[i], y: 19.8, r: 9.4, ticks: true, tick: [0.1, 1, 2] })),
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "pot", x: MOD_X[i], y: 45.2, r: 9.4, ticks: true, tick: [0.1, 1, 2],
         title: `CV ${s} attenuator: scales CV ${s} before it is summed with knob ${s} (hardware; no patch reads it)` })),
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "label", x: MOD_X[i], y: 33.2, text: s })),
       { kind: "button", label: "", name: "Pushbutton", ids: [PUSHBUTTON, BUTTON_A], led: "redgreen", x: 50.65, y: 70.6, r: 3.2, cap: "#3b3e44" },
-      { kind: "deco", shape: "rect", x: 44.15, y: 88.6, w: 13, h: 11, cls: "usb", title: "USB B (MIDI, patch upload)" },
+      // USB B (module.xml: the 13 x 11 mm cut-out; the photo: the socket upright, its top corners cut)
+      ...usbB(44.15, 88.6, 13, 11, "USB B (MIDI, patch upload)"),
       ...jackRow(94.7, [[10, "L", "In L"], [25.25, "A", "CV A", "A"], [37.95, "B", "CV B", "B"], [63.35, "C", "CV C", "C"],
         [76.05, "D", "CV D", "D"], [91.3, "L", "Out L", null, true]], -5.1),
       ...jackRow(107.4, [[10, "R", "In R"], [37.95, "PUSH", "Push gate in"],
@@ -110,7 +116,7 @@ export const DEVICES = {
     ],
   },
   Genius: {
-    title: "OWL Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
+    title: "Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white", small: 2.82, lettering: "helvetica",
     holes: euroHoles(50.5), print: null, brand: "logo",
     note: "10HP. Two push encoders around buttons 1 and 2, under a 128x64 OLED: each encoder drives one parameter; a short click (push) chooses its parameter, a drag turns it. Inputs on the left, outputs on the right: triggers 1, 2, CV A, B (CV A/B in add to the first two parameters assigned at load), audio L, R; MIDI in/out, USB device and host in the middle.",
@@ -125,14 +131,17 @@ export const DEVICES = {
       { kind: "label", x: 25.25, y: 82.24, text: "MIDI" },
       { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 18.9, y: 85.8, cv: null },
       { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 31.6, y: 85.8, cv: null },
-      { kind: "deco", shape: "rect", x: 18.75, y: 92.5, w: 13, h: 11, cls: "usb", title: "USB B, device (MIDI, patch upload)" },
-      { kind: "deco", shape: "rect", x: 17.9, y: 107.7, w: 14.75, h: 7, cls: "usb", title: "USB A, host (MIDI)" },
+      // the USB sockets (Genius.xml: the cut-outs; GeniusTop.brd: X2 a vertical USB B, unrotated, X1 a vertical
+      // USB A, KUSBVX, turned 180 degrees; the photo, Genius-Front.png): USB B upright, its top corners cut; USB A
+      // flat, the tongue in the upper half
+      ...usbB(18.75, 92.5, 13, 11, "USB B, device (MIDI, patch upload)"),
+      ...usbA(17.9, 107.7, 14.75, 7, "top", "USB A, host (MIDI)"),
       ...geniusSide(6.2, 4.9, "start", "in"), ...geniusSide(44.3, -4.9, "end", "out"),
       { kind: "label", x: 6.2, y: 115.66, text: "IN" }, { kind: "label", x: 43.9, y: 115.66, text: "OUT" },
     ],
   },
   Witch: {
-    title: "OWL Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
+    title: "Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
     jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: null, brand: "logo", lettering: "art",
     knobs: "black",
     note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The red LEDs follow the patch: by A-D the parameter's level (knob plus CV), by F and G the CV outs, by 5 and 6 the gates (on the device the firmware lights A-D by the CV alone, and A-D, or F and G for E, fully during a knob's takeover). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
@@ -174,8 +183,8 @@ export const DEVICES = {
     ],
   },
   Magus: {
-    title: "OWL Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#121418", face2: "#22252b", ink: "#f2f2ee",
-    encoders: "white",
+    title: "Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
+    hl: "#0a6fd6", encoders: "white",
     holes: euroHoles(101.3), print: null, brand: "logo", lettering: "art",
     note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (a short click, a push, chooses it); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
     controls: [
@@ -195,7 +204,7 @@ export const DEVICES = {
     ],
   },
   Lich: {
-    title: "OWL Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
+    title: "Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
     jackOut: "#d0213a", jackRing: 4.3, knobs: "grey", encoders: "white", small: 2.8,
     holes: euroHoles(60.6), print: "LICH", printY: 4.8, printW: 7.5, printSize: 5.1,
     brand: { x: 29.6, y: 126.4, w: 28, size: 3, text: "BEFACO REBEL" },
@@ -225,14 +234,9 @@ function lichPanel() {
     // the outputs' white pads, one round each red jack
     ...[[30.3, 109], ...[3, 4].flatMap((i) => LICH_BY.map((y) => [LICH_BX[i], y]))]
       .map(([x, y]) => ({ kind: "deco", shape: "rect", x: x - 4.75, y: y - 4.6, w: 9.5, h: 9.2, rx: 0.8, cls: "pad-out" })),
-    // USB A, host (MIDI), upright: the shell, its opening and the tongue down the left half
-    { kind: "deco", shape: "rect", x: 3.6, y: 9.9, w: 6.9, h: 14.1, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI in from a controller)" },
-    { kind: "deco", shape: "rect", x: 4.5, y: 10.8, w: 5.1, h: 12.3, rx: 0.2, cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 4.9, y: 11.3, w: 2.1, h: 11.3, rx: 0.2, cls: "usb-tongue" },
-    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
-    { kind: "deco", shape: "path", d: "M14.6,22.6 V13.6 L16.8,11.4 H24.6 L26.8,13.6 V22.6 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
-    { kind: "deco", shape: "path", d: "M15.7,21.5 V14.1 L17.3,12.5 H24.1 L25.7,14.1 V21.5 Z", cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 17.2, y: 14.9, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+    // USB A, host (MIDI), upright, the tongue down the left half; USB B, device, its top corners cut
+    ...usbA(3.6, 9.9, 6.9, 14.1, "left", "USB A, host (MIDI in from a controller)"),
+    ...usbB(14.6, 11.4, 12.2, 11.2, "USB B, device (MIDI, patch upload)"),
     // the white frame round the digit and the encoder
     { kind: "deco", shape: "rect", x: 30.2, y: 10.1, w: 29, h: 12.4, rx: 1.6, cls: "frame" },
     { kind: "screen", screen: "seg7", x: 31.7, y: 12, w: 9.6, h: 9.6 },
@@ -347,14 +351,41 @@ function witchPorts() {
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 2.6, cls: "dc-ring" },
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 1.5, cls: "dc-hole" },
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 0.55, cls: "dc-pin" },
-    // USB A, host (MIDI): the shell, its opening and the tongue in the lower half
-    { kind: "deco", shape: "rect", x: 52.4, y: 10.5, w: 14.75, h: 7, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI)" },
-    { kind: "deco", shape: "rect", x: 53.4, y: 11.4, w: 12.75, h: 5.2, rx: 0.2, cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 53.9, y: 13.6, w: 11.75, h: 2.1, rx: 0.2, cls: "usb-tongue" },
-    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
-    { kind: "deco", shape: "path", d: "M75.6,22.7 V13.9 L77.8,11.7 H87.4 L89.6,13.9 V22.7 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
-    { kind: "deco", shape: "path", d: "M76.8,21.6 V14.5 L78.4,12.9 H86.8 L88.4,14.5 V21.6 Z", cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 79.1, y: 15.3, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+    // USB A, host (MIDI), flat, the tongue in the lower half; USB B, device (MIDI, patch upload)
+    ...usbA(52.4, 10.5, 14.75, 7, "bottom", "USB A, host (MIDI)"),
+    ...usbB(75.6, 11.7, 14, 11, "USB B, device (MIDI, patch upload)"),
+  ];
+}
+
+/**
+ * A USB A socket in its cut-out (x, y: top left; w, h in mm): the metal shell, its opening and the tongue, along
+ * one side of the opening: `tongue` "top" or "bottom" (a flat socket) or "left" (upright). The Witch, Lich and
+ * Genius (issue 755bfbf7).
+ */
+function usbA(x, y, w, h, tongue, title) {
+  const f = (v) => +v.toFixed(2);
+  const t = tongue === "left"
+    ? { x: x + 1.3, y: y + 1.4, w: 0.3 * w, h: h - 2.8 }
+    : { x: x + 1.5, y: tongue === "top" ? y + 1.3 : y + h - 1.3 - 0.3 * h, w: w - 3, h: 0.3 * h };
+  const ix = tongue === "left" ? 0.9 : 1;
+  return [
+    { kind: "deco", shape: "rect", x, y, w, h, rx: 0.4, cls: "usb-shell", title },
+    { kind: "deco", shape: "rect", x: f(x + ix), y: f(y + 0.9), w: f(w - 2 * ix), h: f(h - 1.8), rx: 0.2, cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: f(t.x), y: f(t.y), w: f(t.w), h: f(t.h), rx: 0.2, cls: "usb-tongue" },
+  ];
+}
+
+/**
+ * A USB B socket, upright (x, y: top left of the shell; w, h in mm): the square shell with its top corners cut,
+ * its opening, and the tongue in the middle. The Witch, Lich, Genius and Modular (issue 755bfbf7).
+ */
+function usbB(x, y, w, h, title) {
+  const f = (v) => +v.toFixed(2);
+  const cut = (x0, y0, x1, y1, c) => `M${f(x0)},${f(y1)} V${f(y0 + c)} L${f(x0 + c)},${f(y0)} H${f(x1 - c)} L${f(x1)},${f(y0 + c)} V${f(y1)} Z`;
+  return [
+    { kind: "deco", shape: "path", d: cut(x, y, x + w, y + h, 2.2), cls: "usb-shell", title },
+    { kind: "deco", shape: "path", d: cut(x + 1.15, y + 1.15, x + w - 1.15, y + h - 1.1, 1.6), cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: f(x + w / 4), y: f(y + 0.33 * h), w: f(w / 2), h: f(0.39 * h), rx: 0.3, cls: "usb-tongue" },
   ];
 }
 
@@ -863,8 +894,14 @@ function button(ctx, c) {
   if (!c.led) return null;
   return (values, buttons) => {
     if (c.led === "redgreen") {
-      const red = buttons & ((1 << PUSHBUTTON) | (1 << 3) | (1 << BUTTON_A));
-      cap.style.fill = red ? "#ff3b30" : buttons & (1 << 2) ? "#34c759" : (c.cap || "");
+      // the Modular's LED (OpenWare OwlPedal/Src/OwlPedal.cpp, the OWL_MODULAR build, no PWM LEDs): green once a
+      // patch runs (onStartProgram, 346-348) and while the gate is low; red while the pushbutton is pressed or the
+      // push gate in is high (onChangePin, 201-215), while the patch sets the Pushbutton or Button A (setGateValue,
+      // 241-247: red at 512 or more, else green) and while it sets RED_BUTTON (bit 3, 259-264). GREEN_BUTTON (bit
+      // 2, 252-257) lights it green, which is the colour it shows otherwise. `buttons` has the page's presses too
+      // (app.js: the build's buttons or the held ones). Issue 755bfbf7.
+      const red = buttons & ((1 << PUSHBUTTON) | (1 << RED_BUTTON) | (1 << BUTTON_A));
+      cap.style.fill = red ? "#ff3b30" : "#34c759";
     } else {
       cap.style.fill = buttons & (1 << c.led) ? "#ff453a" : (c.cap || "");
     }
