@@ -19,12 +19,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m poisson-cloud` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m poisson-cloud` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 53924 | 53924 | 50804 | 151192 | 150312 | 60390 |
-| gen | 19900 | 19900 | 20492 | 151432 | 134024 | 56820 |
+| faust | 53924 | 53924 | 50652 | 151192 | 150312 | 60390 |
+| gen | 19988 | 19988 | 20516 | 151432 | 134024 | 56842 |
 
 ## Notes
 

@@ -14,33 +14,33 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | bernoulli-gate | gen | 268 | params 176 | 2 | – | fits | fits | fits | 3768 | 0.1063 |
 | cswitch-tremolo | faust | 236 | mydsp 156 | 10 | 0 | fits | fits | fits | 2128 | 0.2682 |
 | cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | 5416 | 0.1488 |
-| curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
+| curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1584 | 0.1190 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
-| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | fits | fits | 3149760 | 0.9996 |
-| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | fits | fits | 3170720 | 0.9934 |
-| erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
+| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | not offered | fits | 3149760 | 0.9996 |
+| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | not offered | fits | 3170720 | 0.9934 |
+| erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690288 | 0.9993 |
 | erbeverb-clone | gen | 344872 | m_pre_dly_8 65552 | 9 | – | fits | fits | fits | 346424 | 0.9991 |
-| frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | 837664 | 0.9994 |
+| frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | 837776 | 0.9993 |
 | frost-machine | gen | 441460 | m_loopL2_10 131088 | 14 | – | fits | fits | fits | 443272 | 0.9987 |
-| householder-fdn-16 | faust | 2097628 | fRec16 131072 | 35 | 0 | not offered | fits | fits | 2099232 | 0.9998 |
+| householder-fdn-16 | faust | 2097628 | fRec16 131072 | 35 | 0 | not offered | fits | fits | 2099344 | 0.9998 |
 | householder-fdn-16 | gen | 1049688 | m_d0_7 65552 | 18 | – | not offered | fits | fits | 1051376 | 0.9996 |
-| hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
+| hp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1672 | 0.4623 |
 | hp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
 | lorenz-rossler-chaos | faust | 148 | mydsp 100 | 7 | 0 | fits | fits | fits | – | – |
 | lorenz-rossler-chaos | gen | 308 | params 220 | 2 | – | fits | fits | fits | – | – |
-| lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1480 | 0.8448 |
+| lp_butterworth | faust | 196 | mydsp 108 | 9 | 0 | fits | fits | fits | 1672 | 0.4623 |
 | lp_butterworth | gen | 184 | State 96 | 2 | – | fits | fits | fits | 1472 | 0.8214 |
 | offset-spline-random | faust | 1280 | fRec10 1024 | 14 | 0 | fits | fits | fits | – | – |
 | offset-spline-random | gen | 892 | m_delay_fb_9 528 | 3 | – | fits | fits | fits | – | – |
 | poisson-cloud | faust | 176 | mydsp 120 | 8 | 0 | fits | fits | fits | 1896 | 0.2716 |
 | poisson-cloud | gen | 412 | params 308 | 2 | – | fits | fits | fits | 4008 | 0.1493 |
-| precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2400 | 0.6042 |
+| precision-svf-48db | faust | 696 | mydsp 384 | 40 | 0 | fits | fits | fits | 2512 | 0.5506 |
 | precision-svf-48db | gen | 608 | params 352 | 2 | – | fits | fits | fits | 2112 | 0.7037 |
-| pulsar-synth | faust | 140 | mydsp 100 | 6 | 0 | fits | fits | fits | 1672 | 0.3302 |
+| pulsar-synth | faust | 140 | mydsp 100 | 6 | 0 | fits | fits | fits | 1784 | 0.2612 |
 | pulsar-synth | gen | 400 | params 308 | 2 | – | fits | fits | fits | 1880 | 0.6329 |
-| sature-delay | faust | 4325928 | fRec22 2097152 | 27 | 0 | not offered | fits | fits | 4327632 | 0.9999 |
+| sature-delay | faust | 4325928 | fRec22 2097152 | 27 | 0 | not offered | fits | fits | 4327744 | 0.9999 |
 | sature-delay | gen | 1114940 | m_delayR_24 524304 | 8 | – | not offered | fits | fits | 1116584 | 0.9996 |
-| tape-hysteresis | faust | 188 | mydsp 124 | 9 | 0 | fits | fits | fits | 1728 | 0.3917 |
+| tape-hysteresis | faust | 188 | mydsp 124 | 9 | 0 | fits | fits | fits | 1840 | 0.3176 |
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | ufo | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | 2160 | 0.2939 |
 | ufo | gen | 720 | params 572 | 2 | – | fits | fits | fits | 2408 | 0.6207 |
@@ -48,11 +48,11 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | ufo-core | gen | 720 | params 572 | 2 | – | fits | fits | fits | 2408 | 0.6207 |
 | ufo-core-simple | faust | 100 | mydsp 76 | 4 | 0 | fits | fits | fits | 1720 | 0.2119 |
 | ufo-core-simple | gen | 396 | params 308 | 2 | – | fits | fits | fits | 1864 | 0.6429 |
-| volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543016 | 0.9990 |
+| volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543128 | 0.9988 |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | 592488 | 0.9992 |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | 2376 | 0.2979 |
 | volt-syphon | gen | 876 | params 704 | 2 | – | fits | fits | fits | 2672 | 0.6152 |
-| waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | not offered | fits | fits | 2132088 | 0.9998 |
+| waveguide-string | faust | 2130368 | fRec2 524288 | 24 | 0 | not offered | fits | fits | 2132200 | 0.9997 |
 | waveguide-string | gen | 2114352 | m_str4_18 524304 | 7 | – | not offered | fits | fits | 2116008 | 0.9998 |
-| zdf-diode-ladder | faust | 276 | mydsp 172 | 14 | 0 | fits | fits | fits | 1760 | 0.5391 |
+| zdf-diode-ladder | faust | 276 | mydsp 172 | 14 | 0 | fits | fits | fits | 1872 | 0.4423 |
 | zdf-diode-ladder | gen | 344 | params 220 | 2 | – | fits | fits | fits | 1752 | 0.6825 |

@@ -24,12 +24,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m waveguide-string` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m waveguide-string` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 23156 | 64644 | 62420 | 151240 | 150376 | 78817 |
-| gen | 30044 | 30044 | 27436 | 151624 | 150728 | 74263 |
+| faust | 23156 | 64708 | 62060 | 151240 | 150376 | 78890 |
+| gen | 30700 | 30700 | 28148 | 151624 | 150728 | 75187 |
 
 ## Notes
 

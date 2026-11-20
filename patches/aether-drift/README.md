@@ -26,12 +26,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m aether-drift` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m aether-drift` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 62500 | 62500 | 61100 | 151240 | 150376 | 80257 |
-| gen | 26700 | 26700 | 25884 | 151992 | 151080 | 81983 |
+| faust | 62500 | 62500 | 60740 | 151240 | 150376 | 80335 |
+| gen | 26700 | 26700 | 25884 | 151992 | 151080 | 82132 |
 
 ## Notes
 

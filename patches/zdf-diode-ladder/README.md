@@ -19,12 +19,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m zdf-diode-ladder` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m zdf-diode-ladder` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 60100 | 60100 | 56212 | 151224 | 150344 | 72847 |
-| gen | 23236 | 23236 | 21068 | 151464 | 134056 | 58347 |
+| faust | 60100 | 60100 | 56212 | 151224 | 150344 | 72924 |
+| gen | 23628 | 23628 | 21852 | 151464 | 134056 | 59369 |
 
 ## Notes
 

@@ -22,12 +22,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m precision-svf-48db` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m precision-svf-48db` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | **fails** | 67420 | 65772 | 151240 | 150376 | 79933 |
-| gen | 26532 | 26532 | 24436 | 151512 | 150616 | 71645 |
+| faust | 25892 | 67420 | 65772 | 151240 | 150376 | 80010 |
+| gen | 27124 | 27124 | 25148 | 151512 | 150632 | 72578 |
 
 ## Notes
 
@@ -44,4 +44,6 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   which `faust -single` prints as `INFINITY`); this model does not call `keep()`.
 - OWL1 (the Modular, D1; in the table since cycle 4), 2026-11-17: the Faust route fails to link,
   `region 'PATCHRAM' overflowed by 3128 bytes` (its OWL2 `patch.bin` is 67420 bytes); the Gen route is 26532 bytes.
+  Since `tools/owl-build` builds an OWL1 patch over 64K again at -Os (D23), the Faust route builds for OWL1 too
+  (25892 bytes, `patch.opt` -Os, 2026-11-20); the route stays Gen (DESIGN.md).
 <!-- /notes -->

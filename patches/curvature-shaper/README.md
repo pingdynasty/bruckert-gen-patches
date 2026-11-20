@@ -19,12 +19,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m curvature-shaper` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m curvature-shaper` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 37436 | 37436 | 36876 | 151096 | 133688 | 55895 |
-| gen | 20260 | 20260 | 18164 | 151400 | 134008 | 54464 |
+| faust | 37436 | 37436 | 36876 | 151096 | 133688 | 56078 |
+| gen | 20652 | 20652 | 18940 | 151416 | 134008 | 55359 |
 
 ## Notes
 
@@ -42,7 +42,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 - Builds: the table above is from 2026-11-17 (cycle 3), after the id changes and with OwlProgram's log taper
   support. OWL1 (the Modular, D1; in the table since cycle 4): Faust 37436, Gen 20260 bytes, both
   under the 64K limit.
-- OWL Genius, 2026-11-17, Faust route, OWL3 `patch.bin` (`tools/owl-bench`, 5 s, RAM): runs, CPU 2%, memory
+- Genius, 2026-11-17, Faust route, OWL3 `patch.bin` (`tools/owl-bench`, 5 s, RAM): runs, CPU 2%, memory
   1432; the parameters register (`params:` a, b, shape, steepness, clamp_in). Firmware version and block size
   are not reported by `owl-bench` yet.
 <!-- /notes -->

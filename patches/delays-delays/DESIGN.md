@@ -77,7 +77,8 @@ travel, f_start's 16 kHz at the top. With the defaults (feedback 0, f_mix 0) the
 The model is mapped on every device but the Modular. As ported (32 taps) it was over every device's CPU
 budget; the lighter adaptation (Adaptations) keeps every parameter, so the mappings below (designed in cycle
 12) are unchanged, and it runs on a Genius at 54% (Faust) and 49% (Gen) of its CPU (Route, 2026-11-20). On the
-168 MHz OWL2 devices it is likely over budget (Route).
+168 MHz OWL2 devices it is likely over budget (Route), so it is not offered on OWL2 firmware (D111): the Witch,
+Magus and Lich get it on their OWL3 firmware only.
 
 ### Modular
 
@@ -102,8 +103,8 @@ Knobs 1-4 with attenuverted CV on mix, feedback, f_mix and f_end (the echo, its 
 the cutoff sweep's end), knob 5 on spread. The rest stay at their defaults: the ladders low-pass (f_type 0), no
 resonance, the sweep from 16 kHz descending, stereo mode. The tap hits on gate out 1, the onset on gate out 2
 and the button 2 LED, the hit amplitude on CV out 1. No parameter on BA..BD, so the CV in 1-4 attenuations
-keep the firmware's default at load (D67). The buttons are not read. An OWL2 Witch is likely over its CPU
-(about 150%, Route).
+keep the firmware's default at load (D67). The buttons are not read. On the Witch's OWL3 firmware only: an OWL2
+Witch is likely over its CPU (about 150%, Route; D111).
 
 ### Magus
 
@@ -115,15 +116,15 @@ port 16 (select; a gate over 5 V on port 16 clears). The hit amplitude is port 6
 follows it. offset and smooth_time (`BE`, `BF`) have no port and stay at their defaults: a Magus3 (20
 parameters, `A`..`BD`) cannot reach them, and on a Magus (OWL2, 40) encoder L can still select them; offset only
 acts in 16-channel mode and smooth_time not at all with the constant tap times. The gates have no output on the
-Magus (no gate jacks).
+Magus (no gate jacks). On the Magus's OWL3 firmware only (D111, Route).
 
 ### Lich
 
 As the Modular would: mix, feedback, f_mix and f_end on the four knobs with CV. spread (0), the filter shape,
 resonance, start and direction, gain, ducking and mode stay at their defaults, so the Lich plays it as a
 stereo multi-tap echo with a low-pass sweep across the taps. The tap hits on the gate out, the onset on the
-button 2 LED, the hit amplitude on CV out 1. The buttons and gate inputs are not read. An OWL2 Lich is likely
-over its CPU (about 150%, Route).
+button 2 LED, the hit amplitude on CV out 1. The buttons and gate inputs are not read. On the Lich's OWL3 firmware only: an OWL2 Lich is
+likely over its CPU (about 150%, Route; D111).
 
 ## Mapping
 
@@ -207,5 +208,6 @@ host. That does not change the route: the Faust route's held 5.3 ms gates (D49; 
 128 and 0.67 ms at 32) decide, on every device, and both leave the Genius ample headroom. The 168 MHz OWL2
 devices (Witch, Magus, Lich on their OWL2 firmware; no OWL2 rows yet) have under 0.35 of the Genius's clock
 (and no M7 dual issue or cache), so about 150% on the Faust route and 140% on Gen or more: the model is likely
-over budget on every OWL2 unit, on either route, and only an OWL2 row settles it (D85 builds it for OWL2; a
-proposed decision in the task report of genius-rows, cycle 19).
+over budget on every OWL2 unit, on either route, and only an OWL2 row settles it (D85 builds it for OWL2). Until
+then it is not offered on OWL2 firmware (D111): the Witch, Magus and Lich get it on their OWL3 firmware only, and
+the OWL2 build stays, for that measurement.

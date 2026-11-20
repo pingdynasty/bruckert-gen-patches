@@ -22,12 +22,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m erbeverb-clone` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m erbeverb-clone` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 62548 | 62548 | 60644 | 151240 | 150360 | 76648 |
-| gen | 26868 | 26868 | 24380 | 151576 | 150664 | 69783 |
+| faust | 62548 | 62548 | 60476 | 151240 | 150360 | 76705 |
+| gen | 27452 | 27452 | 25100 | 151576 | 150680 | 70697 |
 
 ## Notes
 

@@ -25,12 +25,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m cswitch-tremolo` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m cswitch-tremolo` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 57652 | 57652 | 53956 | 151224 | 150344 | 71711 |
-| gen | 24516 | 24516 | 24852 | 151560 | 150664 | 68422 |
+| faust | 57652 | 57652 | 53532 | 151224 | 150344 | 71787 |
+| gen | 24596 | 24596 | 24868 | 151560 | 150664 | 68516 |
 
 ## Notes
 

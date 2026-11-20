@@ -20,12 +20,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m householder-fdn-16` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m householder-fdn-16` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 61948 | 61948 | 60940 | 151208 | 150328 | 82256 |
-| gen | 27668 | 27668 | 25948 | 151736 | 150840 | 73079 |
+| faust | 61948 | 61948 | 60708 | 151208 | 150328 | 82332 |
+| gen | 28060 | 28060 | 26668 | 151736 | 150856 | 73831 |
 
 ## Notes
 

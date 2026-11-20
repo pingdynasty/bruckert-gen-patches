@@ -184,9 +184,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "2cedbf9d2699f6696969570c8d98a66effa557031c035a43e66ce85de658c879",
-   "genius_bytes": 1432,
+   "genius_bytes": 1584,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.2174
+   "genius_ratio": 0.119
   },
   {
    "model": "curvature-shaper",
@@ -220,7 +220,7 @@
    "static_bytes": 0,
    "platforms": {
     "OWL1": "not-offered",
-    "OWL2": "fits",
+    "OWL2": "not-offered",
     "OWL3": "fits"
    },
    "sources_sha256": "9171ebdab9fb0beb5003ab3c055b8a983de3d73e345afc8bf6742f47c4c1ffaf",
@@ -240,7 +240,7 @@
    "static_bytes": null,
    "platforms": {
     "OWL1": "not-offered",
-    "OWL2": "fits",
+    "OWL2": "not-offered",
     "OWL3": "fits"
    },
    "sources_sha256": "e74537dbb174c28e623b9c94a2eaf59445c8d1d4cf1f37e48b78c74a87d4573a",
@@ -264,9 +264,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "a8e5f6589c16f5e8b86776678d8e2f90f8133d3c86e50a212937b33c7bc8e0fc",
-   "genius_bytes": 690112,
+   "genius_bytes": 690288,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.9995
+   "genius_ratio": 0.9993
   },
   {
    "model": "erbeverb-clone",
@@ -304,9 +304,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "83adf332c95fb799e93f7e47884e23b1c5c534cb16aebadd5866baf5a86df605",
-   "genius_bytes": 837664,
+   "genius_bytes": 837776,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.9994
+   "genius_ratio": 0.9993
   },
   {
    "model": "frost-machine",
@@ -344,7 +344,7 @@
     "OWL3": "fits"
    },
    "sources_sha256": "5bd296ec1b227fe92f52cd6bfced11f29b95ae4662cf1a130ca506e61e6a0f23",
-   "genius_bytes": 2099232,
+   "genius_bytes": 2099344,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.9998
   },
@@ -384,9 +384,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "7f0905009cc84fe7063628cd0356f71ed6df19e0aa78704418342fcdc5b3d8fe",
-   "genius_bytes": 1480,
+   "genius_bytes": 1672,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.8448
+   "genius_ratio": 0.4623
   },
   {
    "model": "hp_butterworth",
@@ -464,9 +464,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "c3d92c9fbb55397758edf639e4492e574740435aebc27d2ab96557b2fae5d178",
-   "genius_bytes": 1480,
+   "genius_bytes": 1672,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.8448
+   "genius_ratio": 0.4623
   },
   {
    "model": "lp_butterworth",
@@ -584,9 +584,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "869277797975c7aadc440726e970be592032367e43861a81dab5efe54e0e6dc2",
-   "genius_bytes": 2400,
+   "genius_bytes": 2512,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.6042
+   "genius_ratio": 0.5506
   },
   {
    "model": "precision-svf-48db",
@@ -624,9 +624,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "cb44cc2b6817ec8702c31d404e6cbdba55b3c79f13ab64dc350b718fad3d7d1c",
-   "genius_bytes": 1672,
+   "genius_bytes": 1784,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.3302
+   "genius_ratio": 0.2612
   },
   {
    "model": "pulsar-synth",
@@ -664,7 +664,7 @@
     "OWL3": "fits"
    },
    "sources_sha256": "969af4508dd3ffdc6d13a9c88d26b82987d3b73a587deafc4a7b97d771bd1653",
-   "genius_bytes": 4327632,
+   "genius_bytes": 4327744,
    "genius_idle_bytes": 1248,
    "genius_ratio": 0.9999
   },
@@ -704,9 +704,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "78118c972b0aa0887af03596987fb3f6dc0cce771d122262415e394a87a53e46",
-   "genius_bytes": 1728,
+   "genius_bytes": 1840,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.3917
+   "genius_ratio": 0.3176
   },
   {
    "model": "tape-hysteresis",
@@ -864,9 +864,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "3e98121f424393ed542599dca556ec77e0d91a333190f75954014c3c1b13ba4e",
-   "genius_bytes": 543016,
+   "genius_bytes": 543128,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.999
+   "genius_ratio": 0.9988
   },
   {
    "model": "volt-drama",
@@ -944,9 +944,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "a4c857c72f5a8c60850a954fd2b6b2f61a1e8984dfedc3aef0d7ae7032ca3914",
-   "genius_bytes": 2132088,
+   "genius_bytes": 2132200,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.9998
+   "genius_ratio": 0.9997
   },
   {
    "model": "waveguide-string",
@@ -984,9 +984,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "063f1fef9f75f779de9209270be31aa3e7eaebae55b6fd6d97f207e517c9166c",
-   "genius_bytes": 1760,
+   "genius_bytes": 1872,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.5391
+   "genius_ratio": 0.4423
   },
   {
    "model": "zdf-diode-ladder",

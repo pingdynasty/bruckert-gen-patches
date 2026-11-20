@@ -21,12 +21,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m tape-hysteresis` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m tape-hysteresis` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 52380 | 52380 | 50148 | 151192 | 150296 | 61406 |
-| gen | 22564 | 22564 | 20404 | 151432 | 134040 | 57271 |
+| faust | 52380 | 52380 | 50148 | 151192 | 150296 | 61430 |
+| gen | 23156 | 23156 | 21116 | 151448 | 134040 | 58167 |
 
 ## Notes
 

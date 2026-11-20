@@ -29,11 +29,11 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m delays-delays` (tools/owl-build), 2026-11-18, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m delays-delays` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 33036 | 65252 | 64500 | 167720 | 150344 | 102245 |
+| faust | 33036 | 65252 | 63788 | 167720 | 150344 | 102245 |
 | gen | 31092 | 31092 | 28508 | 151960 | 151080 | 81766 |
 
 ## Notes
@@ -63,7 +63,7 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   Every parameter, id, input and output is kept. The vendored code it replaces is checked by its sha256
   (`_dd_region`). The port's MC bus, which faust 2.88 did not compile (D70), is gone with it.
 - **Over OWL1's 1M of external RAM on both routes** (`scripts/check-heap.py`: Faust 3147376, Gen 3148624
-  bytes, three 1 MB delay lines): not offered on the Modular (D45, D71). OWL2/OWL3 (8M): fits.
+  bytes, three 1 MB delay lines): not offered on the Modular (D45, D71). OWL2/OWL3 (8M): fits (OWL2 not offered for its CPU, D111).
 - **Builds:** every target on both routes; the Faust `patch.bin` is 64500 bytes on OWL3 and 65252 on OWL2 at
   -O3 (the 32 taps' 197244 was over OWL2's 144K), 33036 on OWL1 at -Os (D23).
 - **Native (float32, `results/native.md`, 2026-11-18):** both routes finite and not silent on every routed
@@ -73,7 +73,8 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   within about 1 dB of the 32-tap port's with the defaults, the filters, feedback, spread and 16-channel mode.
 - **CPU (Genius v22.4.0, OWL3, block 128, 2026-11-20, `results/device-genius.md`):** 54 % (Faust) and 49 %
   (Gen), over the estimate from the host (12..37 % and 14..43 %) but well under 100 %. Route Faust, its held
-  gates deciding (DESIGN.md). Likely over budget on a 168 MHz OWL2 unit (about 150 %, not measured).
+  gates deciding (DESIGN.md). Likely over budget on a 168 MHz OWL2 unit (about 150 %, not measured): not
+  offered on OWL2 firmware (D111), so the Witch, Magus and Lich get it on their OWL3 firmware only.
 - `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal
   shares with their defaults; every continuous parameter reaches the Faust range on the Gen route.
 <!-- /notes -->
