@@ -116,7 +116,7 @@ export const DEVICES = {
     ],
   },
   Genius: {
-    title: "OWL Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
+    title: "Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white", small: 2.82, lettering: "helvetica",
     holes: euroHoles(50.5), print: null, brand: "logo",
     note: "10HP. Two push encoders around buttons 1 and 2, under a 128x64 OLED: each encoder drives one parameter; a short click (push) chooses its parameter, a drag turns it. Inputs on the left, outputs on the right: triggers 1, 2, CV A, B (CV A/B in add to the first two parameters assigned at load), audio L, R; MIDI in/out, USB device and host in the middle.",
@@ -141,7 +141,7 @@ export const DEVICES = {
     ],
   },
   Witch: {
-    title: "OWL Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
+    title: "Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
     jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: null, brand: "logo", lettering: "art",
     knobs: "black",
     note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The red LEDs follow the patch: by A-D the parameter's level (knob plus CV), by F and G the CV outs, by 5 and 6 the gates (on the device the firmware lights A-D by the CV alone, and A-D, or F and G for E, fully during a knob's takeover). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
@@ -183,7 +183,7 @@ export const DEVICES = {
     ],
   },
   Magus: {
-    title: "OWL Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
+    title: "Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white",
     holes: euroHoles(101.3), print: null, brand: "logo", lettering: "art",
     note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (a short click, a push, chooses it); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
@@ -204,7 +204,7 @@ export const DEVICES = {
     ],
   },
   Lich: {
-    title: "OWL Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
+    title: "Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
     jackOut: "#d0213a", jackRing: 4.3, knobs: "grey", encoders: "white", small: 2.8,
     holes: euroHoles(60.6), print: "LICH", printY: 4.8, printW: 7.5, printSize: 5.1,
     brand: { x: 29.6, y: 126.4, w: 28, size: 3, text: "BEFACO REBEL" },
