@@ -224,9 +224,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "9171ebdab9fb0beb5003ab3c055b8a983de3d73e345afc8bf6742f47c4c1ffaf",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 3149760,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9996
   },
   {
    "model": "delays-delays",
@@ -244,9 +244,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "e74537dbb174c28e623b9c94a2eaf59445c8d1d4cf1f37e48b78c74a87d4573a",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 3170720,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.9934
   },
   {
    "model": "erbeverb-clone",
@@ -764,9 +764,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "c64dab0ed4deab30cc4b46717c5e4ffa1f1db60e4babc48b98a33dc1d0155d44",
-   "genius_bytes": 2320,
+   "genius_bytes": 2408,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.6716
+   "genius_ratio": 0.6207
   },
   {
    "model": "ufo-core",
@@ -784,9 +784,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "ed9a0bb9fc82ec43e0cf3a5405e0688b8f588c37371cc8059b9deb3f970607cc",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2160,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.2939
   },
   {
    "model": "ufo-core",
@@ -804,9 +804,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "12ace47c90640cecb1258179fdb60a8eff5ca946973a377d5cec5ab13d769d3b",
-   "genius_bytes": null,
-   "genius_idle_bytes": null,
-   "genius_ratio": null
+   "genius_bytes": 2408,
+   "genius_idle_bytes": 1248,
+   "genius_ratio": 0.6207
   },
   {
    "model": "ufo-core-simple",
@@ -844,9 +844,9 @@
     "OWL3": "fits"
    },
    "sources_sha256": "54818d7f19b1503a717ca458e984af7a0c5e08cf7168e7a2672beeae79ddf81a",
-   "genius_bytes": 1784,
+   "genius_bytes": 1864,
    "genius_idle_bytes": 1248,
-   "genius_ratio": 0.7388
+   "genius_ratio": 0.6429
   },
   {
    "model": "volt-drama",

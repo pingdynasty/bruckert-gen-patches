@@ -16,8 +16,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | 5416 | 0.1488 |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
-| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | fits | fits | – | – |
-| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | fits | fits | – | – |
+| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | fits | fits | 3149760 | 0.9996 |
+| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | fits | fits | 3170720 | 0.9934 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
 | erbeverb-clone | gen | 344872 | m_pre_dly_8 65552 | 9 | – | fits | fits | fits | 346424 | 0.9991 |
 | frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | 837664 | 0.9994 |
@@ -43,11 +43,11 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | tape-hysteresis | faust | 188 | mydsp 124 | 9 | 0 | fits | fits | fits | 1728 | 0.3917 |
 | tape-hysteresis | gen | 428 | params 308 | 2 | – | fits | fits | fits | 1904 | 0.6524 |
 | ufo | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | 2160 | 0.2939 |
-| ufo | gen | 720 | params 572 | 2 | – | fits | fits | fits | 2320 | 0.6716 |
-| ufo-core | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | – | – |
-| ufo-core | gen | 720 | params 572 | 2 | – | fits | fits | fits | – | – |
+| ufo | gen | 720 | params 572 | 2 | – | fits | fits | fits | 2408 | 0.6207 |
+| ufo-core | faust | 268 | mydsp 172 | 13 | 0 | fits | fits | fits | 2160 | 0.2939 |
+| ufo-core | gen | 720 | params 572 | 2 | – | fits | fits | fits | 2408 | 0.6207 |
 | ufo-core-simple | faust | 100 | mydsp 76 | 4 | 0 | fits | fits | fits | 1720 | 0.2119 |
-| ufo-core-simple | gen | 396 | params 308 | 2 | – | fits | fits | fits | 1784 | 0.7388 |
+| ufo-core-simple | gen | 396 | params 308 | 2 | – | fits | fits | fits | 1864 | 0.6429 |
 | volt-drama | faust | 541228 | fRec6 262144 | 30 | 0 | fits | fits | fits | 543016 | 0.9990 |
 | volt-drama | gen | 590768 | m_delayR_6 262160 | 8 | – | fits | fits | fits | 592488 | 0.9992 |
 | volt-syphon | faust | 336 | mydsp 216 | 16 | 0 | fits | fits | fits | 2376 | 0.2979 |

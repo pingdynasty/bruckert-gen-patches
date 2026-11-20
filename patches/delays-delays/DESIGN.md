@@ -21,7 +21,7 @@ port's recursive MC bus did not compile in faust 2.88 (rewritten as wires, D70),
 any OWL device: about 1100 ns a sample on the host, an estimated 1.5 to 6 times a Genius's CPU. So the OWL
 program is a lighter adaptation of it (backlog a653ddb0, Adaptations): 8 of the 32 taps, one ladder a tap on
 the tap's mono, the ring folded to stereo per tap, the cutoffs once a block and a rational tanh, with the same
-parameters, inputs and outputs; about 85 ns a sample on the host, an estimated 12 to 37% of a Genius (Route).
+parameters, inputs and outputs; about 85 ns a sample on the host, 54% of a Genius (Route).
 
 ## Parameters
 
@@ -76,8 +76,8 @@ travel, f_start's 16 kHz at the top. With the defaults (feedback 0, f_mix 0) the
 
 The model is mapped on every device but the Modular. As ported (32 taps) it was over every device's CPU
 budget; the lighter adaptation (Adaptations) keeps every parameter, so the mappings below (designed in cycle
-12) are unchanged, and its native cost says it runs on a Genius (Route). Its Genius rows are not run yet: no
-device was connected (2026-11-18).
+12) are unchanged, and it runs on a Genius at 54% (Faust) and 49% (Gen) of its CPU (Route, 2026-11-20). On the
+168 MHz OWL2 devices it is likely over budget (Route).
 
 ### Modular
 
@@ -93,8 +93,8 @@ Encoder 1 on mix and encoder 2 on feedback at load; every other parameter by enc
 clear included (the encoder steps them). CV A in goes to clear and CV B in to ducking, the first two names in
 alphabetical order (D11): a gate into CV A in clears the lines (a useful one), CV B in moves the ducking; a
 player may reassign them to f_end or spread. The tap hits on trigger out A, the onset on trigger out B, the hit
-amplitude on CV A out: every routed output has a jack. Estimated 12..37% CPU on the Faust route (14..43% on
-Gen, Route); not measured yet.
+amplitude on CV A out: every routed output has a jack. 54% CPU on the Faust route, 49% on Gen (v22.4.0, block
+128, 2026-11-20; Route).
 
 ### Witch
 
@@ -102,8 +102,8 @@ Knobs 1-4 with attenuverted CV on mix, feedback, f_mix and f_end (the echo, its 
 the cutoff sweep's end), knob 5 on spread. The rest stay at their defaults: the ladders low-pass (f_type 0), no
 resonance, the sweep from 16 kHz descending, stereo mode. The tap hits on gate out 1, the onset on gate out 2
 and the button 2 LED, the hit amplitude on CV out 1. No parameter on BA..BD, so the CV in 1-4 attenuations
-keep the firmware's default at load (D67). The buttons are not read. An OWL2 Witch may be over its CPU
-(Route).
+keep the firmware's default at load (D67). The buttons are not read. An OWL2 Witch is likely over its CPU
+(about 150%, Route).
 
 ### Magus
 
@@ -122,8 +122,8 @@ Magus (no gate jacks).
 As the Modular would: mix, feedback, f_mix and f_end on the four knobs with CV. spread (0), the filter shape,
 resonance, start and direction, gain, ducking and mode stay at their defaults, so the Lich plays it as a
 stereo multi-tap echo with a low-pass sweep across the taps. The tap hits on the gate out, the onset on the
-button 2 LED, the hit amplitude on CV out 1. The buttons and gate inputs are not read. An OWL2 Lich may be
-over its CPU (Route).
+button 2 LED, the hit amplitude on CV out 1. The buttons and gate inputs are not read. An OWL2 Lich is likely
+over its CPU (about 150%, Route).
 
 ## Mapping
 
@@ -190,20 +190,22 @@ second gate out) and the hit tap's amplitude, and the jack each drives on each d
 
 ## Route
 
-**Faust**, provisional until its Genius rows (proposed by task delays-lite, cycle 13; D75 was Gen while no
-route ran). The lighter adaptation's host cost is 85.1 (Faust) against 98.8 (Gen) ns/sample, 0.41% and 0.47%
-of real time on an Apple M1 Pro (`results/native.md`, from 1084.6 and 1397.1 as ported), about a thirteenth.
-Over the 46 rows measured on both the host and the Genius, the Genius's CPU % is 30 to 90 times the host's %
-for every model over 1% on the Genius (sature-delay, householder-fdn-16 and erbeverb-clone, the delay models,
-about 87 to 90 times; 108 for aether-particle's Faust route): so an estimated 12 to 37% of a Genius (v22.4.0,
-OWL3, 480 MHz) on the Faust route and 14 to 43% on Gen, about 44% and 51% at 108 times, well under 100%. The
-target of the task, about 30 ns/sample, was not reached: without the ladders, the ring and the hits the
-program still costs about 30 ns (the 16 interpolated reads and the per-frame code), and the 8 ladders are
-about half of the rest; fewer taps or no ladders would change the model. The routes agree within 0.00026
-(exact reads), so agreement does not decide. Both routes build for OWL1, OWL2 and OWL3 (Faust 33036 at -Os,
-65252 and 64500 bytes; Gen 31092, 31092 and 28508), so the Faust route now fits OWL2's 144K at -O3 and D76's
-reason is gone. The heap is unchanged (Faust 3147376, Gen 3148624 bytes; 8M on OWL2 and OWL3). So the Faust
-route: its held 5.3 ms gates (D49) and its lower host cost decide, on every device. The 168 MHz OWL2 devices
-(Witch, Magus, Lich on their OWL2 firmware; no OWL2 rows yet) run about three times slower than a Genius or
-more, so an OWL2 unit may be near or over its budget: their rows settle it. Not loaded on a device yet (no
-device connected on 2026-11-18, `results/device-genius.md`: not run, with this estimate).
+**Faust** (D84), provisional until its Genius rows (proposed by task delays-lite, cycle 13; D75 was Gen while no
+route ran); the rows (2026-11-20) keep it: proposed to settle D84. The lighter adaptation's host cost is 85.1
+(Faust) against 98.8 (Gen) ns/sample, 0.41% and 0.47% of real time on an Apple M1 Pro (`results/native.md`,
+from 1084.6 and 1397.1 as ported), about a thirteenth. The routes agree within 0.00026 (exact reads), so
+agreement does not decide. Both routes build for OWL1, OWL2 and OWL3 (Faust 33036 at -Os, 65252 and 64500
+bytes; Gen 31092, 31092 and 28508), so the Faust route fits OWL2's 144K at -O3 and D76's reason is gone. The
+heap is unchanged (Faust 3147376, Gen 3148624 bytes; 8M on OWL2 and OWL3).
+
+On the Genius (v22.4.0, OWL3, 480 MHz, block 128, run from RAM by `tools/owl-bench`, `results/device-genius.md`,
+2026-11-20) the Faust route runs at 54% (3149760 bytes) and Gen at 49% (3170720 bytes), well under the 85%
+guard but over the estimate made from the host (12 to 37% and 14 to 43%, from the other models' 30 to 90 times
+their host %; 108 for aether-particle's Faust route): here the Genius % is about 132 times the host's on the
+Faust route and 104 times on Gen. Gen is about a tenth cheaper on the device, against a seventh dearer on the
+host. That does not change the route: the Faust route's held 5.3 ms gates (D49; Gen's last one block, 2.7 ms at
+128 and 0.67 ms at 32) decide, on every device, and both leave the Genius ample headroom. The 168 MHz OWL2
+devices (Witch, Magus, Lich on their OWL2 firmware; no OWL2 rows yet) have under 0.35 of the Genius's clock
+(and no M7 dual issue or cache), so about 150% on the Faust route and 140% on Gen or more: the model is likely
+over budget on every OWL2 unit, on either route, and only an OWL2 row settles it (D85 builds it for OWL2; a
+proposed decision in the task report of genius-rows, cycle 19).

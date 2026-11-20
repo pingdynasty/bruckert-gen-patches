@@ -69,16 +69,16 @@ server. Nothing in this repository waits on it.
 [results/](../results/) has native results for every model and route, and device results from one Genius only
 (OWL3, firmware v22.4.0, block 128):
 
-- **Genius rows not run** (no device was connected when they were due): ufo-core (both routes) and
-  delays-delays (both routes, its lighter adaptation), whose routes in their `DESIGN.md` (Faust) are provisional
-  on these rows; and a rerun of ufo and ufo-core-simple, whose Genius rows predate their Gen route reading the
-  button (`ButtonA`).
+- **Genius rows of 2026-11-20** (task genius-rows, cycle 19): ufo-core (Faust 7%, Gen 6%) and delays-delays
+  (its lighter adaptation: Faust 54%, Gen 49%, over the estimate from the host) now have rows, and ufo and
+  ufo-core-simple were rerun with their Gen route reading the button (`ButtonA`): 6% and 3%, as before. Their
+  routes (Faust) stand.
 - **No OWL2 device so far**: no Witch, Magus or Lich (168 MHz, OWL2 firmware) has been measured, so their CPU
-  budget is estimated from the Genius and the host only (ufo's route is provisional on an OWL2 row).
+  budget is estimated from the Genius and the host only (ufo's route is provisional on an OWL2 row;
+  delays-delays, at 54% of a Genius, is likely over budget on every OWL2 unit, about 150%).
 - **No Modular** (OWL1).
 
-README.md says so in its Results section ("No device results yet for: Modular, Witch, Magus, Lich") and in the
-models table ("not run"). None of these blocks publishing; adding them later is a new `results/device-*.json`
+README.md says so in its Results section ("No device results yet for: Modular, Witch, Magus, Lich"). None of these blocks publishing; adding them later is a new `results/device-*.json`
 (one file per device) and `scripts/readme.py`.
 
 ## For the publisher to decide
