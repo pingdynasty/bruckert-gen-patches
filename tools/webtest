@@ -1072,9 +1072,13 @@ function cablePlan(DEVICES, m, dev) {
 }
 
 // In the page: patch the plan's cables through owlPage.setCables and check what the build does.
-const PAGE_CABLES = (plan) => `(async () => {
+const PAGE_CABLES = (dev, plan) => `(async () => {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const s = window.owlPage, plan = ${JSON.stringify(plan)}, out = { problems: [] };
+  const sel = document.getElementById("device");
+  sel.value = ${JSON.stringify(dev)};
+  sel.dispatchEvent(new Event("change"));
+  await sleep(50);
   const meters = [];
   const hook = (e) => { if (e.data.type === "meter") meters.push(e.data); };
   s.node.port.addEventListener("message", hook);
@@ -1091,6 +1095,14 @@ const PAGE_CABLES = (plan) => `(async () => {
   try {
     if (plan.cv) {
       const c = plan.cv, dst = c.ins.find((x) => (s.values[x.pid] ?? 0) <= 0.8) || c.ins[0];
+      // no input with headroom: its table Value down to 0.5 first (Home, then PageUp x5), its default again after
+      const cell = document.querySelector("#mapping tr[data-pid='" + dst.pid + "'] td.val");
+      const lowered = s.values[dst.pid] > 0.8;
+      if (lowered) {
+        cell.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
+        for (let i = 0; i < 5; i++) cell.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
+        await next(2);
+      }
       const control = s.values[dst.pid];
       const ans = await patch([{ from: { build: 0, jack: c.from }, to: { build: 0, jack: dst.jack } }]);
       if (ans.cables.length !== 1) out.problems.push("cable " + c.from + " -> " + dst.jack + " dropped: " + JSON.stringify(ans.dropped));
@@ -1114,6 +1126,7 @@ const PAGE_CABLES = (plan) => `(async () => {
       const m = await next();
       const back = m.values[dst.pid];
       out.cv.restored = +back.toFixed(4);
+      if (lowered) { out.cv.lowered = true; cell.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); }
       if (Math.abs(back - control) > 1 / 4096 || m.effective[dst.pid] !== control || m.cables.length) out.problems.push("removing " + c.from + " -> " + dst.jack + " left " + dst.name + " at " + back.toFixed(4) + ", its control " + control.toFixed(4));
     }
     if (plan.gate) {
@@ -1200,6 +1213,7 @@ async function main() {
           console.log(`FAIL ${m.model} ${route}: ${load.error}`);
           continue;
         }
+        const views = [];
         for (const dev of devices) {
           let v;
           try { v = await evaluate(PAGE_VIEW(dev, a.seconds)); } catch (e) { v = { device: dev, problems: [e.message] }; }
@@ -1212,23 +1226,33 @@ async function main() {
           }
           try { v.jack_click = await jackClick(drv, a.shots ? path.join(a.out, `${m.model}.${route}.${dev}`) : null, v.problems); }
           catch (e) { v.problems.push(`jack click: ${e.message}`); }
-          // the rack's cables, for a model with a CV or gate output on this device
-          const plan = cablePlan(DEVICES, m, dev);
-          if (plan.cv || plan.gate) {
-            let c;
-            try { c = await evaluate(PAGE_CABLES(plan)); } catch (e) { c = { problems: [e.message] }; }
-            v.cables = { cv: c.cv || null, gate: c.gate || null };
-            v.problems.push(...c.problems);
-          } else if ((m.outputs || []).some((o) => o.button === undefined)) v.cables = { cv: null, why: plan.why };
           const problems = [...(load.problems || []), ...v.problems, ...drv.errors];
           drv.errors.length = 0;
           const row = { ...base, ...v, ok: !problems.length, problems };
           rows.push(row);
-          const what = (row.control === "none" ? "no mapped control" : `${row.control} -> ${row.param}`)
-            + (row.cables && row.cables.cv ? `; cable ${row.cables.cv.from} -> ${row.cables.cv.to} (${row.cables.cv.param}) moved in ${row.cables.cv.moved_ms} ms` : "")
-            + (row.cables && row.cables.gate ? `; gate ${row.cables.gate.from} -> ${row.cables.gate.to}: ${row.cables.gate.gates} gates, ${row.cables.gate.presses} presses` : "")
-            + (row.cables && row.cables.why ? `; no CV cable (${row.cables.why})` : "");
+          views.push(row);
+          const what = row.control === "none" ? "no mapped control" : `${row.control} -> ${row.param}`;
           console.log(`${row.ok ? "ok  " : "FAIL"} ${m.model} ${route} ${dev}: ${what}, peak ${row.peak_dbfs} dBFS${problems.length ? ": " + problems.join("; ") : ""}`);
+        }
+        // the rack's cables, for a model with a CV or gate output, after every view of this model and route (a
+        // cable can leave a patch's state changed: a chaotic system off its attractor, as on the device), each
+        // device's in its row
+        for (const row of views) {
+          const dev = row.device, plan = cablePlan(DEVICES, m, dev);
+          if (plan.cv || plan.gate) {
+            let c;
+            try { c = await evaluate(PAGE_CABLES(dev, plan)); } catch (e) { c = { problems: [e.message] }; }
+            const problems = [...c.problems, ...drv.errors];
+            drv.errors.length = 0;
+            row.cables = { cv: c.cv || null, gate: c.gate || null, problems };
+            row.problems.push(...problems);
+            row.ok = !row.problems.length;
+          } else if ((m.outputs || []).some((o) => o.button === undefined)) { row.cables = { cv: null, why: plan.why, problems: [] }; }
+          else continue;
+          const r = row.cables;
+          const what = [r.cv ? `${r.cv.out} ${r.cv.from} -> ${r.cv.to} (${r.cv.param}${r.cv.lowered ? ", lowered to " + r.cv.control : ""}) moved in ${r.cv.moved_ms} ms, restored` : `no CV cable (${r.why})`,
+            r.gate ? `gate ${r.gate.from} -> ${r.gate.to}: ${r.gate.gates} gates, ${r.gate.presses} presses` : null].filter(Boolean).join("; ");
+          console.log(`${r.problems.length ? "FAIL" : "ok  "} ${m.model} ${route} ${dev} cables: ${what}${r.problems.length ? ": " + r.problems.join("; ") : ""}`);
         }
       }
     }
