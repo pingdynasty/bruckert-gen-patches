@@ -16,22 +16,26 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 
 | Browser | Version | How | Date | Result |
 |---|---|---|---|---|
-| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked; again on 2026-11-20 after the encoders' short click (issue 74dad660), the jack click (657db4c3) and the Witch LEDs (7fbe0a23): all 250 views pass (in three runs) |
-| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome; on 2026-11-20 the new checks (issues 74dad660, 657db4c3, 7fbe0a23) on 40 views (bernoulli-gate, frost-machine, delays-delays, ufo; both routes, five devices) pass |
-| Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked; again on 2026-11-20 after the encoders' short click (issue 74dad660), the jack click (657db4c3) and the Witch LEDs (7fbe0a23): all 250 views pass (in three runs); again on 2026-11-20 (cycle 20) on the final tree, after the USB sockets, the Modular LED, the Magus panel and the names (backlog 755bfbf7): all 250 views pass, 296 jack clicks (657db4c3) |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome; on 2026-11-20 the new checks (issues 74dad660, 657db4c3, 7fbe0a23) on 40 views (bernoulli-gate, frost-machine, delays-delays, ufo; both routes, five devices) pass; again on 2026-11-20 (cycle 20) on the final tree: all 250 views pass, 296 jack clicks (657db4c3) included (one view group, aether-drift on the Faust route, first failed to load with the audio clock standing still, context suspended: the host's sound device, issue be6e8ae1; it passed when run again) |
+| Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari` (safaridriver, W3C WebDriver, a visible automation window) | 2026-11-20 | all 250 views run, with the Mac's screen locked and its display asleep (the loop ran unattended): each loads both routes, registers every parameter with its default, draws the panel, plays (peak above -80 dBFS; lowest -20.1 dBFS), and its controls, tables, outputs, highlight, encoder pushes, Magus OLED and LEDs pass. 12 views pass every check (the Modular views with no mapped control, so no used jack to click); the other 238 fail only checks that need the window on screen: the jack click (657db4c3: Safari's WebDriver pointer actions delivered no event to the page, 238 views), the button tests (30) and the Witch gate LEDs (4), timed checks that fail because Safari holds a hidden page's timers to one a second (`document.visibilityState` "hidden"). Not worked around; to finish the test, run it with the screen unlocked and awake |
 
-To test Safari by hand (an operator, once):
+The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 12 pass, 238 fail only on the checks above,
+none on any other check; Chrome and Firefox on the same tree: 250 of 250.
 
-1. In Safari, turn on Settings > Advanced > *Show features for web developers* (the Develop menu). Only for an
-   automated run later (`tools/webtest` does not drive Safari yet): `safaridriver --enable`, which asks for an
-   administrator's password, or *Allow remote automation* in the Develop menu (Develop > Developer Settings in
-   recent versions).
+To run the Safari test (macOS; once, by the user: `safaridriver --enable`, or Develop > Developer Settings >
+*Allow remote automation*): unlock the screen, keep the display awake, and run `tools/webtest --browser safari`
+(three or four runs of eight or nine models each, `--model`, keep each under ten minutes). Safari opens its own
+automation window (its own ephemeral storage, not your tabs): don't touch it while the test runs. To test Safari by
+hand instead:
+
+1. In Safari, turn on Settings > Advanced > *Show features for web developers* (the Develop menu).
 2. Serve the page on this machine only: `cd web && python3 -m http.server --bind 127.0.0.1 8770`, open
    http://127.0.0.1:8770/ in Safari and Develop > *Show JavaScript Console*.
 3. The page loads with no error in the console, and each device in the device menu draws its panel.
 4. On the Genius, choose ufo, Route Faust, and press **Play**: it plays (the meter moves). Turn a mapped knob or
    encoder and hear the change; double-click it to restore its default. Press button A on the drawing: the LFO
-   restarts.
+   restarts. Click a used CV jack: it is highlighted, with no focus ring.
 5. Choose Route Gen and do the same. Then choose bernoulli-gate with the input *Clock 4 Hz on input 1*: it
    plays; press button A: it fires.
 6. Stop the server (Ctrl-C) and note Safari's version and the result in the table above.
