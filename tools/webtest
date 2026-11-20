@@ -950,7 +950,8 @@ async function main() {
           try { v = await evaluate(PAGE_VIEW(dev, a.seconds)); } catch (e) { v = { device: dev, problems: [e.message] }; }
           if (a.shots) {
             try {
-              const r = await evaluate(`(() => { const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+              // at the top of the page, so the sticky controls bar is above the panel, not painted over it
+              const r = await evaluate(`(() => { scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
               fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), await drv.screenshot(r));
             } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
           }

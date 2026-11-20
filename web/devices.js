@@ -66,7 +66,7 @@ const LICH_BX = [6.4, 18.4, 30.3, 42.1, 54.3], LICH_BY = [102.65, 115.35];
 /** The Witch's printed knob scale: short ticks close to the cap (photo, WitchSubTract.svg). */
 const WITCH_TICK = [0.4, 1.1, 1.7];
 
-const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7, BUTTON_E = 8, BUTTON_F = 9;
+const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7, BUTTON_E = 8, BUTTON_F = 9;
 
 /**
  * Each device: its size (mm), colours (face, ink: the print; hl: the mapping highlight), mounting holes, printed
@@ -97,7 +97,7 @@ export const DEVICES = {
     title: "OWL Modular", platform: "OWL1", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", knobs: "white", small: 2.7, lettering: "art",
     holes: euroHoles(101.3), print: null, brand: "logo",
-    note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED; an expression jack; USB B between jacks B and C.",
+    note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED: green while a patch runs, red while the button is pressed or the push gate is high (in, or out from the patch); an expression jack; USB B between jacks B and C.",
     controls: [
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "knob", slot: s, x: MOD_X[i], y: 19.8, r: 9.4, ticks: true, tick: [0.1, 1, 2] })),
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "pot", x: MOD_X[i], y: 45.2, r: 9.4, ticks: true, tick: [0.1, 1, 2],
@@ -893,8 +893,14 @@ function button(ctx, c) {
   if (!c.led) return null;
   return (values, buttons) => {
     if (c.led === "redgreen") {
-      const red = buttons & ((1 << PUSHBUTTON) | (1 << 3) | (1 << BUTTON_A));
-      cap.style.fill = red ? "#ff3b30" : buttons & (1 << 2) ? "#34c759" : (c.cap || "");
+      // the Modular's LED (OpenWare OwlPedal/Src/OwlPedal.cpp, the OWL_MODULAR build, no PWM LEDs): green once a
+      // patch runs (onStartProgram, 346-348) and while the gate is low; red while the pushbutton is pressed or the
+      // push gate in is high (onChangePin, 201-215), while the patch sets the Pushbutton or Button A (setGateValue,
+      // 241-247: red at 512 or more, else green) and while it sets RED_BUTTON (bit 3, 259-264). GREEN_BUTTON (bit
+      // 2, 252-257) lights it green, which is the colour it shows otherwise. `buttons` has the page's presses too
+      // (app.js: the build's buttons or the held ones). Issue 755bfbf7.
+      const red = buttons & ((1 << PUSHBUTTON) | (1 << RED_BUTTON) | (1 << BUTTON_A));
+      cap.style.fill = red ? "#ff3b30" : "#34c759";
     } else {
       cap.style.fill = buttons & (1 << c.led) ? "#ff453a" : (c.cap || "");
     }
