@@ -94,6 +94,7 @@ defaults. Buttons and gates unused.
 
 **Gen** (D15, D18). The routes agree to -90.5 dB re RMS (`results/native.md`), so either is faithful; the
 platform limit decides. The Faust route's OWL1 build fails to link for the Modular (`PATCHRAM` overflowed by 3128
-bytes; its OWL2 `patch.bin` is 67420 bytes), while the Gen route is 26532 bytes on OWL1. The Gen route is also
+bytes at -O3; its OWL2 `patch.bin` is 67420 bytes), while the Gen route is 26532 bytes on OWL1. (At -Os, D23,
+the Faust route fits OWL1 too: 25892 bytes, 2026-11-20; the other reasons below keep Gen.) The Gen route is also
 the cheaper one on the host (68.4 ns/sample against 86.0). Not provisional: a device measurement could only
 confirm it.

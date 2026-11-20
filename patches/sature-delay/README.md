@@ -23,12 +23,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m sature-delay` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m sature-delay` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 26100 | 67380 | 65796 | 151240 | 150376 | 80640 |
-| gen | 30020 | 30020 | 27004 | 151560 | 150680 | 67153 |
+| faust | 26164 | 67380 | 65452 | 151240 | 150376 | 80720 |
+| gen | 30612 | 30612 | 27660 | 151576 | 150680 | 68169 |
 
 ## Notes
 

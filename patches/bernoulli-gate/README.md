@@ -17,12 +17,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m bernoulli-gate` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m bernoulli-gate` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 54036 | 54036 | 52004 | 151192 | 150296 | 59293 |
-| gen | 18716 | 18716 | 19692 | 151448 | 134056 | 54948 |
+| faust | 54036 | 54036 | 51388 | 151192 | 150296 | 59293 |
+| gen | 18804 | 18804 | 19716 | 151448 | 134056 | 54968 |
 
 ## Notes
 

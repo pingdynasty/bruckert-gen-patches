@@ -37,12 +37,12 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
 
 ## Builds
 
-`scripts/build-patches.sh -m aether-particle` (tools/owl-build), 2026-11-17, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
+`scripts/build-patches.sh -m aether-particle` (tools/owl-build), 2026-11-20, with OwlProgram `feature/bruckert`: this project's changes on upstream `develop`, pending an upstream pull request (on the OWL server: [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output.
 
 | route | OWL1 (`patch.bin`) | OWL2 (`patch.bin`) | OWL3 (`patch.bin`) | native (`Test/patch`) | test (`Test/test`) | web (`web/patch.js`) |
 |---|---|---|---|---|---|---|
-| faust | 33268 | 76684 | 75292 | 167800 | 150424 | 101327 |
-| gen | 42236 | 42236 | 37876 | 151880 | 150984 | 86305 |
+| faust | 33268 | 76684 | 75620 | 167800 | 150424 | 101406 |
+| gen | 42236 | 42236 | 37876 | 151880 | 150984 | 86376 |
 
 ## Notes
 
