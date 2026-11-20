@@ -59,7 +59,10 @@
 // user's), which must not be touched while the test runs, and needs the screen unlocked and awake. With the screen
 // locked (2026-11-20, cycle 20) the window is hidden (document.visibilityState "hidden"): Safari then holds the
 // page's timers to one a second and its WebDriver pointer actions deliver no event to the page, so the timed
-// checks (the button tests, the Witch gate LEDs) and the jack click fail there while the rest passes. Its errors
+// checks (the button tests, the Witch gate LEDs) and the jack click fail there while the rest passes. Unlocked, the
+// window is visible but not the key window when another application is in front (document.hasFocus() false), and
+// Safari's pointer actions still deliver no event (2026-11-20, cycle 21): so each pointer move first switches to
+// the session's window (W3C Switch To Window, its own handle), which brings it to the front. Its errors
 // are collected by a hook in the page after each navigation (classic WebDriver has no log); the page's own load
 // failures still fail the load step.
 //
@@ -477,7 +480,10 @@ async function safariDriver(exe) {
       return fs.readFileSync(path.join(tmp, "out.png"));
     } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
   };
+  // Safari delivers pointer actions only to the key window: bring the session's window to the front first (the
+  // header comment, Safari)
   d.mouse = async (type, x, y) => {
+    if (type === "move") await call("POST", S + "/window", { handle: await call("GET", S + "/window") });
     const act = type === "move" ? { type: "pointerMove", x: Math.round(x), y: Math.round(y), origin: "viewport" } : { type: type === "down" ? "pointerDown" : "pointerUp", button: 0 };
     await call("POST", S + "/actions", { actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [act] }] });
   };
