@@ -62,7 +62,7 @@ const LICH_BX = [6.4, 18.4, 30.3, 42.1, 54.3], LICH_BY = [102.65, 115.35];
 /** The Witch's printed knob scale: short ticks close to the cap (photo, WitchSubTract.svg). */
 const WITCH_TICK = [0.4, 1.1, 1.7];
 
-const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
+const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7, BUTTON_E = 8, BUTTON_F = 9;
 
 /**
  * Each device: its size (mm), colours (face, ink: the print; hl: the mapping highlight), mounting holes, printed
@@ -77,8 +77,9 @@ const PUSHBUTTON = 1, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, BUTTON_D = 7;
  *                              `out`: an output)
  *   screen  {screen}           the OLED (128x64) or the Lich's 7-segment digit
  *   port    {port, ledDy}      a Magus port: a jack and an RGB LED showing its parameter's value
- *   led     {bits, title}      an LED; `bits`: lit while the patch sets any of these OwlProgram buttons
- *                              (the Lich's gate out), else decoration no patch drives
+ *   led     {bits, level, title}  an LED; `bits`: lit while the patch sets any of these OwlProgram buttons (the
+ *                              gate outs); `level`: as bright as a value 0..1, {knob: slot} the parameter that
+ *                              knob drives, {out: jack} the output the data routes to that jack (the Witch's)
  *   pot, label, deco           decoration: a pot no patch reads (the Modular's and Lich's CV attenuators), printed
  *                              text (`w`: its width, mm), and shapes (USB sockets, panel art; `clip`: clipped to the
  *                              face)
@@ -134,7 +135,7 @@ export const DEVICES = {
     title: "OWL Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
     jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: null, brand: "logo", lettering: "art",
     knobs: "black",
-    note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The LED by each of A-D, and the two by F and G for E, show that knob's takeover (fully lit until the knob is turned back to the value). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
+    note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The red LEDs follow the patch: by A-D the parameter's level (knob plus CV), by F and G the CV outs, by 5 and 6 the gates (on the device the firmware lights A-D by the CV alone, and A-D, or F and G for E, fully during a knob's takeover). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
     controls: [
       // the knobs, printed A-D and E (Witch.svg); the data numbers them 1-5 (docs/mappings.md)
       ...[1, 2, 3, 4].map((s, i) => ({ kind: "knob", slot: s, name: `Knob ${"ABCD"[i]} (${s})`, x: [16.6, 40.7, 78.8, 102.9][i], y: 50.8, r: 6.5,
@@ -150,7 +151,9 @@ export const DEVICES = {
         const x = [21.6, 35.6, 83.9, 97.9][i];
         return [
           { kind: "jack", label: "", name: `CV in ${l} (adds to knob ${l}, attenuverted)`, key: `CV in ${l} (${i + 1})`, cv: i + 1, x, y: 31.8 },
-          { kind: "led", x, y: 39.4, title: `LED ${l}: the level of CV in ${l} (after its attenuation); fully lit while knob ${l} is in takeover, its value not where the knob points (after a turn with Mode held, or a MIDI change): turn the knob to the value to take it back (witch.rebeltech.org, instructions; Witch/Src/Witch.cpp:286-292)` },
+          // live (issue 7fbe0a23): Parameter A-D as the patch gets it, knob plus CV; the device's firmware lights it
+          // by the attenuated CV alone, and fully during the knob's takeover, which the page has not (no Mode)
+          { kind: "led", x, y: 39.4, level: { knob: i + 1 }, title: `LED ${l}: the level of Parameter ${l}, knob ${l} plus CV in ${l} (attenuverted), as the patch gets it. On the device the firmware lights it by CV in ${l} alone (after its attenuation), and fully while knob ${l} is in takeover (Witch/Src/Witch.cpp:284-292)` },
         ];
       }),
       ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: "", x, y: 69.9,
@@ -159,9 +162,11 @@ export const DEVICES = {
         ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)", "Gate out 1"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)", "Gate out 2"]]
         .flatMap(([l, x, y, ly, name, out]) => [
           { kind: "jack", label: l, name, out: true, outs: [out], x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1 },
-          { kind: "led", x, y: ly, title: l === "F" || l === "G"
-            ? `LED ${l}: the level of ${name}; with LED ${l === "F" ? "G" : "F"}, fully lit while knob E is in takeover (after a turn with Mode held, or a MIDI change): turn knob E to the value to take it back (witch.rebeltech.org, instructions; Witch/Src/Witch.cpp:293-297)`
-            : `LED ${l}: by ${name} (not driven by the firmware's LED code; presumably wired to the gate)` },
+          // live (issue 7fbe0a23): F and G the CV outs' values, 5 and 6 the gates
+          l === "F" || l === "G"
+            ? { kind: "led", x, y: ly, level: { out }, title: `LED ${l}: the level of ${name}, Parameter ${l} as the patch sets it. On the device also fully lit, with LED ${l === "F" ? "G" : "F"}, while knob E is in takeover (Witch/Src/Witch.cpp:293-299)` }
+            : { kind: "led", x, y: ly, bits: l === "5" ? [PUSHBUTTON, BUTTON_E] : [BUTTON_F],
+              title: `LED ${l}: lit while ${name} is high (the patch sets ${l === "5" ? "the Pushbutton or Button E" : "Button F"}; on the device not in the firmware's LED code, presumably wired to the gate)` },
         ]),
       { kind: "jack", label: "", name: "In L/R (stereo, line level, 100 kOhm)", x: 16.6, y: 16.5 },
       { kind: "jack", label: "", name: "Out L/R (stereo, headphone or line level, 22 Ohm)", out: true, x: 102.9, y: 16.5 },
@@ -506,7 +511,7 @@ export function renderDevice(host, device, model, api) {
     if (xs.length) { g.classList.add("out-used"); g.dataset.out = xs.map((x) => `o${x.i}`).join(" "); }
     return xs;
   };
-  const ctx = { svg, d, api, touch, reg, regOut, sel, lives, oled };
+  const ctx = { svg, d, api, touch, reg, regOut, outsOf, sel, lives, oled };
 
   for (const c of d.controls) {
     if (c.kind === "knob") updaters.push(knob(ctx, c, a.knobs[c.slot]));
@@ -517,7 +522,7 @@ export function renderDevice(host, device, model, api) {
     else if (c.kind === "port") updaters.push(port(ctx, c, a.ports[c.port]));
     else if (c.kind === "label" && d.lettering !== "art") labelText(svg, c.x, c.y, c.text, c.cls || "dev-small", d.ink, c.anchor, c.w);
     else if (c.kind === "deco") deco(svg, c, clip);
-    else if (c.kind === "led") updaters.push(led(svg, c));
+    else if (c.kind === "led") led(ctx, c, c.level && c.level.knob ? a.knobs[c.level.knob] : null);
     else if (c.kind === "pot") pot(svg, c, d);
     else if (c.kind === "screen") updaters.push(screen(svg, c, model, sel, () => lastTouched, oled, (a.encoders.L || {}).choices || []));
   }
@@ -886,11 +891,33 @@ function jack(ctx, c, p) {
   reg({ g, key, x: c.x, y: c.y, r: Math.max(4.2, (d.jackRing || 0) + 0.6), param: () => p, name: () => `adds to ${p.name}`, text: () => "" });
 }
 
-/** An LED: decoration, or (`bits`) lit while the patch sets one of those OwlProgram buttons. */
-function led(svg, c) {
-  const n = tip(el("circle", { cx: c.x, cy: c.y, r: c.r || 1.1, class: "led" }, svg), c.title);
-  if (!c.bits) return null;
-  return (values, buttons) => { n.classList.toggle("on", c.bits.some((b) => (buttons & (1 << b)) !== 0)); };
+/**
+ * An LED: decoration; or (`bits`) lit while the patch sets one of those OwlProgram buttons; or (`level`) as bright
+ * as the value of `p` (the parameter its knob drives) or of the output routed to its jack, 0..1. Follows the meter
+ * (ctx.lives); `data-level` holds the brightness shown.
+ */
+function led(ctx, c, p) {
+  const n = tip(el("circle", { cx: c.x, cy: c.y, r: c.r || 1.1, class: "led" }, ctx.svg), c.title);
+  if (c.bits) {
+    ctx.lives.push((values, buttons) => {
+      const on = c.bits.some((b) => (buttons & (1 << b)) !== 0);
+      n.classList.toggle("on", on); n.dataset.level = on ? 1 : 0;
+    });
+  } else if (c.level) {
+    const o = c.level.out ? (ctx.outsOf({ outs: [c.level.out] })[0] || {}).o : null;
+    if (p) n.lastChild.textContent += `: ${p.name}`;
+    else if (o) n.lastChild.textContent += `: ${o.name}`;
+    ctx.lives.push((values, buttons, outs) => {
+      const v = clamp(o ? outs[o.pid] ?? 0 : p ? values[p.pid] ?? 0 : 0);
+      n.style.fill = ledLevel(v); n.dataset.level = v.toFixed(3);
+    });
+  }
+}
+
+/** A red LED's colour at brightness v (0..1): from the unlit .led fill to the lit .led.on, as light adds. */
+function ledLevel(v) {
+  const off = [0x3a, 0x10, 0x12], on = [0xff, 0x3b, 0x30];
+  return `rgb(${off.map((a, i) => Math.round(a + (on[i] - a) * v)).join(", ")})`;
 }
 
 function port(ctx, c, p) {

@@ -119,6 +119,11 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   can load as a resource, `purple-indigo-violet-pink.h` (inputs) and `crimson-orangered-gold-darkorange.h`
   (outputs). The choice is one line, `MAGUS_LEDS` in `devices.js`. A table entry is the LED driver's PWM level
   per colour (light, linear), so the page shows it sRGB-encoded.
+- **The Witch LEDs** follow the patch (issue 7fbe0a23), as the operator asked: by CV in A-D the value of the
+  parameter knob A-D drives (knob plus CV, as the patch gets it), by CV out F and G the patch's CV outs, by gate
+  out 5 and 6 the gates (the Pushbutton or Button E, Button F). On the device the firmware lights A-D by the
+  attenuated CV alone, and A-D (or F and G, for knob E) fully during a knob's takeover, which the page does not
+  have (no Mode functions); [docs/devices.md](../docs/devices.md), Witch.
 - **Labels and the mapping** (issue 818e719a), the same on every device: the panel shows only what the device
   prints, and nothing covers it. What a control drives is shown apart: a mapped control is marked in the
   highlight colour (a knob's value arc, a CV jack's or Magus port's ring, an encoder's dot; unmapped controls
@@ -172,7 +177,10 @@ encoder with more than one choice, a push (or a turn of the Magus encoder R) whi
 highlighted row, halo and legend row to the new parameter; every output the device has marks one control, and
 its row and that control highlight each other; on the Magus, encoder R shows the selection list on the OLED with
 L's parameter selected until a table Value moves, and the 16 port LEDs have the firmware's colours for their
-values (input or output table). It serves `web/` and runs Chrome's DevTools (or Firefox's
+values (input or output table). The encoders' pushes (issue 74dad660): a short click chooses the next parameter, a
+press and drag only changes the value, a long press without a drag does nothing. A click on a used jack, with
+real mouse input while playing, looks like pointing at it: nothing of the drawing takes the focus (issue 657db4c3,
+Chrome's focus ring). The Witch LEDs (issue 7fbe0a23) follow knob A, the CV outs and the gates. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

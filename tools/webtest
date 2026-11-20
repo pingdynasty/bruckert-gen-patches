@@ -40,6 +40,8 @@
 //     playing) looks like pointing at it: it is highlighted and nothing of the drawing takes the focus (issue
 //     657db4c3: Chrome's focus ring); --shots also saves DIR/<model>.<route>.<device>.<cv-used|out-used>-hover.png
 //     and -click.png;
+//   - the Witch LEDs (issue 7fbe0a23): A-D as bright as the parameters knobs A-D drive (turning knob A moves LED A),
+//     F and G as the CV outs, 5 and 6 lit with the gates (each lit at some read where the model has the gate);
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -746,6 +748,50 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       if (getComputedStyle(r).fill !== w) out.problems.push("Magus port " + n + ": LED " + getComputedStyle(r).fill + ", not " + w);
       out.port_leds[n] = mode + " " + getComputedStyle(r).fill;
     }
+  }
+  // the Witch LEDs (issue 7fbe0a23), live while the patch plays: A-D as bright as the parameter knob A-D drives
+  // (a knob moved by the arrow keys moves its LED), F and G as the CV outs' values, 5 and 6 lit with the gates
+  // (one of them on at some read, for a model with a gate out on 5 or 6)
+  if (${JSON.stringify(dev)} === "Witch") {
+    const bad = (m) => out.problems.push("Witch LEDs: " + m);
+    const ledOf = (l) => [...svg.querySelectorAll("circle.led")].find((c) => (c.querySelector("title") || {}).textContent.startsWith("LED " + l + ":"));
+    const lv = (l) => +ledOf(l).dataset.level;
+    out.witch_leds = {};
+    const W = s.model.devices.Witch;
+    ["A", "B", "C", "D"].forEach((l, i) => {
+      if (!ledOf(l)) { bad("no LED " + l); return; }
+      const p = s.model.parameters.find((q) => (W[q.name] || {}).kind === "knob" && W[q.name].knob === i + 1);
+      const want = p ? s.values[p.pid] ?? 0 : 0;
+      if (Math.abs(lv(l) - want) > 1e-3) bad("LED " + l + " at " + lv(l) + ", " + (p ? p.name : "no parameter") + " is " + want);
+    });
+    const k1 = [...svg.querySelectorAll("g.knob.mapped")].find((g) => (g.querySelector("title") || {}).textContent.startsWith("Knob A (1):"));
+    if (k1) {
+      const before = lv("A"), dir = before >= 0.5 ? "ArrowDown" : "ArrowUp";
+      for (let i = 0; i < 20; i++) k1.dispatchEvent(new KeyboardEvent("keydown", { key: dir, bubbles: true, cancelable: true }));
+      const after = lv("A");
+      if (!(Math.abs(after - before) > 0.15)) bad("turning knob A moved LED A from " + before + " to " + after);
+      out.witch_leds.A = before.toFixed(3) + " -> " + after.toFixed(3);
+      k1.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }
+    const outs = s.model.outputs || [], gates = { 5: "Gate out 1", 6: "Gate out 2" }, cvs = { F: "CV out 1", G: "CV out 2" };
+    const lit = { 5: false, 6: false }, t0 = Date.now();
+    while (Date.now() - t0 < 1500) {
+      s.panel.live(s.buttons | s.held);
+      for (const [l, jack] of Object.entries(cvs)) {
+        const o = outs.find((x) => x.devices.Witch === jack), want = o ? Math.min(1, Math.max(0, s.outValues[o.pid] ?? 0)) : 0;
+        if (Math.abs(lv(l) - want) > 1e-3) { bad("LED " + l + " at " + lv(l) + ", " + (o ? o.name : "no output") + " is " + want); break; }
+      }
+      for (const l of [5, 6]) {
+        const o = outs.find((x) => x.devices.Witch === gates[l]), on = o ? ((s.buttons | s.held) & (1 << o.button)) !== 0 : false;
+        if (on !== (lv(l) === 1)) bad("LED " + l + " " + (lv(l) ? "on" : "off") + ", " + (o ? o.name : "no gate") + " " + (on ? "on" : "off"));
+        if (on) lit[l] = true;
+      }
+      if (out.problems.length > 20) break;
+      if (Object.entries(gates).every(([l, j]) => lit[l] || !outs.some((x) => x.devices.Witch === j))) break;
+      await sleep(20);
+    }
+    for (const [l, j] of Object.entries(gates)) if (outs.some((x) => x.devices.Witch === j) && !lit[l]) bad("LED " + l + " never lit with " + j);
+    out.witch_leds.gates = lit;
   }
   // the encoders' pushes (issue 74dad660): on every encoder with more than one choice, a short click (pointer down
   // and up, no move) chooses the next parameter; a press and drag turns it (the value moves, the selection stays;

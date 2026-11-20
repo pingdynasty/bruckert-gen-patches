@@ -218,8 +218,9 @@ odd ones (`Witch/Src/Witch.cpp:240-243`, `286-306`, `389-395`).
 | Button LEDs 1-4 | `LEDSW1`..`LEDSW4` | lit red by the button press, and by `setButton(BUTTON_A..BUTTON_D)` | `Witch/Src/Witch.cpp:43-46`, `84`, `146-157` |
 | Gate out 1 | `TR_OUT1` | `setButton(PUSHBUTTON or BUTTON_E)` | `Witch/Src/Witch.cpp:158-161` |
 | Gate out 2 | `TR_OUT2` | `setButton(BUTTON_F)` | `Witch/Src/Witch.cpp:162-164` |
-| Level LEDs 1-4 | PWM (TIM3, TIM4, TIM13) | none: show CV 1-4 x attenuation | `Witch/Src/Witch.cpp:198-217`, `286-292` |
-| Level LEDs 5-6 | PWM (TIM3, TIM1) | none: show CV out 1, 2 | `Witch/Src/Witch.cpp:215-220`, `293-297` |
+| Level LEDs 1-4 (by CV in A-D) | PWM (TIM3, TIM4, TIM13) | none: show the absolute value of CV in 1-4 x attenuation (the CV alone, not the knob); fully lit while the knob is in takeover; with Mode held, fully lit until the knob takes over the attenuation, then off | `Witch/Src/Witch.cpp:198-214`, `240-243`, `262-276`, `284-292` |
+| Level LEDs 5-6 (by CV out F, G) | PWM (TIM3, TIM1) | none: show CV out 1, 2 (the DAC values, `PARAMETER_F`, `G`); both fully lit while knob 5 is in takeover; with Mode held, fully lit until knob 5 takes over the volume, then off | `Witch/Src/Witch.cpp:215-220`, `277-283`, `293-300` |
+| LEDs by gate out 5, 6 | not in `setLed()` (LEDs 1-6 are the PWM ones) | none: presumably wired to the gate outs in hardware | `Witch/Src/Witch.cpp:33-36`, `198-233` |
 | Gate in | none: `TRIG1`/`TRIG2` are defined (`hardware.h:45-48`) but not read in `Witch.cpp` | | |
 | Screen, encoders | none | | |
 | MIDI | USB device and USB host | | `Witch/Inc/hardware.h:25-28` |
