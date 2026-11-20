@@ -12,6 +12,10 @@ const state = {
   data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, held: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
+  // the rack (graphical patching, phase 1; owl-worklet.js): the cables, [{from: {build, jack}, to: {build, jack}}]
+  // by the jacks' ids (web/devices.js), the attenuator pots' gains ({"<build>:<jack>": 0..1}), and the worklet's
+  // answer to the last list ({cables, dropped})
+  cables: [], gains: {}, cablesAnswer: null,
 };
 
 function modelOf(id) { return state.data.models.find((m) => m.model === id) || state.data.models[0]; }
@@ -86,6 +90,8 @@ function hash() {
 function draw() {
   const m = state.model, d = DEVICES[state.device];
   hash();
+  // the device or the model changed: the worklet resolves the cables on the new jacks
+  sendCables();
   $("modelName").textContent = m.model;
   $("modelDesc").textContent = m.description || "";
   for (const r of document.querySelectorAll("input[name=route]")) {
@@ -326,6 +332,25 @@ function setParam(p, v) {
 
 function post(m) { if (state.node) state.node.port.postMessage(m); }
 
+// the `cables` message: the whole list, with what the worklet needs to resolve each build's jacks (phase 1: one
+// build, this device playing this model): the device's jacks and volts (web/devices.js), the model's mapping on
+// it, its parameters and its outputs' jacks
+function sendCables() {
+  const d = DEVICES[state.device], m = state.model;
+  if (!d || !m) return;
+  const keys = ["id", "signal", "dir", "via", "presses", "atten", "outs"];
+  const jacks = d.controls.filter((c) => c.id && c.signal)
+    .map((c) => Object.fromEntries(keys.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])));
+  const build = { device: state.device, volts: d.volts, jacks, map: m.devices[state.device],
+    params: m.parameters.map((p) => ({ name: p.name, pid: p.pid })),
+    outputs: (m.outputs || []).map((o) => ({ pid: o.pid, button: o.button, at: o.devices[state.device] })) };
+  post({ type: "cables", builds: [build], cables: state.cables, gains: state.gains });
+}
+
+// for tests and the console (no cable drawing yet): replace the cables, e.g.
+// owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])
+state.setCables = (cables, gains = state.gains) => { state.cables = cables; state.gains = gains; sendCables(); };
+
 async function start() {
   try {
     if (!state.ctx) {
@@ -374,6 +399,10 @@ function message(m) {
     // what the build registered, and its parameters before the page set them (the route's own defaults)
     state.loaded = { model: state.model.model, route: state.route, name: m.name, names: m.names, values: m.values };
     status(`${state.model.model}: the ${state.route === "gen" ? "Gen (Max export)" : "Faust"} route, OwlProgram web build, 48 kHz, block 128`);
+    // a new build starts without cables: patch the list in again
+    sendCables();
+  } else if (m.type === "cables") {
+    state.cablesAnswer = { cables: m.cables, dropped: m.dropped };
   } else if (m.type === "error") {
     status(`could not load the patch: ${m.message}`, true);
   } else if (m.type === "meter") {

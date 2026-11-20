@@ -43,6 +43,13 @@ python3 scripts/check-heap.py --check || fail=1
 # the web page (DEL6): its files, the data of every model on every device, matching docs/mappings.md; strict:
 # a model mapped on every device must be on the page (the task that maps it runs scripts/web-data.py --build)
 python3 scripts/check-web.py --strict || fail=1
+# the rack worklet (graphical patching, phase 1): the jacks' data, the scaling table for every pair of jacks, and
+# a CV and a gate cable on one build, in node (no browser; about a second)
+if command -v node > /dev/null; then
+  node scripts/test-rack.mjs || fail=1
+else
+  echo "check: no node: scripts/test-rack.mjs not run"; fail=1
+fi
 # the benchmark page (web/benchmarks.html): current against results/device-*.json (rerun scripts/web-bench.py)
 python3 scripts/web-bench.py --check || fail=1
 # the release (DEL7): README.md's and ATTRIBUTIONS.md's generated tables current against the data (rerun
