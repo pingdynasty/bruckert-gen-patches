@@ -72,7 +72,6 @@ td.best .cpu-bar { background: var(--accent); }
 .dev-title { font: 600 4px var(--font); letter-spacing: .08em; }
 .dev-brand { font: 700 2.3px var(--font); opacity: .85; }
 .tick { stroke: var(--ink); stroke-width: .3; opacity: .55; }
-.usb { fill: #0b0c0e; stroke: #6b717a; stroke-width: .3; }
 /* the Witch (devices.js; witch.rebeltech.org, its photo): the hex-nut DC jack and the metal USB shells */
 .dc-nut { fill: #b7bbc1; stroke: #5d626a; stroke-width: .3; }
 .dc-ring { fill: #8d929a; stroke: #e4e6ea; stroke-width: .3; }

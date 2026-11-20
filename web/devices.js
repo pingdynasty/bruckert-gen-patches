@@ -19,6 +19,10 @@
 //   - the colours and knob caps, which the line drawings do not give: the product photos on rebeltech.org
 //     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: black, white print,
 //     white encoders);
+//   - the USB sockets (issue 755bfbf7): their cut-outs in the drill files; which socket, its orientation and its
+//     tongue from the photos rebeltech.org/wp-content/uploads/2017/08/OWLModular.jpg and 2022/01/Genius-Front.png
+//     (read 2026-11-20) and the Genius board (Genius/schematics/GeniusTop.brd: X2 USB-B-PTH-VERTICAL, X1 KUSBVX
+//     at R180). The Modular has one, USB B; the Genius USB B (device) over USB A (host), flat;
 //   - the Witch, also from witch.rebeltech.org (read 2026-11-18; issue 7909e08c): its panel drawings
 //     img/WitchSubTract.svg, WitchVosim.svg, WitchWaveBank.svg and WitchQuadSampler.svg (the positions, to within
 //     about 1 mm of Witch.xml; the symbols over the input, output and 9 V jacks), the photo img/WitchProfile.jpg
@@ -100,7 +104,8 @@ export const DEVICES = {
         title: `CV ${s} attenuator: scales CV ${s} before it is summed with knob ${s} (hardware; no patch reads it)` })),
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "label", x: MOD_X[i], y: 33.2, text: s })),
       { kind: "button", label: "", name: "Pushbutton", ids: [PUSHBUTTON, BUTTON_A], led: "redgreen", x: 50.65, y: 70.6, r: 3.2, cap: "#3b3e44" },
-      { kind: "deco", shape: "rect", x: 44.15, y: 88.6, w: 13, h: 11, cls: "usb", title: "USB B (MIDI, patch upload)" },
+      // USB B (module.xml: the 13 x 11 mm cut-out; the photo: the socket upright, its top corners cut)
+      ...usbB(44.15, 88.6, 13, 11, "USB B (MIDI, patch upload)"),
       ...jackRow(94.7, [[10, "L", "In L"], [25.25, "A", "CV A", "A"], [37.95, "B", "CV B", "B"], [63.35, "C", "CV C", "C"],
         [76.05, "D", "CV D", "D"], [91.3, "L", "Out L", null, true]], -5.1),
       ...jackRow(107.4, [[10, "R", "In R"], [37.95, "PUSH", "Push gate in"],
@@ -125,8 +130,11 @@ export const DEVICES = {
       { kind: "label", x: 25.25, y: 82.24, text: "MIDI" },
       { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 18.9, y: 85.8, cv: null },
       { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 31.6, y: 85.8, cv: null },
-      { kind: "deco", shape: "rect", x: 18.75, y: 92.5, w: 13, h: 11, cls: "usb", title: "USB B, device (MIDI, patch upload)" },
-      { kind: "deco", shape: "rect", x: 17.9, y: 107.7, w: 14.75, h: 7, cls: "usb", title: "USB A, host (MIDI)" },
+      // the USB sockets (Genius.xml: the cut-outs; GeniusTop.brd: X2 a vertical USB B, unrotated, X1 a vertical
+      // USB A, KUSBVX, turned 180 degrees; the photo, Genius-Front.png): USB B upright, its top corners cut; USB A
+      // flat, the tongue in the upper half
+      ...usbB(18.75, 92.5, 13, 11, "USB B, device (MIDI, patch upload)"),
+      ...usbA(17.9, 107.7, 14.75, 7, "top", "USB A, host (MIDI)"),
       ...geniusSide(6.2, 4.9, "start", "in"), ...geniusSide(44.3, -4.9, "end", "out"),
       { kind: "label", x: 6.2, y: 115.66, text: "IN" }, { kind: "label", x: 43.9, y: 115.66, text: "OUT" },
     ],
@@ -225,14 +233,9 @@ function lichPanel() {
     // the outputs' white pads, one round each red jack
     ...[[30.3, 109], ...[3, 4].flatMap((i) => LICH_BY.map((y) => [LICH_BX[i], y]))]
       .map(([x, y]) => ({ kind: "deco", shape: "rect", x: x - 4.75, y: y - 4.6, w: 9.5, h: 9.2, rx: 0.8, cls: "pad-out" })),
-    // USB A, host (MIDI), upright: the shell, its opening and the tongue down the left half
-    { kind: "deco", shape: "rect", x: 3.6, y: 9.9, w: 6.9, h: 14.1, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI in from a controller)" },
-    { kind: "deco", shape: "rect", x: 4.5, y: 10.8, w: 5.1, h: 12.3, rx: 0.2, cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 4.9, y: 11.3, w: 2.1, h: 11.3, rx: 0.2, cls: "usb-tongue" },
-    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
-    { kind: "deco", shape: "path", d: "M14.6,22.6 V13.6 L16.8,11.4 H24.6 L26.8,13.6 V22.6 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
-    { kind: "deco", shape: "path", d: "M15.7,21.5 V14.1 L17.3,12.5 H24.1 L25.7,14.1 V21.5 Z", cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 17.2, y: 14.9, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+    // USB A, host (MIDI), upright, the tongue down the left half; USB B, device, its top corners cut
+    ...usbA(3.6, 9.9, 6.9, 14.1, "left", "USB A, host (MIDI in from a controller)"),
+    ...usbB(14.6, 11.4, 12.2, 11.2, "USB B, device (MIDI, patch upload)"),
     // the white frame round the digit and the encoder
     { kind: "deco", shape: "rect", x: 30.2, y: 10.1, w: 29, h: 12.4, rx: 1.6, cls: "frame" },
     { kind: "screen", screen: "seg7", x: 31.7, y: 12, w: 9.6, h: 9.6 },
@@ -347,14 +350,41 @@ function witchPorts() {
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 2.6, cls: "dc-ring" },
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 1.5, cls: "dc-hole" },
     { kind: "deco", shape: "circle", x: 35.6, y: 16.5, r: 0.55, cls: "dc-pin" },
-    // USB A, host (MIDI): the shell, its opening and the tongue in the lower half
-    { kind: "deco", shape: "rect", x: 52.4, y: 10.5, w: 14.75, h: 7, rx: 0.4, cls: "usb-shell", title: "USB A, host (MIDI)" },
-    { kind: "deco", shape: "rect", x: 53.4, y: 11.4, w: 12.75, h: 5.2, rx: 0.2, cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 53.9, y: 13.6, w: 11.75, h: 2.1, rx: 0.2, cls: "usb-tongue" },
-    // USB B, device (MIDI, patch upload): the square shell with its top corners cut, the tongue in the middle
-    { kind: "deco", shape: "path", d: "M75.6,22.7 V13.9 L77.8,11.7 H87.4 L89.6,13.9 V22.7 Z", cls: "usb-shell", title: "USB B, device (MIDI, patch upload)" },
-    { kind: "deco", shape: "path", d: "M76.8,21.6 V14.5 L78.4,12.9 H86.8 L88.4,14.5 V21.6 Z", cls: "usb-open" },
-    { kind: "deco", shape: "rect", x: 79.1, y: 15.3, w: 7, h: 4.3, rx: 0.3, cls: "usb-tongue" },
+    // USB A, host (MIDI), flat, the tongue in the lower half; USB B, device (MIDI, patch upload)
+    ...usbA(52.4, 10.5, 14.75, 7, "bottom", "USB A, host (MIDI)"),
+    ...usbB(75.6, 11.7, 14, 11, "USB B, device (MIDI, patch upload)"),
+  ];
+}
+
+/**
+ * A USB A socket in its cut-out (x, y: top left; w, h in mm): the metal shell, its opening and the tongue, along
+ * one side of the opening: `tongue` "top" or "bottom" (a flat socket) or "left" (upright). The Witch, Lich and
+ * Genius (issue 755bfbf7).
+ */
+function usbA(x, y, w, h, tongue, title) {
+  const f = (v) => +v.toFixed(2);
+  const t = tongue === "left"
+    ? { x: x + 1.3, y: y + 1.4, w: 0.3 * w, h: h - 2.8 }
+    : { x: x + 1.5, y: tongue === "top" ? y + 1.3 : y + h - 1.3 - 0.3 * h, w: w - 3, h: 0.3 * h };
+  const ix = tongue === "left" ? 0.9 : 1;
+  return [
+    { kind: "deco", shape: "rect", x, y, w, h, rx: 0.4, cls: "usb-shell", title },
+    { kind: "deco", shape: "rect", x: f(x + ix), y: f(y + 0.9), w: f(w - 2 * ix), h: f(h - 1.8), rx: 0.2, cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: f(t.x), y: f(t.y), w: f(t.w), h: f(t.h), rx: 0.2, cls: "usb-tongue" },
+  ];
+}
+
+/**
+ * A USB B socket, upright (x, y: top left of the shell; w, h in mm): the square shell with its top corners cut,
+ * its opening, and the tongue in the middle. The Witch, Lich, Genius and Modular (issue 755bfbf7).
+ */
+function usbB(x, y, w, h, title) {
+  const f = (v) => +v.toFixed(2);
+  const cut = (x0, y0, x1, y1, c) => `M${f(x0)},${f(y1)} V${f(y0 + c)} L${f(x0 + c)},${f(y0)} H${f(x1 - c)} L${f(x1)},${f(y0 + c)} V${f(y1)} Z`;
+  return [
+    { kind: "deco", shape: "path", d: cut(x, y, x + w, y + h, 2.2), cls: "usb-shell", title },
+    { kind: "deco", shape: "path", d: cut(x + 1.15, y + 1.15, x + w - 1.15, y + h - 1.1, 1.6), cls: "usb-open" },
+    { kind: "deco", shape: "rect", x: f(x + w / 4), y: f(y + 0.33 * h), w: f(w / 2), h: f(0.39 * h), rx: 0.3, cls: "usb-tongue" },
   ];
 }
 
