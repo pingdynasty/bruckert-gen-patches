@@ -47,22 +47,22 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 2,
-   "memory_bytes": 1432,
-   "binary_bytes": 35652,
+   "memory_bytes": 1584,
+   "binary_bytes": 36876,
    "params": [
-    "a",
-    "b",
     "shape",
     "steepness",
+    "a",
+    "b",
     "clamp_in"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle2-worker3-wuh0jwrg",
-   "note": "PLATFORM=OWL3 build of patches/curvature-shaper/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/curvature-shaper/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (2%); before db3e137f 2% (2026-11-17, cycle2-worker3-wuh0jwrg)"
   },
   {
    "model": "erbeverb-clone",
@@ -96,25 +96,25 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 22,
-   "memory_bytes": 690112,
-   "binary_bytes": 59924,
+   "memory_bytes": 690288,
+   "binary_bytes": 60476,
    "params": [
     "size",
-    "decay",
-    "absorb",
-    "tilt",
-    "predelay",
     "speed",
     "depth",
-    "mix_rev"
+    "tilt",
+    "decay",
+    "absorb",
+    "mix_rev",
+    "predelay"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle2-worker3-wuh0jwrg",
-   "note": "PLATFORM=OWL3 build of patches/erbeverb-clone/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/erbeverb-clone/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (22%); before db3e137f 22% (2026-11-17, cycle2-worker3-wuh0jwrg)"
   },
   {
    "model": "zdf-diode-ladder",
@@ -122,10 +122,10 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 15,
-   "memory_bytes": 1760,
+   "cpu_pct": 16,
+   "memory_bytes": 1872,
    "binary_bytes": 56212,
    "params": [
     "cutoff",
@@ -135,9 +135,9 @@
     "accent"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle3-worker3-pveic8b9",
-   "note": "PLATFORM=OWL3 build of patches/zdf-diode-ladder/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/zdf-diode-ladder/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (16%); before db3e137f 15% (2026-11-17, cycle3-worker3-pveic8b9)"
   },
   {
    "model": "zdf-diode-ladder",
@@ -168,19 +168,19 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 4,
-   "memory_bytes": 1480,
-   "binary_bytes": 44260,
+   "cpu_pct": 5,
+   "memory_bytes": 1672,
+   "binary_bytes": 47396,
    "params": [
     "freq",
     "smooth"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle3-worker3-pveic8b9",
-   "note": "PLATFORM=OWL3 build of patches/lp_butterworth/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/lp_butterworth/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5%); before db3e137f 4% (2026-11-17, cycle3-worker3-pveic8b9)"
   },
   {
    "model": "lp_butterworth",
@@ -208,19 +208,19 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 4,
-   "memory_bytes": 1480,
-   "binary_bytes": 44260,
+   "cpu_pct": 5,
+   "memory_bytes": 1672,
+   "binary_bytes": 47396,
    "params": [
     "freq",
     "smooth"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle3-worker3-pveic8b9",
-   "note": "PLATFORM=OWL3 build of patches/hp_butterworth/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/hp_butterworth/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5%); before db3e137f 4% (2026-11-17, cycle3-worker3-pveic8b9)"
   },
   {
    "model": "hp_butterworth",
@@ -248,25 +248,25 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 26,
-   "memory_bytes": 2400,
-   "binary_bytes": 65644,
+   "memory_bytes": 2512,
+   "binary_bytes": 65772,
    "params": [
     "frequency",
+    "width",
+    "agc",
+    "smooth",
     "mode",
     "mix",
     "gain",
-    "drive",
-    "width",
-    "agc",
-    "smooth"
+    "drive"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle3-worker3-pveic8b9",
-   "note": "PLATFORM=OWL3 build of patches/precision-svf-48db/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/precision-svf-48db/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (26%); before db3e137f 26% (2026-11-17, cycle3-worker3-pveic8b9)"
   },
   {
    "model": "precision-svf-48db",
@@ -300,24 +300,24 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 7,
-   "memory_bytes": 1728,
+   "cpu_pct": 8,
+   "memory_bytes": 1840,
    "binary_bytes": 50148,
    "params": [
     "drive",
-    "bias",
-    "coercivity",
     "remanence",
     "speed_khz",
-    "mix_pct",
-    "gainout"
+    "bias",
+    "coercivity",
+    "gainout",
+    "mix_pct"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle3-worker3-pveic8b9",
-   "note": "PLATFORM=OWL3 build of patches/tape-hysteresis/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/tape-hysteresis/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (8%); before db3e137f 7% (2026-11-17, cycle3-worker3-pveic8b9)"
   },
   {
    "model": "tape-hysteresis",
@@ -350,23 +350,23 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 53,
-   "memory_bytes": 2099232,
-   "binary_bytes": 60876,
+   "cpu_pct": 56,
+   "memory_bytes": 2099344,
+   "binary_bytes": 60708,
    "params": [
     "size",
+    "mod_rate",
     "decay",
     "damping",
-    "mod_amt",
-    "mod_rate",
-    "mix"
+    "mix",
+    "mod_amt"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle4-worker3-3eg2dy18",
-   "note": "PLATFORM=OWL3 build of patches/householder-fdn-16/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/householder-fdn-16/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s, and again for 20 s with the same reading (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (56%); before db3e137f 53% (2026-11-17, cycle4-worker3-3eg2dy18), so 3 points higher here, not lower"
   },
   {
    "model": "householder-fdn-16",
@@ -398,24 +398,24 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 6,
-   "memory_bytes": 1672,
-   "binary_bytes": 52508,
+   "memory_bytes": 1784,
+   "binary_bytes": 52084,
    "params": [
     "f0",
+    "win_type",
+    "pan_spread",
     "formant_f",
     "duty_ratio",
-    "wave_shape",
-    "win_type",
     "masking",
-    "pan_spread"
+    "wave_shape"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle4-worker3-3eg2dy18",
-   "note": "PLATFORM=OWL3 build of patches/pulsar-synth/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/pulsar-synth/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5..6%); before db3e137f 6% (2026-11-17, cycle4-worker3-3eg2dy18)"
   },
   {
    "model": "pulsar-synth",
@@ -448,26 +448,26 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 23,
-   "memory_bytes": 4327632,
-   "binary_bytes": 65732,
+   "cpu_pct": 24,
+   "memory_bytes": 4327744,
+   "binary_bytes": 65452,
    "params": [
     "time",
-    "fb",
-    "tilt",
+    "mode",
     "freq",
     "diff",
-    "crush",
-    "mode",
     "pingpong",
-    "mix_bal"
+    "fb",
+    "crush",
+    "mix_bal",
+    "tilt"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle4-worker3-3eg2dy18",
-   "note": "PLATFORM=OWL3 build of patches/sature-delay/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench; parameter pingpong (id AC, byte 0x0A) printed on a line of its own by owl-bench, registered"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/sature-delay/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (18..24%); before db3e137f 23% (2026-11-17, cycle4-worker3-3eg2dy18); parameter pingpong (id AC, byte 0x0A) printed on a line of its own by owl-bench, registered"
   },
   {
    "model": "sature-delay",
@@ -530,27 +530,27 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 28,
-   "memory_bytes": 2132088,
-   "binary_bytes": 62420,
+   "memory_bytes": 2132200,
+   "binary_bytes": 62060,
    "params": [
     "freq",
-    "detune",
-    "decay_time",
-    "damping",
-    "stiffness",
     "pick_pos",
     "strike_res",
     "nl_bridge",
     "trig",
-    "mix_pct"
+    "mix_pct",
+    "detune",
+    "decay_time",
+    "damping",
+    "stiffness"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle5-worker3-i6ucc4me",
-   "note": "PLATFORM=OWL3 build of patches/waveguide-string/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench; predates task design-batch3 (cycle 5), which may change this model's ids, levels or defaults"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/waveguide-string/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (28%); before db3e137f 28% (2026-11-17, cycle5-worker3-i6ucc4me); predates task design-batch3 (cycle 5), which may change this model's ids, levels or defaults"
   },
   {
    "model": "ufo",
@@ -558,29 +558,29 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 7,
+   "cpu_pct": 6,
    "memory_bytes": 2160,
-   "binary_bytes": 55476,
+   "binary_bytes": 55228,
    "params": [
     "freq",
-    "lfosel",
-    "exp1",
     "expc",
-    "exp2",
+    "offset",
     "oneshot",
     "shotnumbers",
-    "gain",
-    "offset",
     "invert",
     "unipolar",
-    "trig"
+    "trig",
+    "lfosel",
+    "exp1",
+    "exp2",
+    "gain"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle7-worker1-uymina7j",
-   "note": "PLATFORM=OWL3 build of patches/ufo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7, task ufo-design): freq and trig as parameters (A, AG), the menus stepped (D39), ids by importance"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/ufo/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5..6%); before db3e137f 7% (2026-11-17, cycle7-worker1-uymina7j)"
   },
   {
    "model": "ufo",
@@ -618,28 +618,28 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 10,
-   "memory_bytes": 837664,
-   "binary_bytes": 55708,
+   "memory_bytes": 837776,
+   "binary_bytes": 55412,
    "params": [
     "p_size",
-    "p_decay_pct",
-    "p_damp_hz",
     "p_mod_ms",
     "p_mod_hz",
-    "p_fuzz_db",
+    "p_damp_hz",
     "p_fuzz_hz",
     "p_pump_db",
     "p_release_ms",
-    "p_gain_wet_db",
-    "p_mix_pct"
+    "p_decay_pct",
+    "p_fuzz_db",
+    "p_mix_pct",
+    "p_gain_wet_db"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle6-worker3-h7rbxxth",
-   "note": "PLATFORM=OWL3 build of patches/frost-machine/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 6); re-run with D32's ids (replaces the cycle 5 row)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/frost-machine/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (10%); before db3e137f 10% (2026-11-17, cycle6-worker3-h7rbxxth); re-run with D32's ids (replaces the cycle 5 row)"
   },
   {
    "model": "frost-machine",
@@ -676,11 +676,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 23,
    "memory_bytes": 1229200,
-   "binary_bytes": 61100,
+   "binary_bytes": 60740,
    "params": [
     "mix",
     "del_damp",
@@ -696,9 +696,9 @@
     "rev_mod"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle7-worker2-csx2uztk",
-   "note": "PLATFORM=OWL3 build of patches/aether-drift/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 7), with the ids and tapers of D42"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/aether-drift/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (22..23%); before db3e137f 23% (2026-11-17, cycle7-worker2-csx2uztk)"
   },
   {
    "model": "aether-drift",
@@ -736,7 +736,7 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 16,
    "memory_bytes": 2376,
@@ -760,9 +760,9 @@
     "mix"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker3-u7cv4h2r",
-   "note": "PLATFORM=OWL3 build of patches/volt-syphon/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9), with rise, fall, gate_gainin on BE..BG (issue 7adb8c30)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/volt-syphon/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (16%); before db3e137f 16% (2026-11-17, cycle9-worker3-u7cv4h2r)"
   },
   {
    "model": "volt-drama",
@@ -833,28 +833,28 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 25,
-   "memory_bytes": 543016,
-   "binary_bytes": 60940,
+   "cpu_pct": 23,
+   "memory_bytes": 543128,
+   "binary_bytes": 60452,
    "params": [
     "drive",
     "shape",
-    "feedback",
-    "time",
-    "spread",
-    "cutoff",
-    "mix_global",
     "gainout",
+    "spread",
     "uni_mix",
     "uni_detune",
-    "uni_width"
+    "uni_width",
+    "cutoff",
+    "feedback",
+    "time",
+    "mix_global"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle6-worker3-h7rbxxth",
-   "note": "PLATFORM=OWL3 build of patches/volt-drama/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 6); re-run with D32's ids (replaces the cycle 5 row)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/volt-drama/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (23%); before db3e137f 25% (2026-11-17, cycle6-worker3-h7rbxxth); re-run with D32's ids (replaces the cycle 5 row)"
   },
   {
    "model": "bernoulli-gate",
@@ -862,11 +862,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 3,
    "memory_bytes": 1792,
-   "binary_bytes": 52004,
+   "binary_bytes": 51388,
    "params": [
     "probability",
     "trigmode",
@@ -874,9 +874,9 @@
     "state>"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker3-u7cv4h2r",
-   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54) and ButtonA (BUTTON_A) ORed into the external trigger, a rising edge of in1 through 0.1 (issue a13e3dbd)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/bernoulli-gate/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (3%); before db3e137f 3% (2026-11-17, cycle9-worker3-u7cv4h2r); params lists the output parameters (names ending in >) too; with pulse B on B6 (D54) and ButtonA (BUTTON_A) ORed into the external trigger, a rising edge of in1 through 0.1 (issue a13e3dbd)"
   },
   {
    "model": "bernoulli-gate",
@@ -906,11 +906,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 3,
    "memory_bytes": 1896,
-   "binary_bytes": 50804,
+   "binary_bytes": 50652,
    "params": [
     "interval",
     "jitter",
@@ -921,9 +921,9 @@
     "active>"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker3-u7cv4h2r",
-   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with the D55 ids, ButtonA starting and ButtonB stopping the burst (issue a13e3dbd)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/poisson-cloud/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (3%); before db3e137f 3% (2026-11-17, cycle9-worker3-u7cv4h2r); params lists the output parameters (names ending in >) too; with the D55 ids, ButtonA starting and ButtonB stopping the burst (issue a13e3dbd)"
   },
   {
    "model": "poisson-cloud",
@@ -956,29 +956,29 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 7,
    "memory_bytes": 2128,
-   "binary_bytes": 53956,
+   "binary_bytes": 53532,
    "params": [
     "rate",
-    "depth",
-    "pwm",
-    "filter_depth",
-    "slope",
-    "env>",
     "time_rand",
     "rand_pan",
     "min_freq",
     "max_freq",
     "q",
-    "reset"
+    "reset",
+    "depth",
+    "pwm",
+    "filter_depth",
+    "slope",
+    "env>"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle8-worker2-lbmevpye",
-   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8); params lists the output parameters (names ending in >) too; with the D55 ids"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/cswitch-tremolo/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (7%); before db3e137f 7% (2026-11-17, cycle8-worker2-lbmevpye); params lists the output parameters (names ending in >) too; with the D55 ids"
   },
   {
    "model": "cswitch-tremolo",
@@ -1016,11 +1016,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 61,
+   "cpu_pct": 55,
    "memory_bytes": 8044352,
-   "binary_bytes": 75292,
+   "binary_bytes": 75620,
    "params": [
     "g_density",
     "g_std_density",
@@ -1048,8 +1048,8 @@
    ],
    "params_registered": true,
    "seconds": 40,
-   "session": "cycle8-worker1-l2u90mzn",
-   "note": "PLATFORM=OWL3 build of patches/aether-particle/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 8), with the ids of its DESIGN.md; CPU the highest of the run's readings (51..61%: the grain voices fire at random, silent input)"
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/aether-particle/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 40 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (44..55%); before db3e137f 61% (2026-11-17, cycle8-worker1-l2u90mzn)"
   },
   {
    "model": "aether-particle",
@@ -1098,7 +1098,7 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 8,
    "memory_bytes": 1776,
@@ -1112,9 +1112,9 @@
     "z>"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker1-x34dx1v4",
-   "note": "PLATFORM=OWL3 build of patches/lorenz-rossler-chaos/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with z> / spline> bipolar on F (D65)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/lorenz-rossler-chaos/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (8%); before db3e137f 8% (2026-11-17, cycle9-worker1-x34dx1v4); params lists the output parameters (names ending in >) too; with z> / spline> bipolar on F (D65)"
   },
   {
    "model": "lorenz-rossler-chaos",
@@ -1146,11 +1146,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 6,
    "memory_bytes": 2936,
-   "binary_bytes": 55644,
+   "binary_bytes": 54740,
    "params": [
     "frequency",
     "range",
@@ -1160,9 +1160,9 @@
     "spline>"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker1-x34dx1v4",
-   "note": "PLATFORM=OWL3 build of patches/offset-spline-random/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too; with z> / spline> bipolar on F (D65)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/offset-spline-random/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5..6%); before db3e137f 6% (2026-11-17, cycle9-worker1-x34dx1v4); params lists the output parameters (names ending in >) too; with z> / spline> bipolar on F (D65)"
   },
   {
    "model": "offset-spline-random",
@@ -1194,11 +1194,11 @@
    "firmware": "Genius v22.4.0",
    "block_size": 128,
    "sample_rate": 48000,
-   "date": "2026-11-17",
+   "date": "2026-11-20",
    "status": "ok",
    "cpu_pct": 3,
    "memory_bytes": 1720,
-   "binary_bytes": 48828,
+   "binary_bytes": 48964,
    "params": [
     "freq",
     "trig",
@@ -1208,9 +1208,9 @@
     "oneshot"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle9-worker1-x34dx1v4",
-   "note": "PLATFORM=OWL3 build of patches/ufo-core-simple/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 9); params lists the output parameters (names ending in >) too"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/ufo-core-simple/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (3%); before db3e137f 3% (2026-11-17, cycle9-worker1-x34dx1v4); params lists the output parameters (names ending in >) too"
   },
   {
    "model": "ufo-core-simple",
@@ -1244,9 +1244,9 @@
    "sample_rate": 48000,
    "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 54,
+   "cpu_pct": 51,
    "memory_bytes": 3149760,
-   "binary_bytes": 64500,
+   "binary_bytes": 63788,
    "params": [
     "mix",
     "f_type",
@@ -1266,9 +1266,9 @@
     "hit_amp>"
    ],
    "params_registered": true,
-   "seconds": 8,
-   "session": "cycle19-worker2-vitacbci",
-   "note": "PLATFORM=OWL3 build of patches/delays-delays/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 19, task genius-rows); params lists the output parameters (names ending in >) too; the lighter adaptation (D83, 8 of the 32 taps); first Genius row, over the estimate of 12..37% (host 0.41% of real time, so about 130x); replaces the not-run row (backlog 048d43d1)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/delays-delays/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (51%); before db3e137f 54% (2026-11-20, cycle19-worker2-vitacbci); params lists the output parameters (names ending in >) too; the lighter adaptation (D83, 8 of the 32 taps); first Genius row, over the estimate of 12..37% (host 0.41% of real time, so about 130x); replaces the not-run row (backlog 048d43d1)"
   },
   {
    "model": "delays-delays",
@@ -1312,9 +1312,9 @@
    "sample_rate": 48000,
    "date": "2026-11-20",
    "status": "ok",
-   "cpu_pct": 7,
+   "cpu_pct": 6,
    "memory_bytes": 2160,
-   "binary_bytes": 55740,
+   "binary_bytes": 55252,
    "params": [
     "freq",
     "expc",
@@ -1330,9 +1330,9 @@
     "gain"
    ],
    "params_registered": true,
-   "seconds": 5,
-   "session": "cycle19-worker2-vitacbci",
-   "note": "PLATFORM=OWL3 build of patches/ufo-core/faust (scripts/build-patches.sh), run from RAM by tools/owl-bench (cycle 19, task genius-rows); first Genius row of the model (D78's route check; backlog 048d43d1)"
+   "seconds": 10,
+   "session": "cycle20-worker2-a5uqy2k2",
+   "note": "PLATFORM=OWL3 build of patches/ufo-core/faust (scripts/build-patches.sh, OwlProgram feature/bruckert with db3e137f, the faustmath.h builtins of D112), run from RAM by tools/owl-bench for 10 s (cycle 20, task release-followups, backlog c027f289); CPU the highest of the run's readings (5..6%); before db3e137f 7% (2026-11-20, cycle19-worker2-vitacbci); first Genius row of the model (D78's route check; backlog 048d43d1)"
   },
   {
    "model": "ufo-core",
