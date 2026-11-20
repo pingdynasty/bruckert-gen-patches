@@ -50,8 +50,8 @@ trig, read once per block (up to 2.7 ms late at block 128).
   5 V). The ten offsets are 0: each knob gives its parameter the whole range, and CV on a knob does what an
   offset inlet did.
 - Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (G1, D72): the source has one output, and a copy
-  on out 2 gives the same modulation on either jack. Whether the OWL audio outputs pass DC (a slow LFO) is a
-  device property (devices.md); at audio rate they play it as an oscillator.
+  on out 2 gives the same modulation on either jack. The audio outputs pass DC (a slow LFO) on the Genius and
+  the Modular (DC coupled; not stated for the others: devices.md, Voltages); at audio rate they play it as an oscillator.
 - No CV or gate outputs: with one output and two audio channels, nothing is left to route (the LFO as an output
   parameter on F, with D65's bipolar option, would be possible; not done, as for ufo and ufo-core-simple).
 

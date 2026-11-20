@@ -34,7 +34,8 @@ speed has the D4 log taper (five decades): its default 150 sits at 84% of the tr
   model). Audio in 2: a speed CV, +200 per unit, added to the knob. Both stay audio inputs (D61): a module or a
   line feeds them.
 - Out 1 (left): x, out 2 (right): y, -1..1: the attractor as a stereo pair, audio at high speeds, a slow chaotic
-  modulation at low ones (whether the audio outputs pass DC is a device property, devices.md).
+  modulation at low ones (the audio outputs pass DC on the Genius and the Modular, DC coupled; not stated for the
+  others: devices.md, Voltages).
 - z (port out 3, -1..1) is output parameter F, `z>`, sent as (z + 1) / 2 (a bipolar output, D65): CV out 1 on
   the Witch and Lich, CV A out on the Genius (its first output parameter), port 6 on the Magus. A third chaotic
   CV, correlated with x and y. The Modular has no CV output: z is lost there.

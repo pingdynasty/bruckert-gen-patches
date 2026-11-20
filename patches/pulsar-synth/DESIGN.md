@@ -35,7 +35,8 @@ f0 and formant_f span more than two decades and have a log taper on both routes 
 ## Inputs and outputs
 
 - Audio in 1: a trigger (above 0.5): redraws the mask and flips the pan while high, without resetting the phase.
-  Whether the OWL audio inputs pass a gate's DC is unconfirmed (devices.md). Audio in 2: added to formant_f in
+  The audio inputs pass a gate's DC on the Genius and the Modular (DC coupled; not stated
+  for the others: devices.md, Voltages). Audio in 2: added to formant_f in
   Hz, so +-1 Hz at full scale: in practice no effect. Out 1, 2: the pulsars, panned left and right. 2 in /
   2 out: no adaptation.
 - No CV or gate outputs.

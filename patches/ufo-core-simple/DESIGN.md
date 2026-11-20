@@ -38,8 +38,8 @@ freq has the D4 log taper (five decades), as ufo's: its default 1 Hz sits at 40%
   Lich's button 1 and gate in 1. The Magus has no button; its port 9 (trig) takes a gate as 0-10 V CV (above
   5 V). The trigger is the larger of trig and the button.
 - Out 1 and out 2 both carry the shaped ramp, -1..1 with expc at or below 1 (G1, D63): the source has one
-  output, and a copy on out 2 gives the same signal on either jack. Whether the OWL audio outputs pass DC (a slow
-  LFO) is a device property (devices.md); at audio rate they play it as an oscillator.
+  output, and a copy on out 2 gives the same signal on either jack. The audio outputs pass DC (a slow LFO) on
+  the Genius and the Modular (DC coupled; not stated for the others: devices.md, Voltages); at audio rate they play it as an oscillator.
 - No CV or gate outputs: with one output and two audio channels, nothing is left to route (an output parameter
   copy of the ramp on F would be possible with D65's bipolar option; not done, as ufo's).
 
