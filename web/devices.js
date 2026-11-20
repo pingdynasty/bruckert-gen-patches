@@ -88,6 +88,17 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  *   pot, label, deco           decoration: a pot no patch reads (the Modular's and Lich's CV attenuators), printed
  *                              text (`w`: its width, mm), and shapes (USB sockets, panel art; `clip`: clipped to the
  *                              face)
+ * Every jack and Magus port also has (graphical patching, docs/patching.md; the rack worklet, owl-worklet.js):
+ *   id      a stable key, unique on its device (cables and links name jacks by it: "cvAi", "cv1o", "g1i", "p6")
+ *   signal  "audio", "cv", "gate" or "midi"
+ *   dir     "in", "out", or "io" (a Magus port: an output when the patch routes an output to it, else an input)
+ *   via     a CV input: the mapping field that finds the parameter it adds to ({knob: "A"}: the parameter on knob
+ *           A; {cv: 1}: the Witch's, the Genius's "cv"; {port: 6}: the Magus's); none: the jack reaches no patch
+ *   presses a gate input: the OwlProgram buttons it presses (ORed with the device's button)
+ *   atten   a CV input's attenuation: {pot: 1} a hardware pot (the Lich's, Modular's; 1 = fully open), {pid, init}
+ *           the patch parameter that sets it and its power-on value (the Witch's BA..BD)
+ * `volts`: the device's ranges (docs/devices.md, Voltages): CV in and out (0 to the value, V; null: none), the
+ * gate inputs' threshold and the gate outputs' level (V; null: none), audio (peak to peak, V; null: not stated).
  * `knobs`, `encoders`: the cap style ("white", "black" or dark grey); `small`: the size of the printed labels (mm);
  * `lettering`: "art" (the labels are the panel's print, panel-art.js: the controls' `label`s are not drawn) or
  * "helvetica" (the labels in the panel's Helvetica); `brand`: "logo" (the Rebel Technology logo where its panel
@@ -98,6 +109,8 @@ export const DEVICES = {
     title: "OWL Modular", platform: "OWL1", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", knobs: "white", small: 2.7, lettering: "art",
     holes: euroHoles(101.3), print: null, brand: "logo",
+    // the operator takes the Modular to be the same as the Genius (2026-11-20)
+    volts: { cvIn: 10, cvOut: null, gateIn: 2, gateOut: 5, audio: 10, source: "docs/devices.md, Voltages: the operator, 2026-11-20 (ESC6, c8c16bf7); the Modular taken to be the Genius" },
     note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED: green while a patch runs, red while the button is pressed or the push gate is high (in, or out from the patch); an expression jack; USB B between jacks B and C.",
     controls: [
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "knob", slot: s, x: MOD_X[i], y: 19.8, r: 9.4, ticks: true, tick: [0.1, 1, 2] })),
@@ -107,11 +120,16 @@ export const DEVICES = {
       { kind: "button", label: "", name: "Pushbutton", ids: [PUSHBUTTON, BUTTON_A], led: "redgreen", x: 50.65, y: 70.6, r: 3.2, cap: "#3b3e44" },
       // USB B (module.xml: the 13 x 11 mm cut-out; the photo: the socket upright, its top corners cut)
       ...usbB(44.15, 88.6, 13, 11, "USB B (MIDI, patch upload)"),
-      ...jackRow(94.7, [[10, "L", "In L"], [25.25, "A", "CV A", "A"], [37.95, "B", "CV B", "B"], [63.35, "C", "CV C", "C"],
-        [76.05, "D", "CV D", "D"], [91.3, "L", "Out L", null, true]], -5.1),
-      ...jackRow(107.4, [[10, "R", "In R"], [37.95, "PUSH", "Push gate in"],
-        [50.65, "EXP", "Expression in (Parameter E is not known to reach the patch on the Modular, docs/devices.md)"],
-        [63.35, "PUSH", "Push gate out", null, true, ["Push gate out + LED"]], [91.3, "R", "Out R", null, true]], 7.1),
+      ...jackRow(94.7, [[10, "L", "In L", null, false, [], audio("inL", "in")],
+        ...["A", "B", "C", "D"].map((s, i) => [[25.25, 37.95, 63.35, 76.05][i], s, `CV ${s}`, s, false, [],
+          { id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 } }]),
+        [91.3, "L", "Out L", null, true, [], audio("outL", "out")]], -5.1),
+      ...jackRow(107.4, [[10, "R", "In R", null, false, [], audio("inR", "in")],
+        [37.95, "PUSH", "Push gate in", null, false, [], { id: "pushi", signal: "gate", dir: "in", presses: [PUSHBUTTON, BUTTON_A] }],
+        [50.65, "EXP", "Expression in (Parameter E is not known to reach the patch on the Modular, docs/devices.md)", null, false, [],
+          { id: "expi", signal: "cv", dir: "in" }],
+        [63.35, "PUSH", "Push gate out", null, true, ["Push gate out + LED"], { id: "pusho", signal: "gate", dir: "out" }],
+        [91.3, "R", "Out R", null, true, [], audio("outR", "out")]], 7.1),
       { kind: "label", x: 10, y: 102.2, text: "IN" }, { kind: "label", x: 91.3, y: 102.2, text: "OUT" },
     ],
   },
@@ -119,6 +137,7 @@ export const DEVICES = {
     title: "Genius", platform: "OWL3", w: 50.5, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white", small: 2.82, lettering: "helvetica",
     holes: euroHoles(50.5), print: null, brand: "logo",
+    volts: { cvIn: 10, cvOut: 10, gateIn: 2, gateOut: 5, audio: 10, source: "docs/devices.md, Voltages: the operator, 2026-11-20 (ESC6, c8c16bf7)" },
     note: "10HP. Two push encoders around buttons 1 and 2, under a 128x64 OLED: each encoder drives one parameter; a short click (push) chooses its parameter, a drag turns it. Inputs on the left, outputs on the right: triggers 1, 2, CV A, B (CV A/B in add to the first two parameters assigned at load), audio L, R; MIDI in/out, USB device and host in the middle.",
     controls: [
       // the name, as printed (GeniusMockup.svg: Caviar Dreams, a thin geometric sans), redrawn as strokes
@@ -129,8 +148,8 @@ export const DEVICES = {
       { kind: "button", label: "2", name: "Button 2 (B)", ids: [BUTTON_B], x: 32.9, y: 58.5, r: 2.5, cap: "#f1f1ee", ly: 64.75 },
       { kind: "encoder", slot: 2, label: "2", x: 25.25, y: 70.6, r: 5.5 },
       { kind: "label", x: 25.25, y: 82.24, text: "MIDI" },
-      { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 18.9, y: 85.8, cv: null },
-      { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 31.6, y: 85.8, cv: null },
+      { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 18.9, y: 85.8, cv: null, id: "midi1", signal: "midi", dir: "io" },
+      { kind: "jack", label: "", name: "MIDI in/out (TRS)", x: 31.6, y: 85.8, cv: null, id: "midi2", signal: "midi", dir: "io" },
       // the USB sockets (Genius.xml: the cut-outs; GeniusTop.brd: X2 a vertical USB B, unrotated, X1 a vertical
       // USB A, KUSBVX, turned 180 degrees; the photo, Genius-Front.png): USB B upright, its top corners cut; USB A
       // flat, the tongue in the upper half
@@ -144,6 +163,7 @@ export const DEVICES = {
     title: "Witch", platform: "OWL2", w: 119.5, h: 94, rx: 6, face: "#17171c", face2: "#26262e", ink: "#f4f1fa",
     jackOut: "#d0213a", holes: [[5, 5], [114.5, 5], [5, 89], [114.5, 89]], print: null, brand: "logo", lettering: "art",
     knobs: "black",
+    volts: { cvIn: 5, cvOut: 5, gateIn: null, gateOut: 5, audio: null, source: "docs/devices.md, Voltages: the operator, 2026-11-20 (ESC6, c8c16bf7); the Witch manual (witch.rebeltech.org, Specifications)" },
     note: "A desktop box (Hammond 1590BB lid). Knobs A-D, each summed with its CV in A-D (attenuverted), and knob E; the Mode button; four lit buttons 1-4 over trigger jacks 1-4; CV outs F, G and gate outs 5, 6 (red jacks). The red LEDs follow the patch: by A-D the parameter's level (knob plus CV), by F and G the CV outs, by 5 and 6 the gates (on the device the firmware lights A-D by the CV alone, and A-D, or F and G for E, fully during a knob's takeover). With Mode held: buttons 1-4 select patches, knob E sets the output volume, knobs A-D the CV attenuation (witch.rebeltech.org, instructions).",
     controls: [
       // the knobs, printed A-D and E (Witch.svg); the data numbers them 1-5 (docs/mappings.md)
@@ -159,26 +179,29 @@ export const DEVICES = {
       ...["A", "B", "C", "D"].flatMap((l, i) => {
         const x = [21.6, 35.6, 83.9, 97.9][i];
         return [
-          { kind: "jack", label: "", name: `CV in ${l} (adds to knob ${l}, attenuverted)`, key: `CV in ${l} (${i + 1})`, cv: i + 1, x, y: 31.8 },
+          { kind: "jack", label: "", name: `CV in ${l} (adds to knob ${l}, attenuverted)`, key: `CV in ${l} (${i + 1})`, cv: i + 1, x, y: 31.8,
+            // the attenuation: Parameter BA..BD of the patch, else CV_ATTENUATION_DEFAULT 2186 of 4096 (docs/devices.md, D67)
+            id: `cv${l}i`, signal: "cv", dir: "in", via: { cv: i + 1 }, atten: { pid: 16 + i, init: 2186 / 4096 } },
           // live (issue 7fbe0a23): Parameter A-D as the patch gets it, knob plus CV; the device's firmware lights it
           // by the attenuated CV alone, and fully during the knob's takeover, which the page has not (no Mode)
           { kind: "led", x, y: 39.4, level: { knob: i + 1 }, title: `LED ${l}: the level of Parameter ${l}, knob ${l} plus CV in ${l} (attenuverted), as the patch gets it. On the device the firmware lights it by CV in ${l} alone (after its attenuation), and fully while knob ${l} is in takeover (Witch/Src/Witch.cpp:284-292)` },
         ];
       }),
       ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: "", x, y: 69.9,
-        name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)` })),
+        name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)`, id: `g${l}i`, signal: "gate", dir: "in" })),
       ...[["F", 52.4, 24.1, 31.8, "CV out F (1)", "CV out 1"], ["G", 67.1, 24.1, 31.8, "CV out G (2)", "CV out 2"],
         ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)", "Gate out 1"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)", "Gate out 2"]]
         .flatMap(([l, x, y, ly, name, out]) => [
-          { kind: "jack", label: l, name, out: true, outs: [out], x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1 },
+          { kind: "jack", label: l, name, out: true, outs: [out], x, y, lx: x < 59.75 ? 47.8 : 71.7, ly: ly + 1.1,
+            id: l === "F" || l === "G" ? `cv${l}o` : `g${l}o`, signal: l === "F" || l === "G" ? "cv" : "gate", dir: "out" },
           // live (issue 7fbe0a23): F and G the CV outs' values, 5 and 6 the gates
           l === "F" || l === "G"
             ? { kind: "led", x, y: ly, level: { out }, title: `LED ${l}: the level of ${name}, Parameter ${l} as the patch sets it. On the device also fully lit, with LED ${l === "F" ? "G" : "F"}, while knob E is in takeover (Witch/Src/Witch.cpp:293-299)` }
             : { kind: "led", x, y: ly, bits: l === "5" ? [PUSHBUTTON, BUTTON_E] : [BUTTON_F],
               title: `LED ${l}: lit while ${name} is high (the patch sets ${l === "5" ? "the Pushbutton or Button E" : "Button F"}; on the device not in the firmware's LED code, presumably wired to the gate)` },
         ]),
-      { kind: "jack", label: "", name: "In L/R (stereo, line level, 100 kOhm)", x: 16.6, y: 16.5 },
-      { kind: "jack", label: "", name: "Out L/R (stereo, headphone or line level, 22 Ohm)", out: true, x: 102.9, y: 16.5 },
+      { kind: "jack", label: "", name: "In L/R (stereo, line level, 100 kOhm)", x: 16.6, y: 16.5, ...audio("in", "in") },
+      { kind: "jack", label: "", name: "Out L/R (stereo, headphone or line level, 22 Ohm)", out: true, x: 102.9, y: 16.5, ...audio("out", "out") },
       ...witchPorts(),
     ],
   },
@@ -186,6 +209,8 @@ export const DEVICES = {
     title: "Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
     hl: "#0a6fd6", encoders: "white",
     holes: euroHoles(101.3), print: null, brand: "logo", lettering: "art",
+    // every port 0 to +10 V as the firmware sets it (the hardware can also be bipolar); no gates
+    volts: { cvIn: 10, cvOut: 10, gateIn: null, gateOut: null, audio: null, source: "docs/devices.md, Voltages: the operator, 2026-11-20 (ESC6, c8c16bf7); OpenWare Magus3/Src/Magus.cpp:188-191, 201-202" },
     note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (a short click, a push, chooses it); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
     controls: [
       // each block's X (printed: panel-art.js), for its tooltip
@@ -198,15 +223,18 @@ export const DEVICES = {
       { kind: "encoder", slot: "L", label: "L", x: 12.55, y: 40.1, r: 5.5 },
       { kind: "encoder", slot: "R", label: "R", x: 88.75, y: 40.1, r: 5.5 },
       ...[1, 2, 3, 4].map((k) => ({ kind: "encoder", slot: k, label: String(k), x: MOD_X[k - 1], y: 65.5, r: 5.5 })),
-      ...Array.from({ length: 16 }, (_, i) => ({ kind: "port", port: i + 1, x: MAGUS_X[i % 8], y: i < 8 ? 92.2 : 104.9, ledDy: i < 8 ? -7.6 : 7.6 })),
-      ...Array.from({ length: 4 }, (_, i) => ({ kind: "port", port: 17 + i, x: MAGUS_X[2 + i], y: 19.8 })),
-      ...[["In L", 0], ["In R", 1], ["Out L", 6], ["Out R", 7]].map(([l, i]) => ({ kind: "jack", label: "", name: l, out: i > 5, x: MAGUS_X[i], y: 19.8 })),
+      ...Array.from({ length: 16 }, (_, i) => ({ kind: "port", port: i + 1, x: MAGUS_X[i % 8], y: i < 8 ? 92.2 : 104.9, ledDy: i < 8 ? -7.6 : 7.6, ...magusPort(i + 1) })),
+      ...Array.from({ length: 4 }, (_, i) => ({ kind: "port", port: 17 + i, x: MAGUS_X[2 + i], y: 19.8, ...magusPort(17 + i) })),
+      ...[["In L", 0], ["In R", 1], ["Out L", 6], ["Out R", 7]].map(([l, i]) => ({ kind: "jack", label: "", name: l, out: i > 5, x: MAGUS_X[i], y: 19.8,
+        ...audio(l.replace(" ", "").replace(/^./, (c) => c.toLowerCase()), i > 5 ? "out" : "in") })),
     ],
   },
   Lich: {
     title: "Lich", platform: "OWL2", w: 60.6, h: 128.5, face: "#18191b", face2: "#28292c", ink: "#eef2ee",
     jackOut: "#d0213a", jackRing: 4.3, knobs: "grey", encoders: "white", small: 2.8,
     holes: euroHoles(60.6), print: "LICH", printY: 4.8, printW: 7.5, printSize: 5.1,
+    // the CV out's "approximately 10 V positive" taken as 10 V
+    volts: { cvIn: 10, cvOut: 10, gateIn: 2, gateOut: 5, audio: null, source: "docs/devices.md, Voltages: Befaco's Lich v1 user manual (CV); the operator, 2026-11-20 (gates; ESC6, c8c16bf7)" },
     brand: { x: 29.6, y: 126.4, w: 28, size: 3, text: "BEFACO REBEL" },
     note: "12HP (Befaco, with Rebel Technology). Knobs A-D; under them a hardware attenuator and a CV in for each, the CV summed with the knob (0-10 V); two lit buttons (ORed with gate in 1, 2); an encoder and a 7-segment digit for patch select, USB A (host) and B (device) at the top. Inputs in black, outputs red: gate out (with its LED), CV out 1, 2 (about 0-10 V), audio out L, R. Laid out after Befaco's Lich v1 user manual (page 2, panel overview).",
     controls: lichPanel(),
@@ -259,23 +287,26 @@ function lichPanel() {
         title: `CV ${s} attenuator: scales CV ${s} in before it is summed with knob ${s} (hardware; no patch reads it, and the page does not simulate CV, so it does nothing here)` },
       { kind: "deco", shape: "path", d: `M${ax},81.3 C${ax},83.4 ${jx},83.2 ${jx},85.6`, cls: "art-wire" },
       { kind: "jack", label: `${s} CV`, lw: 4.5, name: `CV ${s} in (summed with knob ${s}, 0-10 V, through its attenuator)`, key: `CV ${s}`,
-        cv: s, x: jx, y: 90.4, ly: 97.3 },
+        cv: s, x: jx, y: 90.4, ly: 97.3, id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 } },
     );
   });
   const jacks = [
-    [0, 0, "IN L", 3.6, "In L"], [0, 1, "IN R", 3.6, "In R"],
-    [1, 0, "GATE 1", 6.6, "Gate in 1 (ORed with button 1)"], [1, 1, "GATE 2", 6.6, "Gate in 2 (ORed with button 2)"],
-    [3, 0, "CV OUT 1", 8.8, "CV out 1 (Parameter F, about 0-10 V)"], [3, 1, "CV OUT 2", 8.8, "CV out 2 (Parameter G, about 0-10 V)"],
-    [4, 0, "OUT L", 5, "Out L"], [4, 1, "OUT R", 5, "Out R"],
+    [0, 0, "IN L", 3.6, "In L", audio("inL", "in")], [0, 1, "IN R", 3.6, "In R", audio("inR", "in")],
+    [1, 0, "GATE 1", 6.6, "Gate in 1 (ORed with button 1)", { id: "g1i", signal: "gate", dir: "in", presses: [PUSHBUTTON, BUTTON_A] }],
+    [1, 1, "GATE 2", 6.6, "Gate in 2 (ORed with button 2)", { id: "g2i", signal: "gate", dir: "in", presses: [BUTTON_B] }],
+    [3, 0, "CV OUT 1", 8.8, "CV out 1 (Parameter F, about 0-10 V)", { id: "cv1o", signal: "cv", dir: "out" }],
+    [3, 1, "CV OUT 2", 8.8, "CV out 2 (Parameter G, about 0-10 V)", { id: "cv2o", signal: "cv", dir: "out" }],
+    [4, 0, "OUT L", 5, "Out L", audio("outL", "out")], [4, 1, "OUT R", 5, "Out R", audio("outR", "out")],
   ];
-  for (const [c, r, text, lw, name] of jacks) {
+  for (const [c, r, text, lw, name, rack] of jacks) {
     // the outputs table's names of the CV outs (docs/mappings.md): "CV out 1", "CV out 2"
     const outs = c === 3 ? [`CV out ${r + 1}`] : [];
-    out.push({ kind: "jack", label: text, lw, name, out: c > 2, outs, x: LICH_BX[c], y: LICH_BY[r], ly: LICH_BY[r] + 6.95 });
+    out.push({ kind: "jack", label: text, lw, name, out: c > 2, outs, x: LICH_BX[c], y: LICH_BY[r], ly: LICH_BY[r] + 6.95, ...rack });
   }
   out.push(
     { kind: "led", x: 30.3, y: 100.8, r: 1, bits: [PUSHBUTTON, BUTTON_C], title: "Gate out LED: lit while the gate out is high (the patch sets the Pushbutton or Button C)" },
-    { kind: "jack", label: "GATE OUT", lw: 8.8, name: "Gate out (Pushbutton or Button C)", out: true, outs: ["Gate out"], x: 30.3, y: 109, ly: 116.1 },
+    { kind: "jack", label: "GATE OUT", lw: 8.8, name: "Gate out (Pushbutton or Button C)", out: true, outs: ["Gate out"], x: 30.3, y: 109, ly: 116.1,
+      id: "go", signal: "gate", dir: "out" },
   );
   return out;
 }
@@ -318,11 +349,17 @@ function euroHoles(w) { return [[7.5, 3], [w - 7.5, 3], [7.5, 125.5], [w - 7.5, 
 
 /**
  * A row of jacks at height y: [x, printed label, name, cv, out, outs (the data's names of an output jack: the
- * outputs table's Jack column)]; labels `dy` above (negative) or below.
+ * outputs table's Jack column), rack (its id, signal, dir, ...)]; labels `dy` above (negative) or below.
  */
 function jackRow(y, specs, dy = -4.4) {
-  return specs.map(([x, label, name, cv = null, out = false, outs = []]) => ({ kind: "jack", label, name, cv, out, outs, x, y, ly: y + dy }));
+  return specs.map(([x, label, name, cv = null, out = false, outs = [], rack = {}]) => ({ kind: "jack", label, name, cv, out, outs, x, y, ly: y + dy, ...rack }));
 }
+
+/** An audio jack's rack data. */
+function audio(id, dir) { return { id, signal: "audio", dir }; }
+
+/** A Magus port's rack data: a CV input on its parameter, or an output when the patch routes one to it. */
+function magusPort(n) { return { id: `p${n}`, signal: "cv", dir: "io", via: { port: n }, outs: [`Port ${n} (output)`] }; }
 
 /** A column of Genius jacks (Genius.xml: x = -0.75 or 0.75 in), labelled beside, as on GeniusMockup.svg. */
 function geniusSide(x, dx, anchor, side) {
@@ -333,6 +370,12 @@ function geniusSide(x, dx, anchor, side) {
     kind: "jack", label: l, x, y, lx: x + dx, ly: y + 0.95, anchor, out: side === "out", cv: side === "in" ? cv : null,
     // the outputs table's names of the output jacks (docs/mappings.md): "Trigger out A", "CV A out"
     outs: side !== "out" ? [] : kind === "Trig" ? [`Trigger out ${l === "1" ? "A" : "B"}`] : kind === "CV" ? [`CV ${l} out`] : [],
+    // the rack's data: trigger 1 is A (Pushbutton and Button A), 2 is B; CV A, B in add to the parameters the
+    // data assigns them ("cv"); L, R audio
+    id: kind === "Trig" ? `g${l}${io[0]}` : kind === "CV" ? `cv${l}${io[0]}` : `${io}${l}`,
+    signal: kind === "Trig" ? "gate" : kind === "CV" ? "cv" : "audio", dir: io,
+    ...(side === "in" && kind === "Trig" ? { presses: l === "1" ? [PUSHBUTTON, BUTTON_A] : [BUTTON_B] } : {}),
+    ...(side === "in" && kind === "CV" ? { via: { cv: l } } : {}),
     name: kind ? `${kind} ${io} ${l === "1" ? "A" : l === "2" ? "B" : l}${kind === "Trig" ? ` (${l})` : ""}` : `${side === "in" ? "In" : "Out"} ${l}`,
   }));
 }
