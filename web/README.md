@@ -85,7 +85,10 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     `OwlModularLabels.svg` and `MagusEuroLabels.svg` are sticker sheets (logo, name, barcode), not panel labels;
   - the colours and knob caps, which the line drawings do not give: the product photos on
     [rebeltech.org](https://www.rebeltech.org/) (the Modular and Genius brushed aluminium with black print and
-    white knobs; the Magus black with white print and white encoders);
+    white knobs; the Magus white encoders) and the operator (2026-11-20, issue 755bfbf7): the Eurorack Magus's
+    panel is natural aluminium with dark print, as the Modular's, its web of lines as drawn;
+  - the USB sockets: their cut-outs in the drill files, and which socket, its orientation and its tongue from the
+    rebeltech.org photos (`OWLModular.jpg`, `Genius-Front.png`) and the Genius board (`GeniusTop.brd`);
   - the Witch, also [witch.rebeltech.org](https://witch.rebeltech.org/): its panel drawings
     (`img/WitchSubTract.svg` and the three like it), the photo `img/WitchProfile.jpg` (black knobs with a white
     pointer, white translucent buttons, the hex-nut DC jack, the USB sockets) and `instructions.html` (the

@@ -17,8 +17,9 @@
 //     Helvetica (a system font), and its name (Caviar Dreams) is redrawn as strokes (geniusName).
 //     OwlModularLabels.svg and MagusEuroLabels.svg are sticker sheets (logo, name, barcode), not panel labels;
 //   - the colours and knob caps, which the line drawings do not give: the product photos on rebeltech.org
-//     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: black, white print,
-//     white encoders);
+//     (OWL Modular and Genius: brushed aluminium, black print, white knobs and caps; Magus: white encoders). The
+//     Eurorack Magus's panel is natural aluminium too, with dark print, the Modular's colours (operator, 2026-11-20,
+//     issue 755bfbf7; it was drawn black before), its web of lines as drawn;
 //   - the USB sockets (issue 755bfbf7): their cut-outs in the drill files; which socket, its orientation and its
 //     tongue from the photos rebeltech.org/wp-content/uploads/2017/08/OWLModular.jpg and 2022/01/Genius-Front.png
 //     (read 2026-11-20) and the Genius board (Genius/schematics/GeniusTop.brd: X2 USB-B-PTH-VERTICAL, X1 KUSBVX
@@ -182,8 +183,8 @@ export const DEVICES = {
     ],
   },
   Magus: {
-    title: "OWL Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#121418", face2: "#22252b", ink: "#f2f2ee",
-    encoders: "white",
+    title: "OWL Magus", platform: "OWL2", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
+    hl: "#0a6fd6", encoders: "white",
     holes: euroHoles(101.3), print: null, brand: "logo", lettering: "art",
     note: "20HP. Six push encoders and an OLED; 20 ports (0-10 V CV in, or out), 16 with an RGB LED showing the port's value, in four blocks of four (an X joins each), one per encoder 1-4; ports 17-20 on the top row between the audio jacks (In L, In R; Out L, Out R), joined by a line. Encoder n drives one parameter of its block (a short click, a push, chooses it); encoder L (top left) any parameter, chosen with encoder R. The panel prints no port numbers: the legend and the tooltips give them (ports 1-8 the upper row of the blocks, 9-16 the lower).",
     controls: [
