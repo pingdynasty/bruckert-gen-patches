@@ -26,6 +26,8 @@ import argparse, glob, importlib.util, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEVICES = ["Modular", "Genius", "Witch", "Magus", "Lich"]
 PLATFORM_OF = {"Modular": "OWL1"}  # D1; the others are OWL2 or OWL3, all offered when the model fits OWL2/OWL3
+# the devices with both an OWL2 and an OWL3 firmware (docs/devices.md); the Genius runs OWL3 only
+DUAL_FIRMWARE = ["Witch", "Magus", "Lich"]
 
 
 def _load(name, file):
@@ -140,6 +142,11 @@ def model_info(m, mapped, heap, genius):
         if any(r["platforms"].get(p) == "not-offered" for r in rows) and d in devs:
             devs.remove(d)
     info["devices"] = ("all five" if devs == DEVICES else ", ".join(devs)) if devs else "not mapped yet"
+    # not offered on OWL2 (D111): the dual-firmware devices on their OWL3 firmware only
+    dual = [d for d in devs if d in DUAL_FIRMWARE]
+    if dual and any(r["platforms"].get("OWL2") == "not-offered" for r in rows):
+        rest = [d for d in devs if d not in dual]
+        info["devices"] = "; ".join(([", ".join(rest)] if rest else []) + [", ".join(dual) + " on OWL3 firmware"])
     # Genius CPU %, the chosen route first
     cpu = {r["route"]: r["cpu_pct"] for r in genius if r["model"] == m and r["status"] == "ok"
            and r.get("cpu_pct") is not None}
@@ -180,7 +187,8 @@ def gen_models():
             "of the 2 in / 2 out adaptation (G1), in [docs/decisions.md](docs/decisions.md). *Route*: the source "
             "chosen for the device, the Faust port or the Max export, and the decision. *Devices*: those "
             "[docs/mappings.md](docs/mappings.md) maps it on (not on the Modular when its memory does not fit "
-            "OWL1, [results/heap.md](results/heap.md)). *Genius CPU %*: the chosen route in bold, measured on the "
+            "OWL1, [results/heap.md](results/heap.md); *on OWL3 firmware*: not offered on OWL2 firmware, so the "
+            "Witch, Magus and Lich run it on their OWL3 firmware only, D111). *Genius CPU %*: the chosen route in bold, measured on the "
             "Genius ([results/device-genius.md](results/device-genius.md))."]
     return "\n".join(out)
 
@@ -236,10 +244,13 @@ def gen_results():
     if heap:
         over = [f"{r['model']} {r['route']}" for r in heap if "over" in r["platforms"].values()]
         no1 = sorted({r["model"] for r in heap if r["platforms"].get("OWL1") == "not-offered"})
+        no2 = sorted({r["model"] for r in heap if r["platforms"].get("OWL2") == "not-offered"})
         out.append(f"- **Memory** ([results/heap.md](results/heap.md)): {len({r['model'] for r in heap})} models, "
                    f"the heap each route allocates at load against each platform's RAM; "
                    f"{len(over) or 'none'} over" + (f" ({', '.join(over)})" if over else "") +
-                   f"; not offered on OWL1 (the Modular, 1M): {', '.join(no1) or 'none'}.")
+                   f"; not offered on OWL1 (the Modular, 1M): {', '.join(no1) or 'none'}" +
+                   (f"; not offered on OWL2 firmware (the Witch, Magus and Lich on their OWL3 firmware only): "
+                    f"{', '.join(no2)}" if no2 else "") + ".")
     dec = re.findall(r"^## (D\d+)\.", read("docs", "decisions.md"), re.M)
     if dec:
         out.append(f"- **Decisions** ([docs/decisions.md](docs/decisions.md)): {dec[0]}..{dec[-1]}, numbered and "

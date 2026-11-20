@@ -16,8 +16,8 @@ The memory each model's route allocates when it loads (delay lines, tables, the 
 | cswitch-tremolo | gen | 620 | params 484 | 2 | – | fits | fits | fits | 5416 | 0.1488 |
 | curvature-shaper | faust | 40 | mydsp 40 | 1 | 0 | fits | fits | fits | 1432 | 0.2174 |
 | curvature-shaper | gen | 292 | params 220 | 2 | – | fits | fits | fits | 1656 | 0.7157 |
-| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | fits | fits | 3149760 | 0.9996 |
-| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | fits | fits | 3170720 | 0.9934 |
+| delays-delays | faust | 3147376 | iVec5 1048576 | 83 | 0 | not offered | not offered | fits | 3149760 | 0.9996 |
+| delays-delays | gen | 3148624 | m_dS_36 1048592 | 10 | – | not offered | not offered | fits | 3170720 | 0.9934 |
 | erbeverb-clone | faust | 688528 | fVec0 131072 | 25 | 0 | fits | fits | fits | 690112 | 0.9995 |
 | erbeverb-clone | gen | 344872 | m_pre_dly_8 65552 | 9 | – | fits | fits | fits | 346424 | 0.9991 |
 | frost-machine | faust | 835912 | fRec3 262144 | 21 | 0 | fits | fits | fits | 837664 | 0.9994 |

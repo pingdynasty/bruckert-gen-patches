@@ -220,7 +220,7 @@
    "static_bytes": 0,
    "platforms": {
     "OWL1": "not-offered",
-    "OWL2": "fits",
+    "OWL2": "not-offered",
     "OWL3": "fits"
    },
    "sources_sha256": "9171ebdab9fb0beb5003ab3c055b8a983de3d73e345afc8bf6742f47c4c1ffaf",
@@ -240,7 +240,7 @@
    "static_bytes": null,
    "platforms": {
     "OWL1": "not-offered",
-    "OWL2": "fits",
+    "OWL2": "not-offered",
     "OWL3": "fits"
    },
    "sources_sha256": "e74537dbb174c28e623b9c94a2eaf59445c8d1d4cf1f37e48b78c74a87d4573a",

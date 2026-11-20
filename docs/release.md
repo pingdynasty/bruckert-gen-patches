@@ -75,7 +75,9 @@ server. Nothing in this repository waits on it.
   routes (Faust) stand.
 - **No OWL2 device so far**: no Witch, Magus or Lich (168 MHz, OWL2 firmware) has been measured, so their CPU
   budget is estimated from the Genius and the host only (ufo's route is provisional on an OWL2 row;
-  delays-delays, at 54% of a Genius, is likely over budget on every OWL2 unit, about 150%).
+  delays-delays, at 54% of a Genius, is likely over budget on every OWL2 unit, about 150%, so it is not offered
+  on OWL2 firmware, D111: the Witch, Magus and Lich get it on their OWL3 firmware only, as README.md's Devices
+  column says).
 - **No Modular** (OWL1).
 
 README.md says so in its Results section ("No device results yet for: Modular, Witch, Magus, Lich"). None of these blocks publishing; adding them later is a new `results/device-*.json`
