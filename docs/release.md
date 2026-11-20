@@ -46,7 +46,13 @@ GPLv3, as the other docs.
 
 ## OwlProgram: the upstream pull request (ESC1)
 
-The OWL and web builds need OwlProgram's `feature/bruckert` branch: 11 commits on upstream `develop`
+Two versions, each on its own pair of branches (ESC9, 2026-11-20): v1, the release this checklist publishes, is
+this repository's `main` and builds with OwlProgram `feature/bruckert`; v2 (graphical patching, in progress) is
+this repository's `bruckert-patching` and builds with OwlProgram `bruckert-patching`, which starts from
+`feature/bruckert` at `fbf38bc0`. This section is about v1: on `bruckert-patching`, README.md (Building) and the
+`patches/<model>/README.md` files name OwlProgram `bruckert-patching` instead.
+
+The v1 OWL and web builds need OwlProgram's `feature/bruckert` branch: 11 commits on upstream `develop`
 (`e8fcb701`), listed by `git log --no-merges develop..feature/bruckert` in OwlProgram (the Gen parameter map,
 stepped and logarithmic parameters, up to 48 Faust controls, output parameters, 40 parameters in the patch
 metadata, the web build's lookup tables, genlib's `spline6_interp`). Decided (ESC1): an upstream pull request
@@ -86,8 +92,8 @@ README.md says so in its Results section ("No device results yet for: Modular, W
 ## For the publisher to decide
 
 - The two links in "Before pushing" (step 2).
-- Whether to open the OwlProgram pull request (ESC1) before or after publishing: the README already points to
-  `feature/bruckert`, which only exists in a local OwlProgram checkout until that branch is public. Until then a
+- Whether to open the OwlProgram pull request (ESC1) before or after publishing: v1's README (on `main`) already points
+  to `feature/bruckert`, which only exists in a local OwlProgram checkout until that branch is public. Until then a
   reader cannot build the patches with the documented changes; publishing the branch (the pull request) at the
   same time as this repository avoids that (ESC5, issue 0182261b).
 - ESC4: whether to report the server changes to Rebel Technology.
