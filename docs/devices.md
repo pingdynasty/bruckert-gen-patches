@@ -354,6 +354,32 @@ and USB B (device); the digit and the PATCH encoder in one frame; knob A (the la
 knobs C, D; the four attenuators; CV in A-D; then in columns IN L/R, GATE 1/2, GATE OUT, CV OUT 1/2, OUT L/R, the
 outputs with red jacks.
 
+## Voltages
+
+The jacks' voltage ranges, levels and impedances, which the firmware and OwlProgram sources do not give. From the
+operator (Rebel Technology, answer to ESC6, escalation c8c16bf7, 2026-11-20; "operator, 2026-11-20" below), and
+for the Witch also its manual ([witch.rebeltech.org](https://witch.rebeltech.org/), `instructions.html`,
+"Specifications", see Witch), which agrees. The Lich's are Befaco's manual's (see Lich).
+
+| Device | CV in | CV out | Gate / trigger in | Gate / trigger out | Audio in, out | Source |
+|---|---|---|---|---|---|---|
+| Genius | 2, 0 to 10 V, unipolar | 2, 0 to 10 V, unipolar | 2, Schmitt trigger at 2 V | 2, 5 V | DC coupled, 10 V peak to peak; inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 |
+| OWL Modular | 4 (with the knobs), 0 to 10 V, unipolar | none | 1 (push gate in), Schmitt trigger at 2 V | 1 (push gate out), 5 V | as the Genius: DC coupled, 10 V peak to peak, inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 (the Modular taken to be the same as the Genius) |
+| Witch | 4, 0 to 5 V | 2, 0 to 5 V | none (the CV in 1-4 take triggers, 0 to 5 V) | 2, 5 V | line in 100 kOhm; headphone or line out 22 Ohm; coupling not stated | operator, 2026-11-20; Witch manual |
+| Magus | 20 ports, each input or output, each bipolar or unipolar (the firmware sets every port 0 to +10 V, see Magus) | (the same ports) | none (a port as a CV input) | none (a port as a CV output) | not stated | operator, 2026-11-20 |
+| Lich | 4 (summed with the knobs), 0 to 10 V | 2, about 0 to 10 V | 2, Schmitt trigger at 2 V | 1, 5 V | not stated | Befaco's Lich manual; gates: operator, 2026-11-20 |
+
+- **Gates, every device** (operator, 2026-11-20): gate and trigger outputs give 5 V; gate and trigger inputs are
+  Schmitt triggers switching at 2 V. A 5 V gate into a 0 to 10 V CV input therefore reads about half scale
+  (0.5), and into the Witch's 0 to 5 V CV input full scale.
+- **Audio and DC**: the Genius's audio inputs and outputs are DC coupled (operator, 2026-11-20), and the Modular is
+  taken to be the same, so on those two a slow ramp, a gate or an LFO passes through the audio jacks (the patches'
+  DESIGN.md notes on whether the OWL audio inputs or outputs pass DC). For the Witch, Magus and Lich the coupling
+  is not stated: [Open questions](#open-questions) 6.
+- The Magus's ports: the operator's answer is that each port can be bipolar or unipolar and an input or an output;
+  OpenWare (`Magus3/Src/Magus.cpp:188-191`, `201-202`) configures every port as 0 to +10 V, input by default and
+  output for a parameter whose name ends in `>`, so a patch sees the unipolar range.
+
 ## Open questions
 
 1. **Platforms.** The sources put the Modular on OWL1 (not OWL2) and give the Witch, Magus and Lich an OWL2
@@ -367,3 +393,5 @@ outputs with red jacks.
 4. **Knob + CV summing** on the Modular is hardware, outside these sources. On the Lich it is settled by Befaco's
    manual: the CV (0-10 V, through a hardware attenuator) is summed with the knob (see Lich).
 5. **Block size** is a stored setting; the defaults above may not be what a unit runs.
+6. **Audio DC coupling**: settled for the Genius (DC coupled, operator, 2026-11-20) and, by the operator's
+   assumption, the Modular ([Voltages](#voltages)); not stated for the Witch, Magus and Lich.
