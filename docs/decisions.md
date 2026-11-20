@@ -1172,8 +1172,7 @@ The Faust rows of `results/device-genius.md` predate `db3e137f`.
 
 ## D113. The Modular's pushbutton LED on the page follows the OWL_MODULAR firmware (2026-11-20)
 
-Proposed by task web-panels (cycle 20, backlog 755bfbf7 part 2), numbered by the Curator; provisional until the
-operator confirms it on a device (ESC7, 7cc0814a). Green while a patch runs; red while the button is pressed, the
-push gate in is high, or the patch sets the Pushbutton, Button A (512 or more) or RED_BUTTON
-(`OwlPedal/Src/OwlPedal.cpp:201-215`, `241-264`, `346-348`). If the device shows green on a press, its LED pins are
-swapped and the page swaps them too. `web/devices.js`, `docs/devices.md`.
+Proposed by task web-panels (cycle 20, backlog 755bfbf7 part 2), numbered by the Curator; confirmed by the operator
+(2026-11-20, ESC7, 7cc0814a, option (a)). Green while a patch runs and the button is up; red while the button is
+pressed, the push gate in is high, or the patch sets the Pushbutton, Button A (512 or more) or RED_BUTTON
+(`OwlPedal/Src/OwlPedal.cpp:201-215`, `241-264`, `346-348`). `web/devices.js`, `docs/devices.md`.
