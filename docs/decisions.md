@@ -891,7 +891,7 @@ with the estimate (`results/device-genius.md`) until a lighter adaptation's nati
 Proposed by task design-ufocore (cycle 12), numbered by the Curator. Both routes are bit-exact, fit every
 platform and read button B1 (D73), so the trigger does not decide. Faust costs about half of Gen on the host
 (13.8 against 24.6 ns/sample) and is ufo's route, the same program. A Genius row of both routes (backlog
-048d43d1) settles it. `patches/ufo-core/DESIGN.md`.
+048d43d1) settles it. `patches/ufo-core/DESIGN.md`. Settled by D110 (Genius rows, 2026-11-20).
 
 ## D79. ufo and ufo-core-simple read button B1 on both routes (2026-11-18)
 
@@ -942,13 +942,13 @@ estimated 12..37% and 14..43% of a Genius, so its builds may be loaded; the rout
 
 Proposed by task delays-lite (cycle 13), numbered by the Curator; supersedes D75. With D83 both routes build
 for every platform and are estimated well under a Genius; Faust is cheaper on the host (85.1 against 98.8
-ns/sample) and holds 5.3 ms gates. Its Genius rows (backlog 048d43d1) settle it.
+ns/sample) and holds 5.3 ms gates. Its Genius rows (backlog 048d43d1) settle it. Settled by D110 (Genius rows, 2026-11-20).
 
 ## D85. delays-delays's Faust route is built for OWL2 (2026-11-18)
 
 Proposed by task delays-lite (cycle 13), numbered by the Curator; supersedes D76. The lite Faust route fits
 OWL2's 144K at -O3 (65252 bytes), so the Witch, Magus and Lich get the Faust route on either platform. Its OWL2
-CPU is unmeasured and may be near budget at 168 MHz. The heap (3.15 MB) still keeps it off the Modular (D71).
+CPU is unmeasured and may be near budget at 168 MHz. The heap (3.15 MB) still keeps it off the Modular (D71). Amended by D111: not offered on OWL2 firmware.
 
 ## D86. The Witch panel follows Witch.svg and witch.rebeltech.org (2026-11-18)
 
@@ -1097,7 +1097,7 @@ preferring Gen where it is lighter (D10's order: agreement, then the platform li
 Proposed by task perf-research (cycle 17), numbered by the Curator; provisional. OwlProgram's
 `FaustSource/faustmath.h` should map `floorf`, `ceilf`, `sqrtf`, `rintf` and `roundf` to `__builtin_*` on OWL3
 (single Cortex-M7 instructions instead of newlib calls under `-fno-builtin`), as a separate, minimal OwlProgram
-commit, once a Genius A/B confirms the gain (backlog 1ac4cde5, then 96648da9). Settled by that A/B.
+commit, once a Genius A/B confirms the gain (backlog 1ac4cde5, then 96648da9). Settled by that A/B: D112.
 
 ## D103. Graphical patching starts with self-patching on one device, then several, in one rack worklet (2026-11-19)
 
@@ -1139,3 +1139,33 @@ the controls' values; a hash without `v` is read as today's. Settled with D103.
 Proposed by task patching-research (cycle 18), numbered by the Curator; provisional, post-launch;
 [patching.md](patching.md) section 3, decision 4. As the page does now; each device's firmware default (32 on the
 Lich, Magus and Modular) is revisited with a CPU measurement in phase 2. Settled with D103.
+
+## D109. The Witch's LEDs on the page show the patch's values, not the firmware's (2026-11-20)
+
+Proposed by task web-v1 (cycle 19, issue 7fbe0a23), numbered by the Curator. As the operator asked, LEDs A-D show
+the parameter knob A-D drives (knob plus CV, as the patch gets it), F and G the CV outs, 5 and 6 the gate outs.
+The firmware lights A-D by the attenuated CV alone and fully during a knob's takeover (`Witch/Src/Witch.cpp:284-300`);
+the page has no Mode, so takeover is not drawn. The tooltips state the difference. `web/devices.js`.
+
+## D110. The Genius rows settle ufo-core's and delays-delays's routes: Faust (2026-11-20)
+
+Proposed by task genius-rows (cycle 19, backlog 048d43d1), numbered by the Curator; settles D78 and D84. On the
+Genius (v22.4.0, OWL3, block 128) ufo-core runs at 7% (Faust) against 6% (Gen), not clearly cheaper, so it stays
+Faust. delays-delays (lite, D83) runs at 54% (Faust) against 49% (Gen); Gen is about 10% cheaper, but the Faust
+route's held 5.3 ms gates (D49) decide and both leave ample headroom. `results/device-genius.md`.
+
+## D111. delays-delays is not offered on OWL2 firmware until an OWL2 row says otherwise (2026-11-20)
+
+Proposed by task genius-rows (cycle 19), numbered by the Curator; provisional; amends D85. At 54% of a Genius
+(216 MHz Cortex-M7) the lite build is estimated at about 150% (Faust) and 140% (Gen) of a 168 MHz OWL2 unit, over
+budget and a watchdog risk. The Witch, Magus and Lich get it on their OWL3 firmware only; the OWL2 build stays,
+for a measurement. `patches/delays-delays/DESIGN.md`.
+
+## D112. faustmath.h's builtins are adopted for the Faust route; no -mem is dropped (2026-11-20)
+
+Proposed by task genius-rows (cycle 19, backlogs 1ac4cde5, 96648da9), numbered by the Curator; settles D102.
+The Genius A/B ([performance.md](performance.md) section 5): F2 (`__builtin_*` in `FaustSource/faustmath.h`)
+lowers aether-particle from 51..59% to 44..53%, volt-drama 25 to 23%, pulsar-synth 6..7 to 5..6%; OwlProgram
+`db3e137f` applies it where the FPU has directed rounding (FPv5, OWL3), the Cortex-M4 keeps the library calls.
+F3 (no `-mem`) puts the delay lines' state in SDRAM and costs more (volt-drama 25 to 63%): dropped in this form.
+The Faust rows of `results/device-genius.md` predate `db3e137f`.
