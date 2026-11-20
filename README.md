@@ -83,20 +83,24 @@ their OWL2 panels. Build for the platform your unit's firmware reports.
 
 Needs [OwlProgram](https://github.com/RebelTechnology/OwlProgram), `faust` (2.88), `arm-none-eabi-gcc` (14.3)
 for the devices, `emcc` (Emscripten 4.0) for the web builds, and a C++ compiler for the native builds. The
-builds need OwlProgram's `feature/bruckert` branch: this project's changes on upstream `develop` (the Gen
+builds need OwlProgram's `bruckert-patching` branch: this project's changes on upstream `develop` (the Gen
 parameter map, stepped and logarithmic parameters, up to 48 Faust controls, output parameters, the web build's
 lookup tables, the OWL server's metadata with over 20 parameters; each a separate commit on top of upstream
 `e8fcb701`), pending its merge into `develop`. With upstream `develop` alone, the Gen route ignores the
 parameter maps (its parameters get no OWL control) and the Faust route has no tapers and no controls past the
 20th.
 
+Branches: this is v2 (graphical patching), on this repository's `bruckert-patching` branch, which builds with
+OwlProgram `bruckert-patching` (started from `feature/bruckert` at `fbf38bc0`). v1 is this repository's `main`,
+which builds with OwlProgram `feature/bruckert`.
+
 The compilers must be on `PATH` (OwlProgram's `compile.mk` leaves `TOOLROOT` empty), as must `python3` (tested
 with 3.14), which runs the checks and tools. Clone OwlProgram next to this repository (or set `OWLPROGRAM`),
-check out `feature/bruckert` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no
+check out `bruckert-patching` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no
 model uses it):
 
     git clone https://github.com/RebelTechnology/OwlProgram ../OwlProgram
-    git -C ../OwlProgram checkout feature/bruckert
+    git -C ../OwlProgram checkout bruckert-patching
     make -C ../OwlProgram libs
 
 Then, in this repository, run the checks and build a patch:
