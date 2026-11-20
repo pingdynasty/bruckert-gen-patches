@@ -164,6 +164,17 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   ["gen"]`) and the page plays the Gen route as the device does, with a note and the parameter marked `*`.
   Today: pulsar-synth's wave_shape and win_type (its chosen route is Faust, D29).
 
+- **Cables (graphical patching, phase 1; no drawing yet).** `owl-worklet.js` is a rack: it holds the builds
+  (one, the page's device) and a list of CV and gate cables between their jacks, named by the jacks' stable ids
+  in `devices.js` ("cv1o", "cvAi", "go", "g1i", "p6"). After each block it reads every cable's source and sets
+  the inputs for the next one as the device would: a cable carries volts (each device's ranges in `devices.js`
+  `volts`, from docs/devices.md, Voltages), an input adds volts over its range times its attenuation to its
+  control's value, cables into one input sum and gates OR (docs/decisions.md D104-D106, D114-D117). The meter
+  reports each parameter's effective value. Try it from the console:
+  `owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])` on the Lich with
+  offset-spline-random; `owlPage.setCables([])` restores every control. The cable drawing, the attenuators and
+  the link come with the next tasks (docs/patching.md, Phase 1).
+
 ## Test it
 
     tools/webtest [--browser chrome|firefox] [--model M]... [--route faust|gen]... [--device D]...
@@ -187,7 +198,12 @@ L's parameter selected until a table Value moves, and the 16 port LEDs have the 
 values (input or output table). The encoders' pushes (issue 74dad660): a short click chooses the next parameter, a
 press and drag only changes the value, a long press without a drag does nothing. A click on a used jack, with
 real mouse input while playing, looks like pointing at it: nothing of the drawing takes the focus (issue 657db4c3,
-Chrome's focus ring). The Witch LEDs (issue 7fbe0a23) follow knob A, the CV outs and the gates. It serves `web/` and runs Chrome's DevTools (or Firefox's
+Chrome's focus ring). The Witch LEDs (issue 7fbe0a23) follow knob A, the CV outs and the gates. The cables (through
+`owlPage.setCables`): for every model with a CV out and every device it reaches, a cable from that CV out into a
+CV in of the device makes the parameter follow its control plus the cable's CV at every meter read, and removing
+it restores the control; bernoulli-gate's gate out into its own trigger in A (Genius) or gate in 1 (Lich) presses
+Button A once per gate. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, in node and
+in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

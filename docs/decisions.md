@@ -1176,3 +1176,49 @@ Proposed by task web-panels (cycle 20, backlog 755bfbf7 part 2), numbered by the
 (2026-11-20, ESC7, 7cc0814a, option (a)). Green while a patch runs and the button is up; red while the button is
 pressed, the push gate in is high, or the patch sets the Pushbutton, Button A (512 or more) or RED_BUTTON
 (`OwlPedal/Src/OwlPedal.cpp:201-215`, `241-264`, `346-348`). `web/devices.js`, `docs/devices.md`.
+
+## D114. The rack worklet resolves jacks by stable ids from the page's `cables` message (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, PH9 phase 1, backlog 6672c95a); provisional. Every jack and Magus port has
+a stable `id` in `web/devices.js`, unique on its device ("cvAi", "cv1o", "g1i", "go", "p6"), with its signal
+(audio, cv, gate, midi) and direction (in, out, or io for a Magus port); a cable names its ends as {build, jack id}.
+The page sends the whole list in one `cables` message, with what the worklet needs to resolve each build's jacks
+(the device's jack data and volts, the model's mapping on it, its parameters and its outputs' jacks), so the
+worklet keeps no device knowledge of its own and the node test (`scripts/test-rack.mjs`) runs the same code. A CV
+input finds its parameter by the jack's `via` in the model's mapping (Lich, Modular: `knob`; Witch, Genius: `cv`;
+Magus: `port`); a source is the model output routed to that jack (`outs`), and an output jack with none carries
+0 V. A Magus port is an output when the model routes an output to it, else an input. The worklet answers with the
+cables it kept and those it dropped, with a reason (unknown jack, direction, unlike signals, audio). A new build
+starts without cables; the page sends the list again after every load and every draw (a device or model change).
+Cables are applied after every build of a quantum has run, for the next block (patching.md section 2, CV).
+
+## D115. The Lich's and Modular's CV attenuators are fully open until the page makes them live (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional, until patching phase 1 task 2 draws the
+pots as controls. Each CV input of the Lich and the Modular has a hardware attenuator (docs/devices.md), whose
+position no source gives; the worklet scales the jack's CV by the `gains` of the `cables` message
+({"<build>:<jack>": 0..1}), x1 when absent. The Witch's attenuation is the patch's parameter BA..BD of that input,
+else the firmware's power-on 2186 / 4096 (D67). The Genius and Magus have none.
+
+## D116. On the page, a CV input adds its volts over its range, limited to 0..range; GENIUS_ADC_OFFSET is the ADC's zero (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional. The volts of an input's cables are summed
+(D105), limited to the input's unipolar range (0 to 10 V; the Witch 0 to 5 V), divided by the range, times the
+attenuation (D115), and added to the control's value, clamped 0..1; a value read from a build that is not finite
+counts as 0. The Genius firmware's `GENIUS_ADC_OFFSET` (-120 of 4096, docs/devices.md, Genius) is taken to cancel
+the ADC's reading at 0 V, so 0 V adds 0 there as on every device: an unpatched jack, or an empty list, leaves the
+page as it was. The Lich's CV out ("approximately 10 V positive") is taken as 10 V full scale; the Modular has the
+Genius's ranges by the operator's assumption (docs/devices.md, Voltages). Not stated there, and open: the audio
+levels of the Witch, Magus and Lich (unused until phase 3).
+
+## D117. A gate cable reads the patch's routed gate, and presses its input's buttons ORed with the page's (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional. A gate output is high while the patch sets
+the button of the model output routed to that jack (data: `outputs[].button`), at its device's gate level (5 V),
+not by the jack's firmware bits: the web build keeps one button state for presses and the patch's gates, so a
+gate in on the Pushbutton read back through a gate out on the Pushbutton would latch. A gate input is high while
+any of its cables carries at least its threshold (2 V, D105 OR); going high it presses the input's buttons
+(`presses`: the Lich's gate in 1 and the Genius's trigger in A press the Pushbutton and Button A, the Modular's push
+gate in too; gate in 2, trigger in B Button B), going low it lets go of those the page does not hold, and a button
+the page lets go stays pressed while a cable holds it (the device ORs a gate in with its button). The Witch's
+trigger jacks 1-4, which its firmware does not read, take a cable and do nothing; the Magus has no gates.

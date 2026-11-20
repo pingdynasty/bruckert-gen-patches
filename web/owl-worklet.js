@@ -118,7 +118,7 @@ async function instantiate(code, sr) {
 
 // ---------------------------------------------------------------- the rack: cables between jacks
 //
-// Graphical patching, phase 1 (docs/patching.md sections 2 and 4; docs/decisions.md D103-D108, D114-D119). The
+// Graphical patching, phase 1 (docs/patching.md sections 2 and 4; docs/decisions.md D103-D108, D114-D117). The
 // worklet holds a list of builds (one in phase 1: the page's device) and a list of cables. Per quantum it runs
 // each build, then applies the CV and gate cables for the next block: a self-patch, or any loop, takes the
 // previous block's value, as on the device.
