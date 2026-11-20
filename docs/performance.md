@@ -370,7 +370,48 @@ For the Faust routes kept for other reasons (lorenz-rossler-chaos, pulsar-synth,
 cheap fix, and F4 / the port changes above the model-specific ones.
 
 Follow-ups (backlog for the Planner, none done here): a Genius run of F2 (the *faust-fm* builds) and F3 (a
-no-`-mem` build) with `tools/owl-bench` (backlog 1ac4cde5); the F2 change itself as a separate, minimal
+no-`-mem` build) with `tools/owl-bench` (backlog 1ac4cde5; done in section 5); the F2 change itself as a separate, minimal
 OwlProgram commit (backlog 96648da9; on OWL1 / OWL2's Cortex-M4 there is no `vrint*`, so it only helps OWL3);
 `-lang ocpp` once faust's `-lazyselect` no longer crashes (backlog 81e8d992); the port changes above
 (backlog da8ce7d4).
+
+## 5. Genius A/B of F2 and F3
+
+Backlog 1ac4cde5, task genius-rows (cycle 19), 2026-11-20. Genius, firmware v22.4.0, OWL3, block 128, 48 kHz;
+each build run from RAM by `tools/owl-bench` for 10 s, silent input, the parameters at their defaults. Three
+OWL3 builds of each model's Faust route (`patches/<model>/faust`), made with `OWLPROGRAM=<copy> tools/owl-build
+faust ...`: *base*, the session's OwlProgram (`feature/bruckert` a2965e69); *fm* (F2), a scratch copy whose
+`FaustSource/faustmath.h` maps `fast_floorf`, `fast_ceilf`, `fast_sqrtf`, `fast_rintf` and `fast_roundf` to
+`__builtin_*`; *nomem* (F3), a scratch copy whose `faust.mk` drops `-inpl -mem` and whose `owl.cpp` creates the
+DSP with `new mydsp()` (and `delete fDSP`). The copies were under `build/perf/` and are not committed. *Calls*:
+the `bl` to `floorf`, `ceilf`, `sqrtf`, `rintf` or `roundf` in the binary (`arm-none-eabi-objdump -d`). CPU:
+the distinct `PROGRAM_STATS` readings of a run (whole percent), base and fm alternated over two runs each,
+which gave the same readings. The data: [performance-genius-ab.json](performance-genius-ab.json); not model
+rows of `results/device-genius.json`.
+
+| Model | Build | CPU % (readings) | Change | Memory (bytes) | Binary (bytes) | Calls |
+|---|---|---|---|---:|---:|---:|
+| aether-particle | base | 51..59 | | 8044352 | 75292 | 69 |
+| aether-particle | fm (F2) | 44..53 | -6..-7 | 8044352 | 75620 | 0 |
+| aether-particle | nomem (F3) | not loaded | | – | 75660 | 69 |
+| volt-drama | base | 25 | | 543128 | 60940 | 8 |
+| volt-drama | fm (F2) | 23 | -2 | 543128 | 60452 | 0 |
+| volt-drama | nomem (F3) | 63 | +38 | 542776 | 54660 | 8 |
+| pulsar-synth | base | 6..7 | | 1784 | 52444 | 8 |
+| pulsar-synth | fm (F2) | 5..6 | -1 | 1784 | 52084 | 0 |
+| pulsar-synth | nomem (F3) | 6..7 | 0 | 1720 | 50508 | 8 |
+
+**F2 shows its gain on the device**, at the low end of section 4's estimates or above them: aether-particle
+about 6 to 7 points of 51..59 (every reading lower: the readings vary with the random grain voices, and the
+fm run's lowest and highest are 7 and 6 points under the base run's), volt-drama 2 of 25 (estimated 1..1.5),
+pulsar-synth 1 of 6..7 (estimated 1..2). The memory is unchanged; the binaries differ by a few hundred bytes.
+So the OwlProgram change of backlog 96648da9 is worth making for the Cortex-M7 (OWL3).
+
+**F3 loses.** Without `-mem` the small state is a member of the DSP object, which holds the delay lines too, so
+the whole object is one allocation, too large for the internal RAM, so (as section 4 expected) it lands in the
+external SDRAM: volt-drama's loop then reads its filter and smoothing state from there and runs at 63% instead of 25%. pulsar-synth (1.7 kB of state,
+no delay line) does not change. aether-particle's nomem build (8 MB of state) was not loaded: at volt-drama's
+factor it would be over 100%, which may trip the firmware's watchdog (the hardware rule loads only builds well
+under 100%). Halving the loop's integer loads (section 2) does not pay for moving the state out of the internal
+RAM; F3 is not worth pursuing in this form (a `-mem` for the large arrays only, section 4, is untested).
+
