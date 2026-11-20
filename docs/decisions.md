@@ -1028,7 +1028,7 @@ sentence (the web of lines not drawn). The Magus (Eurorack, 20HP)
 is drawn with the web of lines from `Magus/designs/Magus.svg`, clipped to the face, with a rim of the face colour
 where it crosses the name and logo. That design has the Eurorack layout and is the panel rebeltech.org's photo
 shows; `MagusEurorack.svg` clips the same web to the panel's holes, so the printed Eurorack panel may lack it.
-Provisional until the operator confirms the Eurorack print. `web/panel-art.js`, `web/devices.js`.
+Confirmed by the operator, 2026-11-20 (issue e695c943). `web/panel-art.js`, `web/devices.js`.
 
 ## D95. OwlProgram ids are named readably and tables sorted by OwlProgram number (2026-11-19)
 
