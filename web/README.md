@@ -16,8 +16,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 
 | Browser | Version | How | Date | Result |
 |---|---|---|---|---|
-| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked |
-| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome |
+| Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked; again on 2026-11-20 after the encoders' short click (issue 74dad660), the jack click (657db4c3) and the Witch LEDs (7fbe0a23): all 250 views pass (in three runs) |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome; on 2026-11-20 the new checks (issues 74dad660, 657db4c3, 7fbe0a23) on 40 views (bernoulli-gate, frost-machine, delays-delays, ufo; both routes, five devices) pass |
 | Safari | 27.2 (macOS) | not tested | 2026-11-19 | `safaridriver --enable` needs an administrator's password, so no automated run |
 
 To test Safari by hand (an operator, once):
@@ -102,7 +102,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
-  time and a click (a push) chooses the next one they can reach, as on the devices. The Magus encoder R chooses
+  time and a short click (a push: no drag, released within 300 ms, `SHORT_CLICK_MS`) chooses the next one
+  they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. The Magus encoder R chooses
   encoder L's parameter (a push steps to the next here; on the device it opens the Status page, and the list
   stops at its ends where the page wraps round): turning or pushing it shows L's parameters on the OLED as the firmware's selection list
   does (OpenWare `Source/MagusParameterController.hpp`, `drawGlobalParameterNames`: the title, then the previous,
@@ -118,6 +119,11 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   can load as a resource, `purple-indigo-violet-pink.h` (inputs) and `crimson-orangered-gold-darkorange.h`
   (outputs). The choice is one line, `MAGUS_LEDS` in `devices.js`. A table entry is the LED driver's PWM level
   per colour (light, linear), so the page shows it sRGB-encoded.
+- **The Witch LEDs** follow the patch (issue 7fbe0a23), as the operator asked: by CV in A-D the value of the
+  parameter knob A-D drives (knob plus CV, as the patch gets it), by CV out F and G the patch's CV outs, by gate
+  out 5 and 6 the gates (the Pushbutton or Button E, Button F). On the device the firmware lights A-D by the
+  attenuated CV alone, and A-D (or F and G, for knob E) fully during a knob's takeover, which the page does not
+  have (no Mode functions); [docs/devices.md](../docs/devices.md), Witch.
 - **Labels and the mapping** (issue 818e719a), the same on every device: the panel shows only what the device
   prints, and nothing covers it. What a control drives is shown apart: a mapped control is marked in the
   highlight colour (a knob's value arc, a CV jack's or Magus port's ring, an encoder's dot; unmapped controls
@@ -171,7 +177,10 @@ encoder with more than one choice, a push (or a turn of the Magus encoder R) whi
 highlighted row, halo and legend row to the new parameter; every output the device has marks one control, and
 its row and that control highlight each other; on the Magus, encoder R shows the selection list on the OLED with
 L's parameter selected until a table Value moves, and the 16 port LEDs have the firmware's colours for their
-values (input or output table). It serves `web/` and runs Chrome's DevTools (or Firefox's
+values (input or output table). The encoders' pushes (issue 74dad660): a short click chooses the next parameter, a
+press and drag only changes the value, a long press without a drag does nothing. A click on a used jack, with
+real mouse input while playing, looks like pointing at it: nothing of the drawing takes the focus (issue 657db4c3,
+Chrome's focus ring). The Witch LEDs (issue 7fbe0a23) follow knob A, the CV outs and the gates. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

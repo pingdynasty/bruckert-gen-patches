@@ -33,6 +33,15 @@
 //     and the row and the control highlight each other; on the Magus, encoder R shows the OLED's selection list
 //     with encoder L's parameter inverted, a table Value moving brings back the standard page, and the 16 port
 //     LEDs have the firmware's colours (devices.js ledColour) for their values, input or output;
+//   - the encoders' pushes (issue 74dad660): on an encoder with more than one choice, a short click (no drag,
+//     under SHORT_CLICK_MS) chooses the next parameter, a press and drag changes only the value (the Magus R: a
+//     turn, one step per 20 px), and a long press without a drag changes neither;
+//   - a click on a used jack (a CV input a parameter uses, a jack an output drives; real mouse input, the audio
+//     playing) looks like pointing at it: it is highlighted and nothing of the drawing takes the focus (issue
+//     657db4c3: Chrome's focus ring); --shots also saves DIR/<model>.<route>.<device>.<cv-used|out-used>-hover.png
+//     and -click.png;
+//   - the Witch LEDs (issue 7fbe0a23): A-D as bright as the parameters knobs A-D drive (turning knob A moves LED A),
+//     F and G as the CV outs, 5 and 6 lit with the gates (each lit at some read where the model has the gate);
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -206,6 +215,11 @@ async function chromeDriver(exe, profile) {
     const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { ...r, scale: 2 } }, sessionId);
     return Buffer.from(shot.data, "base64");
   };
+  // real mouse input at (x, y), CSS pixels in the viewport: "move", "down" or "up" (the left button)
+  d.mouse = async (type, x, y) => {
+    await cdp.send("Input.dispatchMouseEvent", { type: { move: "mouseMoved", down: "mousePressed", up: "mouseReleased" }[type],
+      x, y, button: type === "move" ? "none" : "left", buttons: type === "down" ? 1 : 0, clickCount: type === "move" ? 0 : 1 }, sessionId);
+  };
   return d;
 }
 
@@ -314,6 +328,10 @@ async function firefoxDriver(exe, profile) {
     const shot = await bidi.send("browsingContext.captureScreenshot", { context, origin: "document",
       clip: { type: "box", x: r.x, y: r.y, width: r.width, height: r.height } });
     return Buffer.from(shot.data, "base64");
+  };
+  d.mouse = async (type, x, y) => {
+    const act = type === "move" ? { type: "pointerMove", x: Math.round(x), y: Math.round(y) } : { type: type === "down" ? "pointerDown" : "pointerUp", button: 0 };
+    await bidi.send("input.performActions", { context, actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [act] }] });
   };
   return d;
 }
@@ -731,10 +749,144 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
       out.port_leds[n] = mode + " " + getComputedStyle(r).fill;
     }
   }
+  // the Witch LEDs (issue 7fbe0a23), live while the patch plays: A-D as bright as the parameter knob A-D drives
+  // (a knob moved by the arrow keys moves its LED), F and G as the CV outs' values, 5 and 6 lit with the gates
+  // (one of them on at some read, for a model with a gate out on 5 or 6)
+  if (${JSON.stringify(dev)} === "Witch") {
+    const bad = (m) => out.problems.push("Witch LEDs: " + m);
+    const ledOf = (l) => [...svg.querySelectorAll("circle.led")].find((c) => (c.querySelector("title") || {}).textContent.startsWith("LED " + l + ":"));
+    const lv = (l) => +ledOf(l).dataset.level;
+    out.witch_leds = {};
+    const W = s.model.devices.Witch;
+    ["A", "B", "C", "D"].forEach((l, i) => {
+      if (!ledOf(l)) { bad("no LED " + l); return; }
+      const p = s.model.parameters.find((q) => (W[q.name] || {}).kind === "knob" && W[q.name].knob === i + 1);
+      const want = p ? s.values[p.pid] ?? 0 : 0;
+      if (Math.abs(lv(l) - want) > 1e-3) bad("LED " + l + " at " + lv(l) + ", " + (p ? p.name : "no parameter") + " is " + want);
+    });
+    const k1 = [...svg.querySelectorAll("g.knob.mapped")].find((g) => (g.querySelector("title") || {}).textContent.startsWith("Knob A (1):"));
+    if (k1) {
+      const before = lv("A"), dir = before >= 0.5 ? "ArrowDown" : "ArrowUp";
+      for (let i = 0; i < 20; i++) k1.dispatchEvent(new KeyboardEvent("keydown", { key: dir, bubbles: true, cancelable: true }));
+      const after = lv("A");
+      if (!(Math.abs(after - before) > 0.15)) bad("turning knob A moved LED A from " + before + " to " + after);
+      out.witch_leds.A = before.toFixed(3) + " -> " + after.toFixed(3);
+      k1.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }
+    const outs = s.model.outputs || [], gates = { 5: "Gate out 1", 6: "Gate out 2" }, cvs = { F: "CV out 1", G: "CV out 2" };
+    const lit = { 5: false, 6: false }, t0 = Date.now();
+    while (Date.now() - t0 < 1500) {
+      s.panel.live(s.buttons | s.held);
+      for (const [l, jack] of Object.entries(cvs)) {
+        const o = outs.find((x) => x.devices.Witch === jack), want = o ? Math.min(1, Math.max(0, s.outValues[o.pid] ?? 0)) : 0;
+        if (Math.abs(lv(l) - want) > 1e-3) { bad("LED " + l + " at " + lv(l) + ", " + (o ? o.name : "no output") + " is " + want); break; }
+      }
+      for (const l of [5, 6]) {
+        const o = outs.find((x) => x.devices.Witch === gates[l]), on = o ? ((s.buttons | s.held) & (1 << o.button)) !== 0 : false;
+        if (on !== (lv(l) === 1)) bad("LED " + l + " " + (lv(l) ? "on" : "off") + ", " + (o ? o.name : "no gate") + " " + (on ? "on" : "off"));
+        if (on) lit[l] = true;
+      }
+      if (out.problems.length > 20) break;
+      if (Object.entries(gates).every(([l, j]) => lit[l] || !outs.some((x) => x.devices.Witch === j))) break;
+      await sleep(20);
+    }
+    for (const [l, j] of Object.entries(gates)) if (outs.some((x) => x.devices.Witch === j) && !lit[l]) bad("LED " + l + " never lit with " + j);
+    out.witch_leds.gates = lit;
+  }
+  // the encoders' pushes (issue 74dad660): on every encoder with more than one choice, a short click (pointer down
+  // and up, no move) chooses the next parameter; a press and drag turns it (the value moves, the selection stays;
+  // on the Magus encoder R a drag of 30 px is one step of the turn, 10 px none, and no push on top); a long press
+  // without a drag (over SHORT_CLICK_MS) changes neither
+  out.clicks = [];
+  {
+    const { SHORT_CLICK_MS } = await import("./devices.js");
+    for (const g of svg.querySelectorAll("g.encoder.mapped[data-slot]")) {
+      const slot = g.dataset.slot, of = slot === "R" ? "L" : slot, sel = s.panel.selection;
+      if (!(+g.dataset.choices > 1)) continue;
+      const bad = (m) => out.problems.push("encoder " + slot + " click: " + m);
+      const ev = (type, y) => g.dispatchEvent(new PointerEvent(type, { clientY: y, pointerId: 9, bubbles: true, cancelable: true }));
+      const r = { encoder: slot };
+      // a short click
+      let before = sel[of];
+      ev("pointerdown", 300); ev("pointerup", 300);
+      if (sel[of] === before) bad("a short click did not choose another parameter (" + before.name + ")");
+      r.click = before.name + " -> " + sel[of].name;
+      // a press and drag
+      before = sel[of];
+      if (slot === "R") {
+        ev("pointerdown", 300); ev("pointermove", 290); ev("pointerup", 290);
+        if (sel[of] !== before) bad("a drag of 10 px changed L's parameter to " + sel[of].name);
+        ev("pointerdown", 300); ev("pointermove", 270); ev("pointerup", 270);
+        if (sel[of] === before) bad("a drag of 30 px did not turn it");
+        r.drag = before.name + " -> " + sel[of].name;
+        // one step, not a step and a push: the next drag down undoes it
+        ev("pointerdown", 300); ev("pointermove", 330); ev("pointerup", 330);
+        if (sel[of] !== before) bad("a drag of 30 px down did not turn it back to " + before.name + " (" + sel[of].name + ")");
+      } else {
+        const v0 = s.values[before.pid], dy = v0 >= 0.5 ? -30 : 30;
+        ev("pointerdown", 300); ev("pointermove", 300 - dy); ev("pointerup", 300 - dy);
+        if (sel[of] !== before) bad("a press and drag changed the selection to " + sel[of].name);
+        if (!(Math.abs(s.values[before.pid] - v0) > 0.1)) bad("a press and drag did not move " + before.name + " (" + v0 + " -> " + s.values[before.pid] + ")");
+        r.drag = before.name + " " + v0.toFixed(3) + " -> " + s.values[before.pid].toFixed(3);
+        // back to its default (the views after this one start from the defaults)
+        g.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+      }
+      // a long press without a drag
+      before = sel[of];
+      const v1 = s.values[before.pid];
+      ev("pointerdown", 300);
+      await sleep(SHORT_CLICK_MS + 150);
+      ev("pointerup", 300);
+      if (sel[of] !== before) bad("a long press changed the selection to " + sel[of].name);
+      if (s.values[before.pid] !== v1) bad("a long press changed " + before.name);
+      r.long_press = "kept " + sel[of].name;
+      out.clicks.push(r);
+    }
+  }
   const st = document.getElementById("status");
   if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
   return out;
 })()`;
+
+// A click on a used jack or port (issue 657db4c3), with real mouse input while the audio plays: the first CV input
+// a parameter uses (cv-used, port used) and the first jack or port an output drives (out-used). A click must
+// look like the hover: nothing takes the focus (Chrome drew its focus ring, a big blue-and-white box, round an SVG
+// element that had focus listeners and so became focusable) and no outline is drawn. --shots: <base>.<cls>-hover.png
+// and -click.png, around the jack.
+async function jackClick(drv, base, problems) {
+  const done = [];
+  for (const cls of ["cv-used", "out-used"]) {
+    const sel = cls === "cv-used" ? "g.jack.cv-used, g.port.used" : "g.jack.out-used, g.port.out-used";
+    const b = await drv.evaluate(`(() => {
+      const g = document.querySelector("#panel svg").querySelector(${JSON.stringify(sel)});
+      if (!g) return null;
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      g.scrollIntoView({ block: "center", inline: "center" });
+      const r = g.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2, sx: scrollX, sy: scrollY, name: (g.querySelector("title") || {}).textContent.split(":")[0] };
+    })()`);
+    if (!b) continue;
+    const clip = { x: b.x + b.sx - 40, y: b.y + b.sy - 40, width: 80, height: 80 };
+    await drv.mouse("move", b.x, b.y);
+    await sleep(150);
+    if (base) fs.writeFileSync(`${base}.${cls}-hover.png`, await drv.screenshot(clip));
+    await drv.mouse("down", b.x, b.y);
+    await sleep(150);
+    const got = await drv.evaluate(`(() => {
+      const a = document.activeElement, svg = document.querySelector("#panel svg");
+      const g = svg.querySelector(${JSON.stringify(sel)});
+      return { focused: !!(a && a !== document.body && svg.contains(a)), what: a ? a.tagName + "." + (a.getAttribute("class") || "") : null,
+        outline: getComputedStyle(g).outlineStyle, hl: g.classList.contains("hl") };
+    })()`);
+    if (base) fs.writeFileSync(`${base}.${cls}-click.png`, await drv.screenshot(clip));
+    await drv.mouse("up", b.x, b.y);
+    await drv.mouse("move", 1, 1);
+    if (got.focused) problems.push(`jack click (${cls}, ${b.name}): the drawing's ${got.what} takes the focus`);
+    if (!got.hl) problems.push(`jack click (${cls}, ${b.name}): not highlighted under the pointer`);
+    done.push({ jack: cls, name: b.name, focused: got.focused, active: got.what });
+  }
+  return done;
+}
 
 // ---------------------------------------------------------------- main
 
@@ -802,6 +954,8 @@ async function main() {
               fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), await drv.screenshot(r));
             } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
           }
+          try { v.jack_click = await jackClick(drv, a.shots ? path.join(a.out, `${m.model}.${route}.${dev}`) : null, v.problems); }
+          catch (e) { v.problems.push(`jack click: ${e.message}`); }
           const problems = [...(load.problems || []), ...v.problems, ...drv.errors];
           drv.errors.length = 0;
           const row = { ...base, ...v, ok: !problems.length, problems };
