@@ -564,8 +564,13 @@ export function renderDevice(host, device, model, api) {
       node.addEventListener("pointerenter", () => hover(entry, true));
       node.addEventListener("pointerleave", () => hover(entry, false));
     }
-    entry.g.addEventListener("focus", () => focus(entry, true));
-    entry.g.addEventListener("blur", () => focus(entry, false));
+    // only on the controls the keyboard reaches (knobs, encoders, buttons: a tabindex): Chrome makes an SVG
+    // element with a focus or blur listener focusable, so a click on a used jack or port focused it and drew
+    // Chrome's focus ring round it, a big blue-and-white box (issue 657db4c3)
+    if (entry.g.hasAttribute("tabindex")) {
+      entry.g.addEventListener("focus", () => focus(entry, true));
+      entry.g.addEventListener("blur", () => focus(entry, false));
+    }
   }
   let lastValues = {}, lastButtons = 0;
   const redrawLegend = (values, buttons, only = null) => {

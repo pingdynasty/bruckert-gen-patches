@@ -36,6 +36,10 @@
 //   - the encoders' pushes (issue 74dad660): on an encoder with more than one choice, a short click (no drag,
 //     under SHORT_CLICK_MS) chooses the next parameter, a press and drag changes only the value (the Magus R: a
 //     turn, one step per 20 px), and a long press without a drag changes neither;
+//   - a click on a used jack (a CV input a parameter uses, a jack an output drives; real mouse input, the audio
+//     playing) looks like pointing at it: it is highlighted and nothing of the drawing takes the focus (issue
+//     657db4c3: Chrome's focus ring); --shots also saves DIR/<model>.<route>.<device>.<cv-used|out-used>-hover.png
+//     and -click.png;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox for Firefox). --shots also saves a
@@ -209,6 +213,11 @@ async function chromeDriver(exe, profile) {
     const shot = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true, clip: { ...r, scale: 2 } }, sessionId);
     return Buffer.from(shot.data, "base64");
   };
+  // real mouse input at (x, y), CSS pixels in the viewport: "move", "down" or "up" (the left button)
+  d.mouse = async (type, x, y) => {
+    await cdp.send("Input.dispatchMouseEvent", { type: { move: "mouseMoved", down: "mousePressed", up: "mouseReleased" }[type],
+      x, y, button: type === "move" ? "none" : "left", buttons: type === "down" ? 1 : 0, clickCount: type === "move" ? 0 : 1 }, sessionId);
+  };
   return d;
 }
 
@@ -317,6 +326,10 @@ async function firefoxDriver(exe, profile) {
     const shot = await bidi.send("browsingContext.captureScreenshot", { context, origin: "document",
       clip: { type: "box", x: r.x, y: r.y, width: r.width, height: r.height } });
     return Buffer.from(shot.data, "base64");
+  };
+  d.mouse = async (type, x, y) => {
+    const act = type === "move" ? { type: "pointerMove", x: Math.round(x), y: Math.round(y) } : { type: type === "down" ? "pointerDown" : "pointerUp", button: 0 };
+    await bidi.send("input.performActions", { context, actions: [{ type: "pointer", id: "mouse", parameters: { pointerType: "mouse" }, actions: [act] }] });
   };
   return d;
 }
@@ -769,6 +782,8 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
         if (sel[of] !== before) bad("a press and drag changed the selection to " + sel[of].name);
         if (!(Math.abs(s.values[before.pid] - v0) > 0.1)) bad("a press and drag did not move " + before.name + " (" + v0 + " -> " + s.values[before.pid] + ")");
         r.drag = before.name + " " + v0.toFixed(3) + " -> " + s.values[before.pid].toFixed(3);
+        // back to its default (the views after this one start from the defaults)
+        g.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
       }
       // a long press without a drag
       before = sel[of];
@@ -786,6 +801,46 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   if (st.classList.contains("bad")) out.problems.push("status: " + st.textContent);
   return out;
 })()`;
+
+// A click on a used jack or port (issue 657db4c3), with real mouse input while the audio plays: the first CV input
+// a parameter uses (cv-used, port used) and the first jack or port an output drives (out-used). A click must
+// look like the hover: nothing takes the focus (Chrome drew its focus ring, a big blue-and-white box, round an SVG
+// element that had focus listeners and so became focusable) and no outline is drawn. --shots: <base>.<cls>-hover.png
+// and -click.png, around the jack.
+async function jackClick(drv, base, problems) {
+  const done = [];
+  for (const cls of ["cv-used", "out-used"]) {
+    const sel = cls === "cv-used" ? "g.jack.cv-used, g.port.used" : "g.jack.out-used, g.port.out-used";
+    const b = await drv.evaluate(`(() => {
+      const g = document.querySelector("#panel svg").querySelector(${JSON.stringify(sel)});
+      if (!g) return null;
+      document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      g.scrollIntoView({ block: "center", inline: "center" });
+      const r = g.getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2, sx: scrollX, sy: scrollY, name: (g.querySelector("title") || {}).textContent.split(":")[0] };
+    })()`);
+    if (!b) continue;
+    const clip = { x: b.x + b.sx - 40, y: b.y + b.sy - 40, width: 80, height: 80 };
+    await drv.mouse("move", b.x, b.y);
+    await sleep(150);
+    if (base) fs.writeFileSync(`${base}.${cls}-hover.png`, await drv.screenshot(clip));
+    await drv.mouse("down", b.x, b.y);
+    await sleep(150);
+    const got = await drv.evaluate(`(() => {
+      const a = document.activeElement, svg = document.querySelector("#panel svg");
+      const g = svg.querySelector(${JSON.stringify(sel)});
+      return { focused: !!(a && a !== document.body && svg.contains(a)), what: a ? a.tagName + "." + (a.getAttribute("class") || "") : null,
+        outline: getComputedStyle(g).outlineStyle, hl: g.classList.contains("hl") };
+    })()`);
+    if (base) fs.writeFileSync(`${base}.${cls}-click.png`, await drv.screenshot(clip));
+    await drv.mouse("up", b.x, b.y);
+    await drv.mouse("move", 1, 1);
+    if (got.focused) problems.push(`jack click (${cls}, ${b.name}): the drawing's ${got.what} takes the focus`);
+    if (!got.hl) problems.push(`jack click (${cls}, ${b.name}): not highlighted under the pointer`);
+    done.push({ jack: cls, name: b.name, focused: got.focused, active: got.what });
+  }
+  return done;
+}
 
 // ---------------------------------------------------------------- main
 
@@ -853,6 +908,8 @@ async function main() {
               fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), await drv.screenshot(r));
             } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
           }
+          try { v.jack_click = await jackClick(drv, a.shots ? path.join(a.out, `${m.model}.${route}.${dev}`) : null, v.problems); }
+          catch (e) { v.problems.push(`jack click: ${e.message}`); }
           const problems = [...(load.problems || []), ...v.problems, ...drv.errors];
           drv.errors.length = 0;
           const row = { ...base, ...v, ok: !problems.length, problems };
