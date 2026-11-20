@@ -1,0 +1,29 @@
+{
+ "about": "Genius A/B of the Faust route's OWL build options F2 and F3 (docs/performance.md section 5, backlog 1ac4cde5, task genius-rows, cycle 19). An experiment: not results/device-genius.json model rows. cpu_pct_readings: the distinct PROGRAM_STATS CPU readings of a run (tools/owl-bench prints each distinct reading once); cpu_pct_last: the last reading.",
+ "device": "Genius",
+ "firmware": "Genius v22.4.0",
+ "platform": "OWL3",
+ "block_size": 128,
+ "sample_rate": 48000,
+ "date": "2026-11-20",
+ "session": "cycle19-worker2-vitacbci",
+ "owlprogram": "feature/bruckert a2965e69 (base); scratch copies of it under build/perf/, not committed: fm = FaustSource/faustmath.h with fast_floorf, fast_ceilf, fast_sqrtf, fast_rintf, fast_roundf as __builtin_*; nomem = faust.mk without -inpl -mem, owl.cpp with new mydsp() / delete fDSP",
+ "variants": ["base", "fm", "nomem"],
+ "rows": [
+  {"model": "aether-particle", "route": "faust", "variant": "base", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [51, 55, 57, 59], "cpu_pct_last": 55, "memory_bytes": 8044352, "binary_bytes": 75292, "libm_calls": 69},
+  {"model": "aether-particle", "route": "faust", "variant": "fm", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [44, 49, 51, 52, 53], "cpu_pct_last": 52, "memory_bytes": 8044352, "binary_bytes": 75620, "libm_calls": 0},
+  {"model": "aether-particle", "route": "faust", "variant": "base", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [51, 55, 57, 59], "cpu_pct_last": 55, "memory_bytes": 8044352, "binary_bytes": 75292, "libm_calls": 69},
+  {"model": "aether-particle", "route": "faust", "variant": "fm", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [44, 49, 51, 53], "cpu_pct_last": 49, "memory_bytes": 8044352, "binary_bytes": 75620, "libm_calls": 0},
+  {"model": "aether-particle", "route": "faust", "variant": "nomem", "run": 1, "seconds": null, "status": "not-run", "cpu_pct_readings": [], "cpu_pct_last": null, "memory_bytes": null, "binary_bytes": 75660, "libm_calls": 69, "note": "not loaded: volt-drama's nomem build ran at 2.5 times its base (25 to 63%), and at that factor aether-particle's (base 51..59%) would be over 100%, which may trip the firmware watchdog (the hardware rule: only builds well under 100%)"},
+  {"model": "volt-drama", "route": "faust", "variant": "base", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [25], "cpu_pct_last": 25, "memory_bytes": 543128, "binary_bytes": 60940, "libm_calls": 8},
+  {"model": "volt-drama", "route": "faust", "variant": "fm", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [23], "cpu_pct_last": 23, "memory_bytes": 543128, "binary_bytes": 60452, "libm_calls": 0},
+  {"model": "volt-drama", "route": "faust", "variant": "nomem", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [63], "cpu_pct_last": 63, "memory_bytes": 542776, "binary_bytes": 54660, "libm_calls": 8},
+  {"model": "volt-drama", "route": "faust", "variant": "base", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [25], "cpu_pct_last": 25, "memory_bytes": 543128, "binary_bytes": 60940, "libm_calls": 8},
+  {"model": "volt-drama", "route": "faust", "variant": "fm", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [23], "cpu_pct_last": 23, "memory_bytes": 543128, "binary_bytes": 60452, "libm_calls": 0},
+  {"model": "pulsar-synth", "route": "faust", "variant": "base", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [6, 7], "cpu_pct_last": 6, "memory_bytes": 1784, "binary_bytes": 52444, "libm_calls": 8},
+  {"model": "pulsar-synth", "route": "faust", "variant": "fm", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [5, 6], "cpu_pct_last": 5, "memory_bytes": 1784, "binary_bytes": 52084, "libm_calls": 0},
+  {"model": "pulsar-synth", "route": "faust", "variant": "nomem", "run": 1, "seconds": 10, "status": "ok", "cpu_pct_readings": [6, 7], "cpu_pct_last": 7, "memory_bytes": 1720, "binary_bytes": 50508, "libm_calls": 8},
+  {"model": "pulsar-synth", "route": "faust", "variant": "base", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [6, 7], "cpu_pct_last": 6, "memory_bytes": 1784, "binary_bytes": 52444, "libm_calls": 8},
+  {"model": "pulsar-synth", "route": "faust", "variant": "fm", "run": 2, "seconds": 10, "status": "ok", "cpu_pct_readings": [5, 6], "cpu_pct_last": 6, "memory_bytes": 1784, "binary_bytes": 52084, "libm_calls": 0}
+ ]
+}

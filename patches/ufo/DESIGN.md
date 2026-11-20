@@ -46,8 +46,8 @@ larger of the button and trig.
   pushbutton and push gate in, the Genius's button A and trigger in A, the Witch's button 1, the Lich's button 1
   and gate in 1. The Magus has no button; its port 15 (trig) takes a gate as 0-10 V CV (above 5 V).
 - Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (G1): the source has one output, and a copy on
-  out 2 gives the same modulation on either jack. Whether the OWL audio outputs pass DC (a slow LFO) is
-  unconfirmed (devices.md); at audio rate they play it as an oscillator.
+  out 2 gives the same modulation on either jack. The audio outputs pass DC (a slow LFO) on the Genius and
+  the Modular (DC coupled; not stated for the others: devices.md, Voltages); at audio rate they play it as an oscillator.
 - No CV or gate outputs. The LFO on a CV output (the Witch's and Lich's `PARAMETER_F`, the Genius's CV out A, a
   Magus port) would suit the model; it needs an output parameter on both routes and the web page's support for
   one, and is left for later.

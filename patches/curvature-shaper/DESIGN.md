@@ -32,8 +32,8 @@ Found while porting: `clamp_in` has no effect on either output. The curve is set
 
 - Audio in 1: the phase. Only 0..1 is shaped; a bipolar audio signal has its negative half set to 0 (output
   2) or `a` (output 1). To use it as a waveshaper, feed a unipolar signal, or a ramp or triangle LFO for an
-  envelope shape. Whether the OWL audio inputs pass DC (a slow ramp) is not in the sources (devices.md):
-  check on a device.
+  envelope shape. The audio inputs pass DC (a slow ramp) on the Genius and the Modular, which are DC
+  coupled (devices.md, Voltages; operator, 2026-11-20); not stated for the Witch, Magus and Lich.
 - Audio in 2: adds to `shape`, then clamped to -1..1. Silence leaves `shape` as set.
 - Out 1: the curve from `a` to `b`. Out 2: the curve, 0..1.
 - 2 in / 2 out: no adaptation. No CV or gate outputs are used.

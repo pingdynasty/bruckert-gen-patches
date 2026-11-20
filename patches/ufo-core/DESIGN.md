@@ -50,8 +50,8 @@ trig, read once per block (up to 2.7 ms late at block 128).
   5 V). The ten offsets are 0: each knob gives its parameter the whole range, and CV on a knob does what an
   offset inlet did.
 - Out 1 and out 2 both carry the LFO, -1..1 (or 0..1 unipolar) (G1, D72): the source has one output, and a copy
-  on out 2 gives the same modulation on either jack. Whether the OWL audio outputs pass DC (a slow LFO) is a
-  device property (devices.md); at audio rate they play it as an oscillator.
+  on out 2 gives the same modulation on either jack. The audio outputs pass DC (a slow LFO) on the Genius and
+  the Modular (DC coupled; not stated for the others: devices.md, Voltages); at audio rate they play it as an oscillator.
 - No CV or gate outputs: with one output and two audio channels, nothing is left to route (the LFO as an output
   parameter on F, with D65's bipolar option, would be possible; not done, as for ufo and ufo-core-simple).
 
@@ -70,8 +70,8 @@ the heap 268 and 720 bytes (`results/heap.md`).
 Encoder 1 on freq and encoder 2 on lfosel at load; every other parameter by encoder select. CV A in and B in go to
 exp1 and exp2, the first two names in alphabetical order (D11): CV bends the curves; reassign CV A to freq on the
 device's assign page for CV over the rate. Button A and trigger in A restart the cycle, or fire the one-shot when
-oneshot is on (both routes). Not measured on the Genius yet (no device connected, 2026-11-18); ufo, the same
-program, runs at 7% (Faust) and 6% (Gen).
+oneshot is on (both routes). On the Genius (v22.4.0, OWL3, block 128, 2026-11-20) it runs at 7% (Faust) and 6%
+(Gen), as ufo, the same program.
 
 ### Witch
 
@@ -133,13 +133,13 @@ Button A, the trigger button (`BUTTON_A`, both routes, D73), is not a parameter 
 
 ## Route
 
-**Faust**, provisional (D78). The routes are bit-exact in float32 at the defaults with
+**Faust** (D78; provisional until the Genius rows, which confirm it on 2026-11-20: proposed to settle D78). The routes are bit-exact in float32 at the defaults with
 deterministic noise (`results/native.md`, both patched sources), and `tools/native/check-steps.py ufo-core
 --ranges` gives the same entry and value on both at every knob position. Both fit every platform: Faust 59876
 bytes on OWL1 and OWL2 and 55740 on OWL3, Gen 26676 and 24260 (limits 64K, 144K, 512K); the heap is 268 and 720
 bytes. Both routes read the trigger button (D73), so, unlike ufo (D48) and ufo-core-simple (D66), the trigger
 does not decide and the routes play alike on every device. What decides is the cost: on the host the Faust route
 takes 13.8 against 24.6 ns/sample (the Gen export of the flattened patch is heavier than ufo's, 19.2), and it is
-the route of ufo, the same program, whose device rows (7% Faust, 6% Gen on the Genius) say either runs far under
-the limit. No Genius row of ufo-core yet (no device connected on 2026-11-18): a Genius row of both routes would
-settle it, and the Gen route if it comes out clearly cheaper there.
+the route of ufo, the same program. On the Genius (v22.4.0, OWL3, block 128, `results/device-genius.md`,
+2026-11-20) the Faust route runs at 7% (2160 bytes) and Gen at 6% (2408 bytes), ufo's figures: the Gen route is
+not clearly cheaper there (one point, within the spread of a run's readings), so the route stays Faust.

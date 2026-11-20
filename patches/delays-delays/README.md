@@ -71,9 +71,9 @@ The same OWL parameter on both routes, in the order of the Faust port's declarat
   and 98.8 ns/sample, Apple M1 Pro). Faust vs Gen: at most 0.00026 (absolute) on any output (0.0021 as ported,
   from the float32 ring index; the exact reads removed it), -24.6 dB re the impulse's small RMS. The wet RMS is
   within about 1 dB of the 32-tap port's with the defaults, the filters, feedback, spread and 16-channel mode.
-- **CPU:** an estimated 12..37 % (Faust) and 14..43 % (Gen) of a Genius (the other models run at 30..90 times
-  their host % there), well under 100 %; not loaded yet (no device connected, `results/device-genius.md`: not
-  run). Route Faust, provisional until the Genius rows (DESIGN.md).
+- **CPU (Genius v22.4.0, OWL3, block 128, 2026-11-20, `results/device-genius.md`):** 54 % (Faust) and 49 %
+  (Gen), over the estimate from the host (12..37 % and 14..43 %) but well under 100 %. Route Faust, its held
+  gates deciding (DESIGN.md). Likely over budget on a 168 MHz OWL2 unit (about 150 %, not measured).
 - `tools/native/check-steps.py --ranges`: clear (2 steps) and f_direction (4 steps) reach their values in equal
   shares with their defaults; every continuous parameter reaches the Faust range on the Gen route.
 <!-- /notes -->
