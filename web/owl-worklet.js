@@ -334,6 +334,8 @@ class OwlProcessor extends AudioWorkletProcessor {
     }
     this.cables = kept;
     this.gains = m.gains || {};
+    // the presses of each gate input, counted from this list on (the meter reports them)
+    for (const b of this.builds) b.presses = {};
     // what no cable drives now goes back to its control: the parameters' values, the gates' buttons
     this.builds.forEach((b, i) => {
       for (const pid of Object.keys(b.cv).map(Number)) {
