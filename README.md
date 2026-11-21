@@ -195,6 +195,8 @@ formats and how they are measured). Results from different devices are never mix
   from the generated code (disassembly, native timings), and what would close the gap.
 - [docs/patching.md](docs/patching.md): research for after the release, graphical patching on the web page
   (virtual cables between jacks, CV first, then audio): prior art, feasibility, design options and a plan.
+- [docs/patching-multi.md](docs/patching-multi.md): the specification of patching several devices and audio
+  cables (patching phases 2 and 3), with its open questions, for review.
 
 The docs keep the history of how each choice was made, and cite the project's plan by shortname:
 

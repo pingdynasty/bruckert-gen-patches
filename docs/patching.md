@@ -342,6 +342,10 @@ as the loop sizes them (one deliverable step each): S one task, M two or three, 
 `make check` free of browsers, and extends `tools/webtest` (headless Chrome and Firefox), where the page's
 behaviour is tested.
 
+Phases 2 and 3 are refined into a specification for the operator's review in
+[patching-multi.md](patching-multi.md) (2026-11-21): the rack row, the worklet with several builds, the hash's
+`rack` form, JSON files, audio cables, tests, a task breakdown and the open questions.
+
 ### Phase 1: CV and gate self-patching on one device (M, 3 tasks)
 
 Tasks:
