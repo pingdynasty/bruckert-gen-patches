@@ -100,8 +100,8 @@ def readme(model, rows, date):
     if not built and kept:
         date = kept.group(1)
     L += ["", "## Builds", "",
-          "`scripts/build-patches.sh -m %s` (tools/owl-build), %s, with OwlProgram `bruckert-patching`: this"
-          " project's changes on upstream `develop`, pending an upstream pull request (on the OWL server:"
+          "`scripts/build-patches.sh -m %s` (tools/owl-build), %s, with this project's OwlProgram changes, which"
+          " are in upstream `develop` from `c10975fe` (RebelTechnology/OwlProgram#131; on the OWL server:"
           " [docs/owlserver.md](../../docs/owlserver.md)). Size in bytes of the target's output." % (model, date), "",
           "| route | " + " | ".join("%s (`%s`)" % (t, OUTPUT[t]) for t in TARGETS) + " |",
           "|---|" + "---|" * len(TARGETS)]

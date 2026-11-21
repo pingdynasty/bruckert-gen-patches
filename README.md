@@ -83,24 +83,26 @@ their OWL2 panels. Build for the platform your unit's firmware reports.
 
 Needs [OwlProgram](https://github.com/RebelTechnology/OwlProgram), `faust` (2.88), `arm-none-eabi-gcc` (14.3)
 for the devices, `emcc` (Emscripten 4.0) for the web builds, and a C++ compiler for the native builds. The
-builds need OwlProgram's `bruckert-patching` branch: this project's changes on upstream `develop` (the Gen
-parameter map, stepped and logarithmic parameters, up to 48 Faust controls, output parameters, the web build's
-lookup tables, the OWL server's metadata with over 20 parameters; each a separate commit on top of upstream
-`e8fcb701`), pending its merge into `develop`. With upstream `develop` alone, the Gen route ignores the
-parameter maps (its parameters get no OWL control) and the Faust route has no tapers and no controls past the
-20th.
+builds need upstream OwlProgram `develop` from `c10975fe` (2026-11-21), which merged this project's changes
+(RebelTechnology/OwlProgram#131: the Gen parameter map, stepped and logarithmic parameters, up to 48 Faust
+controls, output parameters, the web build's lookup tables, the OWL server's metadata with over 20 parameters).
+With an older `develop` the Gen route ignores the parameter maps (its parameters get no OWL control) and the
+Faust route has no tapers and no controls past the 20th.
 
-Branches: this is v2 (graphical patching), on this repository's `bruckert-patching` branch, which builds with
-OwlProgram `bruckert-patching` (started from `feature/bruckert` at `fbf38bc0`). v1 is this repository's `main`,
-which builds with OwlProgram `feature/bruckert`.
+Branches: this is v2 (graphical patching), on this repository's `bruckert-patching` branch. v1 is this
+repository's `main`, published at
+[github.com/pingdynasty/bruckert-gen-patches](https://github.com/pingdynasty/bruckert-gen-patches) with its page
+at [pingdynasty.github.io/bruckert-gen-patches/web/](https://pingdynasty.github.io/bruckert-gen-patches/web/).
+Both build with OwlProgram `develop`. OwlProgram changes that v2 needs, if any, go on OwlProgram's
+`bruckert-patching` branch until they are merged upstream; it has none so far.
 
 The compilers must be on `PATH` (OwlProgram's `compile.mk` leaves `TOOLROOT` empty), as must `python3` (tested
 with 3.14), which runs the checks and tools. Clone OwlProgram next to this repository (or set `OWLPROGRAM`),
-check out `bruckert-patching` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no
-model uses it):
+check out `develop` and build its libraries once (OwlProgram's DaisySP submodule is not needed; no model uses
+it):
 
     git clone https://github.com/RebelTechnology/OwlProgram ../OwlProgram
-    git -C ../OwlProgram checkout bruckert-patching
+    git -C ../OwlProgram checkout develop
     make -C ../OwlProgram libs
 
 Then, in this repository, run the checks and build a patch:
@@ -165,7 +167,8 @@ of both routes ([web/README.md](web/README.md)). It must be served over http:
 
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
-then open http://127.0.0.1:8770/ and press **Play**. Tested in Chrome and Firefox (`tools/webtest`, headless); Safari
+then open http://127.0.0.1:8770/ and press **Play**. v1's page is live at
+https://pingdynasty.github.io/bruckert-gen-patches/web/. Tested in Chrome and Firefox (`tools/webtest`, headless); Safari
 is not tested yet ([web/README.md](web/README.md), Browsers tested).
 
 ## Results
@@ -192,6 +195,8 @@ formats and how they are measured). Results from different devices are never mix
   from the generated code (disassembly, native timings), and what would close the gap.
 - [docs/patching.md](docs/patching.md): research for after the release, graphical patching on the web page
   (virtual cables between jacks, CV first, then audio): prior art, feasibility, design options and a plan.
+- [docs/patching-multi.md](docs/patching-multi.md): the specification of patching several devices and audio
+  cables (patching phases 2 and 3), with its open questions, for review.
 
 The docs keep the history of how each choice was made, and cite the project's plan by shortname:
 
