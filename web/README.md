@@ -164,16 +164,22 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   ["gen"]`) and the page plays the Gen route as the device does, with a note and the parameter marked `*`.
   Today: pulsar-synth's wave_shape and win_type (its chosen route is Faust, D29).
 
-- **Cables (graphical patching, phase 1; no drawing yet).** `owl-worklet.js` is a rack: it holds the builds
+- **Cables (graphical patching, phase 1).** `owl-worklet.js` is a rack: it holds the builds
   (one, the page's device) and a list of CV and gate cables between their jacks, named by the jacks' stable ids
   in `devices.js` ("cv1o", "cvAi", "go", "g1i", "p6"). After each block it reads every cable's source and sets
   the inputs for the next one as the device would: a cable carries volts (each device's ranges in `devices.js`
   `volts`, from docs/devices.md, Voltages), an input adds volts over its range times its attenuation to its
   control's value, cables into one input sum and gates OR (docs/decisions.md D104-D106, D114-D117). The meter
-  reports each parameter's effective value. Try it from the console:
-  `owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])` on the Lich with
-  offset-spline-random; `owlPage.setCables([])` restores every control. The cable drawing, the attenuators and
-  the link come with the next tasks (docs/patching.md, Phase 1).
+  reports each parameter's effective value. On the drawing (`app.js`, D118-D121): drag from a CV or gate jack to a
+  lit jack of the same kind to patch a cable (an output to an input), drag a plug to move it or onto nothing to
+  remove it, Ctrl/Cmd-drag a patched jack for another cable; or Tab to a jack, Enter, Enter on another, Delete,
+  Escape. The cable table under the panel lists each cable ("CV out 1 to CV A in on the Lich") with its level,
+  colour and a remove button; an opacity slider and H fade or hide the cables. The Lich's and Modular's attenuator
+  pots set their jacks' gains (fully open at first), and a thin orange arc on a modulated knob or encoder shows the
+  parameter's effective value. A device or model change keeps the cables it can still make and drops the others
+  with a notice (a Magus port that becomes an input). The console hook stays:
+  `owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])`. The link (hash) comes
+  with the next task (docs/patching.md, Phase 1).
 
 ## Test it
 
@@ -202,7 +208,13 @@ Chrome's focus ring). The Witch LEDs (issue 7fbe0a23) follow knob A, the CV outs
 `owlPage.setCables`): for every model with a CV out and every device it reaches, a cable from that CV out into a
 CV in of the device makes the parameter follow its control plus the cable's CV at every meter read, and removing
 it restores the control; bernoulli-gate's gate out into its own trigger in A (Genius) or gate in 1 (Lich) presses
-Button A once per gate. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, in node and
+Button A once per gate. On the drawing (each such view): a synthetic pointer drag connects the CV out to a CV in,
+moves the plug to a second input, Ctrl-drags a second cable, Delete on a pointed-at jack or Backspace on a pointed-at
+cable removes it, and a plug dropped on nothing removes its cable, the table (readable names, a remove button), the
+drawing and the worklet's kept cables agreeing at every step; with real key presses only, Enter on the CV out,
+Tab to the CV in, Enter connects and Delete removes; the second arc follows the effective value; on the Lich and
+Modular the attenuator at 0 leaves the parameter at its control and at 0.5 adds half the CV. Once per run, a Magus
+cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes it an input. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, in node and
 in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not

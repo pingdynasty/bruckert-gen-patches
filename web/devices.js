@@ -85,7 +85,8 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  *   led     {bits, level, title}  an LED; `bits`: lit while the patch sets any of these OwlProgram buttons (the
  *                              gate outs); `level`: as bright as a value 0..1, {knob: slot} the parameter that
  *                              knob drives, {out: jack} the output the data routes to that jack (the Witch's)
- *   pot, label, deco           decoration: a pot no patch reads (the Modular's and Lich's CV attenuators), printed
+ *   pot {jack}, label, deco    a pot no patch reads (the Modular's and Lich's CV attenuators: `jack`, the CV input
+ *                              it scales; app.js makes it a control of that jack's gain, D115), printed
  *                              text (`w`: its width, mm), and shapes (USB sockets, panel art; `clip`: clipped to the
  *                              face)
  * Every jack and Magus port also has (graphical patching, docs/patching.md; the rack worklet, owl-worklet.js):
@@ -97,6 +98,7 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  *   presses a gate input: the OwlProgram buttons it presses (ORed with the device's button)
  *   atten   a CV input's attenuation: {pot: 1} a hardware pot (the Lich's, Modular's; 1 = fully open), {pid, init}
  *           the patch parameter that sets it and its power-on value (the Witch's BA..BD)
+ *   short   the jack's name in the cable table and its announcements, when its `name` up to " (" is not enough
  * `volts`: the device's ranges (docs/devices.md, Voltages): CV in and out (0 to the value, V; null: none), the
  * gate inputs' threshold and the gate outputs' level (V; null: none), audio (peak to peak, V; null: not stated).
  * `knobs`, `encoders`: the cap style ("white", "black" or dark grey); `small`: the size of the printed labels (mm);
@@ -114,7 +116,7 @@ export const DEVICES = {
     note: "20HP. Four knobs A-D (the top row), each summed with its CV jack; the four pots under them are the CV attenuators (hardware; which row is which is from docs/devices.md, the panel prints one letter between them); the pushbutton between the owl's eyes (also the push gate in) with a red/green LED: green while a patch runs, red while the button is pressed or the push gate is high (in, or out from the patch); an expression jack; USB B between jacks B and C.",
     controls: [
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "knob", slot: s, x: MOD_X[i], y: 19.8, r: 9.4, ticks: true, tick: [0.1, 1, 2] })),
-      ...["A", "B", "C", "D"].map((s, i) => ({ kind: "pot", x: MOD_X[i], y: 45.2, r: 9.4, ticks: true, tick: [0.1, 1, 2],
+      ...["A", "B", "C", "D"].map((s, i) => ({ kind: "pot", x: MOD_X[i], y: 45.2, r: 9.4, ticks: true, tick: [0.1, 1, 2], jack: `cv${s}i`,
         title: `CV ${s} attenuator: scales CV ${s} before it is summed with knob ${s} (hardware; no patch reads it)` })),
       ...["A", "B", "C", "D"].map((s, i) => ({ kind: "label", x: MOD_X[i], y: 33.2, text: s })),
       { kind: "button", label: "", name: "Pushbutton", ids: [PUSHBUTTON, BUTTON_A], led: "redgreen", x: 50.65, y: 70.6, r: 3.2, cap: "#3b3e44" },
@@ -122,7 +124,7 @@ export const DEVICES = {
       ...usbB(44.15, 88.6, 13, 11, "USB B (MIDI, patch upload)"),
       ...jackRow(94.7, [[10, "L", "In L", null, false, [], audio("inL", "in")],
         ...["A", "B", "C", "D"].map((s, i) => [[25.25, 37.95, 63.35, 76.05][i], s, `CV ${s}`, s, false, [],
-          { id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 } }]),
+          { id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 }, short: `CV ${s} in` }]),
         [91.3, "L", "Out L", null, true, [], audio("outL", "out")]], -5.1),
       ...jackRow(107.4, [[10, "R", "In R", null, false, [], audio("inR", "in")],
         [37.95, "PUSH", "Push gate in", null, false, [], { id: "pushi", signal: "gate", dir: "in", presses: [PUSHBUTTON, BUTTON_A] }],
@@ -188,7 +190,7 @@ export const DEVICES = {
         ];
       }),
       ...[["1", 21.6], ["2", 35.6], ["3", 83.9], ["4", 97.9]].map(([l, x]) => ({ kind: "jack", label: "", x, y: 69.9,
-        name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)`, id: `g${l}i`, signal: "gate", dir: "in" })),
+        name: `Jack ${l}, over button ${l} (trigger in; not read by the Witch firmware, docs/devices.md)`, short: `Trigger in ${l}`, id: `g${l}i`, signal: "gate", dir: "in" })),
       ...[["F", 52.4, 24.1, 31.8, "CV out F (1)", "CV out 1"], ["G", 67.1, 24.1, 31.8, "CV out G (2)", "CV out 2"],
         ["5", 52.4, 77.5, 69.9, "Gate out 5 (1)", "Gate out 1"], ["6", 67.1, 77.5, 69.9, "Gate out 6 (2)", "Gate out 2"]]
         .flatMap(([l, x, y, ly, name, out]) => [
@@ -283,8 +285,8 @@ function lichPanel() {
   ["A", "B", "C", "D"].forEach((s, i) => {
     const ax = LICH_X[i], jx = [12.3, 24.25, 36.25, 48.2][i];
     out.push(
-      { kind: "pot", x: ax, y: 75, r: 4.9, ring: 1.05,
-        title: `CV ${s} attenuator: scales CV ${s} in before it is summed with knob ${s} (hardware; no patch reads it, and the page does not simulate CV, so it does nothing here)` },
+      { kind: "pot", x: ax, y: 75, r: 4.9, ring: 1.05, jack: `cv${s}i`,
+        title: `CV ${s} attenuator: scales CV ${s} in before it is summed with knob ${s} (hardware; no patch reads it)` },
       { kind: "deco", shape: "path", d: `M${ax},81.3 C${ax},83.4 ${jx},83.2 ${jx},85.6`, cls: "art-wire" },
       { kind: "jack", label: `${s} CV`, lw: 4.5, name: `CV ${s} in (summed with knob ${s}, 0-10 V, through its attenuator)`, key: `CV ${s}`,
         cv: s, x: jx, y: 90.4, ly: 97.3, id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 } },
