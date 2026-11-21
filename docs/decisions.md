@@ -1222,3 +1222,50 @@ any of its cables carries at least its threshold (2 V, D105 OR); going high it p
 gate in too; gate in 2, trigger in B Button B), going low it lets go of those the page does not hold, and a button
 the page lets go stays pressed while a cable holds it (the device ORs a gate in with its button). The Witch's
 trigger jacks 1-4, which its firmware does not read, take a cable and do nothing; the Magus has no gates.
+
+## D118. Cables are drawn in the panel's SVG, Okabe-Ito colours in turn, with a dark edge and kind-shaped plugs (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, PH9 phase 1, backlog 6672c95a); provisional. The cable layer is the last
+group of the panel's own SVG (web/app.js), so it is in millimetres and scales with the drawing; the SVG draws
+outside its box (`overflow: visible`) and a cable's sag is cut so that it stays above the panel's bottom edge. A
+cable is a cubic Bezier whose two control points hang straight below its ends by 3 mm + 0.35 x its length. The
+palette is Okabe-Ito's seven colours without black (orange, sky blue, green, yellow, blue, vermilion, pink: told
+apart by the common colour-blindnesses), chosen in turn and changed by the table's Colour button or C on the
+pointed-at cable; every wire and plug has a dark edge, so the yellow and sky blue read on the light Modular, Genius
+and Magus panels as the blue does on the dark Witch and Lich. A CV plug is a ring (the socket shows through it), a
+gate plug a dot. The cables are drawn at an opacity of 0.85 (a slider, 0.15 to 1); the pointed-at and the dragged
+cable are opaque and on top; H (or the Hide button) hides them all. The opacity and the hiding are not saved.
+
+## D119. The pointer and the keyboard patch the same way: pick up, put down; a plain click on a jack does nothing (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. Pointer: a drag from an unpatched CV or gate
+jack makes a cable to the jack it is dropped on, if compatible (D106; not the same pair twice); dropped on nothing,
+no cable. A drag from a patched jack takes the plug of its last cable off: dropped on a compatible jack it moves
+there (keeping its colour), on its own jack nothing changes, on nothing the cable goes; with Ctrl or Cmd held it
+starts a new cable instead. A drop counts on the nearest compatible jack within its hit radius, at least 12 CSS px
+(24 across, WCAG 2.2 2.5.8) and at least the socket, at most 6 mm; a move under 4 px is a click. A click on a jack
+does nothing (it must not focus the jack either, issue 657db4c3) unless a jack is picked up; a tap on a touch screen
+picks the jack up (tap-tap). Keyboard: every jack is focusable (Tab, in the panel's order; the arrow keys go to the
+nearest jack that way), Enter or Space picks it up and lights the compatible jacks, Enter on one of them patches,
+Enter on the same jack or Escape puts it back, Delete or Backspace removes all the focused jack's cables; the same
+keys remove the pointed-at cable or the pointed-at jack's cables. Audio and MIDI jacks are focusable but say they
+are not patchable. Announcements go to a status line (`aria-live`) under the cable table.
+
+## D120. A device or model change keeps the cables it can still make and drops the others with a notice (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. The page resolves the jacks as the worklet
+does (D114: a Magus port is an output when the model routes an output to it) and, at every draw, keeps each cable
+whose two jack ids exist on the new device with a compatible signal and direction, and drops the others with a
+notice naming them and why ("Port 7 to Port 1 on the Magus (both are inputs in this patch)"). Ids are shared where
+the jacks mean the same (`cvAi` on the Lich, Modular, Witch and Genius), so a cable can survive a device change;
+phase 2 will give each device its own slot instead.
+
+## D121. The attenuators start fully open, and a second arc shows a modulated parameter's effective value (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. The Lich's and Modular's CV attenuator pots
+are controls of their jack's gain (D115's `gains`, keyed "0:<jack>"), as the knobs are (drag, wheel, arrow keys,
+Home 0, End 1); they start at 1, fully open, as the worklet assumed before, and a double-click opens one fully. Their
+positions are not saved until the hash (patching phase 1 task 3). On a knob or encoder whose parameter a cable
+modulates (its current one, for an encoder), a thin orange arc just outside the control shows the effective value
+the worklet reports with the meter (about 20 Hz); the control's own arc keeps the control's value, so the two
+differ by the cables' CV. The Magus port LEDs keep showing the control's value.
