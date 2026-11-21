@@ -1269,3 +1269,50 @@ positions are not saved until the hash (patching phase 1 task 3). On a knob or e
 modulates (its current one, for an encoder), a thin orange arc just outside the control shows the effective value
 the worklet reports with the meter (about 20 Hz); the control's own arc keeps the control's value, so the two
 differ by the cables' CV. The Magus port LEDs keep showing the control's value.
+
+## D122. The link is one device's form of v=2, written in readable characters; several devices extend it with `rack` (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, PH9 phase 1, backlog 6672c95a); provisional; settles D107's form for one
+device. `#v=2&device=Lich&patch=offset-spline-random&route=gen&cables=cv1o-cvAi.2,go-g1i.0&vals=A:0.42,cvAi:0.5`:
+the keys in this order, `route` only when it is not the model's chosen one (as before), `cables` as output-input.colour
+by the jacks' stable ids (D114) and the palette index (D118), `vals` as control:position. The page writes it itself
+(`web/hash.js`), not with URLSearchParams, which would escape `:` and `,`; every part is letters, digits, `-`, `_`,
+`.`, `:` and `,`, so the link reads as written. A hash without `v` is version 1 (device, patch, route) and loads as
+before; the page then writes it as v=2. Several devices (phase 2) replace `device` and `patch` with
+`rack=Genius:ufo,Lich:offset-spline-random:gen` and prefix each cable end and value with its slot (`1.cv1o-0.cvAi.3`,
+`vals=0.A:0.42`), as docs/patching.md section 3 has it; the dots tell the two forms apart, and this version leaves the
+slot forms out with a notice rather than guessing a slot.
+
+## D123. The link saves the controls' positions that differ from their defaults, at three decimals (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. A value is the control's position 0..1 (what the
+knobs, encoders and table Values set, and what the build receives), not the parameter's value in its unit: the same
+on both routes, whatever their ranges (D30), and short. Three decimals (the fine step is 0.002), trailing zeros
+dropped; a parameter is named by its OwlProgram id ("A", "AA"; unique in a model, stable across devices), an
+attenuator (D121) by its jack's id ("cvAi"), parameters first in OwlProgram order, then the device's attenuators. Only
+positions that differ from the route's default (as rounded) and attenuators not fully open are written, so a link with
+nothing turned is the device, the patch and the cables; reading a link starts from the route's defaults, as choosing
+the patch does. Not saved: which parameter an encoder is on, the buttons, the input, the master gain, the cables'
+opacity and hiding.
+
+## D124. The link is written with replaceState at most every 350 ms, and read on load and on hashchange (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. Every change (a control, an attenuator, a cable,
+its colour, the device, the patch, the route) writes the hash with `history.replaceState`, so turning a knob adds no
+history entry; a control being turned writes at most every 350 ms and its last position always (browsers throttle
+replaceState: Safari refuses more than 100 calls in 30 s). A change of the hash by hand or by a script (hashchange)
+reads it as a new link: the page shows it, loading the build only when the patch or the route changed, else setting
+the build's parameters.
+
+## D125. What a link cannot use is left out with one visible notice, and Copy link says what it copied (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. An unknown device, patch or route, a malformed
+part, an unknown key, version or control, a value outside 0..1 or not a number, a key given twice (the first counts),
+and a cable the device and model cannot make (D120: an unknown jack, unlike signals, both ends inputs, a duplicate)
+are left out; the rest loads, and one notice under the bar (`#linkNote`, `role="status"`, in the warning colour) names
+each part and why. Never an exception: the page always shows a device and a patch (the first, or the one shown). A
+cable given input first is turned round, and one with no colour or one outside the palette gets the next in turn. The
+Copy link button (in the bar, a native button, so Tab and Enter or Space reach it) writes the hash first and copies
+the address with `navigator.clipboard`; the same note says what it copied ("the Lich playing offset-spline-random, 2
+cables and 4 values set") or, where the clipboard is refused (a page not on https or localhost), to copy the address
+bar instead.
