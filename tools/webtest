@@ -1337,7 +1337,8 @@ step("connect");
         if (Math.abs(s.gains["0:" + a.jack] - 0.5) > 1e-9) bad("the attenuator's PageUp x5 gave " + s.gains["0:" + a.jack]);
         if (off > q) bad("the attenuator at 0.5: " + a.name + " off its control + half the CV by " + off.toFixed(4));
         if (!moved) bad("the attenuator at 0.5: " + a.name + " never left its control");
-        pot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+        // its answer awaited, so that it cannot be taken for the next step's (Firefox, 2026-11-21: once it was)
+        await answer(() => pot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
         if (s.gains["0:" + a.jack] !== 1) bad("a double-click on the attenuator did not open it fully");
       }
     }
