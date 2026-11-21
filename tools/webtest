@@ -44,13 +44,22 @@
 //   - the Witch LEDs (issue 7fbe0a23): A-D as bright as the parameters knobs A-D drive (turning knob A moves LED A),
 //     F and G as the CV outs, 5 and 6 lit with the gates (each lit at some read where the model has the gate);
 //   - the rack's cables (graphical patching, phase 1; web/owl-worklet.js), driven through the page's test hook
-//     (owlPage.setCables, the `cables` message; no cable drawing yet): for every model with a CV output and every
+//     (owlPage.setCables, the `cables` message): for every model with a CV output and every
 //     device it reaches a jack on, a cable from that first CV out into a CV in of the same device (the first one
 //     whose parameter's control is at most 0.8) makes the parameter in the build follow its control plus the
 //     cable's CV at every meter read (the device's volts, the input's attenuation; one block late at most), moves
 //     it off the control within a few seconds, and removing the cable restores the control's value; for
 //     bernoulli-gate on the Genius and the Lich, its gate out (trigger out A, gate out) into its own trigger in A
 //     or gate in 1 presses Button A in the build once per gate (the worklet's counts, and the button state);
+//   - the cables on the drawing (D118-D121), on each view with that CV cable: synthetic pointer drags connect the CV
+//     out to a CV in, move the plug to a second input and (Ctrl) make a second cable; Delete on a pointed-at jack,
+//     Backspace on a pointed-at cable and a plug dropped on nothing remove them; the table (readable names, a remove
+//     button), the drawing (ring plugs, patched jacks) and the worklet's kept cables agree at every step; real key
+//     presses only (the driver's): Enter on the CV out, Tab to the CV in, Enter connects, Delete removes, Enter and
+//     Escape leave no cable; the second arc follows the effective value; the Lich's and Modular's attenuator at 0
+//     leaves the parameter at its control, at 0.5 adds half the CV; once per run (a check of its own, not a view), a
+//     Magus cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes the
+//     port an input. WEBTEST_TRACE=1 prints each cable step on stderr;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
