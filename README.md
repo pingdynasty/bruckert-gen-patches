@@ -168,8 +168,8 @@ of both routes ([web/README.md](web/README.md)). It must be served over http:
     cd web && python3 -m http.server --bind 127.0.0.1 8770
 
 then open http://127.0.0.1:8770/ and press **Play**. v1's page is live at
-https://pingdynasty.github.io/bruckert-gen-patches/web/. Tested in Chrome and Firefox (`tools/webtest`, headless); Safari
-is not tested yet ([web/README.md](web/README.md), Browsers tested).
+https://pingdynasty.github.io/bruckert-gen-patches/web/. Tested in Chrome and Firefox (`tools/webtest`, headless) and
+Safari 27.2 (v1's page, before the cables; [web/README.md](web/README.md), Browsers tested).
 
 ## Results
 
