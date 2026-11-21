@@ -5,6 +5,7 @@
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
 import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
+import { formatHash, formatValue, parseHash } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -53,10 +54,7 @@ function fillMenus() {
   const order = ["Magus", ...state.data.devices.filter((d) => d !== "Magus")].filter((d) => state.data.devices.includes(d));
   for (const d of order) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
   for (const m of state.data.models) pat.add(new Option(m.model, m.model));
-  const h = new URLSearchParams(location.hash.slice(1));
-  if (h.get("device") && DEVICES[h.get("device")]) state.device = h.get("device");
-  choose(h.get("patch") || state.data.models[0].model, h.get("route"));
-  dev.value = state.device; pat.value = state.model.model;
+  readHash(location.hash, true);
   dev.onchange = () => { state.device = dev.value; draw(); };
   pat.onchange = () => { choose(pat.value); draw(); load(); };
   // a route switch loads the other build, with its own defaults (as loading it on the device would)
@@ -79,21 +77,142 @@ function fillMenus() {
   };
 }
 
-function hash() {
-  const h = new URLSearchParams({ device: state.device, patch: state.model.model });
-  if (state.route !== state.model.route) h.set("route", state.route);
-  history.replaceState(null, "", "#" + h.toString());
+// ---------------------------------------------------------------- the link (the URL hash, web/hash.js)
+//
+// v=2 (D107, D122-D125): the device, the patch, the route when it is not the chosen one, the cables and the
+// controls' positions that differ from their defaults. Written back with replaceState (no history entry) on every
+// change, at most every LINK_MS (browsers throttle replaceState: Safari refuses more than 100 in 30 s); read on load
+// and on hashchange. A hash without v (the links before cables) reads its device, patch and route as before.
+
+const LINK_MS = 350;
+const link = { timer: 0, last: 0, text: null };
+
+/** The controls' positions for the link: the parameters (by OwlProgram id) and then this device's attenuators (by
+ * their jack's id), those whose position differs from the default (as the link rounds them). */
+function linkVals() {
+  const vals = [];
+  for (const p of byId(state.model.parameters, (q) => q.id)) {
+    const v = state.values[p.pid];
+    if (v !== undefined && formatValue(v) !== formatValue(defaultOf(p))) vals.push([p.id, v]);
+  }
+  for (const c of DEVICES[state.device].controls) {
+    if (c.kind !== "pot" || !c.jack) continue;
+    const g = state.gains[`0:${c.jack}`];
+    if (g !== undefined && formatValue(g) !== "1") vals.push([c.jack, g]);
+  }
+  return vals;
+}
+
+function linkText() {
+  return formatHash({ device: state.device, patch: state.model.model, route: state.route !== state.model.route ? state.route : null,
+    cables: state.cables.map((k) => ({ from: k.from.jack, to: k.to.jack, color: k.color })), vals: linkVals() });
+}
+
+/** Write the page's state into the hash: now, or within LINK_MS (a knob being turned writes a few times a second). */
+function hash(now = true) {
+  if (!state.model) return;
+  if (link.timer) { if (!now) return; clearTimeout(link.timer); link.timer = 0; }
+  const wait = now ? 0 : Math.max(0, link.last + LINK_MS - Date.now());
+  if (!wait) { writeHash(); return; }
+  link.timer = setTimeout(() => { link.timer = 0; writeHash(); }, wait);
+}
+
+function writeHash() {
+  link.last = Date.now();
+  link.text = linkText();
+  if (location.hash.slice(1) !== link.text) history.replaceState(null, "", "#" + link.text);
+}
+
+/**
+ * Read a link into the page's state (before a draw): the device, the model and route with their defaults, then
+ * the link's values, attenuators and cables. What the page cannot use (an unknown device, model, route, jack or
+ * control, a cable it cannot make, a value out of 0..1) is left out with a notice (#linkNote), never an error.
+ * `first`: the page's first link (a missing patch is the first model, not the one shown).
+ */
+function readHash(text, first = false) {
+  const h = parseHash(text, { colors: PALETTE.length }), notes = [...h.notes];
+  if (h.device) {
+    if (DEVICES[h.device] && state.data.devices.includes(h.device)) state.device = h.device;
+    else notes.push(`no device "${h.device}": the ${state.device} is shown`);
+  }
+  let model = first ? state.data.models[0].model : state.model.model;
+  if (h.patch) {
+    if (state.data.models.some((m) => m.model === h.patch)) model = h.patch;
+    else notes.push(`no patch "${h.patch}": ${model} is shown`);
+  }
+  const m = modelOf(model);
+  let route = null;
+  if (h.route) {
+    if ((h.route === "faust" || h.route === "gen") && m.files[h.route]) route = h.route;
+    else notes.push(`no route "${h.route}" for ${model}: its chosen route, ${m.route === "gen" ? "Gen" : "Faust"}, plays`);
+  }
+  choose(model, route);
+  // the controls: a parameter by its OwlProgram id, an attenuator by its jack's id
+  state.gains = {};
+  const pots = new Set(DEVICES[state.device].controls.filter((c) => c.kind === "pot" && c.jack).map((c) => c.jack));
+  for (const [key, v] of h.vals) {
+    const p = state.model.parameters.find((q) => q.id === key);
+    if (p) state.values[p.pid] = v;
+    else if (pots.has(key)) state.gains[`0:${key}`] = v;
+    else notes.push(`${model} on the ${state.device} has no control "${key}": its value is left out`);
+  }
+  // the cables: an end given input first is turned round; those this device and model cannot make are dropped
+  const roles = jackRoles();
+  state.cables = h.cables.map((k) => {
+    const [from, to] = roles[k.from] && roles[k.to] && roles[k.from].dir === "in" && roles[k.to].dir === "out" ? [k.to, k.from] : [k.from, k.to];
+    return { from: { build: 0, jack: from }, to: { build: 0, jack: to }, color: k.color };
+  });
+  // a cable without a colour (or with one outside the palette) gets the one after the cable before it
+  let next = 0;
+  for (const k of state.cables) { if (k.color === null) k.color = next % PALETTE.length; next = k.color + 1; }
+  cab.nextColor = next;
+  notes.push(...validateCables(false));
+  $("device").value = state.device;
+  $("patch").value = state.model.model;
+  linkNote(notes.length ? `This link: ${notes.join("; ")}.` : "", notes.length > 0);
+}
+
+function linkNote(text, bad = false) {
+  const n = $("linkNote");
+  // a live region stays in the page (hidden only by being empty, style.css), so that a screen reader says it
+  n.textContent = text;
+  n.classList.toggle("warn", bad);
+}
+
+/** The link changed in the address bar (or by a script): show it, loading the build if the patch or route changed. */
+function hashChanged() {
+  if (location.hash.slice(1) === link.text) return;
+  if (link.timer) { clearTimeout(link.timer); link.timer = 0; }
+  const before = { model: state.model.model, route: state.route };
+  readHash(location.hash);
+  draw();
+  if (before.model !== state.model.model || before.route !== state.route) load();
+  else for (const p of state.model.parameters) post({ type: "param", pid: p.pid, value: state.values[p.pid] });
+}
+
+/** The copy link button: the page's link to the clipboard, said in #linkNote (aria-live). */
+async function copyLink() {
+  hash(true);
+  const n = state.cables.length, v = linkVals().length;
+  const what = `the ${state.device} playing ${state.model.model}, ${n} cable${n === 1 ? "" : "s"} and ${v} value${v === 1 ? "" : "s"} set`;
+  try {
+    if (!navigator.clipboard) throw new Error("no clipboard here");
+    await navigator.clipboard.writeText(location.href);
+    linkNote(`Link copied: ${what}.`);
+  } catch (err) {
+    linkNote(`Could not copy the link (${err.message || err}): copy it from the address bar (${what}).`, true);
+  }
 }
 
 // ---------------------------------------------------------------- the view
 
 function draw() {
   const m = state.model, d = DEVICES[state.device];
-  hash();
   // the device or the model changed: the cables this one cannot keep go (with a notice), and the worklet
-  // resolves the others on the new jacks
+  // resolves the others on the new jacks; the link follows
   validateCables();
   sendCables();
+  hash();
   $("modelName").textContent = m.model;
   $("modelDesc").textContent = m.description || "";
   for (const r of document.querySelectorAll("input[name=route]")) {
@@ -330,6 +449,7 @@ function setParam(p, v) {
   if (state.panel) state.panel.leave();
   state.values[p.pid] = v;
   post({ type: "param", pid: p.pid, value: v });
+  hash(false);
   update();
 }
 
@@ -428,8 +548,9 @@ const cableText = (k, roles = cab.roles) => `${(roles[k.from.jack] || {}).name |
 const cablesAt = (id) => state.cables.map((k, i) => (k.from.jack === id || k.to.jack === id ? i : -1)).filter((i) => i >= 0);
 
 /** Before a draw (a device or model change): keep the cables this device and model can still make, and drop the
- * others with a notice (a Magus port whose direction changes with the patch, a jack the device does not have). */
-function validateCables() {
+ * others with a notice (a Magus port whose direction changes with the patch, a jack the device does not have).
+ * Returns what it dropped; `say`: announce it under the cable table (a link's reading says it in its own note). */
+function validateCables(say = true) {
   const roles = jackRoles(), gone = [], old = state.cables;
   // rebuilt one by one, so that a duplicate counts as already patched
   state.cables = [];
@@ -439,7 +560,8 @@ function validateCables() {
     else state.cables.push(k);
   }
   cab.roles = roles;
-  if (gone.length) announce(`Removed ${gone.length > 1 ? `${gone.length} cables` : "a cable"} this patch cannot keep: ${gone.join("; ")}.`);
+  if (gone.length && say) announce(`Removed ${gone.length > 1 ? `${gone.length} cables` : "a cable"} this patch cannot keep: ${gone.join("; ")}.`);
+  return gone.map((g) => `cable ${g} left out`);
 }
 
 function announce(text) { const n = $("cableNote"); if (n) n.textContent = text; }
@@ -514,7 +636,7 @@ function attachPots(svg, d) {
       g.dataset.gain = v.toFixed(4);
       title.textContent = `${what}: ${Math.round(v * 100)} % of ${jack ? jackName(jack) : "its CV"} reaches its knob's parameter (on the device a hardware pot). Drag, scroll or arrow keys; double-click: fully open.`;
     };
-    const set = (v) => { const x = clamp(v); if (x === get()) return; state.gains = { ...state.gains, [key]: x }; show(); sendCables(); };
+    const set = (v) => { const x = clamp(v); if (x === get()) return; state.gains = { ...state.gains, [key]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
     g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); });
     g.addEventListener("pointermove", (e) => { if (on) set(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 150)); });
@@ -758,12 +880,13 @@ function removeCables(indices) {
   cablesChanged(gone.length ? `Removed ${gone.map((k) => cableText(k)).join("; ")}.` : null);
 }
 
-/** The cables changed: draw them, list them and send them to the worklet. */
+/** The cables changed: draw them, list them, send them to the worklet and write the link. */
 function cablesChanged(text) {
   renderCables();
   drawCableTable();
   sendCables();
   updateModArcs();
+  hash();
   if (text) announce(text);
 }
 
@@ -1043,6 +1166,9 @@ async function main() {
   // the cables' opacity and the hide button (also the H key); the jacks' hit areas follow the panel's size
   $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);
   $("cableHide").onclick = () => setCableView(cab.opacity, !cab.hidden);
+  // the link: the copy button, and a link changed in the address bar
+  $("copyLink").onclick = () => copyLink();
+  window.addEventListener("hashchange", hashChanged);
   if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => hitRadius()).observe($("panel"));
   draw();
   window.owlPage = state; // for tests and the console

@@ -19,6 +19,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Chrome | 157.0.8103.79 (macOS) | headless, `tools/webtest` | 2026-11-19 | all 250 views pass (25 models x 2 routes x 5 devices; 12 Modular views have no mapped control, as the mappings say), also with the panels' print; again after the outputs on the drawing, the highlight following the selection, encoder R's OLED list and the Magus LED colours (backlog dea4433a): 320 encoder selections, 118 outputs, 50 Magus LED and OLED views checked; again on 2026-11-20 after the encoders' short click (issue 74dad660), the jack click (657db4c3) and the Witch LEDs (7fbe0a23): all 250 views pass (in three runs); again on 2026-11-20 (cycle 20) on the final tree, after the USB sockets, the Modular LED, the Magus panel and the names (backlog 755bfbf7): all 250 views pass, 296 jack clicks (657db4c3) |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` | 2026-11-19 | all 250 views pass; the panels draw as in Chrome, with their print (logo, lettering, line art; checked again after it, 2026-11-19); again after backlog dea4433a, the same checks as Chrome; on 2026-11-20 the new checks (issues 74dad660, 657db4c3, 7fbe0a23) on 40 views (bernoulli-gate, frost-machine, delays-delays, ufo; both routes, five devices) pass; again on 2026-11-20 (cycle 20) on the final tree: all 250 views pass, 296 jack clicks (657db4c3) included (one view group, aether-drift on the Faust route, first failed to load with the audio clock standing still, context suspended: the host's sound device, issue be6e8ae1; it passed when run again) |
 | Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari` (safaridriver, W3C WebDriver, a visible automation window) | 2026-11-20 | all 250 views pass (25 models x 2 routes x 5 devices, in four `--model` runs of 3 to 5 minutes, the screen unlocked and awake; 12 Modular views have no mapped control, as the mappings say): every load, parameter, panel, audio (lowest peak -19.6 dBFS), control, table, output, highlight, encoder push, Magus OLED and LED check, the button tests, the Witch gate LEDs and 296 jack clicks (657db4c3) on 238 views. The jack click needed `tools/webtest` to bring the automation window to the front first (Safari sends pointer actions only to the key window). Earlier run (2026-11-20, cycle 20, screen locked): the 238 views failed only the window-dependent checks (jack click, button tests, Witch gate LEDs) |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (two `--model` runs of 13 and 12 models) | 2026-11-21 | after the link (v=2, D122-D125): all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing and by keyboard; the link check (good, bad by hashchange, v1, Copy link) and the Magus port check pass in both runs |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` (the same two runs) | 2026-11-21 | after the link: all 250 views pass but one, poisson-cloud Gen on the Lich, whose table remove button met the late answer of the attenuator's double-click (a race in the test, not the page: now awaited; poisson-cloud, offset-spline-random and ufo, 30 views, then pass); the link and Magus checks pass in both runs. Earlier the same day one jack click (offset-spline-random, Genius, trigger out A) failed once and passed on its next two runs |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -103,8 +105,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   [Lich v1 user manual](https://befaco.org/docs/Lich/Lich_v1_User_Manual.pdf) (Rev 12/2020; looked at, not copied
   or committed): its page 2 panel overview, measured, for the positions and relative sizes, the grey zones, the
   printed labels and scale rings, the lines from the CV attenuators to their jacks and the red output jacks on
-  white pads; page 3 for what each part does. Its four CV attenuators are hardware: drawn, but inert (no patch
-  reads them and the page does not simulate CV); its gate-out LED lights while the patch sets the gate out
+  white pads; page 3 for what each part does. Its four CV attenuators are hardware (no patch reads them): on the
+  page they scale their jacks' cables (D121, Cables below); its gate-out LED lights while the patch sets the gate out
   (the Pushbutton or Button C). The controls are those of
   [docs/devices.md](../docs/devices.md) (knobs, push encoders, buttons with their OwlProgram button ids and
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
@@ -178,8 +180,37 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   pots set their jacks' gains (fully open at first), and a thin orange arc on a modulated knob or encoder shows the
   parameter's effective value. A device or model change keeps the cables it can still make and drops the others
   with a notice (a Magus port that becomes an input). The console hook stays:
-  `owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])`. The link (hash) comes
-  with the next task (docs/patching.md, Phase 1).
+  `owlPage.setCables([{from: {build: 0, jack: "cv1o"}, to: {build: 0, jack: "cvAi"}}])`.
+
+  The rules in short: a cable joins an output and an input of the same kind (CV to CV, gate to gate; audio and
+  MIDI jacks are not patched yet, D106), whichever end the drag starts at; an output feeds any number of inputs; an
+  input sums the volts of its cables (gates OR, D105). The scaling (D104, D116): a CV output sends its value 0..1
+  times its device's full scale (`volts.cvOut`: 10 V on the Lich, 5 V on the Witch); a CV input limits the sum of its
+  cables to 0..its range (`volts.cvIn`, 10 V; the Witch 5 V), divides by the range, multiplies by its attenuation
+  (the Lich's and Modular's pots, the Witch's BA..BD, else 1) and adds that to its control's position, clamped
+  0..1. A gate output is 5 V while the patch sets its gate; a gate input is high from 2 V and presses its buttons,
+  ORed with the page's presses (D117). Cables are applied after each block, for the next (128 samples, D108).
+  `scripts/test-rack.mjs` checks the table for every pair of jacks.
+- **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
+  its link (no server, no account):
+
+      #v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g1i.0&vals=A:0.25,C:0.861,cvAi:0.5
+
+  `device` and `patch`; `route` only when it is not the model's chosen one; `cables`, each output-input.colour by
+  the jacks' ids and the palette's index; `vals`, the positions 0..1 (three decimals) of the controls that are not
+  at their default: the parameters by OwlProgram id, then the Lich's or Modular's attenuators by their jack's id.
+  The page writes it on every change with `history.replaceState` (no history entry; at most every 350 ms while a
+  control turns) and reads it on load and when it changes (hashchange: a new patch or route loads its build, else
+  the values are set in the running one). A link of the form before cables (no `v`: `#device=Genius&patch=ufo&route=gen`)
+  loads as it did and is written back as v=2. What a link names that the page cannot use (a device, patch, route,
+  jack, control or key it does not know, a cable it cannot make, a value outside 0..1) is left out and named in a
+  notice under the bar; the rest loads. **Copy link** in the bar copies the address and says so in the same note
+  (an aria-live status). The syntax alone is `hash.js` (`parseHash`, `formatHash`; no DOM, so node tests it,
+  `scripts/test-hash.mjs`); `app.js` checks the names against the data and the devices. Phase 2 (several
+  devices) extends it without breaking these links: `rack=Genius:ufo,Lich:offset-spline-random:gen` in place of
+  `device` and `patch`, each cable end and value prefixed by its device's slot (`cables=1.cv1o-0.cvAi.3`,
+  `vals=0.A:0.42`), still `v=2`-compatible because a one-device link has no slot dots; until then those forms are
+  left out with a notice.
 
 ## Test it
 
@@ -214,8 +245,17 @@ cable removes it, and a plug dropped on nothing removes its cable, the table (re
 drawing and the worklet's kept cables agreeing at every step; with real key presses only, Enter on the CV out,
 Tab to the CV in, Enter connects and Delete removes; the second arc follows the effective value; on the Lich and
 Modular the attenuator at 0 leaves the parameter at its control and at 0.5 adds half the CV. Once per run, a Magus
-cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes it an input. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, in node and
-in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
+cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes it an input. Once
+per run, the link (`LINK` in `tools/webtest`): a v=2 link with two cables, three values and an attenuator opens
+offset-spline-random on the Lich with them (the page, the cable table, the drawing and the worklet's kept cables
+agree, the build has the values, the pot its gain) and is written back unchanged; a table Value's step is written
+into the hash and back; Copy link, reached by focus and pressed with a real Enter, copies the address (a stub
+clipboard) and says so in its aria-live note; a link with an unknown jack, unlike signals, a duplicate and reversed
+cable, a key twice, an unknown control and a value out of range, set by hashchange, loads the rest, names every
+left-out part in the notice and is written back without them; a link without `v` (`#device=Genius&patch=ufo&route=gen`)
+loads and is written as v=2. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, and the
+link's syntax (round trips for every pair of jacks, today's links, bad links) `scripts/test-hash.mjs`, both in node
+and in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).
