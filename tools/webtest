@@ -56,8 +56,9 @@
 //     Backspace on a pointed-at cable and a plug dropped on nothing remove them; the table (readable names, a remove
 //     button), the drawing (ring plugs, patched jacks) and the worklet's kept cables agree at every step; real key
 //     presses only (the driver's): Enter on the CV out, Tab to the CV in, Enter connects, Delete removes, Enter and
-//     Escape leave no cable; the second arc follows the effective value; the Lich's and Modular's attenuator at 0
-//     leaves the parameter at its control, at 0.5 adds half the CV; once per run (a check of its own, not a view), a
+//     Escape (synthetic: a real one hides headless Chrome's page) leave no cable; the second arc follows the
+//     effective value; the Lich's and Modular's attenuator at 0 leaves the parameter at its control, at 0.5 adds
+//     half the CV; once per run (a check of its own, not a view), a
 //     Magus cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes the
 //     port an input. WEBTEST_TRACE=1 prints each cable step on stderr;
 //   - no page error, exception or failed request.
@@ -1348,6 +1349,8 @@ async function keyboardPatch(drv, plan) {
   const problems = [], bad = (m) => problems.push("keyboard: " + m);
   const ev = (body) => drv.evaluate(`(async () => { ${PAGE_PATCH_LIB} ${body} })()`);
   const c = plan.cv, to = c.ins[0].jack;
+  const probe = () => ev(`const t = performance.now(); await sleep(10); return { vis: document.visibilityState, focus: document.hasFocus(), sleep10: Math.round(performance.now() - t) };`);
+  if (process.env.WEBTEST_TRACE) console.error("trace: before keyboard " + JSON.stringify(await probe()));
   const setup = await ev(`await answer(() => s.setCables([]));
     document.activeElement && document.activeElement.blur && document.activeElement.blur();
     J(${JSON.stringify(c.from)}).focus();
@@ -1355,6 +1358,7 @@ async function keyboardPatch(drv, plan) {
       back: !!(J(${JSON.stringify(c.from)}).compareDocumentPosition(J(${JSON.stringify(to)})) & Node.DOCUMENT_POSITION_PRECEDING) };`);
   if (!setup.focused) { bad("the jack " + c.from + " takes no focus"); return { problems }; }
   await drv.key("Enter");
+  if (process.env.WEBTEST_TRACE) console.error("trace: after Enter " + JSON.stringify(await probe()));
   const picked = await ev(`return { patching: svg.classList.contains("patching"), lit: J(${JSON.stringify(to)}).classList.contains("can"), note: document.getElementById("cableNote").textContent };`);
   if (!picked.patching || !picked.lit) bad("Enter on " + c.from + " did not pick it up (" + picked.note + ")");
   let tabs = 0, at = false;
@@ -1362,6 +1366,7 @@ async function keyboardPatch(drv, plan) {
     await drv.key("Tab", setup.back);
     at = await ev(`return document.activeElement === J(${JSON.stringify(to)});`);
   }
+  if (process.env.WEBTEST_TRACE) console.error("trace: after Tabs " + JSON.stringify(await probe()));
   if (!at) { bad("Tab never reached " + to); await ev(`s.setCables([]); return 0;`); return { problems }; }
   await ev(`s.cablesAnswer = null; return 0;`);
   await drv.key("Enter");
@@ -1371,13 +1376,17 @@ async function keyboardPatch(drv, plan) {
   problems.push(...got.problems);
   await ev(`s.cablesAnswer = null; return 0;`);
   await drv.key("Delete");
+  if (process.env.WEBTEST_TRACE) console.error("trace: after Delete " + JSON.stringify(await probe()));
   got = await ev(`const t0 = Date.now(); while (!s.cablesAnswer && Date.now() - t0 < 3000) await sleep(10);
     return { cables: s.cables.map(pair), problems: s.cablesAnswer ? agree(s.cablesAnswer, "keyboard delete") : ["no answer"] };`);
   if (got.cables.length) bad("Delete on " + to + " left " + JSON.stringify(got.cables));
   problems.push(...got.problems);
   await drv.key("Enter");
-  await drv.key("Escape");
+  // Escape as a synthetic key: a real Escape makes headless Chrome hide the page (document.visibilityState
+  // "hidden", its timers held to one a second), which the checks after this one would feel
+  await ev(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); return 0;`);
   const esc = await ev(`return { patching: svg.classList.contains("patching"), cables: s.cables.length };`);
+  if (process.env.WEBTEST_TRACE) console.error("trace: after keyboard " + JSON.stringify(await probe()));
   if (esc.patching || esc.cables) bad("Enter then Escape on " + to + " left a jack picked up or a cable");
   return { problems, tabs };
 }
@@ -1506,6 +1515,16 @@ async function main() {
               if (process.env.WEBTEST_TRACE) console.error("trace: keyboard " + dev);
               try { kb = await keyboardPatch(drv, plan); } catch (e) { kb = { problems: [`keyboard: ${e.message}`] }; }
               c.problems.push(...pp.problems, ...kb.problems);
+              // --shots: the panel with the plan's CV cable into every CV in it reaches (DIR/<model>.<route>.<device>.cables.png)
+              if (a.shots) {
+                try {
+                  const r = await evaluate(`(() => { owlPage.setCables(${JSON.stringify(plan.cv.ins.map((x) => ({ from: { build: 0, jack: plan.cv.from }, to: { build: 0, jack: x.jack } })))});
+                    scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+                  await sleep(100);
+                  fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.cables.png`), await drv.screenshot(r));
+                  await evaluate(`owlPage.setCables([])`);
+                } catch (e) { c.problems.push(`cables screenshot: ${e.message}`); }
+              }
             }
             const problems = [...c.problems, ...drv.errors];
             drv.errors.length = 0;
