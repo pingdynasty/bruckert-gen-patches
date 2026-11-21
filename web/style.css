@@ -218,6 +218,9 @@ table.cables td.level { color: var(--muted); }
   vertical-align: -1px; background: var(--swatch); box-shadow: 0 0 0 1px rgba(0,0,0,.6); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .note.live:empty { display: none; }
+/* the link (app.js, web/hash.js): its copy button in the bar, and what was copied or left out of a link, under it */
+button#copyLink { cursor: pointer; }
+.link-note { max-width: 1240px; margin: 8px auto 0; padding: 0 20px; box-sizing: border-box; }
 /* the Lich's and Modular's CV attenuators, live (app.js); the second arc: a modulated parameter's effective value */
 .pot.live { opacity: 1; cursor: ns-resize; outline: none; }
 .pot.live:focus-visible .knob-body { stroke: var(--accent); stroke-width: .8; }

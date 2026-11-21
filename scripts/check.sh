@@ -47,8 +47,10 @@ python3 scripts/check-web.py --strict || fail=1
 # a CV and a gate cable on one build, in node (no browser; about a second)
 if command -v node > /dev/null; then
   node scripts/test-rack.mjs || fail=1
+  # the page's link (web/hash.js, the URL hash v=2): round trips, today's links, bad links left out with a note
+  node scripts/test-hash.mjs || fail=1
 else
-  echo "check: no node: scripts/test-rack.mjs not run"; fail=1
+  echo "check: no node: scripts/test-rack.mjs and scripts/test-hash.mjs not run"; fail=1
 fi
 # the benchmark page (web/benchmarks.html): current against results/device-*.json (rerun scripts/web-bench.py)
 python3 scripts/web-bench.py --check || fail=1
