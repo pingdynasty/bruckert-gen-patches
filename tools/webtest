@@ -61,6 +61,14 @@
 //     half the CV; once per run (a check of its own, not a view), a
 //     Magus cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes the
 //     port an input. WEBTEST_TRACE=1 prints each cable step on stderr;
+//   - the link (the URL hash v=2, web/hash.js), once per run (a check of its own, LINK): a link with two cables, three
+//     values and an attenuator opens offset-spline-random on the Lich with them (the page, the table, the drawing and
+//     the worklet's kept cables agree; the build has the values; the pot its gain) and is written back the same; a
+//     table Value's step is written into the hash and back; the Copy link button, focused and pressed with a real
+//     Enter, copies the address (into a stub clipboard) and says so in its aria-live note; a link with an unknown jack,
+//     unlike signals, a duplicate, a cable given input first, a key twice, an unknown control and a value out of
+//     range, set as the hash (hashchange), loads the rest, names each left-out part in a visible notice and is
+//     written back without them; a link of the form before (no v: device, patch, route) loads and is written as v=2;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -262,7 +270,8 @@ async function chromeDriver(exe, profile) {
   // a real key press (KEYS: Tab, Enter, Delete, Escape), with Shift held when `shift`
   d.key = async (k, shift = false) => {
     const code = KEYS[k].code, base = { key: k, code: k, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: shift ? 8 : 0 };
-    await cdp.send("Input.dispatchKeyEvent", { type: "rawKeyDown", ...base }, sessionId);
+    // Enter with its text, as a keyboard sends it: a focused button activates on it (rawKeyDown has no text)
+    await cdp.send("Input.dispatchKeyEvent", k === "Enter" ? { type: "keyDown", text: "\r", unmodifiedText: "\r", ...base } : { type: "rawKeyDown", ...base }, sessionId);
     await cdp.send("Input.dispatchKeyEvent", { type: "keyUp", ...base }, sessionId);
   };
   return d;
@@ -1410,6 +1419,137 @@ const PAGE_MAGUS_DROP = (from, to, other) => `(async () => {
   return out;
 })()`;
 
+// The link (the URL hash v=2, web/hash.js; graphical patching phase 1, task 3): a link with cables and values
+// loads them, one with what the page cannot use loads the rest with a notice, a link of the form before (no v)
+// still loads, and every link is written back in the page's form (`back`).
+const LINK = {
+  model: "offset-spline-random", route: "faust", device: "Lich",
+  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.5",
+  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.5 },
+  // an unknown jack, unlike signals, a duplicate, a cable given input first (turned round), a key twice, an unknown
+  // control, a value out of range
+  bad: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv9o-cvBi.1,g1i-cvBi.0,cv1o-cvAi.3,cvBi-cv2o.4&vals=B:0.7,B:0.3,ZZ:0.5,C:7,cvBi:0.25",
+  badBack: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv2o-cvBi.4&vals=B:0.7,cvBi:0.25",
+  badCables: [["cv1o", "cvAi", 2], ["cv2o", "cvBi", 4]],
+  badNotes: ["cv9o", "like to like", "already patched", "B is given twice", "\"ZZ\"", "\"C:7\""],
+  v1: "device=Genius&patch=ufo&route=gen", v1Back: "v=2&device=Genius&patch=ufo&route=gen",
+};
+
+// In the page, after PAGE_LOAD of LINK.good: the cables (the page, the table, the drawing and the worklet's kept
+// list agree, with the link's colours), the values (the page, the table, the build) and the attenuator are the
+// link's, the hash is written back the same, and a change of a table Value is written into it (and back again).
+const PAGE_LINK = (L) => `(async () => {
+  ${PAGE_PATCH_LIB}
+  const L = ${JSON.stringify(L)}, out = { problems: [] }, bad = (m) => out.problems.push("link: " + m);
+  const fresh = async (n) => { for (let i = 0; i < n; i++) { const m0 = window.__wt.meter, t0 = Date.now(); while (window.__wt.meter === m0) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } } return window.__wt.meter; };
+  const pidOf = (id) => s.model.parameters.find((p) => p.id === id).pid;
+  const note = () => document.getElementById("linkNote").textContent;
+  const t0 = Date.now();
+  while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) { bad("the worklet did not answer the link's cables"); return out; } await sleep(10); }
+  const got = JSON.stringify(s.cables.map((k) => [k.from.jack, k.to.jack, k.color]));
+  if (got !== JSON.stringify(L.cables)) bad("cables " + got + ", the link has " + JSON.stringify(L.cables));
+  for (const p of agree(s.cablesAnswer, "the link's cables")) bad(p);
+  const m = await fresh(3), q = 1 / 4096;
+  for (const [id, v] of L.vals) {
+    const pid = pidOf(id), cell = document.querySelector("#mapping tr[data-pid='" + pid + "'] td.val");
+    if (s.values[pid] !== v) bad("Parameter " + id + " is " + s.values[pid] + ", the link has " + v);
+    if (!cell || cell.getAttribute("aria-valuenow") !== v.toFixed(4)) bad("the table's Value of " + id + " is " + (cell && cell.getAttribute("aria-valuenow")));
+    // the parameters no cable modulates: the build has the link's value
+    const modulated = s.cablesAnswer.cables.some((k) => k.to.jack === "cv" + id + "i");
+    if (!modulated && !(Math.abs(m.values[pid] - v) <= q)) bad("the build has " + id + " at " + m.values[pid] + ", the link " + v);
+    if (modulated && !(m.effective[pid] >= v - q)) bad("the modulated " + id + " is at " + m.effective[pid] + ", under the link's " + v);
+  }
+  for (const [jack, g] of Object.entries(L.gains)) {
+    const pot = svg.querySelector('g.pot[data-jack="' + jack + '"]');
+    if (s.gains["0:" + jack] !== g || !pot || pot.dataset.gain !== g.toFixed(4)) bad("the attenuator of " + jack + " is " + (pot && pot.dataset.gain) + ", the link has " + g);
+  }
+  await sleep(450);
+  if (location.hash.slice(1) !== L.good) bad("written back as " + location.hash.slice(1));
+  if (note()) bad("a notice for a good link: " + note());
+  // a change is written into the hash: C's table Value one step up, then down again
+  const cell = document.querySelector("#mapping tr[data-pid='" + pidOf("C") + "'] td.val");
+  cell.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+  await sleep(450);
+  const up = L.good.replace("C:0.861", "C:0.871");
+  if (location.hash.slice(1) !== up) bad("after C one step up the hash is " + location.hash.slice(1) + ", not " + up);
+  cell.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+  await sleep(450);
+  if (location.hash.slice(1) !== L.good) bad("after C back the hash is " + location.hash.slice(1));
+  out.hash = location.hash.slice(1);
+  return out;
+})()`;
+
+// In the page: the bad link set as the hash (hashchange, the same build), then (PAGE_LINK_BAD, a new evaluation,
+// on the redrawn panel) the rest loads, the notice names what was left out, the build gets the values, and the
+// hash is written back without it.
+const PAGE_LINK_SET = (L) => `(async () => {
+  const s = window.owlPage;
+  s.cablesAnswer = null;
+  location.hash = ${JSON.stringify(L.bad)};
+  const t0 = Date.now();
+  while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) return { problems: ["bad link: the page did not read the new hash"] }; await new Promise((r) => setTimeout(r, 10)); }
+  return { problems: [] };
+})()`;
+const PAGE_LINK_BAD = (L) => `(async () => {
+  ${PAGE_PATCH_LIB}
+  const L = ${JSON.stringify(L)}, out = { problems: [] }, bad = (m) => out.problems.push("bad link: " + m);
+  const fresh = async (n) => { for (let i = 0; i < n; i++) { const m0 = window.__wt.meter, t0 = Date.now(); while (window.__wt.meter === m0) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } } return window.__wt.meter; };
+  const pidOf = (id) => s.model.parameters.find((p) => p.id === id).pid;
+  const n = document.getElementById("linkNote");
+  const got = JSON.stringify(s.cables.map((k) => [k.from.jack, k.to.jack, k.color]));
+  if (got !== JSON.stringify(L.badCables)) bad("cables " + got + ", not " + JSON.stringify(L.badCables));
+  for (const p of agree(s.cablesAnswer, "the bad link's cables")) bad(p);
+  for (const w of L.badNotes) if (!n.textContent.includes(w)) bad("the notice does not name " + w + ": '" + n.textContent + "'");
+  if (!n.classList.contains("warn") || !n.offsetParent) bad("the notice is not shown as a warning");
+  if (s.values[pidOf("B")] !== 0.7 || s.gains["0:cvBi"] !== 0.25 || s.gains["0:cvAi"] !== undefined) bad("B " + s.values[pidOf("B")] + ", gains " + JSON.stringify(s.gains));
+  // C goes back to its default (the link has no valid value for it): in the page and in the build
+  const c = s.model.parameters.find((p) => p.id === "C"), m = await fresh(3);
+  if (!(Math.abs(m.values[c.pid] - s.values[c.pid]) <= 1 / 4096) || s.values[c.pid] > 0.5) bad("C is " + s.values[c.pid] + " on the page, " + m.values[c.pid] + " in the build");
+  await sleep(450);
+  if (location.hash.slice(1) !== L.badBack) bad("written back as " + location.hash.slice(1) + ", not " + L.badBack);
+  out.note = n.textContent;
+  return out;
+})()`;
+
+async function linkCheck(drv, webPort) {
+  const problems = [], L = LINK;
+  const base = `http://${HOST}:${webPort}/#`;
+  await drv.navigate(base + L.good);
+  const load = await drv.evaluate(PAGE_LOAD(SOURCES[L.model] || "bass", L.route, 60000));
+  if (load.error) return { problems: [`link: ${load.error}`] };
+  const r = await drv.evaluate(PAGE_LINK(L));
+  problems.push(...r.problems);
+  // the copy link button, with a real Enter (keyboard reachable), into a stub clipboard; its aria-live confirmation
+  const ready = await drv.evaluate(`(() => {
+    const stub = async (t) => { window.__copied = t; };
+    try { navigator.clipboard.writeText = stub; } catch (e) { /* none */ }
+    if (!navigator.clipboard || navigator.clipboard.writeText !== stub) Object.defineProperty(navigator, "clipboard", { value: { writeText: stub }, configurable: true });
+    window.__copied = null;
+    const b = document.getElementById("copyLink"); b.focus();
+    return { focused: document.activeElement === b, live: document.getElementById("linkNote").getAttribute("aria-live") };
+  })()`);
+  if (!ready.focused) problems.push("link: the Copy link button takes no focus");
+  if (ready.live !== "polite") problems.push("link: the link's note is not aria-live");
+  await drv.key("Enter");
+  await sleep(200);
+  const cp = await drv.evaluate(`(() => ({ copied: window.__copied, href: location.href, note: document.getElementById("linkNote").textContent }))()`);
+  if (cp.copied !== cp.href || !cp.href.endsWith("#" + L.good)) problems.push(`link: copied ${cp.copied}, the page is at ${cp.href}`);
+  if (!/^Link copied: the Lich playing offset-spline-random, 2 cables and 4 values set\.$/.test(cp.note)) problems.push(`link: the copy's confirmation is '${cp.note}'`);
+  const set = await drv.evaluate(PAGE_LINK_SET(L));
+  const b = set.problems.length ? set : await drv.evaluate(PAGE_LINK_BAD(L));
+  problems.push(...b.problems);
+  // a link of the form before (no v) still loads, and is written back as v=2
+  await drv.navigate(base + L.v1);
+  const l1 = await drv.evaluate(PAGE_LOAD("bass", "gen", 60000));
+  if (l1.error) problems.push(`v1 link: ${l1.error}`);
+  else {
+    const v = await drv.evaluate(`(async () => { await new Promise((r) => setTimeout(r, 450)); const s = window.owlPage;
+      return { hash: location.hash.slice(1), device: s.device, model: s.model.model, route: s.route, cables: s.cables.length, note: document.getElementById("linkNote").textContent }; })()`);
+    if (v.hash !== L.v1Back || v.device !== "Genius" || v.model !== "ufo" || v.route !== "gen" || v.cables || v.note) problems.push(`v1 link: ${JSON.stringify(v)}`);
+  }
+  return { problems, note: b.note || null, copied: cp.note };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1554,6 +1694,15 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "magus-port-direction", model: "poisson-cloud", route: "faust", device: "Magus", note: r.note || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} Magus port 7 cable dropped on a model change: ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // the link (the URL hash v=2): once per run, when its model and devices are in it
+    if (devices.includes(LINK.device) && devices.includes("Genius") && data.models.some((m) => m.model === LINK.model) && data.models.some((m) => m.model === "ufo")) {
+      let r;
+      try { r = await linkCheck(drv, webPort); } catch (e) { r = { problems: [`link: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);
