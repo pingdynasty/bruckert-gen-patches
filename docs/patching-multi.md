@@ -229,6 +229,15 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   unknown jack, an incompatible cable, a value out of range drop that item.
 - **Length.** Four devices, eight cables and twenty values come to about 400 characters, which every browser and
   chat client keeps; the JSON file is for longer patches.
+- **As built (task rack-hash, cycle 29, D159-D163; `web/rack-state.js`).** Where the form above left a gap or
+  differs: the player's and the speaker's ends are `p.outL` and `s.inR`, and `modules=player|speaker|none` is
+  written only when the row lacks one (D160); a `rack` link lists every cable, the audio chain included, so the
+  example above, which lists only CV and gate cables, opens with its devices unpatched to the modules (silent);
+  a cable end on the Witch's stereo `in` or `out` carries its channel, `0.out/R` (D162), and the characters check
+  also excludes `/`. A rack of one device is written in phase 1's form only when it has both modules and the
+  default chain (player -> device -> speaker, coloured from 0) and no other audio cable; the chain is then implied,
+  and a hash without `rack` is read as that rack (D161). An unreadable `rack` entry keeps its number until it is
+  dropped (D162). A link of four devices in a chain with two CV cables and twenty values is about 550 characters.
 
 ### JSON export and import
 
@@ -305,7 +314,10 @@ Every task keeps `make check` free of browsers and hardware; the page's behaviou
   reports agreeing with the row; removing a device drops its cables with a notice; the focused device's tables;
   the hash: a `rack` link of three devices loads and writes the same hash back, a phase-1 link loads as a rack of
   one and is written back unchanged, a link with an unknown device loads the rest with a notice. In node (make
-  check): the hash parse/format round trip and the characters check.
+  check): the hash parse/format round trip and the characters check. The hash's half is done (task rack-hash,
+  D159-D163): `scripts/test-rack-state.mjs` (round trips of one, two and four devices, phase-1 links both ways, 21
+  drops with their notes, the characters) and webtest's `rackHashCheck` (the three tests above, a phase-1 link by
+  hashchange too, a turned knob reaching the hash).
 - **R4 (cables across panels, done: D151-D154)**, in webtest: a cable dragged from a jack of one panel to a jack of another (the
   pointer, then the keyboard) reaches the worklet; it survives a reorder; zoom and scroll keep jacks hittable (a
   drag at each zoom); the narrow layout stacks two devices and refuses a third with a message.

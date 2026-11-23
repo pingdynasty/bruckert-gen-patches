@@ -1745,3 +1745,69 @@ hold: 0}`, and within a window or two the watchdog unloads the Lich (the newest 
 the row, the Witch joined to the speaker, the notice starting with the worklet's reason; then the defaults (0.7, 5,
 2) again. A real heavy build is not used: the node shares are now all under 5% (D138), so a refusal at 70% needs
 the low test limit, as the worklet's node test does (scripts/test-rack-budget.mjs).
+
+## D159. The rack's state is plain data in the JSON file's shape; one check for the link and the file, drops never errors (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6's first half, backlog 6672c95a); provisional; docs/patching-multi.md
+section 3. `web/rack-state.js` (no DOM, node tests it: `scripts/test-rack-state.mjs`, in `make check`) holds the
+rack as the JSON file's object: `devices` left to right (`device`, `patch`, `route` only when not the chosen one,
+`vals` keyed as phase 1's link), `player` and `speaker` (whether the row has them) and `cables` (`from` and `to`
+as `{dev, jack, ch?}`, `dev` a device's number or "player" / "speaker", `ch` only on a stereo end; `color`).
+`validate(state, devices, models, {max, colors, fallback, offered})` returns the cleaned state and notes, never an
+exception: an unknown device, model or route drops that device and its cables (the others renumbered), a device
+past `max` likewise; an unknown jack or control, a cable between unlike jacks or two outputs, a taken stereo
+channel, a duplicate and a value outside 0..1 drop that item; a cable given input first is turned round, a missing
+colour is the one after the cable before it (D123). The export and import (R6's second half) are to read and
+write the same state through the same `validate`, so one set of drop tests covers both. web/hash.js exports its
+readers (`readFields`, `readVersion`, `readColor`, `readVals`) for this module; its own behaviour is unchanged.
+
+## D160. The player and the speaker in the link: `p.` and `s.` ends, `modules` only when one is missing; a rack link lists every cable (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; the spec's form (section 3) has no place for the modules
+(D135, D141), which can be removed and patched. A cable end on the player is `p.outL`, on the speaker `s.inR`
+(letters, so never a device's number); `modules=player`, `modules=speaker` or `modules=none` is written only when
+the row lacks one (no `modules`: both). A `rack` link lists all its cables, the audio chain included:
+`#v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder&cables=p.outL-0.inL.0,...,1.outR-s.inR.5,0.cv1o-1.cvAi.6`.
+So the spec's example, which lists only its CV and gate cables, opens silent (its devices unpatched to the
+modules); the explicit form keeps a round trip exact (a removed or repatched chain cable stays so) at about 12
+characters per audio cable (a chain of four devices: 10 cables, about 120 characters).
+
+## D161. A rack of one device with the default chain is written in phase 1's form; a hash without `rack` is that rack (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; section 3's compatibility rule made precise. A hash
+without `rack` (v=2 or v1, as web/hash.js reads it) is a rack of the player, its one device and the speaker with
+the default chain of D141 (player -> device -> speaker, a cable per channel, coloured 0, 1, ... in that order, as a
+new rack patches it) followed by its own cables and values, unprefixed, on device 0. The page writes phase 1's form
+(device, patch, route, cables, vals) exactly when the row is one device, both modules, every default chain cable
+with its colour and channels, and only other cables on that device that are not audio; anything else (a module
+removed, a chain cable recoloured, removed or added to, an audio self-patch) is written as a `rack` link. So
+every one-device link reads on both pages and comes back unchanged; a v1 link comes back as v=2 (as on the
+one-device page), and no hash at all is the new rack (the Witch on the first model), written as its phase 1 link.
+A hash with `rack` and `device`, `patch` or `route` reads `rack` and names the others in the notice; `rack`
+without v=2 is read as phase 1's form with a notice.
+
+## D162. Stereo ends carry `/L` or `/R` in the link; a bad entry keeps its number; the characters are checked (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; D133, D145. The Witch's stereo jacks are `in` and `out`, so
+a cable end there carries its channel after a slash, `2.out/R-s.inL.3`, written for every stereo end (the page
+always knows it, D145); read without one, it takes the first channel free. A device's number is its place in
+`rack`: an entry that cannot be read (`Lich:a:b:c`) or names an unknown device keeps its place until `validate`
+drops it, so the cables after it still find their devices, then are renumbered. A cable end without its number in
+a `rack` link is left out with a notice (only phase 1's form has unprefixed ends). `scripts/test-rack-state.mjs`
+asserts the characters the form relies on: no `.`, `,`, `:`, `&`, `/` or `-` in any jack or control id
+(web/devices.js, the modules) and no `.`, `,`, `:`, `&` or `/` in any device, model or route name or `-` in a
+parameter id (web/data/models.json).
+
+## D163. The rack page reads the link at load and on hashchange, each device through the CPU estimate, and writes it on every change (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; section 3, D156. `web/rack.js` waits for
+`data/rack-cost.json` (a small local file; a missing one still never blocks), then builds the row from the hash:
+`validate` with the row's limit (4, or 2 on a narrow screen, D154, with a notice saying why), then each device in
+order through `refusal` as an Add is (a refused one is left out with its cables and the estimate's message), then
+each cable through the page's own rules (D145). What was left out is the notice under the bar ("This link: ...").
+A hashchange replaces the row: every slot is unloaded, the new ones are loaded at once while playing. The hash is
+written with replaceState (no history entry) on every change of the row (add, remove, move, a patch or route), a
+cable (made, moved, removed, recoloured) or a value (a knob, encoder or table control, an attenuator), at most
+every 350 ms (LINK_MS, as app.js: Safari refuses more than 100 replaceState calls in 30 s); Copy link in the bar
+copies the address and says so in the notice. The webtest's `rackHashCheck` checks a three-device link, a phase-1
+link on load and by hashchange, and a link with an unknown device.
