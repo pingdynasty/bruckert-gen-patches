@@ -95,6 +95,9 @@
 //     share and the bar the rack's, their total within rounding; with a low test limit (the `budget` message) an
 //     Add and a patch change are refused with the estimate's message, the row unchanged; with the watchdog's limit
 //     low the overload removes the newest device from the row, the worklet's reason first in the notice;
+//   - then the rack page's link (task R6, D159-D163, rackHashCheck) and its JSON file (D166-D168, rackFileCheck):
+//     Export and Import (dropped and picked) give the same row and hash, an unknown device is left out with a
+//     notice, a wrong format is refused with the row kept, and each example of the Examples menu loads with no notice;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -143,6 +146,10 @@ const { spawn, execFileSync } = require("child_process");
 const ROOT = path.dirname(__dirname);
 const WEB = path.join(ROOT, "web");
 const HOST = "127.0.0.1";
+// requests whose failure is not a page error: the favicon (none), and the rack page's examples/index.json while
+// web/examples/ has none (the Examples menu then hides itself, D168)
+const QUIET_SRC = fs.existsSync(path.join(WEB, "examples", "index.json")) ? "\\/favicon\\.ico$" : "\\/favicon\\.ico$|\\/examples\\/index\\.json$";
+const QUIET = new RegExp(QUIET_SRC);
 // the page's input for a model whose audio input is not audio (default: the bass loop)
 const SOURCES = { "curvature-shaper": "ramp", "bernoulli-gate": "clock", "poisson-cloud": "clock" };
 // the keys the keyboard checks press: their DevTools key codes and W3C WebDriver values
@@ -277,7 +284,7 @@ async function chromeDriver(exe, profile) {
     if (m.sessionId !== sessionId) return;
     if (m.method === "Runtime.exceptionThrown") d.errors.push("exception: " + (m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text));
     else if (m.method === "Runtime.consoleAPICalled" && m.params.type === "error") d.errors.push("console.error: " + m.params.args.map((x) => x.value ?? x.description).join(" "));
-    else if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && !/\/favicon\.ico$/.test(m.params.entry.url || "")) d.errors.push("log: " + m.params.entry.text + (m.params.entry.url ? " " + m.params.entry.url : ""));
+    else if (m.method === "Log.entryAdded" && m.params.entry.level === "error" && !QUIET.test(m.params.entry.url || "")) d.errors.push("log: " + m.params.entry.text + (m.params.entry.url ? " " + m.params.entry.url : ""));
   });
   for (const x of ["Page.enable", "Runtime.enable", "Log.enable"]) await cdp.send(x, {}, sessionId);
   d.navigate = async (url) => {
@@ -395,7 +402,7 @@ async function firefoxDriver(exe, profile) {
   d.version = `Firefox/${sess.capabilities.browserVersion}`;
   const { context } = await bidi.send("browsingContext.create", { type: "tab" });
   await bidi.send("session.subscribe", { events: ["log.entryAdded", "network.responseCompleted", "network.fetchError"], contexts: [context] });
-  const favicon = (u) => /\/favicon\.ico$/.test(u || "");
+  const favicon = (u) => QUIET.test(u || "");
   bidi.on((m) => {
     const p = m.params;
     if ((p.source && p.source.context && p.source.context !== context) || (p.context && p.context !== context)) return;
@@ -495,7 +502,7 @@ const SAFARI_DRAIN = `(() => {
   const e = (window.__wtErr || []).splice(0);
   const res = performance.getEntriesByType("resource"), i = window.__wtRes || 0;
   window.__wtRes = res.length;
-  for (const r of res.slice(i)) if (r.responseStatus >= 400 && !/\\/favicon\\.ico$/.test(r.name)) e.push("log: " + r.responseStatus + " " + r.name);
+  for (const r of res.slice(i)) if (r.responseStatus >= 400 && !/${QUIET_SRC}/.test(r.name)) e.push("log: " + r.responseStatus + " " + r.name);
   return e;
 })()`;
 
@@ -2282,6 +2289,113 @@ async function rackHashCheck(drv, webPort) {
   return { problems, note: notes.join("; ") };
 }
 
+// Task R6's second half (the JSON file, web/rack-state.js toFile and fromFile, D166-D168), on fresh rack pages: the
+// three-device link's row exported by the Export button (the download taken by rack.exportSink: no file is
+// written), then imported on a page showing another row, as a file dropped on the row: the same row and the same
+// hash, with no notice beyond "Opened", and the worklet agreeing once playing; a file with an unknown device, by the
+// Import button's file input, loads the others with a notice; a file of another format is refused by the same input,
+// the row and the hash kept; the Examples menu lists examples/index.json's entries (hidden when there are none) and
+// each loads with no notice (none until task rack-examples merges); an example's path (fetch, the import, the
+// notice with its description) by a stub fetch.
+async function rackFileCheck(drv, webPort) {
+  const problems = [], notes = [], base = `http://${HOST}:${webPort}/rack.html`;
+  const take = (r) => { problems.push(...(r.problems || [])); return r; };
+  const ready = `while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack file: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }`;
+  const open = async (q, link) => { await drv.navigate(`${base}?${q}#${link}`); return drv.evaluate(`(async () => { const t0 = Date.now(); ${ready} return { problems: [] }; })()`); };
+  // the export
+  take(await open("f=1", RACK_LINK3));
+  const ex = take(await rackEv(drv, `let got = null;
+    R.exportSink = (name, text) => { got = { name, text }; };
+    document.getElementById("exportRack").click();
+    if (!got) throw new Error("file: Export gave nothing");
+    if (got.name !== "offset-spline-random-rack.json") bad("file: the export is named " + got.name);
+    const o = JSON.parse(got.text);
+    if (o.format !== "owl-gen-patches-rack" || o.version !== 1 || o.devices.length !== 3 || o.cables.length !== 10) bad("file: the export is " + got.text.slice(0, 200));
+    if (!/^Exported offset-spline-random-rack\\.json: 3 devices, 10 cables\\.$/.test(note())) bad("file: the export's notice says '" + note() + "'");
+    out.text = got.text; out.name = got.name;`));
+  if (!ex.text) return { problems, note: "" };
+  // the import, dropped on the row of another page
+  const drop = (text, name) => `{ const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}, { type: "application/json" }));
+      document.getElementById("rack").parentElement.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true })); }`;
+  const pick = (text, name) => `{ const dt = new DataTransfer(); dt.items.add(new File([${JSON.stringify(text)}], ${JSON.stringify(name)}, { type: "application/json" }));
+      const inp = document.getElementById("rackFile"); inp.files = dt.files; inp.dispatchEvent(new Event("change")); }`;
+  take(await open("f=2", RACK_PHASE1));
+  const im = take(await rackEv(drv, `const want = ${JSON.stringify(RACK_LINK3)};
+    if (kinds().join() !== "player,Lich,speaker") throw new Error("file: the phase-1 page's row is " + kinds());
+    if (!document.getElementById("importRack") || document.getElementById("rackFile").accept !== ".json,application/json") bad("file: no Import button or JSON file input");
+    R.importing = null; ${drop(ex.text, ex.name)}
+    if (!R.importing) throw new Error("file: the drop imported nothing");
+    const r = await R.importing;
+    if (r.error || r.notes.length) bad("file: the dropped file: " + (r.error || r.notes.join("; ")));
+    if (kinds().join() !== "player,Lich,Genius,Witch,speaker") bad("file: the imported row is " + kinds());
+    if (R.cables.length !== 10) bad("file: the imported row has " + R.cables.length + " cables");
+    await sleep(50);
+    if (location.hash.slice(1) !== want) bad("file: after the import the hash is " + location.hash.slice(1));
+    if (note() !== "Opened the file ${ex.name}.") bad("file: the import's notice says '" + note() + "'");
+    fresh(); document.getElementById("play").click();
+    await until(() => R.ctx, 5000, () => "no AudioContext");
+    await agree("file: imported", out.problems);
+    document.getElementById("play").click();
+    out.note = "exported 3 devices and 10 cables, dropped on a phase-1 page: the same hash";`));
+  if (im.note) notes.push(im.note);
+  // an unknown device, by the Import button's input; a wrong format refused, the row kept
+  const unknown = JSON.stringify({ format: "owl-gen-patches-rack", version: 1,
+    devices: [{ device: "Lich", patch: "offset-spline-random", vals: {} }, { device: "Nonesuch", patch: "ufo", vals: { A: 0.5 } }, { device: "Genius", patch: "ufo", vals: { A: 0.3 } }],
+    player: true, speaker: true,
+    cables: [{ from: { dev: 0, jack: "cv1o" }, to: { dev: 2, jack: "cvAi" }, color: 1 }, { from: { dev: 1, jack: "cv1o" }, to: { dev: 2, jack: "cvBi" }, color: 2 }] });
+  const un = take(await rackEv(drv, `R.importing = null; ${pick(unknown, "unknown.json")}
+    if (!R.importing) throw new Error("file: the input imported nothing");
+    const r = await R.importing;
+    if (kinds().join() !== "player,Lich,Genius,speaker") bad("file: the file with an unknown device has the row " + kinds());
+    if (!/^Opened the file unknown\\.json: no device "Nonesuch"/.test(note())) bad("file: the unknown device's notice says '" + note() + "'");
+    await sleep(50);
+    if (location.hash.slice(1) !== ${JSON.stringify(RACK_UNKNOWN_BACK)}) bad("file: the file with an unknown device is written as " + location.hash.slice(1));
+    out.note = note();
+    const before = location.hash, row = kinds().join(), cables = pairs(R.cables);
+    R.importing = null; ${pick(JSON.stringify({ format: "some-other-rack", version: 1, devices: [] }), "other.json")}
+    const w = await R.importing;
+    if (!w || !w.error) bad("file: a wrong format was not refused");
+    if (kinds().join() !== row || pairs(R.cables) !== cables) bad("file: a refused file changed the row to " + kinds());
+    await sleep(400);
+    if (location.hash !== before) bad("file: a refused file changed the hash to " + location.hash);
+    if (!/^Could not open the file other\\.json: the file's format is "some-other-rack", not "owl-gen-patches-rack"\\. The row is kept\\.$/.test(note())) bad("file: the refusal's notice says '" + note() + "'");
+    out.refused = note();`));
+  if (un.note) notes.push(un.note);
+  if (un.refused) notes.push(un.refused);
+  // the Examples menu: each listed example, with no notice beyond its description; an example's path by a stub
+  const eg = take(await rackEv(drv, `await R.examplesReady;
+    const box = document.getElementById("examplesBox"), sel = document.getElementById("examples"), list = R.examples;
+    const shown = !box.hidden && getComputedStyle(box).display !== "none";
+    if (shown !== list.length > 0) bad("file: the Examples menu is " + (box.hidden ? "hidden" : "shown") + " with " + list.length + " examples");
+    if (sel.options.length !== list.length + 1) bad("file: the Examples menu has " + (sel.options.length - 1) + " entries for " + list.length + " examples");
+    const done = [];
+    for (let i = 0; i < list.length; i++) {
+      const e = list[i];
+      R.importing = null; sel.value = String(i); sel.dispatchEvent(new Event("change"));
+      if (!R.importing) { bad("file: example " + e.file + " was not opened"); continue; }
+      const r = await R.importing;
+      if (r.error || r.notes.length) bad("file: example " + e.file + ": " + (r.error || r.notes.join("; ")));
+      if (!R.row.some((s) => s.kind === "device")) bad("file: example " + e.file + " has no device");
+      if (/Opened|Could not/.test(note())) bad("file: example " + e.file + "'s notice says '" + note() + "'");
+      if (sel.value !== "") bad("file: the Examples menu keeps " + sel.value);
+      done.push(e.file);
+    }
+    out.note = list.length ? "examples " + done.join(", ") + " with no notice" : "no examples listed: the menu is hidden";
+    const real = window.fetch, saved = R.examples;
+    window.fetch = (u, o) => String(u).endsWith("examples/wt-stub.json") ? Promise.resolve(new Response(${JSON.stringify(ex.text)})) : real(u, o);
+    try {
+      R.examples = [{ file: "wt-stub.json", title: "A stub", description: "three devices from the export" }];
+      const r = await R.api.openExample(0);
+      if (!r || r.error || r.notes.length) bad("file: the stub example: " + JSON.stringify(r));
+      if (kinds().join() !== "player,Lich,Genius,Witch,speaker") bad("file: the stub example's row is " + kinds());
+      if (note() !== "A stub: three devices from the export.") bad("file: the stub example's notice says '" + note() + "'");
+      await sleep(50);
+      if (location.hash.slice(1) !== ${JSON.stringify(RACK_LINK3)}) bad("file: after the stub example the hash is " + location.hash.slice(1));
+    } finally { window.fetch = real; R.examples = saved; }`));
+  if (eg.note) notes.push(eg.note);
+  return { problems, note: notes.join("; ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -2349,6 +2463,12 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "rack-hash", note: r.note || null, ok: !hashProblems.length, problems: hashProblems });
       console.log(`${hashProblems.length ? "FAIL" : "ok  "} the rack page's link (three devices, phase 1 on load and by hashchange, an unknown device): ${hashProblems.length ? hashProblems.join("; ") : r.note}`);
+      drv.errors.length = 0;
+      try { r = await rackFileCheck(drv, webPort); } catch (e) { r = { problems: [`rack file: ${e.message}`] }; }
+      const fileProblems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "rack-file", note: r.note || null, ok: !fileProblems.length, problems: fileProblems });
+      console.log(`${fileProblems.length ? "FAIL" : "ok  "} the rack page's file (export, import dropped and picked, an unknown device, a wrong format, the examples): ${fileProblems.length ? fileProblems.join("; ") : r.note}`);
     }
     for (const m of a.rack ? [] : models) {
       for (const route of routes) {
