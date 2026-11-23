@@ -1316,3 +1316,48 @@ Copy link button (in the bar, a native button, so Tab and Enter or Space reach i
 the address with `navigator.clipboard`; the same note says what it copied ("the Lich playing offset-spline-random, 2
 cables and 4 values set") or, where the clipboard is refused (a page not on https or localhost), to copy the address
 bar instead.
+
+## D126. The rack worklet's slots: ids the page assigns, slotless messages are slot 0, answers name the slot (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional; the message set of
+docs/patching-multi.md section 2, approved in ESC10, made precise. A slot id is an integer 0..65535 (a number or
+its digits as a string); a message without `slot` means slot 0, so the one-device page runs unchanged; a `load`,
+`unload`, `param` or `button` with any other slot value is answered `error` ("bad slot"). A `load` into a new slot
+appends it to the order at once (it plays nothing until `ready`); a `load` into a slot that has a build replaces
+it in place, keeping its position, and its cables go silently as D114 says for a new build (the page sends the list
+again after `ready`), while an `unload` answers `cables` with the kept list and the slot's cables dropped, reason
+"no such build"; a cable to a slot whose build is still loading is dropped as "its build is loading". `order
+{slots}` takes the slots named that are in the rack, in that order, first occurrence counting, then every slot the
+list leaves out in its previous order (so an omission never stops a build), and is answered `order` with the
+result. `ready` carries `ms`, the build's instantiate time (performance.now, else Date.now). The `cables` message's
+`builds` is an array indexed by slot id (an entry's `slot` overriding its index: the one-device page's `[spec]` is
+slot 0) or an object keyed by slot id. The `meter` keeps the one-device fields at its top level (the master's
+peaks; buttons, values, effective and presses of slot 0, else the first slot in the order, named by `slot`) and
+adds `slots`, each slot's own peaks (its outputs before the master), buttons, values, effective values and
+presses. A slot's record has a `kind` ("build"), so task R2's virtual modules (the player and the speaker) can be
+slots of their own kinds without a second map (web/README.md, The rack worklet).
+
+## D127. Until audio cables, every slot hears the source and the master hears the sum of every slot (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional, until task R2 adds audio cables
+and the player and speaker modules. Task R1 patches CV and gates only, so a build's audio inputs and outputs need a
+rule: the source (the test signal, the microphone or the file) is generated once per quantum and copied into every
+slot's inputs, and the master is the sum of every slot's outputs (each sample not finite counting as 0), then the DC
+blocker, the master gain, the fade (D128) and the soft clip as before. With one slot this is the one-device page's
+path, number for number. Several loud slots can drive the master into its soft clip; R2 replaces the rule (the
+speaker module).
+
+## D128. The fade around a load: out over one quantum, held while instantiating, in over four quanta (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional; the mechanics of ESC10's
+approved "fade the master out over one quantum before a load and in over a few after it". A `load` while another
+slot has a build waits: the next quantum plays with the master ramped linearly from its fade to 0, then every
+waiting load instantiates (the stall falls between that quantum and the next); the master stays at 0 while any
+build instantiates, then ramps back linearly over 4 quanta (10.7 ms at 48 kHz; FADE_IN in owl-worklet.js). A load
+into an empty rack, or replacing the only build, loads at once without a fade, as the one-device page did; a load
+arriving while the master is already faded out (another load instantiating) starts at once. A load waits for a
+quantum, so it waits while the AudioContext is suspended (the page's Stop) and runs on resume, when nothing is
+heard. An `unload` is not faded: it does not stall, and the master loses that slot's audio at once (R2, with the
+speaker, may fade a slot). Instantiate times measured in node 24 on an M1 Pro (`scripts/test-rack.mjs`, every build,
+one after the other): median 6.6 ms, the longest aether-particle Faust 27 ms, householder-fdn-16 Faust 17 ms, all
+others under 13 ms, so a stall is 2 to 10 quanta: the fade turns it into a dropout of a few ms, not a click.

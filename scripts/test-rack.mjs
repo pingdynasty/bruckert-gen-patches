@@ -13,7 +13,7 @@
 //   CV A in moves Parameter A's effective value, and removing it restores the control's value in the build; a
 //   gate cable from the gate out into gate in 1 presses the button once per gate. These are the one-device
 //   page's slotless messages (slot 0).
-// - Several builds in slots (task R1, D126-D131): every build's instantiate time, printed (for the fade, D129);
+// - Several builds in slots (task R1, D126-D128): every build's instantiate time, printed (for the fade, D128);
 //   three builds with a loop of cables in two orders and two builds both ways, each destination seeing its
 //   source's previous block, and the rack's output the same in either order; an unload leaves the other slots'
 //   output unchanged block by block (or as removing its cables would), answered "no such build"; a replaced slot
@@ -293,7 +293,7 @@ function cvOut(device, m, pid = 5) {
 const VIN = { Modular: 10, Genius: 10, Witch: 5, Magus: 10, Lich: 10 };
 const slotNotes = [];
 
-// the instantiate time of every build (docs/patching-multi.md section 2, the fade, D129), one at a time
+// the instantiate time of every build (docs/patching-multi.md section 2, the fade, D128), one at a time
 // the time of each part (make check is kept fast)
 const laps = [];
 let lapT = performance.now();
@@ -314,7 +314,7 @@ console.log(`test-rack: instantiate (${inst.length} builds, ms): median ${med.to
   inst.map(([k, t]) => `${k} ${t.toFixed(1)}`).join(", "));
 
 // two and three builds, cables between them, both orders: every cable one block late, and the rack's output
-// the same in either order (D128)
+// the same in either order (ESC10: one block late on every cable)
 {
   const order3 = async (order) => {
     const P = rack();

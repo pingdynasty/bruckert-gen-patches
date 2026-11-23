@@ -121,10 +121,11 @@ async function instantiate(code, sr) {
 // ---------------------------------------------------------------- the rack: cables between jacks
 //
 // Graphical patching (docs/patching.md, docs/patching-multi.md section 2; docs/decisions.md D103-D108,
-// D114-D117, D126-D131). The worklet holds the rack: a map from a slot id (a small integer the page assigns) to a
+// D114-D117, D126-D128). The worklet holds the rack: a map from a slot id (a small integer the page assigns) to a
 // build, and the order of the slots. Per quantum it runs every slot's build in that order, then applies the CV and
 // gate cables for the next block: every cable, forward, backward, a self-patch or any loop, takes the previous
-// block's value whatever the order (D128), as on the hardware, where two devices' blocks are not in step.
+// block's value whatever the order (approved by the operator, ESC10), as on the hardware, where two devices'
+// blocks are not in step.
 //
 // Messages (the page to the worklet; `slot` absent means slot 0, the one-device page's messages):
 //   load {id, slot, code, values}   instantiate a build into the slot (replacing its build); answers ready or error
@@ -216,7 +217,7 @@ function slotId(x) {
   return Number.isInteger(n) && n >= 0 && n <= 0xffff ? n : -1;
 }
 
-// the fade of the master around a load (D129): out over the quantum before the instantiation, in over FADE_IN
+// the fade of the master around a load (D128): out over the quantum before the instantiation, in over FADE_IN
 // quanta after the last pending build is ready
 const FADE_IN = 4;
 
@@ -232,7 +233,7 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.tokens = new Map(); // slot -> the number of its latest load or unload (a newer one cancels an older load)
     this.queue = []; // loads waiting for the master's fade-out
     this.inFlight = 0; // loads instantiating
-    this.fade = 1; // the master's fade, 0..1 (D129)
+    this.fade = 1; // the master's fade, 0..1 (D128)
     this.cables = [];
     this.gains = {};
     this.source = new Source(sampleRate);
@@ -300,7 +301,7 @@ class OwlProcessor extends AudioWorkletProcessor {
 
   /**
    * A `load`: while another slot plays, the master fades out over the next quantum and the build is
-   * instantiated after it (D129); else at once, as the one-device page did. Loading into a slot that has a build
+   * instantiated after it (D128); else at once, as the one-device page did. Loading into a slot that has a build
    * replaces it: the old build plays until its replacement starts instantiating, and its cables go with it
    * (silently: the page sends the list again after `ready`, D114). The slot keeps its place in the order; a new
    * slot joins at the end. Resolves once the build is ready or has failed (for the tests).
