@@ -1734,9 +1734,11 @@ async function keysCheck(drv, webPort, devices) {
     }
     if (k.moved.length !== 1) { bad(`the arrow keys on ${a.name} moved ${k.moved.length} parameters`); continue; }
     if (Math.abs(m.to - (from + dir * 0.05)) > 1e-6) bad(`arrow keys on ${a.name} moved its parameter from ${m.from} to ${m.to}, not by 0.05 a key`);
+    // the key events the page gets, for the report when the step is wrong
+    await drv.evaluate(`(() => { window.__wtEv = []; document.addEventListener("keydown", (e) => window.__wtEv.push(e.key + (e.shiftKey ? "+shift" : "") + " " + e.code + " " + e.keyCode), { capture: true }); })()`);
     await drv.key(dir > 0 ? "ArrowUp" : "ArrowDown", true);
     const f = await drv.evaluate(PAGE_KEYS_STATE);
-    if (!f.moved.length || Math.abs(f.moved[0].to - (m.to + dir * 0.002)) > 1e-6) bad(`Shift and an arrow on ${a.name}: ${JSON.stringify(f.moved)}, not ${dir * 0.002} more`);
+    if (!f.moved.length || Math.abs(f.moved[0].to - (m.to + dir * 0.002)) > 1e-6) bad(`Shift and an arrow on ${a.name}: ${JSON.stringify(f.moved)}, not ${dir * 0.002} more (keydown events: ${JSON.stringify(await drv.evaluate("window.__wtEv"))})`);
     if (f.sy !== a.sy) bad(`the page scrolled from ${a.sy} to ${f.sy}`);
     if (!f.focused) bad(`${a.name} lost the focus to the keys`);
     if (!f.visible) bad(`${a.name} does not show its focus (:focus-visible) after the keys`);

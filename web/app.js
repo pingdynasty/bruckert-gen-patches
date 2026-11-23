@@ -3,7 +3,7 @@
 //
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
-import { DEVICES, renderDevice, format, positionOf, focusOn } from "./devices.js";
+import { DEVICES, renderDevice, format, positionOf, focusOn, keyOf } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
 
@@ -373,7 +373,7 @@ function valueControl(td, p) {
   td.addEventListener("keydown", (e) => {
     const step = e.shiftKey ? 0.002 : 0.01;
     const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
-      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[e.key];
+      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
     if (to === undefined) return;
     e.preventDefault();
     set(to);
@@ -648,7 +648,7 @@ function attachPots(svg, d) {
     g.addEventListener("keydown", (e) => {
       const step = e.shiftKey ? 0.002 : 0.01;
       const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
-        PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[e.key];
+        PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
       if (to === undefined) return;
       e.preventDefault();
       set(to);
@@ -854,10 +854,10 @@ function jackKey(e, id) {
     const at = cablesAt(id);
     if (at.length) removeCables(at); else announce(`${cab.roles[id].name} has no cable.`);
   } else if (e.key === "Escape") { e.stopPropagation(); cancelPick(); }
-  else if (e.key.startsWith("Arrow")) {
+  else if (keyOf(e).startsWith("Arrow")) {
     // the arrow keys move to the nearest jack that way, on the panel
     e.preventDefault();
-    const here = cab.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const here = cab.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[keyOf(e)];
     let best = null, bd = Infinity;
     for (const r of Object.values(cab.roles)) {
       if (!r.g || r.id === id) continue;

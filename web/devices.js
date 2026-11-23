@@ -741,10 +741,10 @@ function draggable(g, getV, setV, opts = {}) {
     turn(dv); setV(clamp(getV() + dv));
   }, { passive: false });
   g.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 0.002 : 0.01;
-    if (e.key === "ArrowUp" || e.key === "ArrowRight") { turn(step); setV(clamp(getV() + step)); e.preventDefault(); }
-    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { turn(-step); setV(clamp(getV() - step)); e.preventDefault(); }
-    else if ((e.key === "Enter" || e.key === " ") && opts.click) { opts.click(); e.preventDefault(); }
+    const step = e.shiftKey ? 0.002 : 0.01, k = keyOf(e);
+    if (k === "ArrowUp" || k === "ArrowRight") { turn(step); setV(clamp(getV() + step)); e.preventDefault(); }
+    else if (k === "ArrowDown" || k === "ArrowLeft") { turn(-step); setV(clamp(getV() - step)); e.preventDefault(); }
+    else if ((k === "Enter" || k === " ") && opts.click) { opts.click(); e.preventDefault(); }
   });
   if (opts.reset) g.addEventListener("dblclick", opts.reset);
 }
@@ -761,6 +761,13 @@ export const OLED_LIST_MS = 1500;
  * preventDefault (no text selection, no scrolling on a touch drag) also stops the browser's own focus on press. Not
  * scrolled into view; after a press the browsers do not show :focus-visible until a key is used.
  */
+/**
+ * A key event's key: `key`, or for an arrow, Page Up/Down, Home or End whose `key` is a control character (Safari's
+ * WebDriver sends Shift and Arrow Up as "\u001e", its old character for it, with code "ArrowUp") its `code`.
+ */
+export function keyOf(e) {
+  return e.key && e.key.length === 1 && e.key < " " && /^(Arrow|Page|Home$|End$)/.test(e.code || "") ? e.code : e.key;
+}
 export function focusOn(g) { if (document.activeElement !== g) g.focus({ preventScroll: true }); }
 /** The pointer capture for a drag; a synthetic event (the tests) has no pointer to capture. */
 function capture(g, e) { try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
@@ -925,8 +932,9 @@ function selector(ctx, c, e) {
   g.addEventListener("pointercancel", () => { y0 = null; });
   g.addEventListener("wheel", (ev) => { ev.preventDefault(); step(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
   g.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowUp" || ev.key === "ArrowRight" || ev.key === "Enter" || ev.key === " ") { step(1); ev.preventDefault(); }
-    else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { step(-1); ev.preventDefault(); }
+    const k = keyOf(ev);
+    if (k === "ArrowUp" || k === "ArrowRight" || k === "Enter" || k === " ") { step(1); ev.preventDefault(); }
+    else if (k === "ArrowDown" || k === "ArrowLeft") { step(-1); ev.preventDefault(); }
   });
   return () => {
     const i = Math.max(0, e.choices.indexOf(sel.L));
