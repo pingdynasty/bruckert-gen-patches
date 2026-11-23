@@ -924,6 +924,43 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     if (oledEl.dataset.page !== "standard" || svg.querySelector("text.oled-text.inv")) bad("a table Value moving does not bring back the standard page");
+    // the standard page (issue e783071a): only the last edited parameter (the table's first row here), its name
+    // without a number, its value and a bar across the screen, as tall as a line of text, as long as its position
+    const one = () => {
+      const nm = svg.querySelector("text.oled-param"), val = svg.querySelector("text.oled-value"), bar = svg.querySelector("rect.oled-param-bar");
+      const texts = [...svg.querySelectorAll("text.oled-text")].filter((t) => t.textContent && t.style.display !== "none").map((t) => t.textContent);
+      return { page: oledEl.dataset.page, param: oledEl.dataset.param, name: nm && nm.style.display !== "none" ? nm.textContent : null,
+        value: val ? val.textContent : null, bar: bar ? { w: +bar.getAttribute("width"), h: +bar.getAttribute("height") } : null, texts };
+    };
+    const { OLED_LIST_MS, format } = await import("./devices.js");
+    const p0 = s.model.parameters.find((q) => q.pid === +document.getElementById("mapping").children[0].dataset.pid);
+    const shortName = (n) => (n.length > 17 ? n.slice(0, 16) + "." : n);
+    let o = one();
+    out.oled_standard = o;
+    if (o.param !== p0.name || o.name !== shortName(p0.name)) bad("the standard page shows " + JSON.stringify(o.name) + " (" + o.param + "), not the last edited " + p0.name);
+    if (o.texts.some((t) => /^[0-9] /.test(t))) bad("the standard page has a numbered line: " + JSON.stringify(o.texts));
+    if (o.texts.length !== 3) bad("the standard page shows " + JSON.stringify(o.texts) + ", not the patch, the parameter and its value");
+    if (o.value !== format(p0, s.values[p0.pid])) bad("the standard page's value is " + o.value + ", not " + format(p0, s.values[p0.pid]));
+    if (!o.bar || o.bar.h < 1.5 || Math.abs(o.bar.w - (oledEl.getAttribute("width") - 3.8) * s.values[p0.pid]) > 0.01) bad("the bar is " + JSON.stringify(o.bar) + " for " + s.values[p0.pid]);
+    // the list only while R turns: back to the standard page OLED_LIST_MS after its last step (with L's parameter)
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    await sleep(OLED_LIST_MS / 2);
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await sleep(OLED_LIST_MS / 2 + 100);
+    if (oledEl.dataset.page !== "list") bad("the list went before OLED_LIST_MS after R's last step");
+    await sleep(OLED_LIST_MS / 2 + 200);
+    o = one();
+    if (o.page !== "standard" || o.param !== s.panel.selection.L.name || svg.querySelector("text.oled-text.inv")) bad("after R stops the OLED shows " + JSON.stringify(o) + ", not encoder L's " + s.panel.selection.L.name);
+    // ... and at once when another control of the drawing moves
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    const other = ctl && ctl !== rG ? ctl : null;
+    if (other) {
+      other.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      other.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+      if (oledEl.dataset.page !== "standard") bad("another control moving does not bring back the standard page");
+      out.oled_after_control = one().param;
+      other.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }
   }
   // the Magus port LEDs (backlog dea4433a, item 4): all 16 lit in the firmware's colours (devices.js ledColour,
   // the tables of magus-leds.js), an input port by its parameter's value, an output port (data: outputs, "Port 6

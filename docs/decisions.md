@@ -1336,3 +1336,13 @@ reached them. Every press on a knob, encoder (also the Magus encoder R), button 
 (`focusOn` in web/devices.js, without scrolling). After a press the browsers do not draw the focus until a key is
 used; then, and on Tab, `:focus-visible` strokes the control's body in the accent colour (style.css). Jacks and
 ports still take no focus from a click (issue 657db4c3). The page's instructions say "click it (or Tab to it)".
+
+## D128. The Magus OLED shows the last edited parameter, and encoder L's list only while encoder R turns (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue e783071a); provisional. As the firmware's standard page
+(OpenWare `Source/MagusParameterController.hpp`, `drawParameter`: the last changed parameter's name and a 64 x 6
+pixel bar), the page's Magus OLED shows the patch as its title and one parameter, the last edited one (on the
+drawing or in the table; encoder L's before any): its name without a number, its value, and a bar across the screen
+in an outline (larger than the firmware's, as the operator asked). Turning or pushing encoder R shows encoder L's
+parameters as the firmware's selection list (backlog dea4433a), until 1.5 s after R's last step
+(`OLED_LIST_MS` in web/devices.js) or until another control moves; the standard page then shows L's parameter.

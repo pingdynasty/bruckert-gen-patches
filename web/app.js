@@ -449,7 +449,7 @@ function update() {
 // a parameter set from the page (a control of the drawing, or a table's Value): another control than the Magus
 // encoder R moved, so its OLED leaves the selection list for its standard page
 function setParam(p, v) {
-  if (state.panel) state.panel.leave();
+  if (state.panel) state.panel.leave(p);
   state.values[p.pid] = v;
   post({ type: "param", pid: p.pid, value: v });
   hash(false);

@@ -559,11 +559,15 @@ export function renderDevice(host, device, model, api) {
   for (const [slot, e] of Object.entries(a.encoders)) sel[slot] = e.initial;
   let lastTouched = null;
   // every change of a value or of an encoder's selection: the highlight follows it (refresh, below)
-  // the Magus OLED's page: "standard", or "list" (encoder L's parameters, as the firmware's selection list shows
-  // them) after encoder R turns or is pushed, until another control moves (touch from it, leave())
-  const oled = { page: "standard" };
+  // the Magus OLED's page: "standard" (the last edited parameter), or "list" (encoder L's parameters, as the
+  // firmware's selection list shows them) while encoder R turns or is pushed: until OLED_LIST_MS after its last
+  // step, or until another control moves (touch from it, leave()), issue e783071a
+  const oled = { page: "standard", timer: 0 };
+  const redraw = () => { for (const u of updaters) if (u) u(lastValues, lastButtons); };
   const touch = (p, from = null) => {
     lastTouched = p; oled.page = from === "R" ? "list" : "standard";
+    clearTimeout(oled.timer);
+    if (from === "R") oled.timer = setTimeout(() => { oled.page = "standard"; redraw(); }, OLED_LIST_MS);
     api.touched && api.touched(p); refresh();
   };
   // the legend: one entry per mapped control, {g, key, param() (its parameter now), text(values)}
@@ -678,8 +682,9 @@ export function renderDevice(host, device, model, api) {
     /** the outputs' values changed (the meter, about 20 Hz): their legend rows and the lights they drive */
     live,
     selection: sel,
-    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page */
-    leave() { oled.page = "standard"; },
+    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page,
+     * which shows `p` (a parameter set) as the last edited */
+    leave(p = null) { oled.page = "standard"; clearTimeout(oled.timer); if (p) lastTouched = p; },
     /** highlight the controls driving `key` (hkey: "p<pid>" a parameter, "o<index>" an output; null: none) */
     highlight(key) { outside = key; refresh(); },
   };
@@ -749,6 +754,8 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
  * chooses its next parameter; a longer press without a drag does nothing, and a drag only turns it.
  */
 export const SHORT_CLICK_MS = 300;
+/** How long the Magus OLED shows encoder L's list after encoder R's last turn or push (ms; issue e783071a). */
+export const OLED_LIST_MS = 1500;
 /**
  * A press on a control focuses it, so that the arrow keys then turn it (issue 53c0e3b1): the pointerdown's
  * preventDefault (no text selection, no scrolling on a touch drag) also stops the browser's own focus on press. Not
@@ -934,7 +941,7 @@ function button(ctx, c) {
     + (xs.length ? `; its LED shows the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : "");
   if (c.ids.length) {
     g.setAttribute("tabindex", "0");
-    const down = (e) => { e.preventDefault(); focusOn(g); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
+    const down = (e) => { e.preventDefault(); focusOn(g); g.classList.add("down"); ctx.oled.page = "standard"; clearTimeout(ctx.oled.timer); api.button(c.ids, true); };
     const up = () => { if (g.classList.contains("down")) { g.classList.remove("down"); api.button(c.ids, false); } };
     g.addEventListener("pointerdown", down);
     g.addEventListener("pointerup", up);
@@ -1060,10 +1067,13 @@ export function ledColour(name, v) {
 }
 
 /**
- * The OLED (or the Lich's digit). The Genius shows its standard page; the Magus its standard page, or after a
- * turn or push of encoder R (oled.page "list") encoder L's parameters as the firmware's selection list shows
- * them (MagusParameterController.hpp drawGlobalParameterNames): the title, then the previous, the selected
- * (inverted, the left half of the screen) and the next name, in the order L chooses them (`list`).
+ * The OLED (or the Lich's digit). The Genius shows its standard page. The Magus shows, as the firmware's standard
+ * page does (MagusParameterController.hpp drawParameter: the last changed parameter's name and its bar), the patch
+ * as the title and the last edited parameter (else encoder L's): its name, its value and a bar across the screen
+ * (issue e783071a: larger than the firmware's 64 x 6 pixels); while encoder R turns or is pushed (oled.page
+ * "list", OLED_LIST_MS) encoder L's parameters as the firmware's selection list shows them
+ * (drawGlobalParameterNames): the title, then the previous, the selected (inverted, the left half of the screen)
+ * and the next name, in the order L chooses them (`list`).
  */
 function screen(svg, c, model, sel, last, oled, list) {
   if (c.screen === "seg7") {
@@ -1086,6 +1096,14 @@ function screen(svg, c, model, sel, last, oled, list) {
     lines.push(el("text", { x: c.x + 1.4, y: c.y + 3.5 + i * dy, class: c.screen === "genius" ? "oled-text" : "oled-text small" }, svg));
   }
   const bars = [0, 1].map(() => el("rect", { x: c.x + 1.4, y: 0, width: 0, height: 1, class: "oled-bar" }, svg));
+  // the Magus standard page: the last edited parameter's name, its value, and its bar in an outline
+  const one = c.screen === "magus" ? {
+    name: el("text", { x: c.x + 1.4, y: c.y + 9.2, class: "oled-text big oled-param" }, svg),
+    value: el("text", { x: c.x + 1.4, y: c.y + 13.4, class: "oled-text oled-value" }, svg),
+    frame: el("rect", { x: c.x + 1.4, y: c.y + 15.2, width: c.w - 2.8, height: 2.8, class: "oled-frame" }, svg),
+    bar: el("rect", { x: c.x + 1.9, y: c.y + 15.7, width: 0, height: 1.8, class: "oled-bar oled-param-bar" }, svg),
+  } : null;
+  const showOne = (on) => { if (one) for (const n of Object.values(one)) n.style.display = on ? "" : "none"; };
   const short = (s, k) => (s.length > k ? s.slice(0, k - 1) + "." : s);
   return (values) => {
     if (c.screen === "genius") {
@@ -1101,6 +1119,7 @@ function screen(svg, c, model, sel, last, oled, list) {
       // Magus, the selection list: the title, encoder L's previous, selected (inverted) and next parameter
       face.dataset.page = "list";
       inv.style.display = "";
+      showOne(false);
       const i = list.indexOf(sel.L);
       lines[0].textContent = short(model.model, 24);
       // the rows at the firmware's pixel rows 24, 34 and 44 of 64: lines 1-3 here, the selected one on line 2
@@ -1113,19 +1132,19 @@ function screen(svg, c, model, sel, last, oled, list) {
       bars[0].setAttribute("width", 0);
       bars[1].setAttribute("width", 0);
     } else {
-      // Magus: the patch, the four block encoders' parameters, and a bar for encoder L's (or the last moved)
+      // Magus, the standard page: the patch, then the last edited parameter (else encoder L's): its name, its
+      // value and its bar
       face.dataset.page = "standard";
       inv.style.display = "none";
-      for (const t of lines) t.classList.remove("inv");
+      for (const t of lines) { t.classList.remove("inv"); t.textContent = ""; }
       lines[0].textContent = short(model.model, 24);
-      [1, 2, 3, 4].forEach((k, i) => {
-        const p = sel[k];
-        lines[1 + i].textContent = p ? `${k} ${short(p.name, 12)} ${format(p, values[p.pid] ?? 0)}` : `${k} -`;
-      });
-      const lp = last() || sel.L;
-      bars[0].setAttribute("y", c.y + c.h - 1.3);
-      bars[0].setAttribute("height", 0.7);
-      bars[0].setAttribute("width", lp ? (c.w - 2.8) * (values[lp.pid] ?? 0) : 0);
+      const lp = last() || sel.L, v = lp ? clamp(values[lp.pid] ?? 0) : 0;
+      showOne(!!lp);
+      one.name.textContent = lp ? short(lp.name, 17) : "";
+      one.value.textContent = lp ? format(lp, values[lp.pid] ?? 0) : "";
+      one.bar.setAttribute("width", ((c.w - 3.8) * v).toFixed(3));
+      face.dataset.param = lp ? lp.name : "";
+      bars[0].setAttribute("width", 0);
       bars[1].setAttribute("width", 0);
     }
   };
