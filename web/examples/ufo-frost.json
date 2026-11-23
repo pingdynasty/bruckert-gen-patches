@@ -1,6 +1,6 @@
 {"format": "owl-gen-patches-rack", "version": 1,
- "devices": [{"device": "Genius", "patch": "ufo", "vals": {"A": 0.748, "B": 0.42}},
-             {"device": "Lich", "patch": "frost-machine", "vals": {}}],
+ "devices": [{"device": "Genius", "patch": "ufo", "vals": {"A": 0.748, "B": 0.42, "E": 0.05}},
+             {"device": "Lich", "patch": "frost-machine", "vals": {"C": 0.3}}],
  "player": true, "speaker": true,
  "cables": [{"from": {"dev": 0, "jack": "outL"}, "to": {"dev": 1, "jack": "inL"}, "color": 0},
             {"from": {"dev": 0, "jack": "outR"}, "to": {"dev": 1, "jack": "inR"}, "color": 1},

@@ -166,13 +166,13 @@ if (render) {
     const seen = cvs.map(() => []);
     const out = [new Float32Array(128), new Float32Array(128)];
     const spk = row.find((s) => s.kind === "speaker");
-    let sum = 0, peak = 0, bad = 0, n = 0;
+    let sum = 0, peak = 0, peak0 = 0, bad = 0, n = 0;
     for (let q = 0; q < QUANTA; q++) {
       P.process([[]], [out]);
       const b = spk ? P.slots.get(spk.slot).buf : out;
       if (q >= SKIP) {
         for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else { sum += x * x; peak = Math.max(peak, Math.abs(x)); n++; } }
-      }
+      } else for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else peak0 = Math.max(peak0, Math.abs(x)); }
       cvs.forEach((k, i) => {
         const r = P.slots.get(slotOf(k.to.dev));
         for (const pid of Object.keys(r.cv)) seen[i].push(Math.min(1, Math.max(0, r.control[pid] + r.cv[pid])));
@@ -194,7 +194,7 @@ if (render) {
       expect(pr >= 2, `${ex.file}: the gate cable into ${k.to.jack} pressed ${pr} times`);
       return `${k.to.jack} ${pr} presses`;
     });
-    levels.push(`${ex.file}: RMS ${db(rms)} dBFS, peak ${db(peak)} dBFS${cvText.length ? `, ${cvText.join(", ")}` : ""}${gateText.length ? `, ${gateText.join(", ")}` : ""}`
+    levels.push(`${ex.file}: RMS ${db(rms)} dBFS, peak ${db(peak)} dBFS (${db(peak0)} in the first second)${cvText.length ? `, ${cvText.join(", ")}` : ""}${gateText.length ? `, ${gateText.join(", ")}` : ""}`
       + ` (estimate ${formatShare(ex.share)}, ${Math.round(performance.now() - t0)} ms)`);
   }
 }

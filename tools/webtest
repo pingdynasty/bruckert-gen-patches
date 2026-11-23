@@ -95,6 +95,8 @@
 //     share and the bar the rack's, their total within rounding; with a low test limit (the `budget` message) an
 //     Add and a patch change are refused with the estimate's message, the row unchanged; with the watchdog's limit
 //     low the overload removes the newest device from the row, the worklet's reason first in the notice;
+//   - then the rack page's examples (task R6, web/examples/), each by its link: no notice, the row and cables the
+//     file's, the hash written back the same, and the speaker not silent once playing;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -2282,6 +2284,44 @@ async function rackHashCheck(drv, webPort) {
   return { problems, note: notes.join("; ") };
 }
 
+// Task R6's examples (web/examples/, D166-D168), each on a fresh rack page by its link (formatRack of the file,
+// as scripts/test-examples.mjs checks it): the row and cables the file's, no notice, the same hash written back;
+// then Play: the worklet agrees and the speaker's peak (the meter's) is over -60 dBFS within 6 s.
+async function rackExamplesCheck(drv, webPort) {
+  const problems = [], notes = [], base = `http://${HOST}:${webPort}/rack.html`;
+  const take = (r) => { problems.push(...(r.problems || [])); return r; };
+  const { validate, formatRack } = await import(path.join(WEB, "rack-state.js"));
+  const { DEVICES } = await import(path.join(WEB, "devices.js"));
+  const models = JSON.parse(fs.readFileSync(path.join(WEB, "data", "models.json"), "utf8")).models;
+  const index = JSON.parse(fs.readFileSync(path.join(WEB, "examples", "index.json"), "utf8"));
+  for (const [i, e] of index.entries()) {
+    const st = validate(JSON.parse(fs.readFileSync(path.join(WEB, "examples", e.file), "utf8")), DEVICES, models).state;
+    const link = formatRack(st, DEVICES);
+    const row = [...(st.player ? ["player"] : []), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
+    await drv.navigate(`${base}?ex=${i}#${link}`);
+    const r = take(await drv.evaluate(`(async () => { const t0 = Date.now();
+      while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack examples: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }
+      ${PAGE_RACK_LIB}
+      const out = { problems: [] }, bad = (m) => out.problems.push("rack examples: ${e.file}: " + m);
+      if (kinds().join() !== ${JSON.stringify(row.join())}) bad("the row is " + kinds());
+      if (R.cables.length !== ${st.cables.length}) bad(R.cables.length + " cables, not ${st.cables.length}");
+      if (note()) bad("the notice says '" + note() + "'");
+      if (location.hash.slice(1) !== ${JSON.stringify(link)}) bad("written back as " + location.hash.slice(1));
+      fresh(); document.getElementById("play").click();
+      await until(() => R.ctx, 5000, () => "no AudioContext");
+      await agree("rack examples: ${e.file}", out.problems);
+      const spk = mod("speaker"), peak = () => (R.meter && R.meter.slots[spk.slot] ? Math.max(...R.meter.slots[spk.slot].peak) : 0);
+      let top = 0; const t1 = Date.now();
+      while (Date.now() - t1 < 6000 && !(top > 1e-3)) { top = Math.max(top, peak()); await sleep(50); }
+      if (!(top > 1e-3)) bad("the speaker's peak is " + top + ", not over -60 dBFS");
+      out.note = ${JSON.stringify(e.file)} + " " + (top > 0 ? (20 * Math.log10(top)).toFixed(1) : "-inf") + " dBFS";
+      document.getElementById("play").click();
+      return out; })()`));
+    if (r.note) notes.push(r.note);
+  }
+  return { problems, note: notes.join(", ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -2349,6 +2389,12 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "rack-hash", note: r.note || null, ok: !hashProblems.length, problems: hashProblems });
       console.log(`${hashProblems.length ? "FAIL" : "ok  "} the rack page's link (three devices, phase 1 on load and by hashchange, an unknown device): ${hashProblems.length ? hashProblems.join("; ") : r.note}`);
+      drv.errors.length = 0;
+      try { r = await rackExamplesCheck(drv, webPort); } catch (e) { r = { problems: [`rack examples: ${e.message}`] }; }
+      const exProblems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "rack-examples", note: r.note || null, ok: !exProblems.length, problems: exProblems });
+      console.log(`${exProblems.length ? "FAIL" : "ok  "} the rack page's examples (each by its link, no notice, the speaker not silent): ${exProblems.length ? exProblems.join("; ") : r.note}`);
     }
     for (const m of a.rack ? [] : models) {
       for (const route of routes) {
