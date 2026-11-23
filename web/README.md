@@ -21,6 +21,7 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari` (safaridriver, W3C WebDriver, a visible automation window) | 2026-11-20 | all 250 views pass (25 models x 2 routes x 5 devices, in four `--model` runs of 3 to 5 minutes, the screen unlocked and awake; 12 Modular views have no mapped control, as the mappings say): every load, parameter, panel, audio (lowest peak -19.6 dBFS), control, table, output, highlight, encoder push, Magus OLED and LED check, the button tests, the Witch gate LEDs and 296 jack clicks (657db4c3) on 238 views. The jack click needed `tools/webtest` to bring the automation window to the front first (Safari sends pointer actions only to the key window). Earlier run (2026-11-20, cycle 20, screen locked): the 238 views failed only the window-dependent checks (jack click, button tests, Witch gate LEDs) |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (two `--model` runs of 13 and 12 models) | 2026-11-21 | after the link (v=2, D122-D125): all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing and by keyboard; the link check (good, bad by hashchange, v1, Copy link) and the Magus port check pass in both runs |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` (the same two runs) | 2026-11-21 | after the link: all 250 views pass but one, poisson-cloud Gen on the Lich, whose table remove button met the late answer of the attenuator's double-click (a race in the test, not the page: now awaited; poisson-cloud, offset-spline-random and ufo, 30 views, then pass); the link and Magus checks pass in both runs. Earlier the same day one jack click (offset-spline-random, Genius, trigger out A) failed once and passed on its next two runs |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run) | 2026-11-23 | after the rack worklet's slots (task R1, D126-D128), the page on its slotless messages: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing, the Magus port check and the link checks pass, lowest peak -20.2 dBFS |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -191,6 +192,51 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   0..1. A gate output is 5 V while the patch sets its gate; a gate input is high from 2 V and presses its buttons,
   ORed with the page's presses (D117). Cables are applied after each block, for the next (128 samples, D108).
   `scripts/test-rack.mjs` checks the table for every pair of jacks.
+- **The rack worklet: slots** (task R1 of the rack page, docs/patching-multi.md section 2, D126-D128). The worklet
+  holds a map from a slot id (an integer the page assigns, 0..65535) to a build, and the order of the slots. Each
+  quantum it fills the source once, runs every slot's build in the order on a copy of it, sums their outputs into the
+  master (D127, until audio cables), then applies the CV and gate cables for the next block: every cable, between
+  slots or within one, forward or backward, is one block late whatever the order (ESC10), so reordering the row
+  never changes a patch. The scaling between devices is D116's with each slot's own volts (docs/patching-multi.md
+  section 2's table, checked for every pair of devices through real cables between slots). The messages:
+
+  | message | what it does | answer |
+  |---|---|---|
+  | `load {id, slot, code, values}` | instantiates a build into the slot; a new slot joins the end of the order, a slot with a build is replaced in place (its cables go; send them again after `ready`) | `ready {id, slot, name, names, values, ms}` or `error {id, slot, message}` |
+  | `unload {id, slot}` | drops the slot from the map and the order, and its cables | `cables {id, slot, cables, dropped}`, the slot's cables dropped as "no such build" |
+  | `param {slot, pid, value}`, `button {slot, ids, value}` | a control's value, a press on the page, in that slot | none |
+  | `order {id, slots}` | the processing order: the named slots in the rack, then those left out | `order {id, slots}` |
+  | `cables {id, builds, cables, gains}` | the whole list; `builds` an array by slot id (or an object keyed by it), ends `{build: slot, jack}`, gains keyed `"<slot>:<jack>"` | `cables {id, cables, dropped}` |
+  | `source {kind}`, `gain {db}` | the test signal or the input, the master volume | none |
+
+  About 20 times a second the worklet posts `meter {peak, slot, buttons, values, effective, presses, cables,
+  slots}`: the master's peaks, slot 0's (else the first slot's, named by `slot`) state at the top level as the
+  one-device page reads it, every cable's volts and edges, and `slots: {<slot>: {peak, buttons, values,
+  effective, presses}}`. A message without `slot` means slot 0, so the one-device page (`app.js`) runs unchanged
+  on the same worklet.
+
+  **A load stalls the rack**: `instantiate` evaluates the build's code on the one audio thread, so every slot
+  misses the quanta it takes. So a load while another slot plays waits for one quantum in which the master fades
+  out, instantiates, and the master fades back in over 4 quanta (10.7 ms) once every pending build is ready
+  (D128); a load into an empty rack, or replacing the only build, loads at once. The instantiate times in node
+  24 (M1 Pro; `scripts/test-rack.mjs` prints them on every run, `ready.ms` in the browser), 2026-11-23:
+
+  | builds | median | longest |
+  |---|---|---|
+  | all 50 (25 models x 2 routes) | 6.6 ms | aether-particle Faust 27.4 ms, householder-fdn-16 Faust 16.6 ms, delays-delays Faust 12.8 ms, aether-drift Gen 12.6 ms; every other under 11 ms |
+
+  **What task R2 adds** (designed, not built): audio cables are cables like the others, `signal: "audio"` jacks
+  (their ids in `devices.js`: `inL`, `outR`; the Witch's stereo `in` and `out`, where two cables take one channel
+  each, ESC10), summed per
+  input (ESC10) and limited to -1..1; they need the order, so the builds run in a topological order of the audio
+  cables, ties by `order`, a cable closing a loop taking its source's previous block. The two virtual modules are
+  slots of their own: `load {slot, module: "player"}` and `load {slot, module: "speaker"}` (no `code`) put a
+  record of kind "player" or "speaker" in the same map (D126), with jacks of their own in the `cables` message's
+  `builds` (the player's audio outs, the speaker's audio ins). The player's outputs are the source (the test
+  signals, the file, the microphone), so once a rack has a player a build hears only its audio cables; the
+  speaker's inputs are the master, which replaces D127's sum of every slot. `process` runs each slot by kind (a
+  player fills its outputs, a build runs its patch, a speaker is read last into the master), so the slot ids, the
+  order, the messages and the meter's `slots` stay as they are.
 - **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
   its link (no server, no account):
 
@@ -253,7 +299,9 @@ into the hash and back; Copy link, reached by focus and pressed with a real Ente
 clipboard) and says so in its aria-live note; a link with an unknown jack, unlike signals, a duplicate and reversed
 cable, a key twice, an unknown control and a value out of range, set by hashchange, loads the rest, names every
 left-out part in the notice and is written back without them; a link without `v` (`#device=Genius&patch=ufo&route=gen`)
-loads and is written as v=2. The rack's scaling table, for every pair of jacks, is `scripts/test-rack.mjs`, and the
+loads and is written as v=2. The rack's scaling table, for every pair of jacks, and its slots (several builds with
+cables between them in both orders, unload, the fade, the scaling and gates between every pair of devices through
+real cables, every build's instantiate time) are `scripts/test-rack.mjs` (about 6 s), and the
 link's syntax (round trips for every pair of jacks, today's links, bad links) `scripts/test-hash.mjs`, both in node
 and in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
