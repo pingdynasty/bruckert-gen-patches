@@ -1081,6 +1081,20 @@ async function stop() {
   state.playing = false;
   $("play").textContent = "Play";
   $("play").classList.remove("on");
+  silence();
+}
+
+/** Stopped (issue 5e61da43): what follows the meter shows silence (the level meter at zero, the outputs at 0 or off,
+ * their LEDs dark, the cables' Level "-", no second arc) until Play brings the meter back. */
+function silence() {
+  for (const c of [0, 1]) $(`meter${c}`).style.width = "0%";
+  state.buttons = 0; state.outValues = {}; state.meterCables = []; state.effective = {};
+  updateCableLevels();
+  updateModArcs();
+  if (state.panel) state.panel.live(state.held);
+  update();
+  updateButtons();
+  updateOutputs();
 }
 
 async function load() {
@@ -1106,6 +1120,8 @@ function message(m) {
   } else if (m.type === "error") {
     status(`could not load the patch: ${m.message}`, true);
   } else if (m.type === "meter") {
+    // a meter still on its way when Stop suspended the audio does not light the stopped page again
+    if (!state.playing) return;
     const db = (x) => (x > 0 ? 20 * Math.log10(x) : -99);
     for (const c of [0, 1]) {
       const w = Math.max(0, Math.min(100, (db(m.peak[c]) + 60) / 60 * 100));

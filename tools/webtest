@@ -1585,6 +1585,48 @@ async function menuCheck(drv, webPort) {
   return { problems, note: r.names.join(", ") };
 }
 
+// Stop (issue 5e61da43): offset-spline-random on the Witch, playing, lights the level meter, its CV out 1 (LED F)
+// and its outputs table; Stop takes the meter to zero, the outputs to 0 and off and LEDs F, G, 5 and 6 dark, and
+// they stay so (a meter on its way does not light them again); Play brings the meter back.
+const PAGE_STOP = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const s = window.owlPage, out = { problems: [] }, bad = (m) => out.problems.push("stop: " + m);
+  const widths = () => [0, 1].map((c) => parseFloat(document.getElementById("meter" + c).style.width) || 0);
+  const leds = () => [...document.querySelectorAll("#panel circle.led")].filter((n) => /^LED [FG56]:/.test((n.querySelector("title") || {}).textContent || ""))
+    .map((n) => +(n.dataset.level || 0));
+  const outs = () => [...document.getElementById("outputs").children].map((tr) => tr.lastChild.textContent);
+  const lit = () => document.querySelectorAll("#outputs td.lit, #buttons td.lit").length;
+  let t0 = Date.now();
+  while (Date.now() - t0 < 4000 && !(Math.max(...widths()) > 0 && Math.max(...leds()) > 0)) await sleep(50);
+  out.playing = { meter: widths(), leds: leds(), outputs: outs() };
+  if (!(Math.max(...widths()) > 0)) bad("playing, the meter shows nothing");
+  if (!(Math.max(...leds()) > 0)) bad("playing, no output LED lit (" + leds() + ")");
+  document.getElementById("play").click();
+  for (const wait of [300, 600]) {
+    await sleep(wait);
+    if (s.playing) bad("Stop did not stop");
+    if (widths().some((w) => w !== 0)) bad(wait + " ms after Stop the meter shows " + widths());
+    if (leds().some((v) => v !== 0)) bad(wait + " ms after Stop the output LEDs show " + leds());
+    if (outs().some((v) => v !== "0.00" && v !== "off")) bad(wait + " ms after Stop the outputs show " + outs());
+    if (lit()) bad(wait + " ms after Stop " + lit() + " table values are still lit");
+  }
+  out.stopped = { meter: widths(), leds: leds(), outputs: outs() };
+  document.getElementById("play").click();
+  t0 = Date.now();
+  while (Date.now() - t0 < 3000 && !(Math.max(...widths()) > 0)) await sleep(50);
+  if (!(Math.max(...widths()) > 0)) bad("Play again: the meter shows nothing");
+  out.note = "playing: meter " + out.playing.meter.map((w) => w.toFixed(0) + "%").join("/") + ", outputs " + out.playing.outputs.join("/")
+    + "; stopped: meter " + out.stopped.meter.join("/") + ", outputs " + out.stopped.outputs.join("/") + "; Play: meter " + widths().map((w) => w.toFixed(0) + "%").join("/");
+  return out;
+})()`;
+
+async function stopCheck(drv, webPort) {
+  await drv.navigate(`http://${HOST}:${webPort}/#device=Witch&patch=offset-spline-random&route=faust`);
+  const load = await drv.evaluate(PAGE_LOAD("bass", "faust", 60000));
+  if (load.error) return { problems: [`stop: ${load.error}`] };
+  return drv.evaluate(PAGE_STOP);
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1747,6 +1789,15 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "device-menu", note: r.note || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} the device menu (names, order, the Witch by default, links naming a device): ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // Stop silences the meter and what follows it: once per run
+    if (devices.includes("Witch") && data.models.some((m) => m.model === "offset-spline-random")) {
+      let r;
+      try { r = await stopCheck(drv, webPort); } catch (e) { r = { problems: [`stop: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "stop", model: "offset-spline-random", route: "faust", device: "Witch", note: r.note || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} Stop silences the meter, the outputs and their LEDs, Play brings them back: ${problems.length ? problems.join("; ") : r.note}`);
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);
