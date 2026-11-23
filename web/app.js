@@ -209,6 +209,10 @@ function draw() {
     r.parentElement.querySelector(".chosen").textContent = r.value === m.route && m.route_chosen ? " (chosen)" : "";
   }
   $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
+  // a model offered on one firmware only of this device (data: `firmware`, from DESIGN.md; delays-delays, D111)
+  const fw = (m.firmware || {})[state.device];
+  $("firmwareNote").hidden = !fw;
+  $("firmwareNote").textContent = fw ? fw.note : "";
   state.panel = renderDevice($("panel"), state.device, m, {
     values: () => state.values,
     // the outputs' values, from the build with the meter ({pid: 0..1}; the gates are in the button state)

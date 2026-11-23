@@ -1745,3 +1745,17 @@ hold: 0}`, and within a window or two the watchdog unloads the Lich (the newest 
 the row, the Witch joined to the speaker, the notice starting with the worklet's reason; then the defaults (0.7, 5,
 2) again. A real heavy build is not used: the node shares are now all under 5% (D138), so a refusal at 70% needs
 the low test limit, as the worklet's node test does (scripts/test-rack-budget.mjs).
+
+## D159. A model offered on one firmware only of a device says so on its view, from its DESIGN.md (2026-11-23)
+
+Proposed by task web-notes (cycle 29; the planner gave it D170 upwards, numbered D159 here so that
+scripts/check-design.py's D1..Dn passes; the Curator renumbers after task rack-hash's); provisional; follows D111.
+`scripts/web-data.py` (`firmware_only`) reads the model's DESIGN.md: each "On the <device>'s OWL<n> firmware only"
+names a device and its firmware, and its one "not offered on OWL<n> firmware (D<n>)" the firmware left out and the
+decision. The model's entry in `web/data/models.json` gets `firmware`: per device, `platform`, `not`, `decision`
+and the `note` the page shows (delays-delays: the Witch, Magus and Lich, OWL3, not OWL2, D111). Nothing is written
+by hand, as for the rest of the data, and `scripts/check-web.py` checks the entry against the DESIGN.md. The page
+shows the note under the device note (`#firmwareNote`) on those views only; the rack page appends it to the
+focused device's note, its only change to `web/rack.js` (one line). `tools/webtest` checks it on every view: shown
+with the data's text where the data has it, hidden elsewhere. The device note itself still names the device's
+default platform (the Witch, Magus and Lich OWL2, `web/devices.js`).

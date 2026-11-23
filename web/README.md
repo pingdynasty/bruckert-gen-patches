@@ -130,7 +130,9 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   `devices.js`: "CV A out", "Gate out 1", "Button 2 LED"; a Magus port "Port 6 (output)").
 - **Devices** (`devices.js`): the device menu lists them by name in the order Witch, OWL Modular, Lich, Genius,
   Magus, and a page whose link names none shows the Witch (D129, issue bde5fcd9); the platform is in the note
-  under the drawing. The Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
+  under the drawing. A model offered on one firmware only of a device (data `firmware`, from the model's
+  DESIGN.md: delays-delays on the Witch, Magus and Lich runs on their OWL3 firmware only, D111) says so in a note
+  under it, and on the rack page at the end of that note (D159). The Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
   desktop box), the controls redrawn and the print copied, from these sources in
