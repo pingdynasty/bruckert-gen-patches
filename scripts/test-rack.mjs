@@ -1,13 +1,13 @@
 #!/usr/bin/env node
-// test-rack.mjs: the rack worklet's slots and cables (graphical patching, phase 1 and task R1; web/owl-worklet.js), in node, no browser,
-// for the gate (scripts/check.sh; about 6 s). GPLv3, owl-gen-patches.
+// test-rack.mjs: the rack worklet's slots and cables (graphical patching, phase 1 and tasks R1 and R2; web/owl-worklet.js), in node, no
+// browser, for the gate (scripts/check.sh; about 4 s). GPLv3, owl-gen-patches.
 //
 // - The jack data (web/devices.js): every jack and Magus port has a stable id, unique on its device, a signal and a
 //   direction; every device has its volts (docs/devices.md, Voltages).
 // - The scaling table (D104): an output at full scale reaches each kind of destination with the expected fraction,
 //   for every output jack of every device into every input jack of every device (CV to CV, gate to gate, D106);
-//   half scale gives half, a non-finite value counts as 0, the inputs clamp to their range; audio and unlike cables
-//   are refused.
+//   half scale gives half, a non-finite value counts as 0, the inputs clamp to their range; audio to audio is
+//   accepted with each jack's channel (R2), unlike signals and MIDI are refused.
 // - One build in the worklet (offset-spline-random and bernoulli-gate, Faust route, on the Lich): with an empty
 //   `cables` list the output is bit for bit that of a worklet that never got one; a CV cable from CV out 1 into
 //   CV A in moves Parameter A's effective value, and removing it restores the control's value in the build; a
@@ -20,6 +20,14 @@
 //   keeps its place and loses its cables; the fade out and in around a load; slotless loads and params are slot
 //   0's; the order message; the scaling table through cables between slots for every pair of devices with CV;
 //   gates from every device's gate out into every device's gate in, the edges out counted as presses.
+// - Audio cables, the player and the speaker (task R2, D133-D137): the processing order (topological, ties by the
+//   row, loops cut at their first slot); player -> device -> speaker matches an offline render of the build fed
+//   the source, bit for bit, and its master the one-device page's; two devices in a chain give the same output in
+//   both row orders, the second hearing the first's same block; cables into one mono input are summed and
+//   clamped to -1..1, an input without a cable is silent once the rack has a player; the Witch's stereo In and Out
+//   (one cable L, two L and R, a named channel, a third refused); a feedback loop of two builds stays finite and
+//   within -1..1 at every input for 60 s of audio, the cables closing it one block late; unloading a middle device
+//   silences its downstream input while the others run on unchanged; the meter's player and speaker peaks.
 //
 // The worklet is loaded as the browser does (its text, evaluated in a scope with AudioWorkletProcessor,
 // registerProcessor, sampleRate and currentTime); its helpers are read from that scope.
@@ -54,7 +62,7 @@ const W = worklet();
 // a build's spec, as web/app.js sendCables() makes it
 function spec(device, model) {
   const d = DEVICES[device];
-  const keys = ["id", "signal", "dir", "via", "presses", "atten", "outs"];
+  const keys = ["id", "signal", "dir", "via", "presses", "atten", "outs", "ch"];
   const jacks = d.controls.filter((c) => c.id && c.signal)
     .map((c) => Object.fromEntries(keys.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])));
   return { device, volts: d.volts, jacks, map: model ? model.devices[device] : {},
@@ -108,7 +116,7 @@ function roles(device) {
 }
 const attenuation = (r) => (!r.atten ? 1 : r.atten.pid !== undefined ? r.atten.init : r.atten.pot ?? 1);
 const table = [];
-let pairs = 0;
+let pairs = 0, audioPairs = 0;
 for (const src of Object.keys(DEVICES)) {
   for (const [sid, a] of roles(src).outs) {
     if (a.signal === "cv") expect(a.vmax === CV_OUT[src], `${src} ${sid}: CV out reaches ${a.vmax} V, docs/devices.md says ${CV_OUT[src]}`);
@@ -116,8 +124,15 @@ for (const src of Object.keys(DEVICES)) {
     for (const dst of Object.keys(DEVICES)) {
       for (const [did, z] of roles(dst).ins) {
         const problem = W.cableProblem(a, z);
-        if (a.signal !== z.signal || a.signal === "audio" || a.signal === "midi") {
+        if (a.signal !== z.signal || a.signal === "midi") {
           expect(problem !== null, `${src} ${sid} -> ${dst} ${did}: ${a.signal} to ${z.signal} accepted`);
+          continue;
+        }
+        if (a.signal === "audio") {
+          // audio to audio, full scale to full scale (ESC10); each jack one channel, the Witch's stereo ones "LR"
+          expect(problem === null, `${src} ${sid} -> ${dst} ${did}: audio refused (${problem})`);
+          expect([a.ch, z.ch].every((c) => c === 0 || c === 1 || c === "LR"), `${src} ${sid} -> ${dst} ${did}: channels ${a.ch}, ${z.ch}`);
+          audioPairs++;
           continue;
         }
         expect(problem === null, `${src} ${sid} -> ${dst} ${did}: refused (${problem})`);
@@ -267,7 +282,10 @@ function rack(kind = "clock") {
       P.process([[]], [out]);
       if (record) {
         const row = { master: [Float32Array.from(out[0]), Float32Array.from(out[1])] };
-        for (const [s, b] of P.slots) row[s] = [Float32Array.from(b.p.view(b.p.bufs[2])), Float32Array.from(b.p.view(b.p.bufs[3]))];
+        for (const [s, b] of P.slots) {
+          const o = b.kind === "build" ? [b.p.view(b.p.bufs[2]), b.p.view(b.p.bufs[3])] : b.out || b.buf;
+          row[s] = o.map((x) => Float32Array.from(x));
+        }
         P.trace.push(row);
       }
     }
@@ -542,6 +560,254 @@ lap("scaling");
 }
 lap("gates");
 
-console.log(`test-rack: ${pairs} like-to-like jack pairs scaled (${table.length} CV); ${gateCounts}; slots: ${slotNotes.join(", ")} (${laps.join(", ")}); ${fails.length ? "FAIL" : "ok"}`);
+// ---------------------------------------------------------------- audio cables, the player and the speaker (task R2)
+
+const audioNotes = [];
+const Source = vm.runInContext("Source", W);
+const lp = model("lp_butterworth"), hp = model("hp_butterworth"), sat = model("tape-hysteresis");
+// a module into a slot, at once (D135)
+const mod = (P, slot, module) => {
+  P.message({ type: "load", id: 300 + slot, slot, module });
+  const r = P.posts.filter((x) => x.slot === slot).pop();
+  expect(r && r.type === "ready" && r.module === module && P.queue.length === 0, `module ${module} into slot ${slot}: ${JSON.stringify(r)}`);
+  P.specs[slot] = {};
+};
+// every block's inputs of slot `s`'s build, as it runs them
+const tap = (P, s) => {
+  const rec = [], p = P.slots.get(s).p, f = p.Module._WEB_processBlock;
+  p.Module._WEB_processBlock = (a, b) => { rec.push([Float32Array.from(p.view(p.bufs[0])), Float32Array.from(p.view(p.bufs[1]))]); return f(a, b); };
+  return rec;
+};
+const speakerBuf = (P, s) => P.slots.get(s).buf.map((x) => Float32Array.from(x));
+
+// the processing order (D134): a topological order of the audio cables, ties by the row's order, a loop cut at
+// the first of its slots in the row
+{
+  const ro = (order, edges) => Array.from(W.runOrder(order, edges)).join();
+  expect(ro([0, 1, 2], []) === "0,1,2" && ro([2, 0, 1], []) === "2,0,1", "runOrder: no cables is not the row's order");
+  expect(ro([0, 1, 2], [[2, 1]]) === "0,2,1" && ro([2, 1, 0], [[0, 1], [1, 2]]) === "0,1,2", "runOrder: a chain is not in order");
+  expect(ro([0, 1], [[0, 1], [1, 0]]) === "0,1" && ro([1, 0], [[0, 1], [1, 0]]) === "1,0", "runOrder: a loop is not cut at its first slot in the row");
+  expect(ro([0, 1, 2, 3], [[3, 1], [1, 2], [2, 1], [0, 3]]) === "0,3,1,2" && ro([0], [[0, 0]]) === "0", "runOrder: a loop after a chain, a self-patch");
+}
+
+// player -> device -> speaker: the speaker's ins are the build's outs, bit for bit, as an offline render of the
+// build fed the source; the master is the one-device page's (no modules, D127), bit for bit
+{
+  const values = defaults(lp);
+  const P = rack("sine");
+  await P.put(1, lp, "Genius");
+  mod(P, 0, "player");
+  mod(P, 2, "speaker");
+  P.message({ type: "order", slots: [0, 1, 2] });
+  const ans = P.send([cable(0, "outL", 1, "inL"), cable(0, "outR", 1, "inR"), cable(1, "outL", 2, "inL"), cable(1, "outR", 2, "inR")]);
+  expect(ans.cables.length === 4 && !ans.dropped.length && ans.run.join() === "0,1,2", `player -> Genius -> speaker: ${JSON.stringify(ans.dropped)} run ${ans.run}`);
+  // the offline render: the build alone, fed the source block by block
+  const q = await W.instantiate(codeOf(lp, "faust"), 48000);
+  for (const [pid, v] of Object.entries(values)) q.Module._WEB_setParameter(+pid, v);
+  const src = new Source(48000);
+  src.kind = "sine";
+  const l = new Float32Array(128), r = new Float32Array(128);
+  // the slotless rack: the one-device page
+  const S = rack("sine");
+  await S.put(0, lp, "Genius");
+  let diff = 0, mdiff = 0, top = 0;
+  const N = 1500;
+  for (let n = 0; n < N; n++) {
+    src.fill(l, r, 128);
+    q.view(q.bufs[0]).set(l); q.view(q.bufs[1]).set(r);
+    q.Module._WEB_processBlock(q.ins, q.outs);
+    P.trace = []; S.trace = [];
+    P.run(1, true); S.run(1, true);
+    const sp = speakerBuf(P, 2);
+    for (let c = 0; c < 2; c++) {
+      const want = q.view(q.bufs[2 + c]);
+      if (!same(sp[c], want)) diff++;
+      if (!same(P.trace[0].master[c], S.trace[0].master[c])) mdiff++;
+      for (const x of sp[c]) top = Math.max(top, Math.abs(x));
+    }
+  }
+  expect(diff === 0 && top > 0.01, `player -> Genius -> speaker: ${diff} blocks differ from the offline render (peak ${top})`);
+  expect(mdiff === 0, `player -> Genius -> speaker: ${mdiff} master blocks differ from the one-device page's`);
+  // the meter reports the player's and the speaker's peaks per slot
+  P.posts.length = 0; P.run(400);
+  const meter = P.posts.filter((x) => x.type === "meter").pop();
+  expect(meter && meter.slots[0].kind === "player" && meter.slots[0].peak[0] > 0.4 && meter.slots[2].kind === "speaker" &&
+    meter.slots[2].peak[0] > 0.001 && meter.slot === 1 && meter.slots[1].kind === "build", `the meter's modules: ${meter && JSON.stringify(meter.slots[0])} ${meter && JSON.stringify(meter.slots[2])}`);
+  audioNotes.push(`player -> device -> speaker = offline render (${N} blocks)`);
+  lap("a-chain1");
+}
+
+// two devices in a chain, in both row orders: run in the cables' order, the same output; the second hears the
+// first in the same quantum
+{
+  const chain = async (order) => {
+    const P = rack("drums");
+    await P.put(1, lp, "Genius");
+    await P.put(2, sat, "Lich");
+    mod(P, 0, "player");
+    mod(P, 3, "speaker");
+    P.message({ type: "order", slots: order });
+    const ans = P.send([cable(0, "outL", 1, "inL"), cable(0, "outR", 1, "inR"), cable(1, "outL", 2, "inL"), cable(1, "outR", 2, "inR"),
+      cable(2, "outL", 3, "inL"), cable(2, "outR", 3, "inR")]);
+    expect(ans.run.join() === "0,1,2,3", `chain, row ${order}: run ${ans.run}`);
+    const ins = tap(P, 2), outs = [], b1 = P.slots.get(1).p, M = b1.Module, f = M._WEB_processBlock;
+    M._WEB_processBlock = (a, b) => { const x = f(a, b); outs.push([0, 1].map((c) => Float32Array.from(b1.view(b1.bufs[2 + c])))); return x; };
+    P.run(1000, true);
+    let late = 0;
+    for (let n = 0; n < 1000; n++) for (const c of [0, 1]) if (!same(ins[n][c], outs[n][c].map((x) => Math.max(-1, Math.min(1, x))))) late++;
+    expect(late === 0, `chain, row ${order}: ${late} blocks where the second device did not hear the first's same block`);
+    return P;
+  };
+  const a = await chain([0, 1, 2, 3]), b = await chain([3, 2, 1, 0]);
+  let diff = 0, top = 0;
+  for (let n = 0; n < 1000; n++) for (const c of [0, 1]) {
+    if (!same(a.trace[n].master[c], b.trace[n].master[c])) diff++;
+    for (const x of a.trace[n].master[c]) top = Math.max(top, Math.abs(x));
+  }
+  expect(diff === 0 && top > 0.01, `chain: ${diff} master blocks differ between the row orders (peak ${top})`);
+  audioNotes.push("a chain of two the same in both orders");
+  lap("a-chain2");
+}
+
+// two cables into one mono input are summed; three of the 0.5 sine clamp at 1; an input without a cable is silent
+{
+  const P = rack("noise");
+  await P.put(1, lp, "Lich");
+  mod(P, 0, "player");
+  P.send([cable(0, "outL", 1, "inL"), cable(0, "outR", 1, "inL")]);
+  const ins = tap(P, 1);
+  P.run(200);
+  let bad = 0, silent = true, top = 0;
+  const pl = P.slots.get(0).out;
+  P.run(1);
+  const want = pl[0].map((x, i) => Math.fround(x + pl[1][i]));
+  const got = ins[ins.length - 1];
+  if (!same(got[0], want)) bad++;
+  for (const [, rr] of ins) if (rr.some((x) => x !== 0)) silent = false;
+  for (const x of got[0]) top = Math.max(top, Math.abs(x));
+  expect(bad === 0 && top > 0.3, `two cables into In L: not their sum (peak ${top})`);
+  expect(silent, "with a player, In R without a cable is not silent");
+  const Q = rack("sine");
+  await Q.put(1, lp, "Lich");
+  mod(Q, 0, "player");
+  Q.send([0, 1, 2].map(() => cable(0, "outL", 1, "inL")));
+  const qi = tap(Q, 1);
+  Q.run(200);
+  const s = Q.slots.get(0).out[0], g = qi[qi.length - 1][0];
+  let off = 0, ones = 0;
+  for (let i = 0; i < 128; i++) { if (g[i] !== Math.max(-1, Math.min(1, Math.fround(Math.fround(s[i] + s[i]) + s[i])))) off++; if (Math.abs(g[i]) === 1) ones++; }
+  expect(off === 0 && ones > 0, `three cables of the sine: ${off} samples not clamped to -1..1 (${ones} at full scale)`);
+  audioNotes.push("summed and clamped");
+}
+
+// the Witch's stereo In and Out (D133): one cable L, two L and R, a named channel, a third refused
+{
+  const P = rack("noise");
+  await P.put(1, lp, "Witch");
+  mod(P, 0, "player");
+  mod(P, 2, "speaker");
+  const ins = tap(P, 1), pl = P.slots.get(0).out;
+  const last = () => ins[ins.length - 1];
+  let ans = P.send([cable(0, "outL", 1, "in")]);
+  P.run(3);
+  expect(ans.cables.length === 1 && ans.cables[0].to.ch === 0, `Witch In, one cable: ${JSON.stringify(ans.cables)}`);
+  expect(same(last()[0], pl[0]) && last()[1].every((x) => x === 0), "Witch In, one cable: not L only");
+  ans = P.send([cable(0, "outL", 1, "in"), cable(0, "outR", 1, "in"), cable(0, "outL", 1, "in")]);
+  P.run(3);
+  expect(ans.cables.length === 2 && ans.cables[1].to.ch === 1 && ans.dropped.length === 1 && /each channel/.test(ans.dropped[0].reason),
+    `Witch In, three cables: ${JSON.stringify(ans)}`);
+  expect(same(last()[0], pl[0]) && same(last()[1], pl[1]) && !same(pl[0], pl[1]), "Witch In, two cables: not L and R");
+  // a named channel: R only; another cable then takes L
+  ans = P.send([{ from: { build: 0, jack: "outR" }, to: { build: 1, jack: "in", ch: 1 } }, cable(0, "outL", 1, "in")]);
+  P.run(3);
+  expect(ans.cables.length === 2 && ans.cables[0].to.ch === 1 && ans.cables[1].to.ch === 0 && same(last()[1], pl[1]) && same(last()[0], pl[0]),
+    `Witch In, a named channel: ${JSON.stringify(ans.cables)}`);
+  // the Out: the first cable carries L, the second R
+  ans = P.send([cable(0, "outL", 1, "in"), cable(0, "outR", 1, "in"), cable(1, "out", 2, "inL"), cable(1, "out", 2, "inR")]);
+  P.run(3);
+  const b = P.slots.get(1).p, sp = speakerBuf(P, 2);
+  expect(ans.cables[2].from.ch === 0 && ans.cables[3].from.ch === 1 && same(sp[0], b.view(b.bufs[2])) && same(sp[1], b.view(b.bufs[3])),
+    `Witch Out: ${JSON.stringify(ans.cables.slice(2))}`);
+  audioNotes.push("the Witch's stereo jacks");
+  lap("a-witch");
+}
+
+// a feedback loop of two builds stays finite and within -1..1 at every input for 60 s; the cable closing it is
+// one block late
+{
+  const P = rack("drums");
+  await P.put(1, sat, "Genius");
+  await P.put(2, lp, "Lich");
+  mod(P, 0, "player");
+  mod(P, 3, "speaker");
+  const ans = P.send([cable(0, "outL", 1, "inL"), cable(1, "outL", 2, "inL"), cable(1, "outR", 2, "inR"), cable(2, "outL", 1, "inR"),
+    cable(2, "outR", 1, "inL"), cable(2, "outL", 3, "inL"), cable(2, "outR", 3, "inR"), cable(1, "outL", 1, "inR")]);
+  expect(ans.cables.length === 8 && ans.run.join() === "0,1,2,3", `loop: ${JSON.stringify(ans.dropped)} run ${ans.run}`);
+  const sl = P.slots.get(1).p, ll = P.slots.get(2).p, f1 = sl.Module._WEB_processBlock, f2 = ll.Module._WEB_processBlock;
+  let bad = 0, top = 0, late = 0, prev2 = null, prev1 = null;
+  const check = (p, f) => (a, b) => {
+    for (const c of [0, 1]) for (const x of p.view(p.bufs[c])) { if (!Number.isFinite(x) || Math.abs(x) > 1) bad++; else if (Math.abs(x) > top) top = Math.abs(x); }
+    return f(a, b);
+  };
+  sl.Module._WEB_processBlock = (a, b) => {
+    // slot 1's In R is its own and slot 2's previous block, summed (both run after it reads them)
+    if (prev2) {
+      const got = sl.view(sl.bufs[1]);
+      for (let i = 0; i < 128; i += 17) if (got[i] !== Math.max(-1, Math.min(1, Math.fround(prev2[0][i] + prev1[0][i])))) late++;
+    }
+    return check(sl, f1)(a, b);
+  };
+  ll.Module._WEB_processBlock = check(ll, f2);
+  const blocks = 60 * 48000 / 128;
+  let master = 0;
+  const out = [new Float32Array(128), new Float32Array(128)];
+  for (let n = 0; n < blocks; n++) {
+    if (n % 50 === 0) { prev2 = [0, 1].map((c) => Float32Array.from(ll.view(ll.bufs[2 + c]))); prev1 = [0, 1].map((c) => Float32Array.from(sl.view(sl.bufs[2 + c]))); }
+    else prev2 = null;
+    P.process([[]], [out]);
+    for (const c of [0, 1]) for (const x of out[c]) { if (!Number.isFinite(x) || Math.abs(x) > 1) bad++; else master = Math.max(master, Math.abs(x)); }
+  }
+  expect(bad === 0, `loop: ${bad} input or master samples not finite or outside -1..1 in 60 s`);
+  expect(late === 0, `loop: ${late} samples of the cables closing it not their source's previous block`);
+  lap("a-loop");
+  audioNotes.push(`a loop for 60 s (input peak ${top.toFixed(2)}, master ${master.toFixed(2)})`);
+}
+
+// unload a middle device: its downstream input goes silent, the others run on unchanged
+{
+  const three = async () => {
+    const P = rack("drums");
+    await P.put(1, lp, "Genius");
+    await P.put(2, hp, "Lich");
+    await P.put(3, lp, "Lich");
+    mod(P, 0, "player");
+    mod(P, 4, "speaker");
+    P.message({ type: "order", slots: [0, 1, 2, 3, 4] });
+    P.send([cable(0, "outL", 1, "inL"), cable(1, "outL", 2, "inL"), cable(2, "outL", 3, "inL"), cable(3, "outL", 4, "inL"),
+      cable(1, "outR", 4, "inR")]);
+    P.run(200);
+    return P;
+  };
+  const ref = await three(), P = await three();
+  P.message({ type: "unload", id: 21, slot: 2 });
+  const ans = P.posts.filter((x) => x.type === "cables").pop();
+  expect(ans.dropped.length === 2 && ans.run.join() === "0,1,3,4", `unload the middle: ${JSON.stringify(ans)}`);
+  const ins = tap(P, 3);
+  ref.trace = []; P.trace = [];
+  ref.run(400, true); P.run(400, true);
+  let diff = 0, loud = 0, rdiff = 0;
+  for (let n = 0; n < 400; n++) {
+    for (const c of [0, 1]) if (!same(ref.trace[n][1][c], P.trace[n][1][c])) diff++;
+    if (ins[n][0].some((x) => x !== 0)) loud++;
+    // the speaker's R: slot 1's out R, as before
+    if (!same(P.trace[n].master[1], ref.trace[n].master[1])) rdiff++;
+  }
+  expect(ins.length === 400 && loud === 0, `unload the middle: slot 3 ran ${ins.length} blocks, ${loud} with input`);
+  expect(diff === 0 && rdiff === 0, `unload the middle: slot 1 changed in ${diff} blocks, the speaker's R in ${rdiff}`);
+  audioNotes.push("unload of a middle device");
+}
+lap("audio");
+
+console.log(`test-rack: ${pairs} like-to-like jack pairs scaled (${table.length} CV, ${audioPairs} audio); ${gateCounts}; slots: ${slotNotes.join(", ")}; audio: ${audioNotes.join(", ")} (${laps.join(", ")}); ${fails.length ? "FAIL" : "ok"}`);
 for (const f of fails.slice(0, 40)) console.log(`  ${f}`);
 process.exit(fails.length ? 1 : 0);
