@@ -1791,7 +1791,8 @@ const PAGE_RACK_LIB = `
   const mod = (kind) => R.row.find((s) => s.kind === kind);
   const col = (s) => document.querySelector('.rack-col[data-slot="' + s.slot + '"]');
   const act = (s, a) => col(s).querySelector('[data-act="' + a + '"]');
-  const J = (s, id) => col(s).querySelector('svg [data-jack="' + id + '"]:not(.pot)');
+  const panel = (s) => document.querySelector('#rackSvg svg.rack-panel[data-slot="' + s.slot + '"]');
+  const J = (s, id) => panel(s).querySelector('[data-jack="' + id + '"]:not(.pot)');
   const tag = (b) => { const s = R.row.find((x) => x.slot === b); return s ? (s.kind === "device" ? s.device : s.kind) : "?" + b; };
   const end = (e) => tag(e.build) + "." + e.jack + (e.ch === 0 || e.ch === 1 ? "/" + e.ch : "");
   const pair = (k) => end(k.from) + ">" + end(k.to);
@@ -1963,18 +1964,18 @@ async function rackCheck(drv, webPort, shots = null) {
     fresh();
     pev(a, "pointerdown", q0); pev(a, "pointermove", { x: (q0.x + q1.x) / 2, y: (q0.y + q1.y) / 2 }); pev(a, "pointermove", q1); pev(a, "pointerup", q1);
     if (!R.cables.some((k) => pair(k) === "Genius.outL>Genius.inL")) bad("drag: no Genius Out L -> In L cable (" + note() + ")");
-    if (!col(G).querySelector(".cable-layer .cable.audio:not(.across) .cable-wire")) bad("drag: the cable within the Genius is not drawn");
+    if (!document.querySelector("#rackSvg > g.cable-layer .cable.audio:not(.across) .cable-wire")) bad("drag: the cable within the Genius is not drawn");
     if (!J(G, "outL").classList.contains("patched")) bad("drag: Out L not shown patched");
     await agree("audio cable (pointer)", out.problems);
     out.drag = note();`));
   await rackEv(drv, `fresh(); document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Lich"), "outR").focus();`);
   await drv.key("Enter");
-  const tabs = await rackEv(drv, `out.picked = document.querySelector('.rack-col[data-kind="speaker"] [data-jack="inR"]').classList.contains("can"); out.note = note();`);
+  const tabs = await rackEv(drv, `out.picked = document.querySelector('svg.rack-panel[data-kind="speaker"] [data-jack="inR"]').classList.contains("can"); out.note = note();`);
   if (!tabs.picked) problems.push(`rack: keyboard: Enter on the Lich's Out R did not light the speaker's In R (${tabs.note})`);
   let reached = false, n = 0;
   for (; n < 200 && !reached; n++) {
     await drv.key("Tab");
-    reached = await drv.evaluate(`(() => { const e = document.activeElement; return !!e && e.dataset.jack === "inR" && !!e.closest('.rack-col[data-kind="speaker"]'); })()`);
+    reached = await drv.evaluate(`(() => { const e = document.activeElement; return !!e && e.dataset.jack === "inR" && !!e.closest('svg.rack-panel[data-kind="speaker"]'); })()`);
   }
   if (!reached) problems.push("rack: keyboard: Tab never reached the speaker's In R");
   else {

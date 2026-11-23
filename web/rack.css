@@ -3,13 +3,16 @@
 .rack-main { display: block; }
 .rack-note { max-width: 1240px; margin: 8px auto 0; padding: 0 20px; box-sizing: border-box; }
 .rack-view { overflow-x: auto; padding-bottom: 8px; }
-/* one row of panels at one scale, bottom-aligned, 4 mm apart (docs/patching-multi.md, The rack row) */
-.rack-row { display: flex; align-items: flex-end; gap: calc(4px * var(--mm, 3)); min-height: 120px; padding-top: 6px; }
-.rack-col { display: flex; flex-direction: column; flex: none; min-width: 0; }
-.rack-col .panel-host { display: block; }
-.rack-col svg.panel { width: var(--pw); height: auto; max-width: none; display: block; }
+/* the row (D151): one SVG of the panels at their places and the cable layer, the header strips over it (HTML, each
+   as wide as its panel, above it), the Add column at its end; rack.js lays them out in CSS px (--mm per mm) */
+.rack-row { position: relative; min-height: 120px; margin-top: 6px; }
+.rack-svg { position: absolute; left: 0; top: 0; overflow: visible; display: block; user-select: none; }
+.rack-svg svg.rack-panel { overflow: visible; }
+.rack-heads .rack-col { position: absolute; }
+.rack-row .panel-host { position: absolute; left: 0; top: 0; visibility: hidden; }
+.bar label.zoom { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 /* the header strip: name, patch menu, route switch, move, remove; as wide as its panel, wrapping */
-.rack-head { width: var(--pw); margin-bottom: 6px; padding: 4px 5px; border: 1px solid var(--line); border-radius: 6px;
+.rack-head { width: var(--pw); box-sizing: border-box; padding: 4px 5px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--card); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
 .rack-col.focused .rack-head { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .head-top { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
@@ -25,10 +28,12 @@
 .head-meter { display: flex; flex-direction: column; gap: 2px; }
 .head-meter .meter { width: 100%; height: 4px; }
 /* the Add column at the row's right end */
-.rack-add { flex: none; width: 128px; align-self: flex-start; display: flex; flex-direction: column; gap: 4px; }
+.rack-add { position: absolute; width: 128px; display: flex; flex-direction: column; gap: 4px; }
 .rack-add button { cursor: pointer; font-size: 13px; }
 .rack-add .add-menu { display: flex; flex-direction: column; gap: 3px; }
 .rack-add .add-menu[hidden] { display: none; }
+.rack-add .add-why { margin: 2px 0 0; font-size: 12px; }
+.rack-row.narrow .rack-add { width: min(260px, 100%); }
 /* the player and the speaker (rack.js): small panels of the page's own */
 .mod-face { fill: #252a32; stroke: #000; stroke-width: .5; }
 .mod-title { font: 650 3.6px var(--font); fill: #e2e8f0; letter-spacing: .12em; }
