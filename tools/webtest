@@ -151,8 +151,10 @@ const KEYS = { Tab: { code: 9, w3c: String.fromCharCode(0xE004) }, Enter: { code
   ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) },
   ArrowLeft: { code: 37, w3c: String.fromCharCode(0xE012) }, ArrowRight: { code: 39, w3c: String.fromCharCode(0xE014) } };
 const SHIFT = String.fromCharCode(0xE008);
-const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []),
-  { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c }, ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
+const ALT = String.fromCharCode(0xE00A);
+const keyActions = (k, shift, alt = false) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []), ...(alt ? [{ type: "keyDown", value: ALT }] : []),
+  { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c },
+  ...(alt ? [{ type: "keyUp", value: ALT }] : []), ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
 
 // ---------------------------------------------------------------- arguments
 
@@ -566,7 +568,9 @@ async function safariDriver(exe) {
   };
   d.key = async (k, shift = false) => {
     await call("POST", S + "/window", { handle: await call("GET", S + "/window") });
-    await call("POST", S + "/actions", { actions: [{ type: "key", id: "keyboard", actions: keyActions(k, shift) }] });
+    // Tab as Option-Tab: Safari's Tab alone skips buttons and links (its default; Settings > Advanced > "Press Tab
+    // to highlight each item"), Option-Tab moves through every focusable element, as Tab does in Chrome and Firefox
+    await call("POST", S + "/actions", { actions: [{ type: "key", id: "keyboard", actions: keyActions(k, shift, k === "Tab") }] });
   };
   return d;
 }
