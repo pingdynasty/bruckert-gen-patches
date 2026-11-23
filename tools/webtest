@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // webtest [--browser chrome|firefox|safari] [--model M]... [--route faust|gen]... [--device D]... [--out DIR] [--seconds S]
-//         [--shots]
+//         [--shots] [--rack]
 //
 // The headless test of the web page (DEL6, web/): for every model on the page (web/data/models.json), both
 // routes, and every device view, it checks in headless Chrome (the default), Firefox (--browser firefox) or Safari
@@ -78,6 +78,17 @@
 //   - the Magus OLED's standard page (issue e783071a), on every Magus view: the last edited parameter only, no number,
 //     its value and a bar as long as its position; the list only while encoder R steps (OLED_LIST_MS), and back at
 //     once when another control moves;
+//   - once per run, first (alone with --rack: no device views), the rack page (web/rack.html, task R3), by its
+//     buttons and real keys, the worklet's order and kept cables agreeing with the row at every step: a new rack is
+//     the player, the Witch and the speaker, patched player -> Witch -> speaker (the Witch's stereo jacks a cable per
+//     channel); every slot's peaks (the meter's), the header meters and the speaker's master meter move; a device
+//     added by the Add button and one by the keyboard (Enter, Tabs, Enter) take the speaker's cables; a fifth is
+//     refused with a message; a click on a device's name shows its legend and tables; Enter on "move left" and a
+//     click on "move right" reorder it, its slot, values, build and cables kept and the focus kept; a patch change
+//     keeps its audio cables; an audio cable dragged within a panel (Ctrl, from a patched jack) and one patched across
+//     panels by the keyboard (Enter, Tabs, Enter); removing the Witch's left cable leaves the right one on channel R
+//     (D133); a device removed by its button and one by the keyboard drop their cables with a notice naming them and
+//     join their audio neighbours; --shots saves DIR/rack.default.png, rack.four.png and rack.patched.png;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
