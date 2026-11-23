@@ -1644,3 +1644,59 @@ the rack is at 40% of 70%" (a share under 10% with a decimal: "1.8%"); a model c
 the slot's own share is not counted in the rack (its build still counts in the ratio, being this machine's). The
 worklet's own work (`overhead`) is in neither side. The rack page (R3) wires it in: the refusal's notice and the
 header's CPU share are a later task's.
+
+## D151. The worklet's overload removes its device from the row as a removal does, its reason first in the notice (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, the page half of R5, backlog 6672c95a); provisional. The planner gave this
+task D160 upwards (task rack-cables, R4, takes D151 on); `scripts/check-design.py` refuses a gap, so they are
+D151-D154 here and the Curator renumbers them. When the worklet's watchdog (D149) unloads a build it posts
+`overload {slot, name, cpu, limit, slots, message}`; the rack page (`web/rack.js` `overloaded`) removes that slot's
+device through the same path as its remove button (D143: its cables dropped and named, its audio neighbours joined
+again, the focus moved), so the row and the worklet's build list agree again, and puts the worklet's message first
+in the aria-live notice: "aether_drift was unloaded: the rack took 85% of the audio thread for 2 s, over its limit
+of 70%. Removed the Lich and its 4 cables: ...; Joined in its place: ...". The worklet names the build by its
+patch name (`aether_drift`), not the menu's model id; the notice keeps it as sent. The page's own `unload` for the
+slot is then a no-op in the worklet. An overload naming a slot the row no longer has only shows the message.
+
+## D152. The estimate runs before Add device and a patch or route change, with the worklet's limit; nothing known never blocks (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 2, Refusing. The page fetches
+`data/rack-cost.json` once at start (`web/rack-cpu.js` `fetchCosts`, not awaited) and calls rack-budget.js's
+`checkLoad` (D150) before Add device (with the model and route the new device would get: the last model chosen,
+on its chosen route) and before a patch or route change (`replaces` the slot). The running builds are the row's
+devices with the worklet's last meter: a device whose loaded build is the row's model and route and is in the
+meter counts at its measured share and age, any other (loading, not measured, or before Play, with no meter)
+at its estimate. A refusal sends the worklet nothing and leaves the row, the cables and the menus as they were
+(the patch menu and route switch are set back), and says the message in the aria-live notice: "delays-delays would
+take about 48% of the audio thread; the rack is at 40% of 70%: the Genius was not added." or "...: the Lich keeps
+ufo.". The limit is the worklet's: the page keeps the `budget` answer's `limit` (70% until one comes), so a test
+limit set by the `budget` message applies to both; `limit: null` (the watchdog off) turns the estimate off too.
+Nothing known never blocks a load: while the table is being fetched, when it cannot be fetched or read (the
+status line says "no CPU estimate before a load (...); the worklet's watchdog still applies"), and for a build
+the table lacks (rack-budget.js would take the median; the page lets it in instead, since the gate keeps the table
+complete, D140), the load goes ahead and the watchdog is the only guard. Adding the player or the speaker is not
+checked (the modules cost no build). The builds of a rack loaded at Play are not checked: they are already in the
+row.
+
+## D153. Each header shows its device's CPU share and the bar the rack's sum, as plain text about once a second (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 2, Measured in the worklet.
+A device's header strip ends with "CPU 12%" (a share under 10% with a decimal, "CPU 1.8%"; rack-budget.js
+`formatShare`), its meter's `slots[s].cpu`; the bar, by the Play button, shows the rack's "CPU 14% of 70%" (the
+sum of the shares the headers show, so the figures add up within rounding even while the meter still counts a
+build just removed, and the limit), in the warning colour when the sum is over the limit. They change at most once
+a second (the worklet's window, D148), from the meter, and show "-" before a figure and when stopped. They are
+plain text in the header group and the bar, not a live region: a screen reader reads them where they are, and the
+aria-live notice is not flooded every second.
+
+## D154. The webtest's rack CPU check sets the worklet's budget: a low limit with a long grace to refuse, no grace to overload (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 5, R5. `tools/webtest`'s
+`rackCpuCheck` runs after the rack check on a fresh rack page: the Lich added, its and the Witch's headers show a
+share and the bar their sum within rounding (half a point per figure); then `budget {limit: 0.001, grace: 100000}`
+(the watchdog waits, the estimate refuses) and an Add of the Genius and a patch change of the Lich are refused with
+the message, the row, the cables, the menu and the worklet's answers unchanged; then `budget {limit: 0.001, grace: 0,
+hold: 0}`, and within a window or two the watchdog unloads the Lich (the newest build) and the page removes it from
+the row, the Witch joined to the speaker, the notice starting with the worklet's reason; then the defaults (0.7, 5,
+2) again. A real heavy build is not used: the node shares are now all under 5% (D138), so a refusal at 70% needs
+the low test limit, as the worklet's node test does (scripts/test-rack-budget.mjs).

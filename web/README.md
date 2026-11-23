@@ -78,8 +78,18 @@ stereo jacks take a cable per channel).
   dBFS), colour and a remove button; the status line under the bar (aria-live) says every change.
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header
   highlighted) shows its legend, description and tables under the cable table (D147); the others stay live.
-- Not yet: cables drawn across panels, zoom and narrow screens (R4), the CPU budget (R5), the link's `rack`
-  form, export and import (R6). The page does not write the address's hash.
+- **The CPU budget** (task R5, [rack-cpu.js](rack-cpu.js), D151-D154; below, The CPU budget): each device's
+  header shows its share of the audio thread ("CPU 12%", "CPU 1.8%") and the bar, by Play, the rack's ("CPU 14% of
+  70%", their sum and the limit, in the warning colour over it), about once a second, as plain text (a screen
+  reader reads them in place; the notice is not flooded). Before Add device and a patch or route change the page
+  estimates the build (`data/rack-cost.json`, fetched once) and refuses one that would take the rack past the
+  limit, with the row, cables and menus left as they were and the message as the notice ("delays-delays would take
+  about 48% of the audio thread; the rack is at 40% of 70%: the Genius was not added."). A missing cost file, a
+  build the table lacks or the table still loading never block a load (the watchdog still applies). When the
+  worklet's watchdog unloads a build (`overload`), its device leaves the row as a removal does (its cables named,
+  its neighbours joined), the worklet's reason first in the notice.
+- Not yet: cables drawn across panels, zoom and narrow screens (R4), the link's `rack` form, export and import
+  (R6). The page does not write the address's hash.
 
 ## Benchmarks
 
@@ -364,12 +374,18 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     shares of the builds at least 5 s old; 1 when none, or when their shares sum to under 1%), adds the rack's
     share (each build's measured share, or its estimate while young) without the slot a model change replaces,
     and refuses past the limit: `{ok: false, message: "delays-delays would take about 48% of the audio thread;
-    the rack is at 40% of 70%"}`. The rack page shows the message and leaves the row as it was (task R3 and later).
+    the rack is at 40% of 70%"}`. The rack page ([rack-cpu.js](rack-cpu.js), D152) runs it before Add device and a
+    patch or route change, with the limit of the worklet's last `budget` answer (none when the watchdog is off),
+    shows the message and leaves the row as it was; nothing known (no table, no entry) never refuses.
+  - **On the rack page** (D151, D153): the `overload` removes the device from the row; the headers' and the bar's
+    CPU shares (above, The rack page).
 
   `scripts/test-rack-budget.mjs` (in `make check`, under a second, a test clock) checks the shares and their sum,
   the watchdog (a light rack kept, a low test limit unloading the newest after 3 s, the only build kept, a 4 s
   transient spared by the grace and not without it, a heavy build gone after 7.5 s, the watchdog off) and the
-  estimate's ratio, refusal and model change on fixed tables.
+  estimate's ratio, refusal and model change on fixed tables; `scripts/test-rack-cpu.mjs` (make check) the page's
+  glue in `rack-cpu.js` (the running builds from the row and the meter, the refusals and what never refuses, the
+  shown shares and their sum, once a second).
 - **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
   its link (no server, no account):
 
@@ -455,7 +471,11 @@ device added by the button and one by the keyboard taking the speaker's cables, 
 device's legend and tables, a move by Enter and one by a click (slot, values, build and cables kept), a patch change
 keeping the audio cables, an audio cable dragged within a panel and one patched across panels by the keyboard, the
 Witch's right cable staying on R when its left one goes, and a device removed by its button and one by the
-keyboard (their cables named in the notice, the neighbours joined). It serves `web/` and runs Chrome's DevTools (or Firefox's
+keyboard (their cables named in the notice, the neighbours joined). Then the rack page's CPU budget (D154), on a
+fresh rack: each device's header shows a share and the bar their sum within rounding; with a low test limit (the
+`budget` message, a long grace) an Add and a patch change are refused with the estimate's message, the row and the
+worklet's answers unchanged; with the watchdog's limit low and no grace the newest device is unloaded and removed
+from the row, the worklet's reason first in the notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

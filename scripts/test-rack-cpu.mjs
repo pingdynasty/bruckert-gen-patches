@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-rack-cpu.mjs: the rack page's CPU budget glue (web/rack-cpu.js, task R5's page half, D160-D163), in node, no
+// test-rack-cpu.mjs: the rack page's CPU budget glue (web/rack-cpu.js, task R5's page half, D151-D154), in node, no
 // browser, for the gate (scripts/check.sh; well under a second). GPLv3, owl-gen-patches.
 //
 // - runningOf: a loaded device in the meter has its measured share and age; one loading (its build not the row's

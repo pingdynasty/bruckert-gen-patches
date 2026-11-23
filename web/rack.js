@@ -209,7 +209,7 @@ function addDevice(device) {
     announce(`The row is full: at most ${MAX_DEVICES} devices. Remove one to add the ${DEVICES[device].title}.`);
     return null;
   }
-  // the CPU estimate first (D161): a refused device leaves the row as it was
+  // the CPU estimate first (D152): a refused device leaves the row as it was
   const pick = modelOf(rack.lastModel || rack.data.models[0].model);
   const no = refusal(rack.row, rack.meter, { model: pick.model, route: pick.route });
   if (no) { announce(`${no}: the ${DEVICES[device].title} was not added.`); return null; }
@@ -286,7 +286,7 @@ function removeSlot(s) {
 }
 
 /** The worklet's watchdog unloaded a build (`overload`, D149): its device leaves the row as a removal does (its
- * cables dropped, its neighbours joined, D143), with the worklet's reason first in the notice (D160). */
+ * cables dropped, its neighbours joined, D143), with the worklet's reason first in the notice (D151). */
 function overloaded(m) {
   rack.overloads = (rack.overloads || 0) + 1;
   const s = slotOf(m.slot);
@@ -443,7 +443,7 @@ function header(s) {
   m.title = "peak, -60..0 dBFS";
   s.meters = [0, 1].map(() => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "meter"; o.appendChild(i); m.appendChild(o); return i; });
   h.appendChild(m);
-  // a device's CPU share (D162)
+  // a device's CPU share (D153)
   if (s.kind === "device") h.appendChild(cpuBadge(s));
   return h;
 }
@@ -667,7 +667,7 @@ function press(s, ids, down) {
 /** A device's patch menu or route switch: load the other build into the same slot (its cables kept where they still
  * can be made, D120). */
 /** Load `id` on `route` (null: its chosen one) into device `s`; false, with the row as it was, when the CPU estimate
- * refuses it (D161). */
+ * refuses it (D152). */
 function changeModel(s, id, route) {
   const m = modelOf(id), r = route === "faust" || route === "gen" ? route : m.route;
   const no = refusal(rack.row, rack.meter, { model: m.model, route: r }, s.slot);
@@ -1297,7 +1297,7 @@ async function main() {
     status("This page must be served over http (the AudioWorklet and the patches are fetched): run `python3 -m http.server --bind 127.0.0.1 8770` in web/ and open http://127.0.0.1:8770/rack.html.", true);
   }
   rack.data = await (await fetch("data/models.json")).json();
-  // the CPU cost table, once, for the estimate before a load (D161); the page does not wait for it
+  // the CPU cost table, once, for the estimate before a load (D152); the page does not wait for it
   rack.cpu = cpu;
   fetchCosts().then(() => { if (cpu.problem) status(cpu.problem, true); });
   // a new rack (D141): the player, one device (the one-device page's first, the Witch, on the first model) and the
