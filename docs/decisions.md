@@ -1336,6 +1336,8 @@ reached them. Every press on a knob, encoder (also the Magus encoder R), button 
 (`focusOn` in web/devices.js, without scrolling). After a press the browsers do not draw the focus until a key is
 used; then, and on Tab, `:focus-visible` strokes the control's body in the accent colour (style.css). Jacks and
 ports still take no focus from a click (issue 657db4c3). The page's instructions say "click it (or Tab to it)".
+The key handlers read an arrow key's `code` when its `key` is a control character (`keyOf`: Safari's WebDriver sends
+Shift and Arrow Up as "\u001e"); a real keyboard's keys are read as before.
 
 ## D128. The Magus OLED shows the last edited parameter, and encoder L's list only while encoder R turns (2026-11-23)
 
