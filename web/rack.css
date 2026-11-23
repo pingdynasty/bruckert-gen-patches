@@ -24,6 +24,10 @@
 .rack-head input[type=range] { width: 100%; }
 .head-meter { display: flex; flex-direction: column; gap: 2px; }
 .head-meter .meter { width: 100%; height: 4px; }
+/* the CPU shares (rack-cpu.js, D162): a device's in its header, the rack's in the bar */
+.head-cpu { font: 11px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rack-cpu { font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.rack-cpu.over { color: var(--warn); }
 /* the Add column at the row's right end */
 .rack-add { flex: none; width: 128px; align-self: flex-start; display: flex; flex-direction: column; gap: 4px; }
 .rack-add button { cursor: pointer; font-size: 13px; }

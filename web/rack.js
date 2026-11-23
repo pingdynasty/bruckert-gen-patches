@@ -443,6 +443,8 @@ function header(s) {
   m.title = "peak, -60..0 dBFS";
   s.meters = [0, 1].map(() => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "meter"; o.appendChild(i); m.appendChild(o); return i; });
   h.appendChild(m);
+  // a device's CPU share (D162)
+  if (s.kind === "device") h.appendChild(cpuBadge(s));
   return h;
 }
 
@@ -1193,6 +1195,7 @@ function message(m) {
     showMeters(m.peak);
     updateCableLevels();
     updateInfo();
+    showCpu(rack.row, m);
   }
 }
 
@@ -1253,6 +1256,7 @@ async function stop() {
   }
   showMeters([0, 0]);
   updateCableLevels();
+  showCpu(rack.row, null, { force: true });
 }
 
 async function setSource(kind) {
