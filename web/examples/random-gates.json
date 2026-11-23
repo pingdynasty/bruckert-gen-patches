@@ -1,0 +1,7 @@
+{"format": "owl-gen-patches-rack", "version": 1,
+ "devices": [{"device": "Lich", "patch": "offset-spline-random", "vals": {"A": 0.591}},
+             {"device": "Genius", "patch": "bernoulli-gate", "vals": {}}],
+ "player": true, "speaker": true,
+ "cables": [{"from": {"dev": 0, "jack": "go"}, "to": {"dev": 1, "jack": "g1i"}, "color": 0},
+            {"from": {"dev": 1, "jack": "outL"}, "to": {"dev": "speaker", "jack": "inL"}, "color": 1},
+            {"from": {"dev": 1, "jack": "outR"}, "to": {"dev": "speaker", "jack": "inR"}, "color": 2}]}

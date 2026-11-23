@@ -1,0 +1,9 @@
+{"format": "owl-gen-patches-rack", "version": 1,
+ "devices": [{"device": "Magus", "patch": "lorenz-rossler-chaos", "vals": {"A": 0.4}},
+             {"device": "Magus", "patch": "cswitch-tremolo", "vals": {"A": 0, "D": 0}}],
+ "player": true, "speaker": true,
+ "cables": [{"from": {"dev": "player", "jack": "outL"}, "to": {"dev": 1, "jack": "inL"}, "color": 0},
+            {"from": {"dev": "player", "jack": "outR"}, "to": {"dev": 1, "jack": "inR"}, "color": 1},
+            {"from": {"dev": 1, "jack": "outL"}, "to": {"dev": "speaker", "jack": "inL"}, "color": 2},
+            {"from": {"dev": 1, "jack": "outR"}, "to": {"dev": "speaker", "jack": "inR"}, "color": 3},
+            {"from": {"dev": 0, "jack": "p6"}, "to": {"dev": 1, "jack": "p1"}, "color": 4}]}
