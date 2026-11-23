@@ -1829,6 +1829,10 @@ const PAGE_RACK_START = `(async () => {
   document.getElementById("source").dispatchEvent(new Event("change"));
   fresh();
   document.getElementById("play").click();
+  await until(() => R.ctx, 5000, () => "no AudioContext");
+  const c0 = R.ctx.currentTime;
+  await sleep(300);
+  if (!(R.ctx.currentTime - c0 > 0.02)) { bad("the audio clock does not advance (context " + R.ctx.state + "): no audio output renders the page"); return out; }
   await agree("play", out.problems);
   if (pairs(R.cablesAnswer.cables) !== def) bad("the worklet keeps " + pairs(R.cablesAnswer.cables));
   out.default = pairs(R.cables);
@@ -1853,7 +1857,7 @@ const PAGE_RACK_METERS = (what) => `(async () => {
   }
   const spk = mod("speaker");
   if (spk && !(spk.bars.some((b) => +b.getAttribute("height") > 0))) bad(${JSON.stringify(what)} + ": the speaker's master meter does not move");
-  if (spk && !(Math.max(...R.meter.peak) > 0)) bad(${JSON.stringify(what)} + ": the master is silent");
+  if (spk && !(R.meter && Math.max(...R.meter.peak) > 0)) bad(${JSON.stringify(what)} + ": the master is silent");
   out.peaks = peaks;
   return out;
 })()`;
