@@ -280,6 +280,16 @@ function removeSlot(s) {
     + `${joined.length ? `. Joined in its place: ${joined.join("; ")}` : ""}.${devicesIn().length ? "" : " The row has no device: add one."}`);
 }
 
+/** The worklet's watchdog unloaded a build (`overload`, D149): its device leaves the row as a removal does (its
+ * cables dropped, its neighbours joined, D143), with the worklet's reason first in the notice (D160). */
+function overloaded(m) {
+  rack.overloads = (rack.overloads || 0) + 1;
+  const s = slotOf(m.slot);
+  if (!s || s.kind !== "device") { announce(`${m.message}.`); return; }
+  removeSlot(s);
+  announce(`${m.message}. ${$("rackNote").textContent}`);
+}
+
 /** Move device `s` one place left (-1) or right (+1) among the devices; its build, values and cables stay. */
 function moveSlot(s, dir) {
   const devs = devicesIn(), i = devs.indexOf(s), other = devs[i + dir];
@@ -1147,6 +1157,8 @@ function message(m) {
     }
   } else if (m.type === "order") {
     rack.order = { id: m.id, slots: m.slots, run: m.run };
+  } else if (m.type === "overload") {
+    overloaded(m);
   } else if (m.type === "error") {
     const s = slotOf(m.slot);
     status(`could not load ${s && s.kind === "device" ? `${s.model.model} on ${theName(s)}` : "a slot"}: ${m.message}`, true);
