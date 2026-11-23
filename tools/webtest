@@ -139,7 +139,7 @@ const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }
 // ---------------------------------------------------------------- arguments
 
 function args(argv) {
-  const a = { model: [], route: [], device: [], out: null, seconds: 1, shots: false, browser: "chrome" };
+  const a = { model: [], route: [], device: [], out: null, seconds: 1, shots: false, browser: "chrome", rack: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i], v = argv[i + 1];
     if (k === "--model") { a.model.push(v); i++; }
@@ -148,6 +148,7 @@ function args(argv) {
     else if (k === "--out") { a.out = path.resolve(v); i++; }
     else if (k === "--seconds") { a.seconds = +v; i++; }
     else if (k === "--shots") { a.shots = true; }
+    else if (k === "--rack") { a.rack = true; }
     else if (k === "--browser" && (v === "chrome" || v === "firefox" || v === "safari")) { a.browser = v; i++; }
     else { usage(); }
   }
@@ -1760,6 +1761,240 @@ async function keysCheck(drv, webPort, devices) {
   return { problems, done, note: done.map((d) => `${d.device} ${d.control} ${d.from.toFixed(3)} -> ${(d.to ?? NaN).toFixed(3)}`).join(", ") };
 }
 
+// ---------------------------------------------------------------- the rack page (rack.html, task R3)
+//
+// Once per run (and alone with --rack): the rack page in the browser, by its buttons and real keys, the worklet's
+// answers agreeing with the row at every step: the default cables (player -> Witch -> speaker, the Witch's stereo
+// jacks a cable per channel), the meters (each slot's peaks), add by a button and by the keyboard (the speaker's
+// cables move to the new device), a fifth device refused, reorder by the keyboard and a button (build, values and
+// cables kept), the focused device's legend and tables, a patch change keeping the audio cables, an audio cable
+// patched on a panel by the pointer and across panels by the keyboard, the stereo channel kept when the left
+// cable goes (D133), remove by a button and by the keyboard (the cables dropped with a notice, the neighbours joined).
+const PAGE_RACK_LIB = `
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const R = window.owlRack;
+  const until = async (f, ms, what) => { const t0 = Date.now(); while (!f()) { if (Date.now() - t0 > ms) throw new Error("timed out (" + ms + " ms): " + what()); await sleep(20); } };
+  const kinds = () => R.row.map((s) => s.kind === "device" ? s.device : s.kind);
+  const slots = () => R.row.map((s) => s.slot);
+  const dev = (name, n = 0) => R.row.filter((s) => s.device === name)[n];
+  const mod = (kind) => R.row.find((s) => s.kind === kind);
+  const col = (s) => document.querySelector('.rack-col[data-slot="' + s.slot + '"]');
+  const act = (s, a) => col(s).querySelector('[data-act="' + a + '"]');
+  const J = (s, id) => col(s).querySelector('svg [data-jack="' + id + '"]:not(.pot)');
+  const tag = (b) => { const s = R.row.find((x) => x.slot === b); return s ? (s.kind === "device" ? s.device : s.kind) : "?" + b; };
+  const end = (e) => tag(e.build) + "." + e.jack + (e.ch === 0 || e.ch === 1 ? "/" + e.ch : "");
+  const pair = (k) => end(k.from) + ">" + end(k.to);
+  const pairs = (list) => list.map(pair).sort().join(", ");
+  const note = () => document.getElementById("rackNote").textContent;
+  const loaded = () => R.row.every((s) => s.loaded);
+  // the worklet agrees with the row: every slot loaded, its order the row's, its kept cables the page's (the stereo
+  // ends with their channels), none dropped; the table a row per cable, each with a remove button
+  const steady = () => loaded() && R.order && R.order.slots.join() === slots().join() && R.cablesAnswer
+    && pairs(R.cablesAnswer.cables) === pairs(R.cables) && !R.cablesAnswer.dropped.length;
+  const agree = async (what, problems) => {
+    try {
+      await until(steady, 20000, () => "loaded " + loaded() + ", worklet order " + JSON.stringify(R.order && R.order.slots) + " row " + JSON.stringify(slots())
+        + ", worklet cables " + (R.cablesAnswer ? pairs(R.cablesAnswer.cables) + " dropped " + JSON.stringify(R.cablesAnswer.dropped.map((d) => d.reason)) : "none") + ", page " + pairs(R.cables));
+    } catch (e) { problems.push(what + ": " + e.message); return false; }
+    const rows = [...document.getElementById("cables").children];
+    if (rows.length !== R.cables.length) problems.push(what + ": the table has " + rows.length + " rows for " + R.cables.length + " cables");
+    for (const tr of rows) if (!tr.querySelector("button.remove") || !/ on the .* to .* on the /.test(tr.title)) problems.push(what + ": table row '" + tr.title + "'");
+    const cols = [...document.querySelectorAll("#rack .rack-col")].map((c) => +c.dataset.slot);
+    if (cols.join() !== slots().join()) problems.push(what + ": the row draws " + cols + ", the page has " + slots());
+    return true;
+  };
+  const fresh = () => { R.cablesAnswer = null; };
+`;
+
+const PAGE_RACK_START = `(async () => {
+  const t0 = Date.now();
+  while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack: the page did not start: " + document.getElementById("status").textContent] }; await new Promise((r) => setTimeout(r, 50)); }
+  ${PAGE_RACK_LIB}
+  const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
+  if (kinds().join() !== "player,Witch,speaker") bad("a new rack is " + kinds() + ", not the player, the Witch and the speaker");
+  const def = "Witch.out/0>speaker.inL, Witch.out/1>speaker.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
+  if (pairs(R.cables) !== def) bad("a new rack's cables are " + pairs(R.cables) + ", not " + def);
+  document.getElementById("source").value = "bass";
+  document.getElementById("source").dispatchEvent(new Event("change"));
+  fresh();
+  document.getElementById("play").click();
+  await agree("play", out.problems);
+  if (pairs(R.cablesAnswer.cables) !== def) bad("the worklet keeps " + pairs(R.cablesAnswer.cables));
+  out.default = pairs(R.cables);
+  return out;
+})()`;
+
+// the meters: every slot's peaks (from the worklet's meter) over 0, and the header meters and the speaker's bars move
+const PAGE_RACK_METERS = (what) => `(async () => {
+  ${PAGE_RACK_LIB}
+  const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
+  const peaks = {};
+  R.meter = null;
+  const t0 = Date.now();
+  const all = () => R.meter && R.row.every((s) => R.meter.slots[s.slot] && Math.max(...R.meter.slots[s.slot].peak) > 0);
+  while (!all() && Date.now() - t0 < 6000) await sleep(50);
+  for (const s of R.row) {
+    const m = R.meter && R.meter.slots[s.slot];
+    peaks[tag(s.slot)] = m ? Math.max(...m.peak) : null;
+    if (!m) bad(${JSON.stringify(what)} + ": no meter for slot " + s.slot + " (" + tag(s.slot) + ")");
+    else if (!(Math.max(...m.peak) > 0)) bad(${JSON.stringify(what)} + ": slot " + tag(s.slot) + "'s peak is " + m.peak);
+    else if (!((s.meters || []).some((e) => parseFloat(e.style.width) > 0))) bad(${JSON.stringify(what)} + ": the header meter of " + tag(s.slot) + " does not move");
+  }
+  const spk = mod("speaker");
+  if (spk && !(spk.bars.some((b) => +b.getAttribute("height") > 0))) bad(${JSON.stringify(what)} + ": the speaker's master meter does not move");
+  if (spk && !(Math.max(...R.meter.peak) > 0)) bad(${JSON.stringify(what)} + ": the master is silent");
+  out.peaks = peaks;
+  return out;
+})()`;
+
+const rackEv = (drv, body) => drv.evaluate(`(async () => { ${PAGE_RACK_LIB} const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
+  try { ${body} } catch (e) { bad(e.message); } return out; })()`);
+
+// --shots: the page's top (the bar, the row) as DIR/rack.<name>.png
+async function rackShot(drv, dir, name) {
+  if (!dir) return;
+  const r = await drv.evaluate(`(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); scrollTo(0, 0);
+    const b = document.querySelector(".rack-view").getBoundingClientRect(), c = document.querySelector(".rack-cables").getBoundingClientRect();
+    return { x: 0, y: 0, width: Math.max(b.right, c.right) + 20, height: c.bottom + scrollY + 10 }; })()`);
+  fs.writeFileSync(path.join(dir, `rack.${name}.png`), await drv.screenshot(r));
+}
+
+async function rackCheck(drv, webPort, shots = null) {
+  const problems = [], notes = [], base = `http://${HOST}:${webPort}/`;
+  const take = (r, what) => { problems.push(...(r.problems || [])); if (what) notes.push(what); return r; };
+  // the one-device page links to the rack page
+  await drv.navigate(base);
+  const lk = await drv.evaluate(`(async () => { const t0 = Date.now(); while (!document.querySelector("a[href='rack.html']") && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)); return !!document.querySelector("a[href='rack.html']"); })()`);
+  if (!lk) problems.push("rack: index.html has no link to rack.html");
+  await drv.navigate(base + "rack.html");
+  const st = take(await drv.evaluate(PAGE_RACK_START));
+  if (st.problems.length && !st.default) return { problems, note: "" };
+  notes.push(`default ${st.default}`);
+  const m1 = take(await drv.evaluate(PAGE_RACK_METERS("player -> Witch -> speaker")));
+  notes.push(`peaks ${JSON.stringify(m1.peaks)}`);
+  await rackShot(drv, shots, "default");
+  // add by a button: the Lich after the Witch takes the speaker's cables
+  take(await rackEv(drv, `fresh();
+    document.getElementById("addDevice").click();
+    document.querySelector('#addMenu [data-act="add-Lich"]').click();
+    if (kinds().join() !== "player,Witch,Lich,speaker") bad("add (button): the row is " + kinds());
+    const want = "Lich.outL>speaker.inL, Lich.outR>speaker.inR, Witch.out/0>Lich.inL, Witch.out/1>Lich.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
+    if (pairs(R.cables) !== want) bad("add (button): the cables are " + pairs(R.cables) + ", not " + want);
+    if (!/^Added the Lich playing /.test(note())) bad("add (button): the notice says '" + note() + "'");
+    await agree("add (button)", out.problems);`));
+  // add by the keyboard: Enter on the Add button opens the menu (its first entry focused), three Tabs to the Genius, Enter
+  await rackEv(drv, `document.getElementById("addDevice").focus(); fresh();`);
+  await drv.key("Enter");
+  for (let i = 0; i < 3; i++) await drv.key("Tab");
+  const foc = await drv.evaluate(`document.activeElement && document.activeElement.dataset.act`);
+  if (foc !== "add-Genius") problems.push(`rack: add (keyboard): Enter and three Tabs reach ${foc}, not add-Genius`);
+  await drv.key("Enter");
+  take(await rackEv(drv, `if (kinds().join() !== "player,Witch,Lich,Genius,speaker") bad("add (keyboard): the row is " + kinds());
+    const want = "Genius.outL>speaker.inL, Genius.outR>speaker.inR, Lich.outL>Genius.inL, Lich.outR>Genius.inR, Witch.out/0>Lich.inL, Witch.out/1>Lich.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
+    if (pairs(R.cables) !== want) bad("add (keyboard): the cables are " + pairs(R.cables));
+    await agree("add (keyboard)", out.problems);
+    if (R.focus !== dev("Genius").slot || !col(dev("Genius")).classList.contains("focused")) bad("add: the new Genius is not the focused device");`));
+  // a fourth, then a fifth refused with a message
+  take(await rackEv(drv, `fresh();
+    document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-Magus"]').click();
+    await agree("add the Magus", out.problems);
+    document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-Witch"]').click();
+    if (kinds().join() !== "player,Witch,Lich,Genius,Magus,speaker") bad("a fifth device: the row is " + kinds());
+    if (!/row is full: at most 4 devices/.test(note())) bad("a fifth device: the notice says '" + note() + "'");
+    out.full = note();`));
+  notes.push("a fifth refused");
+  const m2 = take(await drv.evaluate(PAGE_RACK_METERS("four devices")));
+  notes.push(`peaks ${JSON.stringify(m2.peaks)}`);
+  await rackShot(drv, shots, "four");
+  // the focused device: a click on the Lich's name shows its legend and tables
+  take(await rackEv(drv, `const L = dev("Lich"); act(L, "name").click();
+    if (!col(L).classList.contains("focused") || document.querySelectorAll(".rack-col.focused").length !== 1) bad("focus: the Lich's header is not the only one highlighted");
+    const lg = document.querySelector("#legendBox ul.legend");
+    if (!lg || !/^Lich:/.test(lg.getAttribute("aria-label"))) bad("focus: the legend shown is " + (lg && lg.getAttribute("aria-label")));
+    if (!/^Lich: /.test(document.getElementById("modelName").textContent)) bad("focus: the tables are " + document.getElementById("modelName").textContent);
+    if (document.getElementById("mapping").children.length !== L.model.parameters.length) bad("focus: the parameter table has " + document.getElementById("mapping").children.length + " rows");`));
+  // reorder by the keyboard: Enter on the Magus's "move left" moves it left of the Genius, the focus stays on the button
+  await rackEv(drv, `window.__rk = { cables: pairs(R.cables), slot: dev("Magus").slot, values: JSON.stringify(dev("Magus").values), loads: dev("Magus").loadId };
+    fresh(); act(dev("Magus"), "left").focus();`);
+  await drv.key("Enter");
+  take(await rackEv(drv, `if (kinds().join() !== "player,Witch,Lich,Magus,Genius,speaker") bad("move (keyboard): the row is " + kinds());
+    if (pairs(R.cables) !== window.__rk.cables) bad("move (keyboard): the cables changed to " + pairs(R.cables));
+    const M = dev("Magus");
+    if (M.slot !== window.__rk.slot || JSON.stringify(M.values) !== window.__rk.values || M.loadId !== window.__rk.loads) bad("move (keyboard): the Magus's slot, values or build changed");
+    if (document.activeElement !== act(M, "left")) bad("move (keyboard): the focus is on " + (document.activeElement && document.activeElement.getAttribute("aria-label")));
+    if (!/^Moved the Magus left/.test(note())) bad("move (keyboard): the notice says '" + note() + "'");
+    await agree("move (keyboard)", out.problems);
+    fresh(); act(dev("Magus"), "right").click();
+    if (kinds().join() !== "player,Witch,Lich,Genius,Magus,speaker") bad("move (button): the row is " + kinds());
+    await agree("move (button)", out.problems);`));
+  notes.push("moved");
+  // a patch change on the Genius keeps its audio cables
+  take(await rackEv(drv, `const G = dev("Genius"), sel = act(G, "patch"), before = pairs(R.cables);
+    const next = R.data.models.find((m) => m.model !== G.model.model && m.model === "ufo") || R.data.models.find((m) => m.model !== G.model.model);
+    fresh(); sel.value = next.model; sel.dispatchEvent(new Event("change"));
+    await until(() => dev("Genius").loaded && dev("Genius").loaded.model === next.model, 20000, () => "the Genius did not load " + next.model);
+    if (pairs(R.cables) !== before) bad("patch change: the cables changed to " + pairs(R.cables));
+    await agree("patch change", out.problems);`));
+  // an audio cable on a panel (the Genius's Out L into its own In L, a loop a block late) by the pointer; then one
+  // across panels by the keyboard (the Lich's Out R into the speaker's In R)
+  take(await rackEv(drv, `const G = dev("Genius");
+    const centre = (g) => { const r = g.querySelector(".jack-nut").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    // with Ctrl: Out L is patched already, so a plain drag would move its cable's plug
+    const pev = (g, type, p) => g.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse",
+      isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: p.x, clientY: p.y, ctrlKey: true }));
+    const a = J(G, "outL"), b = J(G, "inL"), p0 = centre(a), p1 = centre(b);
+    a.scrollIntoView({ block: "center", inline: "center" });
+    const q0 = centre(a), q1 = centre(b);
+    fresh();
+    pev(a, "pointerdown", q0); pev(a, "pointermove", { x: (q0.x + q1.x) / 2, y: (q0.y + q1.y) / 2 }); pev(a, "pointermove", q1); pev(a, "pointerup", q1);
+    if (!R.cables.some((k) => pair(k) === "Genius.outL>Genius.inL")) bad("drag: no Genius Out L -> In L cable (" + note() + ")");
+    if (!col(G).querySelector(".cable-layer .cable.audio:not(.across) .cable-wire")) bad("drag: the cable within the Genius is not drawn");
+    if (!J(G, "outL").classList.contains("patched")) bad("drag: Out L not shown patched");
+    await agree("audio cable (pointer)", out.problems);
+    out.drag = note();`));
+  await rackEv(drv, `fresh(); document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Lich"), "outR").focus();`);
+  await drv.key("Enter");
+  const tabs = await rackEv(drv, `out.picked = document.querySelector('.rack-col[data-kind="speaker"] [data-jack="inR"]').classList.contains("can"); out.note = note();`);
+  if (!tabs.picked) problems.push(`rack: keyboard: Enter on the Lich's Out R did not light the speaker's In R (${tabs.note})`);
+  let reached = false, n = 0;
+  for (; n < 200 && !reached; n++) {
+    await drv.key("Tab");
+    reached = await drv.evaluate(`(() => { const e = document.activeElement; return !!e && e.dataset.jack === "inR" && !!e.closest('.rack-col[data-kind="speaker"]'); })()`);
+  }
+  if (!reached) problems.push("rack: keyboard: Tab never reached the speaker's In R");
+  else {
+    await drv.key("Enter");
+    take(await rackEv(drv, `if (!R.cables.some((k) => pair(k) === "Lich.outR>speaker.inR")) bad("keyboard: no Lich Out R -> speaker In R cable (" + note() + ")");
+      await agree("audio cable (keyboard, across panels)", out.problems);`));
+  }
+  notes.push(`patched by pointer and keyboard (${n} Tabs)`);
+  await rackShot(drv, shots, "patched");
+  // the stereo channel kept (D133): the Witch's L cable into the Lich removed by its table button, the R one stays R
+  take(await rackEv(drv, `const i = R.cables.findIndex((k) => pair(k) === "Witch.out/0>Lich.inL");
+    if (i < 0) throw new Error("no Witch.out/0>Lich.inL cable");
+    fresh(); document.getElementById("cables").children[i].querySelector("button.remove").click();
+    await agree("stereo L removed", out.problems);
+    const r = R.cablesAnswer.cables.find((c) => c.to.jack === "inR" && R.row.find((s) => s.slot === c.from.build).device === "Witch");
+    if (!r || r.from.ch !== 1) bad("stereo: after the L cable went, the worklet's R cable is " + JSON.stringify(r));`));
+  // remove by a button: the Lich (its cables dropped with a notice, the Witch's R joined to the Genius)
+  take(await rackEv(drv, `const L = dev("Lich"); fresh(); act(L, "remove").click();
+    if (kinds().join() !== "player,Witch,Genius,Magus,speaker") bad("remove (button): the row is " + kinds());
+    if (R.cables.some((k) => k.from.build === L.slot || k.to.build === L.slot)) bad("remove (button): a cable of the Lich is left");
+    if (!/^Removed the Lich and its \\d+ cables: .*Joined in its place: Out L\\/R \\(R\\) on the Witch to In R on the Genius/.test(note())) bad("remove (button): the notice says '" + note() + "'");
+    await agree("remove (button)", out.problems);
+    out.note = note();`));
+  // remove by the keyboard: Enter on the Magus's remove button
+  await rackEv(drv, `fresh(); act(dev("Magus"), "remove").focus();`);
+  await drv.key("Enter");
+  take(await rackEv(drv, `if (kinds().join() !== "player,Witch,Genius,speaker") bad("remove (keyboard): the row is " + kinds());
+    if (!/^Removed the Magus and its \\d+ cables: .*Joined in its place: Out L on the Genius to In L on the speaker/.test(note())) bad("remove (keyboard): the notice says '" + note() + "'");
+    await agree("remove (keyboard)", out.problems);
+    out.cables = pairs(R.cables);`));
+  const m3 = take(await drv.evaluate(PAGE_RACK_METERS("after the removals")));
+  notes.push(`after: ${JSON.stringify(m3.peaks)}`);
+  return { problems, note: notes.join("; ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1806,7 +2041,17 @@ async function main() {
     console.log(`webtest: ${drv.version}; page on http://${HOST}:${webPort}/, ${drv.what}`);
     const evaluate = drv.evaluate;
 
-    for (const m of models) {
+    // the rack page: once per run, first (alone with --rack)
+    if (["Witch", "Lich", "Genius", "Magus"].every((d) => devices.includes(d))) {
+      let r;
+      drv.errors.length = 0;
+      try { r = await rackCheck(drv, webPort, a.shots ? a.out : null); } catch (e) { r = { problems: [`rack: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "rack", note: r.note || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} the rack page (default cables, meters, add, refuse, focus, move, patch, audio cables, stereo, remove): ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    for (const m of a.rack ? [] : models) {
       for (const route of routes) {
         drv.errors.length = 0;
         const source = SOURCES[m.model] || "bass";
@@ -1892,55 +2137,57 @@ async function main() {
         }
       }
     }
-    // a Magus port that changes direction with the patch drops its cables (poisson-cloud's port 7 is an output,
-    // offset-spline-random's an input)
-    if (devices.includes("Magus") && data.models.some((m) => m.model === "poisson-cloud") && data.models.some((m) => m.model === "offset-spline-random")) {
-      await drv.navigate(`http://${HOST}:${webPort}/#device=Magus&patch=poisson-cloud&route=faust`);
-      let r;
-      try {
-        const load = await evaluate(PAGE_LOAD("clock", "faust", 60000));
-        r = load.error ? { problems: [load.error] } : await evaluate(PAGE_MAGUS_DROP("p7", "p1", "offset-spline-random"));
-      } catch (e) { r = { problems: [e.message] }; }
-      const problems = [...r.problems, ...drv.errors];
-      drv.errors.length = 0;
-      checks.push({ check: "magus-port-direction", model: "poisson-cloud", route: "faust", device: "Magus", note: r.note || null, ok: !problems.length, problems });
-      console.log(`${problems.length ? "FAIL" : "ok  "} Magus port 7 cable dropped on a model change: ${problems.length ? problems.join("; ") : r.note}`);
-    }
-    // the link (the URL hash v=2): once per run, when its model and devices are in it
-    if (devices.includes(LINK.device) && devices.includes("Genius") && data.models.some((m) => m.model === LINK.model) && data.models.some((m) => m.model === "ufo")) {
-      let r;
-      try { r = await linkCheck(drv, webPort); } catch (e) { r = { problems: [`link: ${e.message}`] }; }
-      const problems = [...r.problems, ...drv.errors];
-      drv.errors.length = 0;
-      checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
-      console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
-    }
-    // the device menu: once per run
-    {
-      let r;
-      try { r = await menuCheck(drv, webPort); } catch (e) { r = { problems: [`menu: ${e.message}`] }; }
-      const problems = [...r.problems, ...drv.errors];
-      drv.errors.length = 0;
-      checks.push({ check: "device-menu", note: r.note || null, ok: !problems.length, problems });
-      console.log(`${problems.length ? "FAIL" : "ok  "} the device menu (names, order, the Witch by default, links naming a device): ${problems.length ? problems.join("; ") : r.note}`);
-    }
-    // Stop silences the meter and what follows it: once per run
-    if (devices.includes("Witch") && data.models.some((m) => m.model === "offset-spline-random")) {
-      let r;
-      try { r = await stopCheck(drv, webPort); } catch (e) { r = { problems: [`stop: ${e.message}`] }; }
-      const problems = [...r.problems, ...drv.errors];
-      drv.errors.length = 0;
-      checks.push({ check: "stop", model: "offset-spline-random", route: "faust", device: "Witch", note: r.note || null, ok: !problems.length, problems });
-      console.log(`${problems.length ? "FAIL" : "ok  "} Stop silences the meter, the outputs and their LEDs, Play brings them back: ${problems.length ? problems.join("; ") : r.note}`);
-    }
-    // the arrow keys on the drawing's knobs and encoders, after a real click: once per run
-    if (data.models.some((m) => m.model === "ufo")) {
-      let r;
-      try { r = await keysCheck(drv, webPort, devices); } catch (e) { r = { problems: [`keys: ${e.message}`] }; }
-      const problems = [...r.problems, ...drv.errors];
-      drv.errors.length = 0;
-      checks.push({ check: "keys", model: "ufo", route: "faust", devices, done: r.done || null, ok: !problems.length, problems });
-      console.log(`${problems.length ? "FAIL" : "ok  "} a click focuses a knob or encoder, the arrow keys turn it (real input): ${problems.length ? problems.join("; ") : r.note}`);
+    if (!a.rack) {
+      // a Magus port that changes direction with the patch drops its cables (poisson-cloud's port 7 is an output,
+      // offset-spline-random's an input)
+      if (devices.includes("Magus") && data.models.some((m) => m.model === "poisson-cloud") && data.models.some((m) => m.model === "offset-spline-random")) {
+        await drv.navigate(`http://${HOST}:${webPort}/#device=Magus&patch=poisson-cloud&route=faust`);
+        let r;
+        try {
+          const load = await evaluate(PAGE_LOAD("clock", "faust", 60000));
+          r = load.error ? { problems: [load.error] } : await evaluate(PAGE_MAGUS_DROP("p7", "p1", "offset-spline-random"));
+        } catch (e) { r = { problems: [e.message] }; }
+        const problems = [...r.problems, ...drv.errors];
+        drv.errors.length = 0;
+        checks.push({ check: "magus-port-direction", model: "poisson-cloud", route: "faust", device: "Magus", note: r.note || null, ok: !problems.length, problems });
+        console.log(`${problems.length ? "FAIL" : "ok  "} Magus port 7 cable dropped on a model change: ${problems.length ? problems.join("; ") : r.note}`);
+      }
+      // the link (the URL hash v=2): once per run, when its model and devices are in it
+      if (devices.includes(LINK.device) && devices.includes("Genius") && data.models.some((m) => m.model === LINK.model) && data.models.some((m) => m.model === "ufo")) {
+        let r;
+        try { r = await linkCheck(drv, webPort); } catch (e) { r = { problems: [`link: ${e.message}`] }; }
+        const problems = [...r.problems, ...drv.errors];
+        drv.errors.length = 0;
+        checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
+        console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
+      }
+      // the device menu: once per run
+      {
+        let r;
+        try { r = await menuCheck(drv, webPort); } catch (e) { r = { problems: [`menu: ${e.message}`] }; }
+        const problems = [...r.problems, ...drv.errors];
+        drv.errors.length = 0;
+        checks.push({ check: "device-menu", note: r.note || null, ok: !problems.length, problems });
+        console.log(`${problems.length ? "FAIL" : "ok  "} the device menu (names, order, the Witch by default, links naming a device): ${problems.length ? problems.join("; ") : r.note}`);
+      }
+      // Stop silences the meter and what follows it: once per run
+      if (devices.includes("Witch") && data.models.some((m) => m.model === "offset-spline-random")) {
+        let r;
+        try { r = await stopCheck(drv, webPort); } catch (e) { r = { problems: [`stop: ${e.message}`] }; }
+        const problems = [...r.problems, ...drv.errors];
+        drv.errors.length = 0;
+        checks.push({ check: "stop", model: "offset-spline-random", route: "faust", device: "Witch", note: r.note || null, ok: !problems.length, problems });
+        console.log(`${problems.length ? "FAIL" : "ok  "} Stop silences the meter, the outputs and their LEDs, Play brings them back: ${problems.length ? problems.join("; ") : r.note}`);
+      }
+      // the arrow keys on the drawing's knobs and encoders, after a real click: once per run
+      if (data.models.some((m) => m.model === "ufo")) {
+        let r;
+        try { r = await keysCheck(drv, webPort, devices); } catch (e) { r = { problems: [`keys: ${e.message}`] }; }
+        const problems = [...r.problems, ...drv.errors];
+        drv.errors.length = 0;
+        checks.push({ check: "keys", model: "ufo", route: "faust", devices, done: r.done || null, ok: !problems.length, problems });
+        console.log(`${problems.length ? "FAIL" : "ok  "} a click focuses a knob or encoder, the arrow keys turn it (real input): ${problems.length ? problems.join("; ") : r.note}`);
+      }
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);

@@ -1,0 +1,1309 @@
+// owl-gen-patches web page (DEL6): the rack page (docs/patching-multi.md, task R3): a row of up to four devices
+// between a player and a speaker, each device playing its own build in one rack worklet (owl-worklet.js: slots,
+// audio, CV and gate cables, D126-D137), patched with cables.
+// GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
+import { DEVICES, renderDevice, format, focusOn, keyOf } from "./devices.js";
+import { byId, idName, paramName } from "./names.js";
+import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
+  arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
+
+const $ = (id) => document.getElementById(id);
+// the device menu's order (issue bde5fcd9), as on the one-device page; a new rack's device is the first
+const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
+// at most four devices in the row (ESC10, question 5)
+const MAX_DEVICES = 4;
+// the gap between two panels, mm; the largest scale (CSS px per mm, about the one-device page's panel)
+const GAP = 4, MAX_MM = 5.6, MIN_MM = 1.6;
+// the signals the rack patches (D106: like to like; MIDI is not patched)
+const PATCHABLE = ["cv", "gate", "audio"];
+const EURO_H = 128.5;
+
+// The player and the speaker (D135): the worklet's modules, drawn as 6HP panels of the page's own (30 x 128.5 mm),
+// with the worklet's jacks (outL, outR; inL, inR)
+const MODULES = {
+  player: { title: "Player", w: 30, h: EURO_H, dir: "out",
+    jacks: [{ id: "outL", name: "Out L", ch: 0, x: 8.5, y: 111 }, { id: "outR", name: "Out R", ch: 1, x: 21.5, y: 111 }] },
+  speaker: { title: "Speaker", w: 30, h: EURO_H, dir: "in",
+    jacks: [{ id: "inL", name: "In L", ch: 0, x: 8.5, y: 111 }, { id: "inR", name: "In R", ch: 1, x: 21.5, y: 111 }] },
+};
+
+const rack = {
+  data: null,
+  // the row, left to right: {slot, kind: "player" | "speaker" | "device", ...}; a slot id is never reused
+  row: [], nextSlot: 0, focus: null, lastModel: null,
+  // the cables: {from: {build: slot, jack, ch?}, to: {build: slot, jack, ch?}, color, uid}; `ch` on a stereo end
+  cables: [], uid: 0, nextColor: 0,
+  // the worklet's answers (for the page and the tests): the last `order`, the last `cables`, the last meter
+  order: null, cablesAnswer: null, meter: null, msgId: 0,
+  ctx: null, node: null, playing: false, source: "bass", gain: -6,
+  inputNode: null, mic: null, fileEl: null, fileNode: null, mm: 3,
+};
+// the cable layer's state: a cable being dragged, a jack picked up (Enter or a tap), the pointed-at cable and jack
+const cab = { drag: null, pick: null, hoverCable: -1, hoverJack: null, opacity: 0.85, hidden: false };
+
+const modelOf = (id) => rack.data.models.find((m) => m.model === id) || rack.data.models[0];
+const slotOf = (id) => rack.row.find((s) => s.slot === id) || null;
+const devicesIn = () => rack.row.filter((s) => s.kind === "device");
+
+/** A slot's name: the device's, with its number among the row's devices of its kind when there are several
+ * ("Lich 2"); a module's title. */
+function slotName(s) {
+  if (!s) return "a removed device";
+  if (s.kind !== "device") return MODULES[s.kind].title;
+  const same = devicesIn().filter((x) => x.device === s.device);
+  return same.length > 1 ? `${DEVICES[s.device].title} ${same.indexOf(s) + 1}` : DEVICES[s.device].title;
+}
+const theName = (s) => (s && s.kind === "device" ? `the ${slotName(s)}` : s ? `the ${slotName(s).toLowerCase()}` : "a removed device");
+
+// ---------------------------------------------------------------- the slots
+
+function newDevice(device, modelId, route = null) {
+  const m = modelOf(modelId);
+  const r = (route === "faust" || route === "gen") && m.files[route] ? route : m.route;
+  const s = { slot: rack.nextSlot++, kind: "device", device, route: r, gains: {}, held: 0, buttons: 0, outValues: {},
+    effective: {}, peak: [0, 0], loaded: null, loadId: 0, roles: {} };
+  setModel(s, m.model, r);
+  return s;
+}
+
+/** Show `id` played by `route` in slot `s`, with that route's defaults (as loading it on the device would). */
+function setModel(s, id, route) {
+  const m = modelOf(id);
+  s.route = route === "faust" || route === "gen" ? route : m.route;
+  s.model = routeView(m, s.route);
+  s.values = defaults(s.model);
+  s.roles = jackRoles(s.device, s.model);
+}
+
+function newModule(kind) {
+  const M = MODULES[kind], roles = {};
+  for (const j of M.jacks) roles[j.id] = { c: { ...j, kind: "jack", short: j.name }, id: j.id, signal: "audio", dir: M.dir, ch: j.ch, name: j.name, g: null };
+  return { slot: rack.nextSlot++, kind, peak: [0, 0], roles, loaded: null, loadId: 0 };
+}
+
+const roleOf = (end) => { const s = slotOf(end.build); return s ? s.roles[end.jack] : undefined; };
+const sameEnd = (a, b) => a.build === b.build && a.jack === b.jack;
+const patchable = (r) => !!r && PATCHABLE.includes(r.signal) && (r.dir === "in" || r.dir === "out");
+const stereo = (r) => !!r && r.signal === "audio" && r.ch === "LR";
+/** An end's channel: a mono audio jack's own, a stereo end's `ch` (null: not given). */
+const endCh = (end) => { const r = roleOf(end); return !r ? null : stereo(r) ? (end.ch === 0 || end.ch === 1 ? end.ch : null) : r.ch; };
+
+/** The audio ends of slot `s` on side `dir`, one per channel (0, 1): a mono jack, or the stereo jack with `ch`. */
+function audioEnds(s, dir) {
+  const rs = Object.values(s.roles).filter((r) => r.signal === "audio" && r.dir === dir), out = [];
+  for (const ch of [0, 1]) {
+    const mono = rs.find((r) => r.ch === ch), st = rs.find((r) => r.ch === "LR");
+    if (mono) out.push({ build: s.slot, jack: mono.id });
+    else if (st) out.push({ build: s.slot, jack: st.id, ch });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- the cables' rules
+
+/** The cables at a jack (either end), as indices. */
+const cablesAt = (end) => rack.cables.map((k, i) => (sameEnd(k.from, end) || sameEnd(k.to, end) ? i : -1)).filter((i) => i >= 0);
+
+/**
+ * A cable between ends a and b (either order): {from, to} (output, input), or {why} it cannot be made. Like to like
+ * (audio, CV, gate), an output to an input, in any slots (D106, D120 per slot). A stereo jack (the Witch's In and Out)
+ * takes two cables, a channel each (D133). `skip`: a cable not counted as there (the one being moved).
+ */
+function cableBetween(a, b, skip = -1) {
+  const x = roleOf(a), y = roleOf(b);
+  if (!x || !y) return { why: "no such jack" };
+  if (sameEnd(a, b)) return { why: "the same jack" };
+  for (const r of [x, y]) if (!patchable(r)) return { why: `${r.name} is ${r.signal === "midi" ? "a MIDI jack" : "not patchable"}` };
+  const sig = (r) => (r.signal === "cv" ? "CV" : r.signal === "gate" ? "a gate" : "audio");
+  if (x.signal !== y.signal) return { why: `${sig(x)} to ${sig(y)}: like to like only` };
+  if (x.dir === y.dir) return { why: `both are ${x.dir === "in" ? "inputs" : "outputs"}` };
+  const [from, to] = x.dir === "out" ? [a, b] : [b, a];
+  const others = rack.cables.filter((k, i) => i !== skip);
+  const both = stereo(roleOf(from)) || stereo(roleOf(to));
+  const same = others.filter((k) => sameEnd(k.from, from) && sameEnd(k.to, to)).length;
+  if (same >= (both ? 2 : 1)) return { why: "they are already patched" };
+  // a stereo end: a cable per channel, the one it names or a free one (as the worklet takes them, D133)
+  const ends = { from: { build: from.build, jack: from.jack }, to: { build: to.build, jack: to.jack } };
+  for (const [e, side] of [[from, "from"], [to, "to"]]) {
+    if (!stereo(roleOf(e))) continue;
+    const taken = others.filter((k) => sameEnd(k[side], e)).map((k) => k[side].ch);
+    if (e.ch === 0 || e.ch === 1) {
+      if (taken.includes(e.ch)) return { why: `${roleOf(e).name} has a cable on its ${e.ch ? "right" : "left"} channel` };
+      ends[side].ch = e.ch;
+    } else if (taken.length >= 2) return { why: `${roleOf(e).name} has a cable on each channel` };
+  }
+  return ends;
+}
+
+/** A stereo end's first free channel on its side (`side` "from" or "to"), else null. */
+function freeCh(end, side, skip = -1) {
+  const taken = rack.cables.filter((k, i) => i !== skip && sameEnd(k[side], end)).map((k) => k[side].ch);
+  return [0, 1].find((c) => !taken.includes(c)) ?? null;
+}
+
+/** A new cable's ends with their channels: a stereo end takes the channel it names, else the first one free. */
+function withCh(c, skip = -1) {
+  const out = { from: { ...c.from }, to: { ...c.to } };
+  for (const side of ["from", "to"]) {
+    if (!stereo(roleOf(out[side]))) { delete out[side].ch; continue; }
+    if (!(c[side].ch === 0 || c[side].ch === 1)) out[side].ch = freeCh(out[side], side, skip) ?? 0;
+  }
+  return out;
+}
+
+/** "In L/R (L)" for a stereo end with its channel, else the jack's name. */
+function endName(end) {
+  const r = roleOf(end);
+  if (!r) return end.jack;
+  return stereo(r) && (end.ch === 0 || end.ch === 1) ? `${r.name} (${end.ch ? "R" : "L"})` : r.name;
+}
+const endText = (end) => `${endName(end)} on ${theName(slotOf(end.build))}`;
+const cableText = (k) => `${endText(k.from)} to ${endText(k.to)}`;
+
+function addCable(c, text = true) {
+  const k = { ...withCh(c), color: rack.nextColor++ % PALETTE.length, uid: ++rack.uid };
+  rack.cables.push(k);
+  if (text) cablesChanged(`Patched ${cableText(k)}.`);
+  return k;
+}
+
+function removeCables(indices) {
+  const gone = indices.map((i) => rack.cables[i]).filter(Boolean);
+  rack.cables = rack.cables.filter((k) => !gone.includes(k));
+  cab.hoverCable = -1;
+  cablesChanged(gone.length ? `Removed ${gone.map((k) => cableText(k)).join("; ")}.` : null);
+}
+
+/** Slot `s` changed its model or route: drop the cables it can no longer make (a Magus port that changed direction),
+ * with a notice; returns their texts. */
+function validateSlot(s) {
+  const gone = [], old = rack.cables;
+  rack.cables = [];
+  for (const k of old) {
+    if (k.from.build !== s.slot && k.to.build !== s.slot) { rack.cables.push(k); continue; }
+    const r = cableBetween(k.from, k.to);
+    if (r.why || !sameEnd(r.from, k.from)) gone.push(`${cableText(k)} (${r.why || "its ends changed direction"})`);
+    else rack.cables.push(k);
+  }
+  return gone;
+}
+
+/** The cables changed: draw them, list them, send them to the worklet. */
+function cablesChanged(text) {
+  for (const s of rack.row) renderCables(s);
+  drawCableTable();
+  sendCables();
+  for (const s of devicesIn()) updateModArcs(s);
+  if (text) announce(text);
+}
+
+function announce(text) { const n = $("rackNote"); if (n) n.textContent = text; }
+
+// ---------------------------------------------------------------- the row: add, remove, move
+
+/** Add `device` after the last device (D141, D142): the speaker's cables from the previous device (or the player)
+ * now feed the new device's ins, and its outs feed the speaker. Refused with a message when the row is full. */
+function addDevice(device) {
+  if (devicesIn().length >= MAX_DEVICES) {
+    announce(`The row is full: at most ${MAX_DEVICES} devices. Remove one to add the ${DEVICES[device].title}.`);
+    return null;
+  }
+  const s = newDevice(device, rack.lastModel || rack.data.models[0].model);
+  const spk = rack.row.find((x) => x.kind === "speaker");
+  const at = spk ? rack.row.indexOf(spk) : rack.row.length;
+  const prev = [...rack.row.slice(0, at)].reverse().find((x) => x.kind === "device") || rack.row.find((x) => x.kind === "player") || null;
+  rack.row.splice(at, 0, s);
+  const notes = [];
+  if (spk) {
+    const ins = audioEnds(s, "in");
+    for (const k of rack.cables) {
+      if (k.to.build !== spk.slot || !prev || k.from.build !== prev.slot || roleOf(k.from).signal !== "audio") continue;
+      const to = ins[endCh(k.to) ?? 0];
+      if (to) { k.to = { ...to }; notes.push(cableText(k)); }
+    }
+    rack.cables = rack.cables.filter((k) => k.to.build !== spk.slot || !prev || k.from.build !== prev.slot);
+    const outs = audioEnds(s, "out"), spIns = audioEnds(spk, "in");
+    outs.forEach((o, i) => { if (spIns[i] && !cableBetween(o, spIns[i]).why) notes.push(cableText(addCable({ from: o, to: spIns[i] }, false))); });
+  }
+  rack.focus = s.slot;
+  rowChanged();
+  load(s);
+  announce(`Added ${theName(s)} playing ${s.model.model}${notes.length ? `; cables: ${notes.join("; ")}` : ", with no cables"}.`);
+  return s;
+}
+
+/** Add the player (at the left end) or the speaker (at the right end) back, patched to the nearest device. */
+function addModule(kind) {
+  if (rack.row.some((x) => x.kind === kind)) return null;
+  const s = newModule(kind);
+  if (kind === "player") rack.row.unshift(s); else rack.row.push(s);
+  const devs = devicesIn(), near = kind === "player" ? devs[0] : devs[devs.length - 1];
+  const notes = [];
+  if (near) {
+    const pairs = kind === "player" ? [audioEnds(s, "out"), audioEnds(near, "in")] : [audioEnds(near, "out"), audioEnds(s, "in")];
+    pairs[0].forEach((o, i) => { if (pairs[1][i] && !cableBetween(o, pairs[1][i]).why) notes.push(cableText(addCable({ from: o, to: pairs[1][i] }, false))); });
+  }
+  rowChanged();
+  load(s);
+  announce(`Added the ${kind}${notes.length ? `; cables: ${notes.join("; ")}` : ""}.`);
+  return s;
+}
+
+/**
+ * Remove slot `s`: its cables go, with a notice naming them (as D120's), its build is unloaded and the others keep
+ * playing. Its audio neighbours are joined again (D143): every audio cable into it is joined to every audio cable
+ * out of it on the same channel, so that removing an effect from a chain keeps the chain playing.
+ */
+function removeSlot(s) {
+  const mine = rack.cables.filter((k) => k.from.build === s.slot || k.to.build === s.slot);
+  const isAudio = (k) => (roleOf(k.from) || {}).signal === "audio";
+  const ins = mine.filter((k) => isAudio(k) && k.to.build === s.slot && k.from.build !== s.slot);
+  const outs = mine.filter((k) => isAudio(k) && k.from.build === s.slot && k.to.build !== s.slot);
+  const joins = [];
+  for (const i of ins) for (const o of outs) if (endCh(i.to) === endCh(o.from)) joins.push({ from: { ...i.from }, to: { ...o.to } });
+  const texts = mine.map((k) => cableText(k)), name = theName(s);
+  rack.cables = rack.cables.filter((k) => !mine.includes(k));
+  const idx = rack.row.indexOf(s);
+  rack.row.splice(idx, 1);
+  const joined = [];
+  for (const j of joins) {
+    if (cableBetween(j.from, j.to).why) continue;
+    joined.push(cableText(addCable(j, false)));
+  }
+  // the focus goes to the device that took its place, else the one before it
+  if (rack.focus === s.slot) { const d = rack.row.slice(idx).find((x) => x.kind === "device") || devicesIn().pop(); rack.focus = d ? d.slot : null; }
+  if (s.legend) s.legend.remove();
+  s.removed = true;
+  post({ type: "unload", id: ++rack.msgId, slot: s.slot });
+  rowChanged();
+  announce(`Removed ${name}${texts.length ? ` and ${texts.length > 1 ? `its ${texts.length} cables` : "its cable"}: ${texts.join("; ")}` : ""}`
+    + `${joined.length ? `. Joined in its place: ${joined.join("; ")}` : ""}.${devicesIn().length ? "" : " The row has no device: add one."}`);
+}
+
+/** Move device `s` one place left (-1) or right (+1) among the devices; its build, values and cables stay. */
+function moveSlot(s, dir) {
+  const devs = devicesIn(), i = devs.indexOf(s), other = devs[i + dir];
+  if (!other) return;
+  const a = rack.row.indexOf(s), b = rack.row.indexOf(other);
+  rack.row[a] = other; rack.row[b] = s;
+  rowChanged();
+  announce(`Moved ${theName(s)} ${dir < 0 ? "left" : "right"}: ${devicesIn().map((x) => slotName(x)).join(", ")}.`);
+}
+
+/** The row changed: draw it again, tell the worklet its order and the cables. */
+function rowChanged() {
+  drawRow();
+  post({ type: "order", id: ++rack.msgId, slots: rack.row.map((s) => s.slot) });
+  cablesChanged(null);
+}
+
+// ---------------------------------------------------------------- drawing the row
+
+/** The scale (Fit, docs/patching-multi.md, Scrolling and zoom): the row fits the page's width (and the panels the
+ * window's height), at most MAX_MM CSS px per mm. */
+function fitScale() {
+  const host = $("rack");
+  const mm = rack.row.reduce((t, s) => t + panelSize(s).w, 0) + GAP * Math.max(0, rack.row.length - 1);
+  const avail = Math.max(200, (host.parentElement.clientWidth || 1000) - 150);
+  const k = Math.max(MIN_MM, Math.min(MAX_MM, mm ? avail / (mm + GAP) : MAX_MM, (window.innerHeight * 0.8) / EURO_H));
+  rack.mm = k;
+  host.style.setProperty("--mm", k.toFixed(3));
+  return k;
+}
+
+const panelSize = (s) => (s.kind === "device" ? { w: DEVICES[s.device].w, h: DEVICES[s.device].h } : { w: MODULES[s.kind].w, h: MODULES[s.kind].h });
+
+function drawRow() {
+  const host = $("rack");
+  // the focus, to put back on the same control of the same slot after the redraw (a move by the keyboard)
+  const act = document.activeElement, col = act && act.closest ? act.closest(".rack-col") : null;
+  const keep = col && act.dataset.act ? { slot: +col.dataset.slot, act: act.dataset.act } : null;
+  host.textContent = "";
+  const k = fitScale();
+  for (const s of rack.row) {
+    const c = document.createElement("div");
+    c.className = "rack-col" + (s.kind === "device" && s.slot === rack.focus ? " focused" : "");
+    c.dataset.slot = s.slot;
+    c.dataset.kind = s.kind;
+    c.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`);
+    host.appendChild(c);
+    s.col = c;
+    c.appendChild(header(s));
+    const ph = document.createElement("div");
+    ph.className = "panel-host";
+    c.appendChild(ph);
+    if (s.kind === "device") drawDevice(s, ph); else drawModule(s, ph);
+    attachJacks(s);
+    c.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+    c.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+  }
+  host.appendChild(addColumn());
+  if (rack.playing && rack.meter) showMeters(rack.meter.peak);
+  drawInfo();
+  drawCableTable();
+  if (keep) {
+    const c2 = host.querySelector(`.rack-col[data-slot="${keep.slot}"]`);
+    let el = c2 && c2.querySelector(`[data-act="${keep.act}"]`);
+    if (el && el.disabled) el = c2.querySelector(`[data-act="${keep.act === "left" ? "right" : "left"}"]`);
+    if (el && !el.disabled) el.focus(); else if (c2) c2.querySelector(".head-name").focus();
+  }
+}
+
+function button(text, label, act, onclick) {
+  const b = document.createElement("button");
+  b.type = "button"; b.textContent = text; b.dataset.act = act;
+  b.setAttribute("aria-label", label); b.title = label;
+  b.onclick = onclick;
+  return b;
+}
+
+/** A slot's header strip: its name (focuses it), the patch menu and the route switch, move left and right, remove. */
+function header(s) {
+  const h = document.createElement("div");
+  h.className = "rack-head";
+  const name = slotName(s);
+  h.setAttribute("role", "group");
+  h.setAttribute("aria-label", name);
+  const top = document.createElement("div");
+  top.className = "head-top";
+  const nb = button(name, s.kind === "device" ? `${name}: show its legend and tables` : name, "name", () => setFocus(s));
+  nb.className = "head-name";
+  if (s.kind === "device") nb.setAttribute("aria-pressed", String(s.slot === rack.focus));
+  top.appendChild(nb);
+  if (s.kind === "device") {
+    const devs = devicesIn(), i = devs.indexOf(s);
+    const l = button("◀", `Move ${name} left`, "left", () => moveSlot(s, -1)), r = button("▶", `Move ${name} right`, "right", () => moveSlot(s, 1));
+    l.disabled = i <= 0; r.disabled = i >= devs.length - 1;
+    top.append(l, r);
+  }
+  top.appendChild(button("×", `Remove ${name}`, "remove", () => removeSlot(s)));
+  h.appendChild(top);
+  if (s.kind === "device") {
+    const sel = document.createElement("select");
+    sel.dataset.act = "patch";
+    sel.setAttribute("aria-label", `Patch on ${name}`);
+    for (const m of rack.data.models) sel.add(new Option(m.model, m.model));
+    sel.value = s.model.model;
+    sel.onchange = () => { rack.lastModel = sel.value; changeModel(s, sel.value, null); };
+    h.appendChild(sel);
+    const routes = document.createElement("span");
+    routes.className = "routes";
+    for (const [r, t] of [["faust", "Faust"], ["gen", "Gen"]]) {
+      const lab = document.createElement("label"), inp = document.createElement("input");
+      inp.type = "radio"; inp.name = `route-${s.slot}`; inp.value = r; inp.dataset.act = `route-${r}`;
+      inp.checked = s.route === r;
+      inp.disabled = !modelOf(s.model.model).files[r];
+      inp.setAttribute("aria-label", `${t} route on ${name}`);
+      inp.onchange = () => { if (inp.checked) changeModel(s, s.model.model, r); };
+      lab.append(inp, ` ${t}${r === s.model.route && s.model.route_chosen ? " (chosen)" : ""}`);
+      routes.appendChild(lab);
+    }
+    h.appendChild(routes);
+  } else if (s.kind === "player") {
+    // the page's input loops (the one-device page's source menu, on the player)
+    const sel = document.createElement("select");
+    sel.id = "source"; sel.dataset.act = "source";
+    sel.setAttribute("aria-label", "The player's source");
+    for (const [v, t] of [["bass", "Bass loop"], ["drums", "Drum loop"], ["ramp", "Phase ramp 0..1"], ["clock", "Clock 4 Hz on input 1"],
+      ["sine", "Sine 220 Hz"], ["noise", "Noise"], ["mic", "Microphone"], ["file", "Audio file..."]]) sel.add(new Option(t, v));
+    sel.value = rack.source;
+    sel.onchange = () => setSource(sel.value);
+    h.appendChild(sel);
+  } else {
+    const lab = document.createElement("label"), inp = document.createElement("input"), val = document.createElement("span");
+    inp.type = "range"; inp.id = "master"; inp.min = -40; inp.max = 6; inp.step = 0.5; inp.value = rack.gain; inp.dataset.act = "master";
+    inp.setAttribute("aria-label", "Master volume");
+    inp.title = "the master volume (double-click: -6 dB)";
+    val.id = "masterVal";
+    const show = () => { val.textContent = `${(+inp.value).toFixed(1)} dB`; };
+    inp.oninput = () => { rack.gain = +inp.value; show(); post({ type: "gain", db: rack.gain }); };
+    inp.ondblclick = () => { inp.value = -6; inp.oninput(); };
+    show();
+    lab.append("Volume ", inp, val);
+    h.appendChild(lab);
+  }
+  // the slot's peaks (a build's outs, the player's outs, the speaker's ins), from the meter
+  const m = document.createElement("span");
+  m.className = "head-meter";
+  m.title = "peak, -60..0 dBFS";
+  s.meters = [0, 1].map(() => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "meter"; o.appendChild(i); m.appendChild(o); return i; });
+  h.appendChild(m);
+  return h;
+}
+
+/** The Add column at the row's right end: "+ Add device" opens the device menu (and the player or the speaker when
+ * the row has none). */
+function addColumn() {
+  const c = document.createElement("div");
+  c.className = "rack-add";
+  const menu = document.createElement("div");
+  menu.className = "add-menu"; menu.id = "addMenu"; menu.hidden = true;
+  menu.setAttribute("role", "group"); menu.setAttribute("aria-label", "Add to the row");
+  const open = button("+ Add device", "Add a device to the row", "add", () => {
+    menu.hidden = !menu.hidden;
+    open.setAttribute("aria-expanded", String(!menu.hidden));
+    if (!menu.hidden) menu.querySelector("button").focus();
+  });
+  open.id = "addDevice";
+  open.setAttribute("aria-expanded", "false");
+  open.setAttribute("aria-controls", "addMenu");
+  const order = [...DEVICE_ORDER, ...rack.data.devices.filter((d) => !DEVICE_ORDER.includes(d))].filter((d) => rack.data.devices.includes(d));
+  for (const d of order) {
+    menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { menu.hidden = true; addDevice(d); }));
+  }
+  for (const kind of ["player", "speaker"]) {
+    if (rack.row.some((x) => x.kind === kind)) continue;
+    menu.appendChild(button(`the ${kind}`, `Add the ${kind}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
+  }
+  c.append(open, menu);
+  return c;
+}
+
+function drawDevice(s, host) {
+  s.panel = renderDevice(host, s.device, s.model, {
+    values: () => s.values,
+    outs: () => s.outValues,
+    set: (p, v) => setParam(s, p, v),
+    button: (ids, down) => press(s, ids, down),
+    touched: () => updateSlot(s),
+    hover: (key) => { if (rack.focus === s.slot) for (const tr of [...$("mapping").children, ...$("outputs").children]) tr.classList.toggle("hl", key !== null && tr.dataset.hkey === key); },
+  });
+  // the legend goes into the info section, shown for the focused device only
+  s.legend = host.querySelector("ul.legend");
+  if (s.legend) s.legend.remove();
+  s.svg = host.querySelector("svg.panel");
+}
+
+/** The player's or speaker's panel: its name, a symbol, its two meters (the speaker's: the master) and its jacks. */
+function drawModule(s, host) {
+  const M = MODULES[s.kind];
+  const svg = svgEl("svg", { viewBox: `0 0 ${M.w} ${M.h}`, class: "panel module", role: "group", "aria-label": M.title, "data-module": s.kind }, host);
+  svgEl("rect", { x: 0.25, y: 0.25, width: M.w - 0.5, height: M.h - 0.5, rx: 0.8, class: "mod-face" }, svg);
+  for (const [hx, hy] of [[7.5, 3], [7.5, M.h - 3]]) svgEl("circle", { cx: hx, cy: hy, r: 1.6, class: "hole" }, svg);
+  const t = svgEl("text", { x: M.w / 2, y: 14, "text-anchor": "middle", class: "mod-title" }, svg);
+  t.textContent = M.title.toUpperCase();
+  if (s.kind === "player") svgEl("path", { d: "M11,28 L21,34 L11,40 Z", class: "mod-sym" }, svg);
+  else for (const r of [2, 4.5, 7]) svgEl("circle", { cx: 15, cy: 34, r, class: "mod-sym" }, svg);
+  // the meters, -60..0 dBFS, bottom up
+  s.bars = [6, 17].map((x) => {
+    svgEl("rect", { x: x + 1, y: 50, width: 5, height: 40, class: "mod-meter-bg" }, svg);
+    return svgEl("rect", { x: x + 1, y: 90, width: 5, height: 0, class: "mod-meter" }, svg);
+  });
+  const ml = svgEl("text", { x: M.w / 2, y: 95, "text-anchor": "middle", class: "mod-label" }, svg);
+  ml.textContent = s.kind === "speaker" ? "MASTER" : "SOURCE";
+  for (const j of M.jacks) {
+    const g = svgEl("g", { class: "jack" + (M.dir === "out" ? " out" : "") }, svg);
+    svgEl("circle", { cx: j.x, cy: j.y, r: 3.1, class: "jack-nut" }, g);
+    svgEl("circle", { cx: j.x, cy: j.y, r: 1.7, class: "jack-hole" }, g);
+    svgEl("title", {}, g).textContent = `${M.title} ${j.name}`;
+    const l = svgEl("text", { x: j.x, y: j.y - 4.6, "text-anchor": "middle", class: "mod-label" }, svg);
+    l.textContent = j.name.toUpperCase();
+  }
+  s.svg = svg;
+}
+
+/** Focus device `s`: its header is highlighted, its legend and tables are shown (the others folded). */
+function setFocus(s) {
+  if (!s || s.kind !== "device") return;
+  rack.focus = s.slot;
+  for (const x of rack.row) {
+    if (!x.col) continue;
+    x.col.classList.toggle("focused", x.slot === s.slot);
+    const nb = x.col.querySelector(".head-name");
+    if (x.kind === "device" && nb) nb.setAttribute("aria-pressed", String(x.slot === s.slot));
+  }
+  drawInfo();
+}
+
+// ---------------------------------------------------------------- the focused device's tables
+
+function drawInfo() {
+  const s = slotOf(rack.focus);
+  $("info").hidden = !s;
+  const lb = $("legendBox");
+  lb.textContent = "";
+  if (!s) return;
+  const m = s.model, d = DEVICES[s.device];
+  if (s.legend) lb.appendChild(s.legend);
+  $("modelName").textContent = `${slotName(s)}: ${m.model}`;
+  $("modelDesc").textContent = m.description || "";
+  $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
+  const tb = $("mapping");
+  tb.textContent = "";
+  const map = m.devices[s.device];
+  for (const p of byId(m.parameters, (q) => q.id)) {
+    const c = map[p.name], tr = document.createElement("tr");
+    if (c.kind === "none") tr.className = "none";
+    for (const t of [p.name, paramName(p.id), c.text, ""]) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    valueControl(tr.lastChild, p, () => s.values[p.pid] ?? 0, (q, v) => setParam(s, q, v));
+    tr.title = p.does || "";
+    tr.dataset.pid = p.pid;
+    tr.dataset.hkey = `p${p.pid}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); s.panel.highlight(tr.dataset.hkey); };
+    tr.onpointerleave = () => { tr.classList.remove("hl"); s.panel.highlight(null); };
+    tb.appendChild(tr);
+  }
+  const off = m.parameters.filter((p) => map[p.name].kind === "none");
+  $("offNote").textContent = off.length
+    ? `Not on the ${s.device}: ${off.map((p) => `${p.name} (stays at ${format(p, defaultOf(p))})`).join(", ")}. On the device they keep their default; here the table's Value sets them too.`
+    : `Every parameter has a control on the ${s.device}.`;
+  const uq = m.parameters.filter((p) => (p.unquantized || []).includes(s.route));
+  $("routeNote").hidden = !uq.length;
+  $("routeNote").textContent = uq.length
+    ? `On the ${s.route === "gen" ? "Gen" : "Faust"} route, the menu${uq.length > 1 ? "s" : ""} ${uq.map((p) => p.name).join(" and ")} ${uq.length > 1 ? "are" : "is"} not quantized, as on a device (marked * in the table; docs/decisions.md D26, issue 0b92aa72).`
+    : "";
+  for (const tr of tb.children) if (uq.some((p) => p.pid === +tr.dataset.pid)) tr.classList.add("unquantized");
+  drawButtons(s);
+  drawOutputs(s);
+  updateInfo();
+}
+
+function drawButtons(s) {
+  const bs = s.model.buttons || [];
+  $("buttonsBox").hidden = !bs.length;
+  const tb = $("buttons");
+  tb.textContent = "";
+  for (const b of byId(bs, (x) => x.id)) {
+    const ctl = b.devices[s.device], tr = document.createElement("tr");
+    if (ctl.startsWith("none")) tr.className = "none";
+    for (const t of [b.name, idName(b.id), ctl, ""]) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    tr.dataset.index = bs.indexOf(b);
+    holdButton(tr.lastChild, b, (ids, down) => press(s, ids, down));
+    tb.appendChild(tr);
+  }
+  const and = (xs) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0]);
+  $("buttonsNote").textContent = bs.length ? `Hold a button's State to press it in the patch: ${and(bs.map((b) => `${b.name} ${DOES[b.kind] || "acts"}`))}.` : "";
+}
+
+function drawOutputs(s) {
+  const outs = s.model.outputs || [];
+  $("outputsBox").hidden = !outs.length;
+  const tb = $("outputs");
+  tb.textContent = "";
+  for (const o of byId(outs, (x) => x.id)) {
+    const jack = o.devices[s.device], tr = document.createElement("tr");
+    if (jack.startsWith("none")) tr.className = "none";
+    for (const t of [o.name, idName(o.id), jack, ""]) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }
+    tr.lastChild.className = "val";
+    tr.dataset.index = outs.indexOf(o);
+    tr.dataset.hkey = `o${outs.indexOf(o)}`;
+    tr.onpointerenter = () => { tr.classList.add("hl"); s.panel.highlight(tr.dataset.hkey); };
+    tr.onpointerleave = () => { tr.classList.remove("hl"); s.panel.highlight(null); };
+    tb.appendChild(tr);
+  }
+  const a = s.model.audio || {}, list = (k) => (a[k] || []).map((n) => `out ${n}`).join(" + ") || "nothing";
+  $("audioNote").textContent = outs.length ? `Audio out L plays the port's ${list("left")}, out R its ${list("right")}; the outputs above drive the device's CV and gate jacks.` : "";
+}
+
+/** The focused device's tables follow its values, buttons and outputs. */
+function updateInfo() {
+  const s = slotOf(rack.focus);
+  if (!s || s.kind !== "device") return;
+  for (const tr of $("mapping").children) {
+    const p = s.model.parameters.find((q) => q.pid === +tr.dataset.pid), v = s.values[p.pid] ?? 0, td = tr.lastChild;
+    td.textContent = format(p, v);
+    td.setAttribute("aria-valuenow", v.toFixed(4));
+    td.setAttribute("aria-valuetext", td.textContent);
+  }
+  const bs = s.model.buttons || [];
+  for (const tr of $("buttons").children) {
+    const b = bs[+tr.dataset.index], td = tr.lastChild, btn = td.firstChild;
+    if (!b || !btn) continue;
+    const on = ((s.buttons | s.held) & (1 << b.button)) !== 0;
+    btn.textContent = on ? "pressed" : "press";
+    btn.setAttribute("aria-pressed", String(on));
+    td.classList.toggle("lit", on);
+  }
+  const outs = s.model.outputs || [];
+  for (const tr of $("outputs").children) {
+    const o = outs[+tr.dataset.index], td = tr.lastChild;
+    if (!o) continue;
+    const on = o.button !== undefined ? (s.buttons & (1 << o.button)) !== 0 : null;
+    td.textContent = on === null ? (s.outValues[o.pid] ?? 0).toFixed(2) : on ? "on" : "off";
+    td.classList.toggle("lit", on === true || (on === null && (s.outValues[o.pid] ?? 0) > 0.5));
+  }
+}
+
+function updateSlot(s) {
+  if (!s.panel) return;
+  s.panel.update(s.values, s.buttons | s.held);
+  updateModArcs(s);
+  if (rack.focus === s.slot) updateInfo();
+}
+
+function setParam(s, p, v) {
+  if (s.panel) s.panel.leave(p);
+  s.values[p.pid] = v;
+  post({ type: "param", slot: s.slot, pid: p.pid, value: v });
+  updateSlot(s);
+}
+
+function press(s, ids, down) {
+  if (s.panel && down) s.panel.leave();
+  for (const id of ids) s.held = down ? s.held | (1 << id) : s.held & ~(1 << id);
+  post({ type: "button", slot: s.slot, ids, value: down });
+  updateSlot(s);
+}
+
+/** A device's patch menu or route switch: load the other build into the same slot (its cables kept where they still
+ * can be made, D120). */
+function changeModel(s, id, route) {
+  if (s.held) press(s, BITS.filter((n) => s.held & (1 << n)), false);
+  setModel(s, id, route);
+  const gone = validateSlot(s);
+  drawRow();
+  cablesChanged(gone.length ? `Removed ${gone.length > 1 ? `${gone.length} cables` : "a cable"} ${s.model.model} cannot keep: ${gone.join("; ")}.` : null);
+  load(s);
+}
+
+// ---------------------------------------------------------------- the jacks, the attenuators and the arcs
+
+/** After a draw: the slot's jacks become patch points (focusable, with a hit area of at least 24 CSS px). */
+function attachJacks(s) {
+  const svg = s.svg;
+  for (const r of Object.values(s.roles)) r.g = null;
+  const cs = s.kind === "device" ? DEVICES[s.device].controls.filter((c) => c.kind === "jack" || c.kind === "port") : MODULES[s.kind].jacks;
+  const gs = svg.querySelectorAll(":scope > g.jack, :scope > g.port");
+  cs.forEach((c, i) => {
+    const g = gs[i], r = c.id && s.roles[c.id];
+    if (!g || !r) return;
+    r.g = g;
+    g.dataset.jack = c.id;
+    g.dataset.slot = s.slot;
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.insertBefore(svgEl("circle", { cx: c.x, cy: c.y, r: 3.4, class: "jack-hit" }), g.firstChild);
+    const end = { build: s.slot, jack: c.id };
+    // a click must not focus the jack (issue 657db4c3); the keyboard reaches it with Tab
+    g.addEventListener("mousedown", (e) => e.preventDefault());
+    g.addEventListener("pointerdown", (e) => dragStart(e, s, c.id));
+    g.addEventListener("pointermove", dragMove);
+    g.addEventListener("pointerup", dragEnd);
+    g.addEventListener("pointercancel", dragCancel);
+    g.addEventListener("lostpointercapture", dragCancel);
+    g.addEventListener("pointerenter", () => { cab.hoverJack = end; });
+    g.addEventListener("pointerleave", () => { if (cab.hoverJack && sameEnd(cab.hoverJack, end)) cab.hoverJack = null; });
+    g.addEventListener("keydown", (e) => jackKey(e, s, c.id));
+  });
+  hitRadius(s);
+  if (s.kind === "device") { attachPots(s); attachModArcs(s); }
+  renderCables(s);
+}
+
+/** The Lich's and Modular's CV attenuators set their jacks' gains (D115, D121), keyed "<slot>:<jack>". */
+function attachPots(s) {
+  const d = DEVICES[s.device], gs = s.svg.querySelectorAll(":scope > g.pot"), cs = d.controls.filter((c) => c.kind === "pot");
+  cs.forEach((c, i) => {
+    const g = gs[i];
+    if (!g || !c.jack) return;
+    const jack = d.controls.find((x) => x.id === c.jack), what = `${jack ? jackName(jack) : c.jack} attenuator`;
+    g.classList.add("live");
+    g.dataset.jack = c.jack;
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "slider");
+    g.setAttribute("aria-label", `${what} on ${slotName(s)}`);
+    g.setAttribute("aria-valuemin", "0");
+    g.setAttribute("aria-valuemax", "1");
+    const R = c.r * 0.86, cap = g.querySelector(".knob-cap"), ptr = g.querySelector(".knob-ptr");
+    g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 1), class: "knob-track", "stroke-width": c.r * 0.2 }), cap);
+    const arc = g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 0), class: "knob-arc", "stroke-width": c.r * 0.2 }), cap);
+    const title = g.querySelector("title") || svgEl("title", {}, g);
+    const get = () => s.gains[c.jack] ?? 1;
+    const show = () => {
+      const v = get();
+      arc.setAttribute("d", arcPath(c.x, c.y, R, Math.max(v, 0.0001)));
+      ptr.setAttribute("transform", `rotate(${-135 + 270 * v} ${c.x} ${c.y})`);
+      g.setAttribute("aria-valuenow", v.toFixed(3));
+      g.setAttribute("aria-valuetext", `${Math.round(v * 100)} %`);
+      g.dataset.gain = v.toFixed(4);
+      title.textContent = `${what}: ${Math.round(v * 100)} % of its CV reaches its knob's parameter. Drag, scroll or arrow keys; double-click: fully open.`;
+    };
+    const set = (v) => { const x = clamp(v); if (x === get()) return; s.gains = { ...s.gains, [c.jack]: x }; show(); sendCables(); };
+    let y0 = 0, v0 = 0, on = false;
+    g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); focusOn(g); });
+    g.addEventListener("pointermove", (e) => { if (on) set(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 150)); });
+    for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => { on = false; });
+    g.addEventListener("wheel", (e) => { e.preventDefault(); set(get() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01)); }, { passive: false });
+    g.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 0.002 : 0.01;
+      const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
+        PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
+      if (to === undefined) return;
+      e.preventDefault();
+      set(to);
+    });
+    g.addEventListener("dblclick", (e) => { e.preventDefault(); set(1); });
+    show();
+  });
+}
+
+/** The second arc (D121): a modulated knob's or encoder's effective value, from the meter. */
+function attachModArcs(s) {
+  s.mods = [];
+  const d = DEVICES[s.device];
+  for (const kind of ["knob", "encoder"]) {
+    const gs = s.svg.querySelectorAll(`:scope > g.${kind}`), cs = d.controls.filter((c) => c.kind === kind);
+    cs.forEach((c, i) => {
+      const g = gs[i];
+      if (!g || !g.classList.contains("mapped") || c.slot === "R") return;
+      const R = c.r + 0.55;
+      const edge = svgEl("path", { d: "", class: "mod-edge" }, g), arc = svgEl("path", { d: "", class: "mod-arc" }, g);
+      const map = s.model.devices[s.device];
+      const param = kind === "knob" ? () => s.model.parameters.find((p) => map[p.name] && map[p.name].kind === "knob" && map[p.name].knob === c.slot) || null
+        : () => (s.panel ? s.panel.selection[c.slot] : null);
+      s.mods.push({ c, g, R, edge, arc, param });
+    });
+  }
+  updateModArcs(s);
+}
+
+function updateModArcs(s) {
+  if (!s.mods) return;
+  const map = s.model.devices[s.device], pids = new Set(), eff = s.effective || {};
+  for (const k of rack.cables) {
+    if (k.to.build !== s.slot) continue;
+    const r = s.roles[k.to.jack];
+    if (!r || r.signal !== "cv") continue;
+    const via = Object.entries(r.c.via || {});
+    const p = via.length && s.model.parameters.find((q) => map[q.name] && map[q.name].kind !== "none" && via.every(([n, x]) => map[q.name][n] === x));
+    if (p) pids.add(p.pid);
+  }
+  for (const m of s.mods) {
+    const p = m.param(), v = p && pids.has(p.pid) ? eff[p.pid] : undefined;
+    const on = v !== undefined && Number.isFinite(v);
+    const dd = on ? arcPath(m.c.x, m.c.y, m.R, Math.max(0.0001, Math.min(1, v))) : "";
+    m.arc.setAttribute("d", dd); m.edge.setAttribute("d", dd);
+    m.g.classList.toggle("modulated", on);
+    if (on) m.g.dataset.effective = v.toFixed(4); else delete m.g.dataset.effective;
+  }
+}
+
+/** A panel's jacks' hit radius (mm): at least 12 CSS px (24 across, WCAG 2.2 2.5.8), at least the socket's nut. */
+function hitRadius(s) {
+  if (!s.svg) return 3.4;
+  const w = s.svg.getBoundingClientRect().width, mmw = panelSize(s).w;
+  const r = w > 0 ? Math.min(6, Math.max(3.4, 12.5 / (w / mmw))) : 3.4;
+  for (const h of s.svg.querySelectorAll("circle.jack-hit")) h.setAttribute("r", r.toFixed(2));
+  s.hit = r;
+  return r;
+}
+
+// ---------------------------------------------------------------- patching on the panels (D119)
+
+function svgPoint(s, e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.svg.getScreenCTM().inverse());
+  return { x: p.x, y: p.y };
+}
+
+/** The nearest jack of panel `s` within its hit radius of `pt` that `ok` accepts, or null. */
+function jackAt(s, pt, ok = () => true) {
+  let best = null, bd = Infinity;
+  for (const r of Object.values(s.roles)) {
+    if (!r.g) continue;
+    const dd = Math.hypot(r.c.x - pt.x, r.c.y - pt.y);
+    if (dd <= (s.hit || 3.4) && dd < bd && ok(r.id)) { best = r.id; bd = dd; }
+  }
+  return best;
+}
+
+/** While a cable is held from end `fixed`: the jacks of every panel it can go to light up, the others dim. */
+function markTargets(fixed, skip = -1) {
+  for (const s of rack.row) {
+    if (!s.svg) continue;
+    s.svg.classList.toggle("patching", fixed !== null);
+    for (const r of Object.values(s.roles)) {
+      if (!r.g) continue;
+      const here = { build: s.slot, jack: r.id }, me = fixed !== null && sameEnd(here, fixed);
+      const can = fixed !== null && !me && !cableBetween(fixed, here, skip).why;
+      r.g.classList.toggle("can", can);
+      r.g.classList.toggle("cannot", fixed !== null && !can && !me);
+      r.g.classList.toggle("picked", me);
+    }
+  }
+}
+
+function dragStart(e, s, id) {
+  if (e.button !== 0 || cab.drag || !patchable(s.roles[id])) return;
+  e.preventDefault();
+  try { s.roles[id].g.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic event has no pointer to capture */ }
+  const here = { build: s.slot, jack: id }, at = cablesAt(here);
+  // a patched jack: its (last) cable's plug comes off, to move or remove it; with Ctrl or Cmd a new cable instead
+  const index = at.length && !(e.ctrlKey || e.metaKey) ? at[at.length - 1] : -1;
+  const k = rack.cables[index];
+  const fixed = index < 0 ? here : sameEnd(k.from, here) ? k.to : k.from;
+  cab.drag = { s, index, fixed, origin: id, pointer: e.pointerId, touch: e.pointerType === "touch", x0: e.clientX, y0: e.clientY,
+    at: svgPoint(s, e), target: null, moved: false };
+  markTargets(fixed, index);
+}
+
+function dragMove(e) {
+  const dr = cab.drag;
+  if (!dr || e.pointerId !== dr.pointer) return;
+  if (Math.hypot(e.clientX - dr.x0, e.clientY - dr.y0) > 4) dr.moved = true;
+  if (!dr.moved) return;
+  dr.at = svgPoint(dr.s, e);
+  dr.target = jackAt(dr.s, dr.at, (j) => j === dr.origin || !cableBetween(dr.fixed, { build: dr.s.slot, jack: j }, dr.index).why);
+  for (const r of Object.values(dr.s.roles)) if (r.g) r.g.classList.toggle("target", r.id === dr.target);
+  renderCables(dr.s);
+}
+
+function dragEnd(e) {
+  const dr = cab.drag;
+  if (!dr || e.pointerId !== dr.pointer) return;
+  dragMove(e);
+  cab.drag = null;
+  markTargets(null);
+  for (const r of Object.values(dr.s.roles)) if (r.g) r.g.classList.remove("target");
+  if (!dr.moved) {
+    // a click or a tap: with a jack picked up, it patches to this one; a tap picks up (tap-tap, touch)
+    renderCables(dr.s);
+    if (cab.pick || dr.touch) pickJack(dr.s, dr.origin);
+    return;
+  }
+  const t = dr.target === null ? null : { build: dr.s.slot, jack: dr.target };
+  if (dr.index < 0) {
+    if (t && dr.target !== dr.origin) addCable(cableBetween(dr.fixed, t));
+    else { renderCables(dr.s); announce("No cable: dropped on no jack it can go to."); }
+  } else if (dr.target === dr.origin) {
+    renderCables(dr.s);
+  } else if (t) {
+    const k = rack.cables[dr.index], r = cableBetween(dr.fixed, t, dr.index);
+    const keep = { from: sameEnd(r.from, k.from) ? k.from : r.from, to: sameEnd(r.to, k.to) ? k.to : r.to };
+    const n = withCh(keep, dr.index);
+    k.from = n.from; k.to = n.to;
+    cablesChanged(`Moved the cable: ${cableText(k)}.`);
+  } else {
+    removeCables([dr.index]);
+  }
+}
+
+function dragCancel(e) {
+  const dr = cab.drag;
+  if (!dr || (e && e.pointerId !== dr.pointer)) return;
+  cab.drag = null;
+  markTargets(cab.pick);
+  renderCables(dr.s);
+}
+
+/** Enter on a jack, or a tap: pick it up; on a second jack (of any panel), patch the two; on the same, put it back. */
+function pickJack(s, id) {
+  const r = s.roles[id], here = { build: s.slot, jack: id };
+  if (!cab.pick) {
+    if (!patchable(r)) { announce(`${r ? r.name : id}: not patchable.`); return; }
+    cab.pick = here;
+    markTargets(here);
+    const kind = r.signal === "cv" ? "CV" : r.signal === "gate" ? "gate" : "audio";
+    announce(`Picked up ${endText(here)} (${kind} ${r.dir}): Enter on a lit jack patches a cable to it, Escape puts it back.`);
+    return;
+  }
+  const from = cab.pick;
+  if (sameEnd(from, here)) { cancelPick(); return; }
+  const c = cableBetween(from, here);
+  if (c.why) { announce(`${endText(from)} cannot go to ${endText(here)}: ${c.why}.`); return; }
+  cab.pick = null;
+  markTargets(null);
+  addCable(c);
+}
+
+function cancelPick() {
+  if (!cab.pick) return;
+  const p = cab.pick;
+  cab.pick = null;
+  markTargets(null);
+  announce(`Put ${endText(p)} back: no cable.`);
+}
+
+function jackKey(e, s, id) {
+  const here = { build: s.slot, jack: id };
+  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pickJack(s, id); }
+  else if (e.key === "Delete" || e.key === "Backspace") {
+    e.preventDefault(); e.stopPropagation();
+    const at = cablesAt(here);
+    if (at.length) removeCables(at); else announce(`${endText(here)} has no cable.`);
+  } else if (e.key === "Escape") { e.stopPropagation(); cancelPick(); }
+  else if (keyOf(e).startsWith("Arrow")) {
+    // the arrow keys move to the nearest jack that way, on the panel
+    e.preventDefault();
+    const at = s.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[keyOf(e)];
+    let best = null, bd = Infinity;
+    for (const r of Object.values(s.roles)) {
+      if (!r.g || r.id === id) continue;
+      const vx = r.c.x - at.x, vy = r.c.y - at.y, along = vx * dx + vy * dy, across = Math.abs(vx * dy - vy * dx);
+      if (along <= 0.5) continue;
+      const score = along + 2 * across;
+      if (score < bd) { bd = score; best = r; }
+    }
+    if (best) best.g.focus();
+  }
+}
+
+/**
+ * Panel `s`'s cable layer: the cables within the panel as wires (D118), and a plug on each of its patched jacks; a
+ * cable between two panels shows as its plugs (its wire across the panels is task R4's; the cable table lists it).
+ */
+function renderCables(s) {
+  const svg = s.svg;
+  if (!svg) return;
+  const h = panelSize(s).h;
+  const old = svg.querySelector(":scope > g.cable-layer");
+  if (old) old.remove();
+  const layer = svgEl("g", { class: `cable-layer${cab.hidden ? " hidden" : ""}`, "aria-hidden": "true" }, svg);
+  layer.style.setProperty("--cable-opacity", cab.opacity);
+  const dr = cab.drag && cab.drag.moved && cab.drag.s === s ? cab.drag : null;
+  rack.cables.forEach((k, i) => {
+    const a = k.from.build === s.slot ? s.roles[k.from.jack] : null, z = k.to.build === s.slot ? s.roles[k.to.jack] : null;
+    if ((!a && !z) || (dr && dr.index === i)) return;
+    const sig = (a || z).signal;
+    const g = svgEl("g", { class: `cable ${sig}${i === cab.hoverCable ? " hover" : ""}${a && z ? "" : " across"}`, "data-index": i }, layer);
+    const col = PALETTE[k.color % PALETTE.length][0];
+    if (a && z) {
+      const p = cablePath(a.c.x, a.c.y, z.c.x, z.c.y, h);
+      svgEl("path", { d: p, class: "cable-edge" }, g);
+      svgEl("path", { d: p, class: "cable-wire", stroke: col }, g);
+      svgEl("path", { d: p, class: "cable-hit" }, g);
+    }
+    for (const r of [a, z]) if (r) plug(g, r.c.x, r.c.y, sig, col);
+    g.addEventListener("pointerenter", () => hoverCable(i, true));
+    g.addEventListener("pointerleave", () => hoverCable(i, false));
+    g.addEventListener("pointerdown", (e) => { const j = jackAt(s, svgPoint(s, e)); if (j) { e.stopPropagation(); dragStart(e, s, j); } });
+  });
+  // the cable being dragged: from its fixed end (or, when that is on another panel, the jack it left) to the pointer
+  if (dr) {
+    const f = dr.fixed.build === s.slot ? s.roles[dr.fixed.jack] : s.roles[dr.origin], to = dr.target ? s.roles[dr.target].c : dr.at;
+    const color = dr.index >= 0 ? rack.cables[dr.index].color : rack.nextColor % PALETTE.length;
+    const g = svgEl("g", { class: `cable ${f.signal} dragging` }, layer);
+    const col = PALETTE[color % PALETTE.length][0], p = cablePath(f.c.x, f.c.y, to.x, to.y, h);
+    svgEl("path", { d: p, class: "cable-edge" }, g);
+    svgEl("path", { d: p, class: "cable-wire", stroke: col }, g);
+    if (dr.fixed.build === s.slot) plug(g, f.c.x, f.c.y, f.signal, col);
+    plug(g, to.x, to.y, f.signal, col);
+  }
+  const top = layer.querySelector(".cable.hover");
+  if (top) layer.appendChild(top);
+  for (const r of Object.values(s.roles)) {
+    if (!r.g) continue;
+    const at = cablesAt({ build: s.slot, jack: r.id });
+    r.g.classList.toggle("patched", at.length > 0);
+    const kind = r.signal === "cv" ? "CV" : r.signal === "gate" ? "gate" : r.signal === "midi" ? "MIDI" : "audio";
+    r.g.setAttribute("aria-label", `${r.name} on ${slotName(s)}, ${kind} ${r.dir === "io" ? "in/out" : r.dir}` + (at.length
+      ? `, patched: ${at.map((i) => cableText(rack.cables[i])).join(", ")}` : patchable(r) ? "" : ", not patchable"));
+  }
+}
+
+function hoverCable(i, on) {
+  if (on) cab.hoverCable = i; else if (cab.hoverCable === i) cab.hoverCable = -1;
+  for (const s of rack.row) {
+    const layer = s.svg && s.svg.querySelector(":scope > g.cable-layer");
+    if (!layer) continue;
+    for (const g of layer.querySelectorAll(".cable[data-index]")) g.classList.toggle("hover", +g.dataset.index === cab.hoverCable);
+    const top = layer.querySelector(".cable.hover");
+    if (top) layer.appendChild(top);
+  }
+  for (const tr of $("cables").children) tr.classList.toggle("hl", +tr.dataset.index === cab.hoverCable);
+}
+
+function setCableView(opacity, hidden) {
+  cab.opacity = opacity; cab.hidden = hidden;
+  $("cableHide").setAttribute("aria-pressed", String(hidden));
+  $("cableHide").textContent = hidden ? "Show cables (H)" : "Hide cables (H)";
+  for (const s of rack.row) {
+    const layer = s.svg && s.svg.querySelector(":scope > g.cable-layer");
+    if (layer) { layer.classList.toggle("hidden", hidden); layer.style.setProperty("--cable-opacity", opacity); }
+  }
+}
+
+/** The cable table: every cable of the row, from and to ("jack on device"), its level, colour and a remove button. */
+function drawCableTable() {
+  const tb = $("cables");
+  tb.textContent = "";
+  rack.cables.forEach((k, i) => {
+    const tr = document.createElement("tr");
+    tr.dataset.index = i;
+    const text = cableText(k);
+    tr.title = text;
+    for (const t of [endText(k.from), endText(k.to), ""]) { const td = document.createElement("td"); td.textContent = t; tr.appendChild(td); }
+    tr.lastChild.className = "val level";
+    const [col, cname] = PALETTE[k.color % PALETTE.length];
+    const ctd = document.createElement("td"), cb = document.createElement("button");
+    cb.type = "button"; cb.className = "swatch"; cb.style.setProperty("--swatch", col);
+    cb.textContent = cname;
+    cb.setAttribute("aria-label", `Colour of ${text}: ${cname}; change it`);
+    cb.title = "the cable's colour: click for the next (or point at the cable and press C)";
+    cb.onclick = () => recolor(i);
+    ctd.appendChild(cb);
+    const rtd = document.createElement("td"), rb = document.createElement("button");
+    rb.type = "button"; rb.className = "remove"; rb.textContent = "remove";
+    rb.setAttribute("aria-label", `Remove ${text}`);
+    rb.onclick = () => removeCables([i]);
+    rtd.appendChild(rb);
+    tr.append(ctd, rtd);
+    tr.onpointerenter = () => hoverCable(i, true);
+    tr.onpointerleave = () => hoverCable(i, false);
+    tb.appendChild(tr);
+  });
+  $("cablesEmpty").hidden = rack.cables.length > 0;
+  updateCableLevels();
+}
+
+function recolor(i) {
+  const k = rack.cables[i];
+  if (!k) return;
+  k.color = (k.color + 1) % PALETTE.length;
+  cablesChanged(`${cableText(k)}: ${PALETTE[k.color][1]}.`);
+}
+
+const dbfs = (x) => (x > 0 ? 20 * Math.log10(x) : -Infinity);
+
+/** The table's Level: a CV or gate cable's volts from the meter; an audio cable's source peak (dBFS); "-" stopped. */
+function updateCableLevels() {
+  const volts = {};
+  for (const k of (rack.meter && rack.meter.cables) || []) volts[`${k.from}>${k.to}`] = k.volts;
+  for (const tr of $("cables").children) {
+    const k = rack.cables[+tr.dataset.index], td = tr.querySelector("td.level");
+    if (!k || !td) continue;
+    if (!rack.playing || !rack.meter) { td.textContent = "-"; continue; }
+    const r = roleOf(k.from), src = slotOf(k.from.build);
+    if (r && r.signal === "audio") {
+      const db = src ? dbfs(src.peak[endCh(k.from) ?? 0] || 0) : -Infinity;
+      td.textContent = db > -99 ? `${db.toFixed(1)} dB` : "silent";
+    } else {
+      const v = volts[`${k.from.build}:${k.from.jack}>${k.to.build}:${k.to.jack}`];
+      td.textContent = v === undefined ? "-" : `${v.toFixed(2)} V`;
+    }
+  }
+}
+
+// the keys over the whole page: Escape puts a picked-up jack back; Delete or Backspace removes the pointed-at cable
+// (or the pointed-at jack's cables); C changes the pointed-at cable's colour; H hides or shows the cables
+document.addEventListener("keydown", (e) => {
+  const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
+  if (e.key === "Escape") { if (cab.drag) dragCancel(null); cancelPick(); return; }
+  if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Delete" || e.key === "Backspace") {
+    if (cab.hoverCable >= 0) { e.preventDefault(); removeCables([cab.hoverCable]); }
+    else if (cab.hoverJack && cablesAt(cab.hoverJack).length) { e.preventDefault(); removeCables(cablesAt(cab.hoverJack)); }
+  } else if ((e.key === "c" || e.key === "C") && cab.hoverCable >= 0) recolor(cab.hoverCable);
+  else if (e.key === "h" || e.key === "H") setCableView(cab.opacity, !cab.hidden);
+});
+
+// ---------------------------------------------------------------- audio
+
+function post(m) { if (rack.node) rack.node.port.postMessage(m); }
+
+/** The `cables` message: the whole list, with each device's jacks (patching.js buildSpec) by slot; the stereo ends
+ * with their channels (D133). */
+function sendCables() {
+  if (!rack.node) return;
+  const builds = {}, gains = {};
+  for (const s of devicesIn()) {
+    builds[s.slot] = buildSpec(s.device, s.model);
+    for (const [j, g] of Object.entries(s.gains)) gains[`${s.slot}:${j}`] = g;
+  }
+  post({ type: "cables", id: ++rack.msgId, builds, gains,
+    cables: rack.cables.map((k) => ({ from: { ...k.from }, to: { ...k.to }, uid: k.uid })) });
+}
+
+/** Load slot `s` into the worklet: a module at once, a device's build fetched first. */
+async function load(s) {
+  if (!rack.node || s.removed) return;
+  const id = ++rack.msgId;
+  s.loadId = id;
+  s.loaded = null;
+  if (s.kind !== "device") {
+    post({ type: "load", id, slot: s.slot, module: s.kind });
+    post({ type: "order", id: ++rack.msgId, slots: rack.row.map((x) => x.slot) });
+    return;
+  }
+  const m = s.model, route = s.route;
+  status(`loading ${m.model} (${route}) on ${theName(s)}...`);
+  try {
+    const code = await (await fetch(m.files[route])).text();
+    if (id !== s.loadId || s.removed) return;
+    post({ type: "load", id, slot: s.slot, code, values: s.values });
+    // a new slot joins the end of the worklet's order: tell it the row's
+    post({ type: "order", id: ++rack.msgId, slots: rack.row.map((x) => x.slot) });
+  } catch (err) {
+    status(`could not fetch ${m.model}: ${err.message || err}`, true);
+  }
+}
+
+function message(m) {
+  if (m.type === "ready") {
+    const s = slotOf(m.slot);
+    if (!s || m.id !== s.loadId) return;
+    s.loaded = s.kind === "device" ? { model: s.model.model, route: s.route, name: m.name, names: m.names, values: m.values, ms: m.ms } : { module: m.module };
+    if (s.kind === "device") status(`${theName(s)}: ${s.model.model}, the ${s.route === "gen" ? "Gen" : "Faust"} route, loaded in ${Math.round(m.ms)} ms`);
+    // a new build starts without cables: patch the list in again
+    sendCables();
+  } else if (m.type === "cables") {
+    rack.cablesAnswer = { id: m.id, cables: m.cables, dropped: m.dropped, run: m.run };
+    // the stereo ends' channels as the worklet gave them (D133): sent back with every list
+    for (const c of m.cables || []) {
+      const k = rack.cables.find((x) => x.uid === c.uid);
+      if (!k) continue;
+      for (const side of ["from", "to"]) if (c[side] && (c[side].ch === 0 || c[side].ch === 1) && stereo(roleOf(k[side]))) k[side].ch = c[side].ch;
+    }
+  } else if (m.type === "order") {
+    rack.order = { id: m.id, slots: m.slots, run: m.run };
+  } else if (m.type === "error") {
+    const s = slotOf(m.slot);
+    status(`could not load ${s && s.kind === "device" ? `${s.model.model} on ${theName(s)}` : "a slot"}: ${m.message}`, true);
+  } else if (m.type === "meter") {
+    if (!rack.playing) return;
+    rack.meter = m;
+    for (const [id, x] of Object.entries(m.slots || {})) {
+      const s = slotOf(+id);
+      if (!s) continue;
+      s.peak = x.peak || [0, 0];
+      if (x.kind !== "build" || s.kind !== "device") continue;
+      const changed = x.buttons !== s.buttons;
+      s.buttons = x.buttons; s.outValues = x.values || {}; s.effective = x.effective || {};
+      if (changed) updateSlot(s);
+      updateModArcs(s);
+      if (s.panel) s.panel.live(s.buttons | s.held);
+    }
+    showMeters(m.peak);
+    updateCableLevels();
+    updateInfo();
+  }
+}
+
+/** The meters: every slot's peaks on its header; the master's on the speaker's panel. */
+function showMeters(master) {
+  const w = (x) => Math.max(0, Math.min(100, (dbfs(x) + 60) / 60 * 100)) || 0;
+  for (const s of rack.row) {
+    (s.meters || []).forEach((el, c) => { el.style.width = `${w(s.peak[c] || 0).toFixed(1)}%`; });
+    if (s.bars) {
+      const pk = s.kind === "speaker" ? master : s.peak;
+      s.bars.forEach((b, c) => { const hh = 40 * w(pk[c] || 0) / 100; b.setAttribute("y", (90 - hh).toFixed(2)); b.setAttribute("height", hh.toFixed(2)); });
+    }
+  }
+}
+
+async function start() {
+  try {
+    if (!rack.ctx) {
+      rack.ctx = new AudioContext({ sampleRate: 48000, latencyHint: "interactive" });
+      await rack.ctx.audioWorklet.addModule("owl-worklet.js");
+      rack.node = new AudioWorkletNode(rack.ctx, "owl-processor", { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] });
+      rack.node.connect(rack.ctx.destination);
+      rack.node.port.onmessage = (e) => message(e.data);
+      rack.fileEl = rack.fileEl || new Audio();
+      rack.fileEl.loop = true;
+      post({ type: "gain", db: rack.gain });
+      // the modules first (at once), then the builds, in the row's order
+      for (const s of rack.row) if (s.kind !== "device") load(s);
+      post({ type: "order", id: ++rack.msgId, slots: rack.row.map((s) => s.slot) });
+      sendCables();
+      await Promise.all(devicesIn().map((s) => load(s)));
+      post({ type: "order", id: ++rack.msgId, slots: rack.row.map((s) => s.slot) });
+      setSource(rack.source);
+    }
+    await rack.ctx.resume();
+    rack.playing = true;
+    if (rack.source === "file" && rack.fileEl.src) rack.fileEl.play();
+    $("play").textContent = "Stop";
+    $("play").classList.add("on");
+  } catch (err) {
+    status(`audio could not start: ${err.message || err}`, true);
+  }
+}
+
+async function stop() {
+  if (rack.ctx) await rack.ctx.suspend();
+  if (rack.fileEl) rack.fileEl.pause();
+  rack.playing = false;
+  $("play").textContent = "Play";
+  $("play").classList.remove("on");
+  // stopped (issue 5e61da43): the meters at zero, the outputs at 0 or off, the cables' Level "-"
+  for (const s of rack.row) {
+    s.peak = [0, 0];
+    if (s.kind !== "device") continue;
+    s.buttons = 0; s.outValues = {}; s.effective = {};
+    if (s.panel) s.panel.live(s.held);
+    updateSlot(s);
+  }
+  showMeters([0, 0]);
+  updateCableLevels();
+}
+
+async function setSource(kind) {
+  rack.source = kind;
+  if (!rack.ctx) return;
+  if (rack.inputNode) { try { rack.inputNode.disconnect(rack.node); } catch (e) { /* not connected */ } rack.inputNode = null; }
+  if (rack.fileEl) rack.fileEl.pause();
+  if (kind === "mic") {
+    try {
+      if (!rack.mic) {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        rack.mic = rack.ctx.createMediaStreamSource(stream);
+      }
+      rack.inputNode = rack.mic;
+    } catch (err) {
+      status(`no microphone: ${err.message || err}`, true);
+      return;
+    }
+  } else if (kind === "file") {
+    if (!rack.fileEl.src) { $("file").click(); return; }
+    rack.fileNode = rack.fileNode || rack.ctx.createMediaElementSource(rack.fileEl);
+    rack.inputNode = rack.fileNode;
+    if (rack.playing) rack.fileEl.play();
+  }
+  if (rack.inputNode) rack.inputNode.connect(rack.node);
+  post({ type: "source", kind: rack.inputNode ? "input" : kind });
+}
+
+function status(text, bad = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("bad", bad);
+}
+
+// ---------------------------------------------------------------- start
+
+async function main() {
+  if (location.protocol === "file:") {
+    status("This page must be served over http (the AudioWorklet and the patches are fetched): run `python3 -m http.server --bind 127.0.0.1 8770` in web/ and open http://127.0.0.1:8770/rack.html.", true);
+  }
+  rack.data = await (await fetch("data/models.json")).json();
+  // a new rack (D141): the player, one device (the one-device page's first, the Witch, on the first model) and the
+  // speaker, patched player -> device -> speaker
+  const player = newModule("player");
+  const first = DEVICE_ORDER.find((d) => rack.data.devices.includes(d)) || rack.data.devices[0];
+  const dev = newDevice(first, rack.data.models[0].model);
+  const speaker = newModule("speaker");
+  rack.row = [player, dev, speaker];
+  rack.focus = dev.slot;
+  for (const [a, b] of [[player, dev], [dev, speaker]]) {
+    const outs = audioEnds(a, "out"), ins = audioEnds(b, "in");
+    outs.forEach((o, i) => { if (ins[i]) addCable({ from: o, to: ins[i] }, false); });
+  }
+  $("play").onclick = () => (rack.playing ? stop() : start());
+  $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);
+  $("cableHide").onclick = () => setCableView(cab.opacity, !cab.hidden);
+  $("file").onchange = () => {
+    const f = $("file").files[0];
+    if (!f) return;
+    rack.fileEl = rack.fileEl || new Audio();
+    rack.fileEl.src = URL.createObjectURL(f);
+    if ($("source")) $("source").value = "file";
+    setSource("file");
+  };
+  let pending = 0;
+  window.addEventListener("resize", () => {
+    cancelAnimationFrame(pending);
+    pending = requestAnimationFrame(() => {
+      const k = fitScale();
+      for (const s of rack.row) if (s.col) { s.col.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`); hitRadius(s); }
+    });
+  });
+  rowChanged();
+  // for tests and the console
+  rack.api = { addDevice, addModule, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
+    setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,
+    setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); } };
+  window.owlRack = rack;
+}
+
+main().catch((err) => status(`could not start the page: ${err.message || err}`, true));

@@ -52,9 +52,16 @@ export function jackRoles(device, model) {
   for (const c of d.controls) {
     if (!c.id || !c.signal) continue;
     const dir = c.dir === "io" && c.signal === "cv" ? ((c.outs || []).some((n) => routed.has(n)) ? "out" : "in") : c.dir;
-    roles[c.id] = { c, id: c.id, signal: c.signal, dir, ch: c.ch, name: jackName(c), g: null };
+    roles[c.id] = { c, id: c.id, signal: c.signal, dir, ch: c.signal === "audio" ? audioChannel(c) : undefined, name: jackName(c), g: null };
   }
   return roles;
+}
+
+/** An audio jack's channel, as the worklet reads it: its `ch` (0, 1 or "LR"), else from its id ("inL" 0, "outR" 1,
+ * "in" a stereo jack, D133). */
+export function audioChannel(c) {
+  if (c.ch === 0 || c.ch === 1 || c.ch === "LR") return c.ch;
+  return /L$/.test(c.id) ? 0 : /R$/.test(c.id) ? 1 : "LR";
 }
 
 /** What the worklet needs to resolve a build's jacks (the `cables` message's `builds` entry): the device's jacks and
