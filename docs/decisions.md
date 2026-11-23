@@ -1513,3 +1513,83 @@ weights the heavy builds, whose times are the least noisy. The table is regenera
 a build of the page is missing from it or one it has is not on the page. The machine, node version and date are
 at the top of the file; the ratio makes the machine that wrote it unimportant, so the table is not rewritten per
 machine.
+
+## D141. The rack page is a page of its own; a new rack is the player, the Witch and the speaker, patched in a chain (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3, backlog 6672c95a); provisional; ESC10 and docs/patching-multi.md
+section 1. `web/rack.html` with its own script `web/rack.js` and style `web/rack.css`, linked from `index.html`
+(its intro) and linking back; `index.html` and its links are unchanged. What both pages need is in
+`web/patching.js`, factored out of `app.js` unchanged (a model as a route plays it, the defaults, a device's jacks
+and their channels, the `cables` message's build entry, the cable palette, curve and plugs, the tables' Value and
+State cells): all 250 one-device views pass after it. A new rack is the player, the one-device page's first device
+(the Witch, D129) on the first model of the menu on its chosen route, and the speaker, patched player -> device ->
+speaker, a cable per channel (on the Witch's stereo jacks, two). The page assigns slot ids from 0 in the order it
+creates slots and never reuses one while it is open; the player and the speaker stay at the row's ends (their
+"move" buttons are left out, a device moves only among the devices). The row is drawn at one scale, Fit (the row,
+the gaps and the Add column fit the page's width, the panels 80% of the window's height, at most 5.6 CSS px per
+mm), bottom-aligned with 4 mm gaps; zoom is task R4's. Nothing is loaded into the worklet until Play; the page
+then loads the modules, the builds and sends the row's order and the cables, and sends the order again after each
+load (a new slot joins the end of the worklet's order, D126).
+
+## D142. Adding a device moves the speaker's cables to it; the row holds four devices; the modules can be added back (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; ESC10. "+ Add device" opens a menu of the devices in the
+one-device page's order (Witch, OWL Modular, Lich, Genius, Magus; issue bde5fcd9); the new device goes after the
+last device (before the speaker), on the last model chosen in any patch menu (else the first) on its chosen
+route, and becomes the focused device. The audio cables into the speaker from the previous device (the last one,
+else the player) move to the new device's ins, each to the input of its speaker channel (In L to In L, the
+Witch's In on that channel), keeping their source's channel; the new device's outs feed the speaker. A fifth
+device is refused with a message naming the limit ("The row is full: at most 4 devices"), the row unchanged. The
+player and the speaker are removed like a device; while one is missing the Add menu offers it back, the player at
+the left end feeding the first device, the speaker at the right end fed by the last.
+
+## D143. Removing a device joins its audio neighbours again (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; the spec's open choice (docs/patching-multi.md, Default
+cables). Removing a device unloads its build (the others keep playing) and removes every cable at it, with a
+notice naming each (as D120's); then every audio cable that came into it is joined to every audio cable that left
+it on the same channel (the input's channel, the output's), as one cable from the first's source to the second's
+destination, where that cable can be made (D145). So removing an effect from a chain keeps the chain playing, as
+pulling a module out of a patched chain and bridging it would; the notice names the joined cables ("Joined in its
+place: ..."). CV and gate cables are not joined: a modulation through a device does not mean the same without it.
+
+## D144. A device's name is its device's, numbered by its kind when the row has several; cables are named per device (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional. The header, the labels ("Move Lich 2 left", "Remove Lich
+2", "Patch on Lich 2"), the cable table and the notices name a device by its device's title, followed by its
+number among the row's devices of that kind (from 1, left to right) only when the row has more than one ("Lich 1",
+"Lich 2"); the numbers follow a reorder. A cable is "jack on the device to jack on the device" ("Out L on the
+Lich to In L on the Genius"), a stereo end with its channel ("Out L/R (R) on the Witch"); an audio cable's Level
+in the table is its source channel's peak (dBFS) from the meter, a CV or gate cable's its volts.
+
+## D145. Every stereo end carries its channel; the page refuses what the worklet would drop (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; D133 and the Curator's cycle 26 note. A cable's end on a
+stereo jack (the Witch's In and Out) is given a channel when the page makes it: the one asked for (a moved cable
+keeps its own, a joined one its old ends'), else the first channel free at that jack; the page sends it with every
+`cables` message and takes back the channel of each kept cable from the worklet's answer (matched by a page id,
+`uid`, which the worklet returns untouched), so removing the left cable never moves the right one to the left
+(checked in webtest). The page refuses, with the reason, a cable the worklet would drop: a stereo end whose
+channel already has a cable, or a third cable at a stereo jack. So the Witch's Out feeds at most one input per
+channel (two in all); an output into several inputs needs a mono out.
+
+## D146. Cables between panels are plugs and table rows until R4; drags stay within a panel, pick-up crosses panels (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; the task's choice (docs/patching-multi.md, Cables across
+panels, is R4's). Each panel keeps D118's cable layer in its own SVG: a cable with both ends on the panel is drawn
+as a wire, a cable to another panel as its plug on the jack (with the cable's colour) and its row in the cable
+table, which lists every cable of the row. A drag (D119) connects, moves and removes cables within one panel; its
+fixed end may be on another panel (a plug pulled off a jack of a cable between panels), then the dragged wire is
+drawn from the jack it left. Pick-up and put-down (Enter, a tap) work across panels already: the compatible jacks
+light on every panel, Tab goes across, and Enter on a jack of another panel patches the cable.
+
+## D147. The focused device shows its legend and tables; the others stay live (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; docs/patching-multi.md, The focused device. One device
+is focused: a new rack's, the one just added, else the one whose name button was pressed or any of whose
+controls took a press or the focus (the next one in the row when it is removed). Its header is highlighted
+(`aria-pressed` on its name button), and the info section under the cable table shows its legend (the one
+`devices.js` draws under a panel, moved there), its description, its parameter, button and output tables and its
+notes. The other panels stay live (knobs, encoders, buttons, cables, LEDs); only their tables are folded. Each
+header shows its slot's peaks (a build's outs, the player's outs, the speaker's ins) and the speaker's panel the
+master's, from the meter.
