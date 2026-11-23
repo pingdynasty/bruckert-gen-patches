@@ -44,10 +44,10 @@ export function jackName(c) {
 
 /**
  * The jacks of `device` for `model`, by id: their control, signal, channel and direction (a Magus port's from the
- * model's outputs, as the worklet resolves it, D114).
+ * model's outputs, as the worklet resolves it, D114). `devices`: the table to read (devices.js's by default).
  */
-export function jackRoles(device, model) {
-  const d = DEVICES[device], roles = {};
+export function jackRoles(device, model, devices = DEVICES) {
+  const d = devices[device], roles = {};
   const routed = new Set((model.outputs || []).map((o) => o.devices[device]));
   for (const c of d.controls) {
     if (!c.id || !c.signal) continue;
