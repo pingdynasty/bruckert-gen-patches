@@ -1346,3 +1346,13 @@ drawing or in the table; encoder L's before any): its name without a number, its
 in an outline (larger than the firmware's, as the operator asked). Turning or pushing encoder R shows encoder L's
 parameters as the firmware's selection list (backlog dea4433a), until 1.5 s after R's last step
 (`OLED_LIST_MS` in web/devices.js) or until another control moves; the standard page then shows L's parameter.
+
+## D129. The encoders are drawn as endless knurled knobs (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
+screenshots in the task's report). The Genius and Magus encoders (and the Lich's PATCH encoder) were a dark or white
+disc with 18 radial ticks, which read as a scale with end stops. They are now drawn as the devices' knurled knobs
+(rebeltech.org photos), flat as the page's knobs: a knurled skirt (flat-topped teeth about 1.1 mm apart, all round,
+`encoderShape` in web/devices.js), a smooth top and the accent dot, which turns with the encoder (how far it has
+turned, not the value, since it is endless). Same size, position, halo, focus stroke, legend, value display and
+behaviour as before.

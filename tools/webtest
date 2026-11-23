@@ -69,6 +69,15 @@
 //     unlike signals, a duplicate, a cable given input first, a key twice, an unknown control and a value out of
 //     range, set as the hash (hashchange), loads the rest, names each left-out part in a visible notice and is
 //     written back without them; a link of the form before (no v: device, patch, route) loads and is written as v=2;
+//   - once per run each (checks of their own): the device menu (issue bde5fcd9: the names only, Witch, OWL Modular,
+//     Lich, Genius, Magus; the Witch on a page without a link; v1 and v2 links naming a device open it); Stop (issue
+//     5e61da43: offset-spline-random on the Witch, the meter, the outputs and LEDs F, G, 5, 6 go to silence and stay
+//     so, Play brings the meter back); the keys (issue 53c0e3b1, ufo on every device: a real click focuses the first
+//     knob or encoder, real arrow keys and Shift turn it, the page does not scroll, :focus-visible after the keys;
+//     issue 382ec991: the Genius and Magus encoders drawn knurled, no tick ring, the turned one's dot turned);
+//   - the Magus OLED's standard page (issue e783071a), on every Magus view: the last edited parameter only, no number,
+//     its value and a bar as long as its position; the list only while encoder R steps (OLED_LIST_MS), and back at
+//     once when another control moves;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -1731,7 +1740,18 @@ async function keysCheck(drv, webPort, devices) {
     if (f.sy !== a.sy) bad(`the page scrolled from ${a.sy} to ${f.sy}`);
     if (!f.focused) bad(`${a.name} lost the focus to the keys`);
     if (!f.visible) bad(`${a.name} does not show its focus (:focus-visible) after the keys`);
-    done.push({ device: dev, control: a.name, from: m.from, to: f.moved[0] && f.moved[0].to, focus_visible: f.visible, stroke: f.stroke });
+    // the encoders' look (issue 382ec991): an endless knurled knob, the knurled skirt (no tick ring), the top and the
+    // dot, which the keys turned (an encoder shows how far it turned, not its value)
+    const enc = await drv.evaluate(`(() => [...document.querySelectorAll("#panel svg g.encoder")].map((g) => ({
+      name: (g.querySelector("title") || {}).textContent.split(":")[0], skirt: g.querySelectorAll("polygon.enc-body").length,
+      teeth: ((g.querySelector("polygon.enc-body") || { getAttribute: () => "" }).getAttribute("points") || "").trim().split(/\\s+/).length / 4,
+      lines: g.querySelectorAll("line").length, cap: g.querySelectorAll("circle.enc-cap").length, dot: g.querySelectorAll("circle.enc-dot").length,
+      turned: (g.querySelector("circle.enc-dot") || { getAttribute: () => null }).getAttribute("transform"), keys: g.hasAttribute("data-wt-keys") })))()`);
+    for (const e of enc) {
+      if (e.skirt !== 1 || e.teeth < 24 || e.lines || e.cap !== 1 || e.dot !== 1) bad(`${e.name} is not drawn as a knurled encoder: ${JSON.stringify(e)}`);
+      if (e.keys && !/^rotate\((?!0 )/.test(e.turned || "")) bad(`${e.name}'s dot did not turn with the keys (${e.turned})`);
+    }
+    done.push({ device: dev, control: a.name, from: m.from, to: f.moved[0] && f.moved[0].to, focus_visible: f.visible, stroke: f.stroke, encoders: enc.length });
     // put it back: a double-click restores the default
     await drv.evaluate(`document.querySelector("#panel svg [data-wt-keys]").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
   }
@@ -1805,7 +1825,8 @@ async function main() {
           if (a.shots) {
             try {
               // at the top of the page, so the sticky controls bar is above the panel, not painted over it
-              const r = await evaluate(`(() => { scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+              // and with nothing focused (the view's checks leave a control focused)
+              const r = await evaluate(`(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
               fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), await drv.screenshot(r));
             } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
           }
