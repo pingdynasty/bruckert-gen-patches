@@ -2,7 +2,12 @@
    ../ATTRIBUTIONS.md). --mm: CSS px per millimetre, set by rack.js so that the row fits the page (Fit). */
 .rack-main { display: block; }
 .rack-note { max-width: 1240px; margin: 8px auto 0; padding: 0 20px; box-sizing: border-box; }
-.rack-view { overflow-x: auto; padding-bottom: 8px; }
+.rack-view { overflow-x: auto; padding-bottom: 8px; border-radius: 6px; }
+/* a rack file dragged over the row (D167) */
+.rack-view.drop { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.bar .file-tools { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.bar .file-tools button { cursor: pointer; }
+.bar .file-tools label[hidden] { display: none; }
 /* the row (D151): one SVG of the panels at their places and the cable layer, the header strips over it (HTML, each
    as wide as its panel, above it), the Add column at its end; rack.js lays them out in CSS px (--mm per mm) */
 .rack-row { position: relative; min-height: 120px; margin-top: 6px; }

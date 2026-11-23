@@ -7,7 +7,7 @@ import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
 import { cpu, fetchCosts, setBudget, refusal, cpuBadge, showCpu } from "./rack-cpu.js";
-import { MAX_DEVICES, parseRack, validate, formatRack } from "./rack-state.js";
+import { MAX_DEVICES, parseRack, validate, formatRack, fileText, fromFile, FILE_MAX } from "./rack-state.js";
 import { formatValue } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
@@ -1556,19 +1556,31 @@ function writeHash() {
   if (location.hash.slice(1) !== link.text) history.replaceState(null, "", "#" + link.text);
 }
 
+/** The checks' options for this page (rack-state.js validate): the row's limit (two on a narrow screen, D154), the
+ * palette, the devices the page offers. */
+function checkOpts() {
+  return { max: window.matchMedia(NARROW).matches ? NARROW_MAX : MAX_DEVICES, colors: PALETTE.length, offered: rack.data.devices };
+}
+
 /**
  * Build the row from a link (D161): parsed and checked by rack-state.js (what the page cannot use is left out with
- * a note), each device through the CPU estimate as an Add is (D156: a device it refuses is left out with its
- * cables and the message), then the cables through the page's own rules (D145). Replaces the row: the old slots
- * are unloaded; while playing, the new ones are loaded. Returns the notes.
+ * a note), then built as a file is (buildRow). Returns the notes.
  */
 function readLink(text) {
   const p = parseRack(text, { colors: PALETTE.length });
-  const narrow = window.matchMedia(NARROW).matches;
   const first = DEVICE_ORDER.find((d) => rack.data.devices.includes(d)) || rack.data.devices[0];
-  const v = validate(p.state, DEVICES, rack.data.models, { max: narrow ? NARROW_MAX : MAX_DEVICES, colors: PALETTE.length,
-    fallback: { device: first, patch: rack.data.models[0].model }, offered: rack.data.devices });
-  const notes = [...p.notes, ...v.notes];
+  const v = validate(p.state, DEVICES, rack.data.models, { ...checkOpts(), fallback: { device: first, patch: rack.data.models[0].model } });
+  return buildRow(v.state, [...p.notes, ...v.notes]);
+}
+
+/**
+ * Build the row from a checked state (validate's: a link's, an imported file's or an example's; D161, D167): each
+ * device through the CPU estimate as an Add is (D156: a device it refuses is left out with its cables and the
+ * message), then the cables through the page's own rules (D145). Replaces the row: the old slots are unloaded;
+ * while playing, the new ones are loaded. Returns `notes` with what this left out.
+ */
+function buildRow(st, notes) {
+  const narrow = window.matchMedia(NARROW).matches;
   if (narrow && notes.some((n) => /at most \d+ devices/.test(n))) notes.push(`a narrow screen holds ${NARROW_MAX} devices (the panels stack under 860 px)`);
   for (const s of rack.row) {
     s.removed = true;
@@ -1577,7 +1589,7 @@ function readLink(text) {
   }
   rack.row = [];
   rack.cables = [];
-  const st = v.state, slots = [];
+  const slots = [];
   if (st.player) rack.row.push(newModule("player"));
   for (const d of st.devices) {
     const m = modelOf(d.patch), route = d.route || m.route;
@@ -1640,6 +1652,96 @@ async function copyLink() {
   }
 }
 
+// ---------------------------------------------------------------- the file: export, import, examples (D166-D168)
+//
+// The row as a JSON file (rack-state.js toFile, fromFile; docs/patching-multi.md, JSON export and import): Export
+// writes it as a download (no server), Import and a file dropped on the row read one, the Examples menu fetches
+// one from examples/ (relative, so it works on GitHub Pages). A file is read as a link is (the same validate, the
+// same buildRow), replaces the row and writes the hash as any change does; a file that is refused (too long, not
+// JSON, another format, a later version) leaves the row as it is, and the notice says why.
+
+/** The row's file: {name, text}; the name `<first model>-rack.json`. */
+function exportFile() {
+  const d0 = devicesIn()[0];
+  return { name: `${d0 ? d0.model.model : "empty"}-rack.json`, text: fileText(rowState()) };
+}
+
+/** The Export button: the row's file as a Blob download (a test may set rack.exportSink to take it instead). */
+function exportRow() {
+  const f = exportFile(), n = devicesIn().length, c = rack.cables.length;
+  rack.lastExport = f;
+  if (rack.exportSink) rack.exportSink(f.name, f.text);
+  else {
+    const url = URL.createObjectURL(new Blob([f.text], { type: "application/json" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = f.name; a.hidden = true;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  announce(`Exported ${f.name}: ${n} device${n === 1 ? "" : "s"}, ${c} cable${c === 1 ? "" : "s"}.`);
+}
+
+/**
+ * A file's text read into the row: `what` names it in the notice ("the file x.json", "the example ..."). Returns
+ * {error, notes}: an error leaves the row as it was.
+ */
+function importText(text, what, said = "") {
+  const r = fromFile(text, DEVICES, rack.data.models, checkOpts());
+  if (r.error) { announce(`Could not open ${what}: ${r.error}. The row is kept.`); return { error: r.error, notes: [] }; }
+  if (link.timer) { clearTimeout(link.timer); link.timer = 0; }
+  const notes = buildRow(r.state, r.notes);
+  announce(`${said}${notes.length ? `${said ? " " : ""}Opened ${what}: ${notes.join("; ")}.` : said ? "" : `Opened ${what}.`}`);
+  return { error: null, notes };
+}
+
+/** A File (the picker's or a drop's): refused unread when it is over the limit, else read as text and imported. */
+async function importFile(f) {
+  if (!f) return null;
+  const what = `the file ${f.name}`;
+  if (f.size > FILE_MAX) {
+    const error = `the file is ${Math.ceil(f.size / 1024)} KiB, over the ${FILE_MAX / 1024} KiB a rack file may have`;
+    announce(`Could not open ${what}: ${error}. The row is kept.`);
+    return { error, notes: [] };
+  }
+  let text;
+  try { text = await f.text(); } catch (err) { announce(`Could not read ${what} (${err.message || err}). The row is kept.`); return { error: String(err), notes: [] }; }
+  return importText(text, what);
+}
+
+/** The examples' list (examples/index.json, [{file, title, description}]); the menu stays hidden without one. */
+const EXAMPLE_FILE = /^[A-Za-z0-9_-]+\.json$/;
+async function fetchExamples() {
+  let list = [];
+  try {
+    const r = await fetch("examples/index.json", { cache: "no-cache" });
+    if (r.ok) list = await r.json();
+  } catch (err) { list = []; }
+  rack.examples = (Array.isArray(list) ? list : []).filter((e) => e && typeof e.file === "string" && EXAMPLE_FILE.test(e.file) && typeof e.title === "string" && e.title);
+  const sel = $("examples");
+  for (const [i, e] of rack.examples.entries()) {
+    const o = document.createElement("option");
+    o.value = String(i);
+    o.textContent = e.title;
+    if (e.description) o.title = e.description;
+    sel.append(o);
+  }
+  $("examplesBox").hidden = !rack.examples.length;
+}
+
+/** Open example `i` of the list, through the import's path; the notice gives its description. */
+async function openExample(i) {
+  const e = rack.examples && rack.examples[i];
+  if (!e) return null;
+  const what = `the example "${e.title}"`;
+  let text;
+  try {
+    const r = await fetch(`examples/${e.file}`, { cache: "no-cache" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    text = await r.text();
+  } catch (err) { announce(`Could not fetch ${what} (${err.message || err}). The row is kept.`); return { error: String(err), notes: [] }; }
+  return importText(text, what, `${e.title}${e.description ? `: ${e.description}` : ""}${/[.!?]$/.test(e.description || e.title) ? "" : "."}`);
+}
+
 // ---------------------------------------------------------------- start
 
 async function main() {
@@ -1677,11 +1779,31 @@ async function main() {
   $("zoom").onchange = () => setZoom($("zoom").value);
   $("copyLink").onclick = () => copyLink();
   window.addEventListener("hashchange", hashChanged);
+  // the file: Export, Import (a picker), a file dropped on the row, the Examples menu (D166-D168)
+  $("exportRack").onclick = () => exportRow();
+  $("importRack").onclick = () => { $("rackFile").value = ""; $("rackFile").click(); };
+  $("rackFile").onchange = () => { const f = $("rackFile").files[0]; if (f) rack.importing = importFile(f); };
+  const view = $("rack").parentElement;
+  const files = (e) => e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+  view.addEventListener("dragover", (e) => { if (!files(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = "copy"; view.classList.add("drop"); });
+  view.addEventListener("dragleave", (e) => { if (!view.contains(e.relatedTarget)) view.classList.remove("drop"); });
+  view.addEventListener("drop", (e) => {
+    if (!files(e)) return;
+    e.preventDefault();
+    view.classList.remove("drop");
+    rack.importing = importFile(e.dataTransfer.files[0]);
+  });
+  $("examples").onchange = () => {
+    const i = $("examples").value;
+    $("examples").value = "";
+    if (i !== "") rack.importing = openExample(+i);
+  };
+  rack.examplesReady = fetchExamples();
   // for tests and the console
   rack.api = { addDevice, addModule, setZoom, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
     setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,
     setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); },
-    openLink, rowState, setParam: (slot, pid, v) => { const s = slotOf(slot); setParam(s, s.model.parameters.find((p) => p.pid === pid), v); } };
+    openLink, rowState, exportFile, importText, openExample, setParam: (slot, pid, v) => { const s = slotOf(slot); setParam(s, s.model.parameters.find((p) => p.pid === pid), v); } };
   window.owlRack = rack;
 }
 
