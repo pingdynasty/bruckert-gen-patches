@@ -53,6 +53,9 @@ if command -v node > /dev/null; then
   # the rack page's link (web/rack-state.js, the hash's rack form, task R6): round trips of one to four devices,
   # phase 1's links both ways, the drops with their notes, the characters of every jack id and name
   node scripts/test-rack-state.mjs || fail=1
+  # the rack page's example patches (web/examples/, task R6): the index, each file's format, checks (no note),
+  # CPU budget and link, and a 4 s render each through the worklet, finite and not silent (about 1 s)
+  node scripts/test-examples.mjs || fail=1
   # the rack's CPU cost table (web/data/rack-cost.json, each build's cost in node for the estimate before a load,
   # task R5): valid and covering exactly the page's builds, no timing (after a model or build changes, rerun
   # scripts/rack-cost.mjs --write, about 20 s); and that --check fails on a missing, extra or broken entry
@@ -64,7 +67,7 @@ if command -v node > /dev/null; then
   # the rack page's CPU glue (web/rack-cpu.js): the running builds, the refusal, the shown shares (no browser)
   node scripts/test-rack-cpu.mjs || fail=1
 else
-  echo "check: no node: scripts/test-rack.mjs, test-hash.mjs, test-rack-state.mjs, rack-cost.mjs, test-rack-cost.mjs, test-rack-budget.mjs and test-rack-cpu.mjs not run"; fail=1
+  echo "check: no node: scripts/test-rack.mjs, test-hash.mjs, test-rack-state.mjs, test-examples.mjs, rack-cost.mjs, test-rack-cost.mjs, test-rack-budget.mjs and test-rack-cpu.mjs not run"; fail=1
 fi
 # the benchmark page (web/benchmarks.html): current against results/device-*.json (rerun scripts/web-bench.py)
 python3 scripts/web-bench.py --check || fail=1
