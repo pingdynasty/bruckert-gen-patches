@@ -22,6 +22,9 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (two `--model` runs of 13 and 12 models) | 2026-11-21 | after the link (v=2, D122-D125): all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing and by keyboard; the link check (good, bad by hashchange, v1, Copy link) and the Magus port check pass in both runs |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` (the same two runs) | 2026-11-21 | after the link: all 250 views pass but one, poisson-cloud Gen on the Lich, whose table remove button met the late answer of the attenuator's double-click (a race in the test, not the page: now awaited; poisson-cloud, offset-spline-random and ufo, 30 views, then pass); the link and Magus checks pass in both runs. Earlier the same day one jack click (offset-spline-random, Genius, trigger out A) failed once and passed on its next two runs |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run) | 2026-11-23 | after the rack worklet's slots (task R1, D126-D128), the page on its slotless messages: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing, the Magus port check and the link checks pass, lowest peak -20.2 dBFS |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 8, 9 and 8 models) | 2026-11-23 | after the five fixes (issues bde5fcd9, 5e61da43, 53c0e3b1, e783071a, 382ec991; D129-D132), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched; the device menu, Stop, keys (real clicks and arrow keys on all five devices), link and Magus port checks pass in every run; also on the tree before the Safari key fix (two runs). One earlier run hung at its seventh view (no answer from the page for ten minutes) and passed when run again |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox` (two runs of 13 and 12 models) | 2026-11-23 | after the five fixes, on the tree before the Safari key fix (`keyOf`, the only page change after it): all 250 views pass, the five once-per-run checks too. The rerun on the final tree could not run: the Mac's sound output stopped pulling audio for every process (a sounddevice stream got 0 frames in a second; Firefox's context stays suspended), as in issue be6e8ae1 |
+| Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari --model ufo --route faust` | 2026-11-23 | after the five fixes, on the final tree: 5 views and the five once-per-run checks pass. Its first run found that Safari's WebDriver sends Shift and Arrow Up as the key "\u001e" (code ArrowUp): the page now reads the code for such a key (`keyOf`, D130). Not rerun on every model |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -56,7 +59,9 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   the same 0..1 to range mapping and tapers (`[scale:log]`, `GEN_SCALE_LOG`), both routes. `owl-worklet.js`
   evaluates a patch's code in an AudioWorklet with its own emscripten `Module`, and calls `WEB_processBlock`
   every 128 frames (the AudioWorklet quantum and the Genius block size) at 48 kHz. After the patch, for
-  listening only: a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS.
+  listening only: a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS. **Stop** suspends the audio
+  and shows silence (issue 5e61da43): the level meter at zero, the outputs at 0 or off and their LEDs dark, the
+  cables' Level "-", until Play.
 - **Inputs**: built-in test signals (a bass loop, a drum loop, a 0..1 phase ramp for curvature-shaper, a 4 Hz
   clock on input 1 for the trigger inputs of bernoulli-gate and poisson-cloud, a sine, noise), the microphone,
   or an audio file.
@@ -68,7 +73,9 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   at the output's row, the control or its legend row highlights the other two (backlog dea4433a). Which control
   an output drives comes from the table's Jack text: each control lists the texts it answers to (`outs` in
   `devices.js`: "CV A out", "Gate out 1", "Button 2 LED"; a Magus port "Port 6 (output)").
-- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
+- **Devices** (`devices.js`): the device menu lists them by name in the order Witch, OWL Modular, Lich, Genius,
+  Magus, and a page whose link names none shows the Witch (D129, issue bde5fcd9); the platform is in the note
+  under the drawing. The Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
   desktop box), the controls redrawn and the print copied, from these sources in
@@ -113,12 +120,19 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   LEDs, the OLED and the Lich's digit, the jacks; the Magus ports with their LEDs). Which parameter a control
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
   time and a short click (a push: no drag, released within 300 ms, `SHORT_CLICK_MS`) chooses the next one
-  they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. The Magus encoder R chooses
+  they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. They
+  are drawn as the devices' endless knurled knobs (D132, issue 382ec991): a knurled skirt with no scale, a smooth
+  top and a dot that turns with them (how far, not the value). A press on a knob, encoder or button focuses it, so
+  the arrow keys then turn it (D130, issue 53c0e3b1; Tab reaches them too, and the accent stroke shows the focus).
+  The Magus OLED's standard page shows, as the firmware's does (OpenWare `Source/MagusParameterController.hpp`,
+  `drawParameter`), the patch and the last edited parameter: its name, its value and a bar across the screen
+  (D131, issue e783071a). The Magus encoder R chooses
   encoder L's parameter (a push steps to the next here; on the device it opens the Status page, and the list
   stops at its ends where the page wraps round): turning or pushing it shows L's parameters on the OLED as the firmware's selection list
-  does (OpenWare `Source/MagusParameterController.hpp`, `drawGlobalParameterNames`: the title, then the previous,
-  the selected, inverted on the left half of the screen, and the next), until another control moves (on the
-  drawing or in a table), which brings back the standard page.
+  does (`drawGlobalParameterNames`: the title, then the previous,
+  the selected, inverted on the left half of the screen, and the next), until 1.5 s after its last step
+  (`OLED_LIST_MS`) or until another control moves (on the drawing or in a table), which brings back the standard
+  page.
 - **The Magus port LEDs** light as the firmware lights them (OpenWare `Magus/Src/Magus.cpp` and
   `Magus3/Src/Magus.cpp`, `onScreenDraw`): the port's value, 10 bits, indexes a colour table, the input table for
   a port the patch reads (and an unused one, at 0) and the output table for a port it sends an output to (data:
@@ -299,7 +313,17 @@ into the hash and back; Copy link, reached by focus and pressed with a real Ente
 clipboard) and says so in its aria-live note; a link with an unknown jack, unlike signals, a duplicate and reversed
 cable, a key twice, an unknown control and a value out of range, set by hashchange, loads the rest, names every
 left-out part in the notice and is written back without them; a link without `v` (`#device=Genius&patch=ufo&route=gen`)
-loads and is written as v=2. The rack's scaling table, for every pair of jacks, and its slots (several builds with
+loads and is written as v=2. Once per run each: the device menu (the five names in the order Witch, OWL Modular,
+Lich, Genius, Magus; a page without a link shows the Witch and writes it into its link; v1 and v2 links naming a
+device open it; issue bde5fcd9); Stop (offset-spline-random on the Witch: the meter, CV out 1, LED F and the
+outputs table lit while playing go to zero, off and dark on Stop and stay so, and Play brings the meter back; issue
+5e61da43); the keys (ufo on every device: a real click, held past a push, on the first knob or encoder focuses it
+without scrolling, five real arrow keys move its parameter by 0.05 and Shift and an arrow by 0.002, the page does
+not scroll and the control matches `:focus-visible`; on the Genius and Magus every encoder is drawn knurled, with
+no tick ring, and the turned one's dot has turned; issues 53c0e3b1, 382ec991). On every Magus view the OLED's
+standard page shows the last edited parameter (the table's), unnumbered, with its value and a bar as long as its
+position, the list stays while encoder R steps within `OLED_LIST_MS` and goes after it (back to L's parameter), and
+another control moving brings the standard page back at once (issue e783071a). The rack's scaling table, for every pair of jacks, and its slots (several builds with
 cables between them in both orders, unload, the fade, the scaling and gates between every pair of devices through
 real cables, every build's instantiate time) are `scripts/test-rack.mjs` (about 6 s), and the
 link's syntax (round trips for every pair of jacks, today's links, bad links) `scripts/test-hash.mjs`, both in node

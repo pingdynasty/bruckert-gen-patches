@@ -32,8 +32,8 @@ landing in parallel in task rack-hash, the hash `v=2` with `device`, `patch`, `r
   the row twice ("Lich 2"), the patch menu and the route switch (today's, one per device), a "move left" and a
   "move right" button, and a remove button (x). All are buttons or selects in the tab order, with labels
   ("Move Lich 2 left"). No drag to reorder in phase 2 (the buttons do it; a drag can come later).
-- **Adding**: a "+ Add device" button at the row's right end opens a device menu (Modular, Genius, Witch, Magus,
-  Lich); the new panel loads the first model of the menu (or the last one used) on its chosen route, with no
+- **Adding**: a "+ Add device" button at the row's right end opens a device menu (Witch, OWL Modular,
+  Lich, Genius, Magus: the one-device page's order, issue bde5fcd9); the new panel loads the first model of the menu (or the last one used) on its chosen route, with no
   cables. It is refused with a message if the row is full (question 5) or the CPU budget would be exceeded
   (section 2, CPU). The same device may appear more than once.
 - **Removing** a device removes its cables (with a notice naming them, as D120's) and unloads its build; the

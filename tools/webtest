@@ -69,6 +69,15 @@
 //     unlike signals, a duplicate, a cable given input first, a key twice, an unknown control and a value out of
 //     range, set as the hash (hashchange), loads the rest, names each left-out part in a visible notice and is
 //     written back without them; a link of the form before (no v: device, patch, route) loads and is written as v=2;
+//   - once per run each (checks of their own): the device menu (issue bde5fcd9: the names only, Witch, OWL Modular,
+//     Lich, Genius, Magus; the Witch on a page without a link; v1 and v2 links naming a device open it); Stop (issue
+//     5e61da43: offset-spline-random on the Witch, the meter, the outputs and LEDs F, G, 5, 6 go to silence and stay
+//     so, Play brings the meter back); the keys (issue 53c0e3b1, ufo on every device: a real click focuses the first
+//     knob or encoder, real arrow keys and Shift turn it, the page does not scroll, :focus-visible after the keys;
+//     issue 382ec991: the Genius and Magus encoders drawn knurled, no tick ring, the turned one's dot turned);
+//   - the Magus OLED's standard page (issue e783071a), on every Magus view: the last edited parameter only, no number,
+//     its value and a bar as long as its position; the list only while encoder R steps (OLED_LIST_MS), and back at
+//     once when another control moves;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -121,7 +130,8 @@ const HOST = "127.0.0.1";
 const SOURCES = { "curvature-shaper": "ramp", "bernoulli-gate": "clock", "poisson-cloud": "clock" };
 // the keys the keyboard checks press: their DevTools key codes and W3C WebDriver values
 const KEYS = { Tab: { code: 9, w3c: String.fromCharCode(0xE004) }, Enter: { code: 13, w3c: String.fromCharCode(0xE007) },
-  Delete: { code: 46, w3c: String.fromCharCode(0xE017) }, Escape: { code: 27, w3c: String.fromCharCode(0xE00C) } };
+  Delete: { code: 46, w3c: String.fromCharCode(0xE017) }, Escape: { code: 27, w3c: String.fromCharCode(0xE00C) },
+  ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) } };
 const SHIFT = String.fromCharCode(0xE008);
 const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []),
   { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c }, ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
@@ -923,6 +933,43 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
     td.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
     if (oledEl.dataset.page !== "standard" || svg.querySelector("text.oled-text.inv")) bad("a table Value moving does not bring back the standard page");
+    // the standard page (issue e783071a): only the last edited parameter (the table's first row here), its name
+    // without a number, its value and a bar across the screen, as tall as a line of text, as long as its position
+    const one = () => {
+      const nm = svg.querySelector("text.oled-param"), val = svg.querySelector("text.oled-value"), bar = svg.querySelector("rect.oled-param-bar");
+      const texts = [...svg.querySelectorAll("text.oled-text")].filter((t) => t.textContent && t.style.display !== "none").map((t) => t.textContent);
+      return { page: oledEl.dataset.page, param: oledEl.dataset.param, name: nm && nm.style.display !== "none" ? nm.textContent : null,
+        value: val ? val.textContent : null, bar: bar ? { w: +bar.getAttribute("width"), h: +bar.getAttribute("height") } : null, texts };
+    };
+    const { OLED_LIST_MS, format } = await import("./devices.js");
+    const p0 = s.model.parameters.find((q) => q.pid === +document.getElementById("mapping").children[0].dataset.pid);
+    const shortName = (n) => (n.length > 17 ? n.slice(0, 16) + "." : n);
+    let o = one();
+    out.oled_standard = o;
+    if (o.param !== p0.name || o.name !== shortName(p0.name)) bad("the standard page shows " + JSON.stringify(o.name) + " (" + o.param + "), not the last edited " + p0.name);
+    if (o.texts.some((t) => /^[0-9] /.test(t))) bad("the standard page has a numbered line: " + JSON.stringify(o.texts));
+    if (o.texts.length !== 3) bad("the standard page shows " + JSON.stringify(o.texts) + ", not the patch, the parameter and its value");
+    if (o.value !== format(p0, s.values[p0.pid])) bad("the standard page's value is " + o.value + ", not " + format(p0, s.values[p0.pid]));
+    if (!o.bar || o.bar.h < 1.5 || Math.abs(o.bar.w - (oledEl.getAttribute("width") - 3.8) * s.values[p0.pid]) > 0.01) bad("the bar is " + JSON.stringify(o.bar) + " for " + s.values[p0.pid]);
+    // the list only while R turns: back to the standard page OLED_LIST_MS after its last step (with L's parameter)
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    await sleep(OLED_LIST_MS / 2);
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await sleep(OLED_LIST_MS / 2 + 100);
+    if (oledEl.dataset.page !== "list") bad("the list went before OLED_LIST_MS after R's last step");
+    await sleep(OLED_LIST_MS / 2 + 200);
+    o = one();
+    if (o.page !== "standard" || o.param !== s.panel.selection.L.name || svg.querySelector("text.oled-text.inv")) bad("after R stops the OLED shows " + JSON.stringify(o) + ", not encoder L's " + s.panel.selection.L.name);
+    // ... and at once when another control of the drawing moves
+    rG.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    const other = ctl && ctl !== rG ? ctl : null;
+    if (other) {
+      other.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+      other.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+      if (oledEl.dataset.page !== "standard") bad("another control moving does not bring back the standard page");
+      out.oled_after_control = one().param;
+      other.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
+    }
   }
   // the Magus port LEDs (backlog dea4433a, item 4): all 16 lit in the firmware's colours (devices.js ledColour,
   // the tables of magus-leds.js), an input port by its parameter's value, an output port (data: outputs, "Port 6
@@ -1551,6 +1598,168 @@ async function linkCheck(drv, webPort) {
   return { problems, note: b.note || null, copied: cp.note };
 }
 
+// The device menu (issue bde5fcd9): the names only, in the order Witch, OWL Modular, Lich, Genius, Magus; a page
+// without a device in its link shows the first, the Witch (and writes it into its link); a v1 link and a v2 link
+// naming a device still open that device; the platform stays in the note under the drawing.
+const MENU = ["Witch", "OWL Modular", "Lich", "Genius", "Magus"];
+const PAGE_MENU = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = Date.now();
+  while (!(window.owlPage && window.owlPage.data && window.owlPage.panel)) {
+    if (Date.now() - t0 > 20000) return { error: "the page did not start" };
+    await sleep(50);
+  }
+  await sleep(450);
+  const sel = document.getElementById("device"), svg = document.querySelector("#panel svg");
+  return { names: [...sel.options].map((o) => o.textContent), value: sel.value, device: owlPage.device,
+    drawn: svg && svg.getAttribute("aria-label"), note: document.getElementById("deviceNote").textContent, hash: location.hash.slice(1) };
+})()`;
+
+async function menuCheck(drv, webPort) {
+  const problems = [], base = `http://${HOST}:${webPort}/`;
+  await drv.navigate(base);
+  const r = await drv.evaluate(PAGE_MENU);
+  if (r.error) return { problems: [`menu: ${r.error}`] };
+  if (JSON.stringify(r.names) !== JSON.stringify(MENU)) problems.push(`menu: the device menu is ${JSON.stringify(r.names)}, not ${JSON.stringify(MENU)}`);
+  if (r.value !== "Witch" || r.device !== "Witch") problems.push(`menu: a page without a link shows the ${r.device} (menu ${r.value}), not the Witch`);
+  if (!/^Witch, OWL2: /.test(r.note)) problems.push(`menu: the device note is '${r.note.slice(0, 40)}', not the Witch's with its platform`);
+  if (!/(^|&)device=Witch(&|$)/.test(r.hash)) problems.push(`menu: the page's link is ${r.hash}, without device=Witch`);
+  for (const [link, dev] of [["device=Magus&patch=ufo&route=faust", "Magus"], ["v=2&device=Modular&patch=ufo", "Modular"], ["v=2&device=Genius&patch=ufo", "Genius"]]) {
+    await drv.navigate(base + "#" + link);
+    const x = await drv.evaluate(PAGE_MENU);
+    if (x.error || x.value !== dev || x.device !== dev) problems.push(`menu: the link ${link} shows ${x.error || "the " + x.device + " (menu " + x.value + ")"}`);
+  }
+  return { problems, note: r.names.join(", ") };
+}
+
+// Stop (issue 5e61da43): offset-spline-random on the Witch, playing, lights the level meter, its CV out 1 (LED F)
+// and its outputs table; Stop takes the meter to zero, the outputs to 0 and off and LEDs F, G, 5 and 6 dark, and
+// they stay so (a meter on its way does not light them again); Play brings the meter back.
+const PAGE_STOP = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const s = window.owlPage, out = { problems: [] }, bad = (m) => out.problems.push("stop: " + m);
+  const widths = () => [0, 1].map((c) => parseFloat(document.getElementById("meter" + c).style.width) || 0);
+  const leds = () => [...document.querySelectorAll("#panel circle.led")].filter((n) => /^LED [FG56]:/.test((n.querySelector("title") || {}).textContent || ""))
+    .map((n) => +(n.dataset.level || 0));
+  const outs = () => [...document.getElementById("outputs").children].map((tr) => tr.lastChild.textContent);
+  const lit = () => document.querySelectorAll("#outputs td.lit, #buttons td.lit").length;
+  let t0 = Date.now();
+  while (Date.now() - t0 < 4000 && !(Math.max(...widths()) > 0 && Math.max(...leds()) > 0)) await sleep(50);
+  out.playing = { meter: widths(), leds: leds(), outputs: outs() };
+  if (!(Math.max(...widths()) > 0)) bad("playing, the meter shows nothing");
+  if (!(Math.max(...leds()) > 0)) bad("playing, no output LED lit (" + leds() + ")");
+  document.getElementById("play").click();
+  for (const wait of [300, 600]) {
+    await sleep(wait);
+    if (s.playing) bad("Stop did not stop");
+    if (widths().some((w) => w !== 0)) bad(wait + " ms after Stop the meter shows " + widths());
+    if (leds().some((v) => v !== 0)) bad(wait + " ms after Stop the output LEDs show " + leds());
+    if (outs().some((v) => v !== "0.00" && v !== "off")) bad(wait + " ms after Stop the outputs show " + outs());
+    if (lit()) bad(wait + " ms after Stop " + lit() + " table values are still lit");
+  }
+  out.stopped = { meter: widths(), leds: leds(), outputs: outs() };
+  document.getElementById("play").click();
+  t0 = Date.now();
+  while (Date.now() - t0 < 3000 && !(Math.max(...widths()) > 0)) await sleep(50);
+  if (!(Math.max(...widths()) > 0)) bad("Play again: the meter shows nothing");
+  out.note = "playing: meter " + out.playing.meter.map((w) => w.toFixed(0) + "%").join("/") + ", outputs " + out.playing.outputs.join("/")
+    + "; stopped: meter " + out.stopped.meter.join("/") + ", outputs " + out.stopped.outputs.join("/") + "; Play: meter " + widths().map((w) => w.toFixed(0) + "%").join("/");
+  return out;
+})()`;
+
+async function stopCheck(drv, webPort) {
+  await drv.navigate(`http://${HOST}:${webPort}/#device=Witch&patch=offset-spline-random&route=faust`);
+  const load = await drv.evaluate(PAGE_LOAD("bass", "faust", 60000));
+  if (load.error) return { problems: [`stop: ${load.error}`] };
+  return drv.evaluate(PAGE_STOP);
+}
+
+// The keys on the drawing (issue 53c0e3b1), once per run on every device (ufo, its Faust route): a real click (a press
+// held past SHORT_CLICK_MS, so an encoder is not pushed) on the first knob or encoder that drives a parameter
+// focuses it, without scrolling; then five real arrow keys move its parameter by 0.05 and Shift and an arrow by
+// 0.002 more, the page does not scroll, and the control shows its focus (:focus-visible, the accent stroke).
+const PAGE_KEYS_AIM = (dev) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = Date.now();
+  while (!(window.owlPage && window.owlPage.data && window.owlPage.panel)) { if (Date.now() - t0 > 20000) return { error: "the page did not start" }; await sleep(50); }
+  const sel = document.getElementById("device");
+  sel.value = ${JSON.stringify(dev)}; sel.dispatchEvent(new Event("change"));
+  await sleep(50);
+  const svg = document.querySelector("#panel svg");
+  const ctl = [...svg.querySelectorAll("g.knob:not(.unmapped), g.encoder:not(.unmapped)")]
+    .find((g) => !(g.querySelector("title") || {}).textContent.startsWith("Encoder R:"));
+  if (!ctl) return { none: true };
+  ctl.dataset.wtKeys = "1";
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  ctl.scrollIntoView({ block: "center", inline: "center" });
+  await sleep(50);
+  window.__wtKeys = { values: { ...owlPage.values } };
+  const r = ctl.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2, sy: scrollY, name: (ctl.querySelector("title") || {}).textContent.split(":")[0] };
+})()`;
+const PAGE_KEYS_STATE = `(() => {
+  const ctl = document.querySelector("#panel svg [data-wt-keys]"), before = window.__wtKeys.values, now = owlPage.values;
+  const moved = Object.keys(now).filter((pid) => now[pid] !== before[pid]).map((pid) => ({ pid: +pid, from: before[pid], to: now[pid] }));
+  const body = ctl.querySelector(".knob-body, .enc-body");
+  return { focused: document.activeElement === ctl, visible: ctl.matches(":focus-visible"), sy: scrollY, moved,
+    stroke: body ? getComputedStyle(body).stroke : null, accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+    value: (ctl.querySelector("title") || {}).textContent };
+})()`;
+
+async function keysCheck(drv, webPort, devices) {
+  const problems = [], done = [];
+  const { SHORT_CLICK_MS } = await import(path.join(WEB, "devices.js"));
+  await drv.navigate(`http://${HOST}:${webPort}/#device=${devices[0]}&patch=ufo&route=faust`);
+  for (const dev of devices) {
+    const bad = (m) => problems.push(`keys (${dev}): ${m}`);
+    const a = await drv.evaluate(PAGE_KEYS_AIM(dev));
+    if (a.error) { bad(a.error); continue; }
+    if (a.none) continue;
+    await drv.mouse("move", a.x, a.y);
+    await drv.mouse("down", a.x, a.y);
+    await sleep(SHORT_CLICK_MS + 150);
+    await drv.mouse("up", a.x, a.y);
+    await drv.mouse("move", 1, 1);
+    const c = await drv.evaluate(PAGE_KEYS_STATE);
+    if (!c.focused) bad(`a click on ${a.name} does not focus it`);
+    if (c.moved.length) bad(`a long press on ${a.name} moved ${JSON.stringify(c.moved)}`);
+    for (let i = 0; i < 5; i++) await drv.key("ArrowUp");
+    let k = await drv.evaluate(PAGE_KEYS_STATE), dir = 1, m = k.moved[0], from = m ? m.from : null;
+    if (k.moved.length <= 1 && !(m && Math.abs(m.to - m.from - 0.05) < 1e-6)) {
+      // near the top (or the keys do nothing): ten down, from where the five up left it
+      const top = m ? m.to : null;
+      for (let i = 0; i < 10; i++) await drv.key("ArrowDown");
+      k = await drv.evaluate(PAGE_KEYS_STATE); dir = -1; m = k.moved[0];
+      if (m) from = (top !== null ? top : m.from) - 0.05;
+    }
+    if (k.moved.length !== 1) { bad(`the arrow keys on ${a.name} moved ${k.moved.length} parameters`); continue; }
+    if (Math.abs(m.to - (from + dir * 0.05)) > 1e-6) bad(`arrow keys on ${a.name} moved its parameter from ${m.from} to ${m.to}, not by 0.05 a key`);
+    // the key events the page gets, for the report when the step is wrong
+    await drv.evaluate(`(() => { window.__wtEv = []; document.addEventListener("keydown", (e) => window.__wtEv.push(e.key + (e.shiftKey ? "+shift" : "") + " " + e.code + " " + e.keyCode), { capture: true }); })()`);
+    await drv.key(dir > 0 ? "ArrowUp" : "ArrowDown", true);
+    const f = await drv.evaluate(PAGE_KEYS_STATE);
+    if (!f.moved.length || Math.abs(f.moved[0].to - (m.to + dir * 0.002)) > 1e-6) bad(`Shift and an arrow on ${a.name}: ${JSON.stringify(f.moved)}, not ${dir * 0.002} more (keydown events: ${JSON.stringify(await drv.evaluate("window.__wtEv"))})`);
+    if (f.sy !== a.sy) bad(`the page scrolled from ${a.sy} to ${f.sy}`);
+    if (!f.focused) bad(`${a.name} lost the focus to the keys`);
+    if (!f.visible) bad(`${a.name} does not show its focus (:focus-visible) after the keys`);
+    // the encoders' look (issue 382ec991): an endless knurled knob, the knurled skirt (no tick ring), the top and the
+    // dot, which the keys turned (an encoder shows how far it turned, not its value)
+    const enc = await drv.evaluate(`(() => [...document.querySelectorAll("#panel svg g.encoder")].map((g) => ({
+      name: (g.querySelector("title") || {}).textContent.split(":")[0], skirt: g.querySelectorAll("polygon.enc-body").length,
+      teeth: ((g.querySelector("polygon.enc-body") || { getAttribute: () => "" }).getAttribute("points") || "").trim().split(/\\s+/).length / 4,
+      lines: g.querySelectorAll("line").length, cap: g.querySelectorAll("circle.enc-cap").length, dot: g.querySelectorAll("circle.enc-dot").length,
+      turned: (g.querySelector("circle.enc-dot") || { getAttribute: () => null }).getAttribute("transform"), keys: g.hasAttribute("data-wt-keys") })))()`);
+    for (const e of enc) {
+      if (e.skirt !== 1 || e.teeth < 24 || e.lines || e.cap !== 1 || e.dot !== 1) bad(`${e.name} is not drawn as a knurled encoder: ${JSON.stringify(e)}`);
+      if (e.keys && !/^rotate\((?!0 )/.test(e.turned || "")) bad(`${e.name}'s dot did not turn with the keys (${e.turned})`);
+    }
+    done.push({ device: dev, control: a.name, from: m.from, to: f.moved[0] && f.moved[0].to, focus_visible: f.visible, stroke: f.stroke, encoders: enc.length });
+    // put it back: a double-click restores the default
+    await drv.evaluate(`document.querySelector("#panel svg [data-wt-keys]").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+  }
+  return { problems, done, note: done.map((d) => `${d.device} ${d.control} ${d.from.toFixed(3)} -> ${(d.to ?? NaN).toFixed(3)}`).join(", ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1618,7 +1827,8 @@ async function main() {
           if (a.shots) {
             try {
               // at the top of the page, so the sticky controls bar is above the panel, not painted over it
-              const r = await evaluate(`(() => { scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
+              // and with nothing focused (the view's checks leave a control focused)
+              const r = await evaluate(`(() => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
               fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.png`), await drv.screenshot(r));
             } catch (e) { v.problems.push(`screenshot: ${e.message}`); }
           }
@@ -1704,6 +1914,33 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // the device menu: once per run
+    {
+      let r;
+      try { r = await menuCheck(drv, webPort); } catch (e) { r = { problems: [`menu: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "device-menu", note: r.note || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} the device menu (names, order, the Witch by default, links naming a device): ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // Stop silences the meter and what follows it: once per run
+    if (devices.includes("Witch") && data.models.some((m) => m.model === "offset-spline-random")) {
+      let r;
+      try { r = await stopCheck(drv, webPort); } catch (e) { r = { problems: [`stop: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "stop", model: "offset-spline-random", route: "faust", device: "Witch", note: r.note || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} Stop silences the meter, the outputs and their LEDs, Play brings them back: ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // the arrow keys on the drawing's knobs and encoders, after a real click: once per run
+    if (data.models.some((m) => m.model === "ufo")) {
+      let r;
+      try { r = await keysCheck(drv, webPort, devices); } catch (e) { r = { problems: [`keys: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "keys", model: "ufo", route: "faust", devices, done: r.done || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} a click focuses a knob or encoder, the arrow keys turn it (real input): ${problems.length ? problems.join("; ") : r.note}`);
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);

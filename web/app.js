@@ -3,14 +3,16 @@
 //
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
-import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
+import { DEVICES, renderDevice, format, positionOf, focusOn, keyOf } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
+// the device menu's order (issue bde5fcd9); the first is the device a page without one in its link shows
+const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
 const state = {
   // buttons: what the build reports (its button state, read with the meter); held: the presses on the page
-  data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, held: 0, outValues: {},
+  data: null, model: null, device: DEVICE_ORDER[0], route: null, values: {}, buttons: 0, held: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
   // the rack (graphical patching, phase 1; owl-worklet.js): the cables, [{from: {build, jack}, to: {build, jack}}]
@@ -50,9 +52,10 @@ const defaultOf = (p) => clamp(positionOf(p, p.init));
 function fillMenus() {
   const dev = $("device"), pat = $("patch");
   dev.textContent = ""; pat.textContent = "";
-  // the Magus first (the default device), then the others in the data's order
-  const order = ["Magus", ...state.data.devices.filter((d) => d !== "Magus")].filter((d) => state.data.devices.includes(d));
-  for (const d of order) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
+  // the names only, in DEVICE_ORDER (then any other the data has); the platform is in the note under the drawing
+  const order = [...DEVICE_ORDER, ...state.data.devices.filter((d) => !DEVICE_ORDER.includes(d))].filter((d) => state.data.devices.includes(d));
+  if (!order.includes(state.device)) state.device = order[0];
+  for (const d of order) dev.add(new Option(DEVICES[d].title, d));
   for (const m of state.data.models) pat.add(new Option(m.model, m.model));
   readHash(location.hash, true);
   dev.onchange = () => { state.device = dev.value; draw(); };
@@ -370,7 +373,7 @@ function valueControl(td, p) {
   td.addEventListener("keydown", (e) => {
     const step = e.shiftKey ? 0.002 : 0.01;
     const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
-      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[e.key];
+      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
     if (to === undefined) return;
     e.preventDefault();
     set(to);
@@ -446,7 +449,7 @@ function update() {
 // a parameter set from the page (a control of the drawing, or a table's Value): another control than the Magus
 // encoder R moved, so its OLED leaves the selection list for its standard page
 function setParam(p, v) {
-  if (state.panel) state.panel.leave();
+  if (state.panel) state.panel.leave(p);
   state.values[p.pid] = v;
   post({ type: "param", pid: p.pid, value: v });
   hash(false);
@@ -638,14 +641,14 @@ function attachPots(svg, d) {
     };
     const set = (v) => { const x = clamp(v); if (x === get()) return; state.gains = { ...state.gains, [key]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
-    g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); });
+    g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); focusOn(g); });
     g.addEventListener("pointermove", (e) => { if (on) set(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 150)); });
     for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => { on = false; });
     g.addEventListener("wheel", (e) => { e.preventDefault(); set(get() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01)); }, { passive: false });
     g.addEventListener("keydown", (e) => {
       const step = e.shiftKey ? 0.002 : 0.01;
       const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
-        PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[e.key];
+        PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
       if (to === undefined) return;
       e.preventDefault();
       set(to);
@@ -851,10 +854,10 @@ function jackKey(e, id) {
     const at = cablesAt(id);
     if (at.length) removeCables(at); else announce(`${cab.roles[id].name} has no cable.`);
   } else if (e.key === "Escape") { e.stopPropagation(); cancelPick(); }
-  else if (e.key.startsWith("Arrow")) {
+  else if (keyOf(e).startsWith("Arrow")) {
     // the arrow keys move to the nearest jack that way, on the panel
     e.preventDefault();
-    const here = cab.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    const here = cab.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[keyOf(e)];
     let best = null, bd = Infinity;
     for (const r of Object.values(cab.roles)) {
       if (!r.g || r.id === id) continue;
@@ -1078,6 +1081,20 @@ async function stop() {
   state.playing = false;
   $("play").textContent = "Play";
   $("play").classList.remove("on");
+  silence();
+}
+
+/** Stopped (issue 5e61da43): what follows the meter shows silence (the level meter at zero, the outputs at 0 or off,
+ * their LEDs dark, the cables' Level "-", no second arc) until Play brings the meter back. */
+function silence() {
+  for (const c of [0, 1]) $(`meter${c}`).style.width = "0%";
+  state.buttons = 0; state.outValues = {}; state.meterCables = []; state.effective = {};
+  updateCableLevels();
+  updateModArcs();
+  if (state.panel) state.panel.live(state.held);
+  update();
+  updateButtons();
+  updateOutputs();
 }
 
 async function load() {
@@ -1103,6 +1120,8 @@ function message(m) {
   } else if (m.type === "error") {
     status(`could not load the patch: ${m.message}`, true);
   } else if (m.type === "meter") {
+    // a meter still on its way when Stop suspended the audio does not light the stopped page again
+    if (!state.playing) return;
     const db = (x) => (x > 0 ? 20 * Math.log10(x) : -99);
     for (const c of [0, 1]) {
       const w = Math.max(0, Math.min(100, (db(m.peak[c]) + 60) / 60 * 100));

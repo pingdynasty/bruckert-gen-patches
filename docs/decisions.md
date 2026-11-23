@@ -1361,3 +1361,44 @@ heard. An `unload` is not faded: it does not stall, and the master loses that sl
 speaker, may fade a slot). Instantiate times measured in node 24 on an M1 Pro (`scripts/test-rack.mjs`, every build,
 one after the other): median 6.6 ms, the longest aether-particle Faust 27 ms, householder-fdn-16 Faust 17 ms, all
 others under 13 ms, so a stall is 2 to 10 quanta: the fade turns it into a dropout of a few ms, not a click.
+
+## D129. The device menu shows the names only, in the order Witch, OWL Modular, Lich, Genius, Magus; the Witch by default (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue bde5fcd9, the operator's order); provisional. The one-device page's device menu lists the device names
+without the platform (the platform stays in the note under the drawing, "Witch, OWL2: ..."), in the operator's order
+(web/app.js `DEVICE_ORDER`), and a page whose link names no device shows the first, the Witch (it was the Magus). A
+link naming a device, v1 or v2, opens that device as before. The data (web/data/models.json `devices`) keeps its
+order; the README (scripts/readme.py) and the device lists of the docs follow the menu's order; docs/mappings.md and
+the DESIGN.md files keep their per-device sections in the order they were written (docs/design-template.md).
+
+## D130. A press on a knob, encoder or button of the drawing focuses it, so the arrow keys then turn it (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 53c0e3b1); provisional. The controls had a tabindex and a key handler,
+but their pointerdown calls preventDefault (no text selection, no scroll on a touch drag), which also stops the
+browser's focus on press: a click left the focus where it was, and the arrow keys then scrolled the page. Only Tab
+reached them. Every press on a knob, encoder (also the Magus encoder R), button or live attenuator now focuses it
+(`focusOn` in web/devices.js, without scrolling). After a press the browsers do not draw the focus until a key is
+used; then, and on Tab, `:focus-visible` strokes the control's body in the accent colour (style.css). Jacks and
+ports still take no focus from a click (issue 657db4c3). The page's instructions say "click it (or Tab to it)".
+The key handlers read an arrow key's `code` when its `key` is a control character (`keyOf`: Safari's WebDriver sends
+Shift and Arrow Up as "\u001e"); a real keyboard's keys are read as before.
+
+## D131. The Magus OLED shows the last edited parameter, and encoder L's list only while encoder R turns (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue e783071a); provisional. As the firmware's standard page
+(OpenWare `Source/MagusParameterController.hpp`, `drawParameter`: the last changed parameter's name and a 64 x 6
+pixel bar), the page's Magus OLED shows the patch as its title and one parameter, the last edited one (on the
+drawing or in the table; encoder L's before any): its name without a number, its value, and a bar across the screen
+in an outline (larger than the firmware's, as the operator asked). Turning or pushing encoder R shows encoder L's
+parameters as the firmware's selection list (backlog dea4433a), until 1.5 s after R's last step
+(`OLED_LIST_MS` in web/devices.js) or until another control moves; the standard page then shows L's parameter.
+
+## D132. The encoders are drawn as endless knurled knobs (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
+screenshots in the task's report). The Genius and Magus encoders (and the Lich's PATCH encoder) were a dark or white
+disc with 18 radial ticks, which read as a scale with end stops. They are now drawn as the devices' knurled knobs
+(rebeltech.org photos), flat as the page's knobs: a knurled skirt (flat-topped teeth about 1.1 mm apart, all round,
+`encoderShape` in web/devices.js), a smooth top and the accent dot, which turns with the encoder (how far it has
+turned, not the value, since it is endless). Same size, position, halo, focus stroke, legend, value display and
+behaviour as before.

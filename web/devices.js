@@ -559,11 +559,15 @@ export function renderDevice(host, device, model, api) {
   for (const [slot, e] of Object.entries(a.encoders)) sel[slot] = e.initial;
   let lastTouched = null;
   // every change of a value or of an encoder's selection: the highlight follows it (refresh, below)
-  // the Magus OLED's page: "standard", or "list" (encoder L's parameters, as the firmware's selection list shows
-  // them) after encoder R turns or is pushed, until another control moves (touch from it, leave())
-  const oled = { page: "standard" };
+  // the Magus OLED's page: "standard" (the last edited parameter), or "list" (encoder L's parameters, as the
+  // firmware's selection list shows them) while encoder R turns or is pushed: until OLED_LIST_MS after its last
+  // step, or until another control moves (touch from it, leave()), issue e783071a
+  const oled = { page: "standard", timer: 0 };
+  const redraw = () => { for (const u of updaters) if (u) u(lastValues, lastButtons); };
   const touch = (p, from = null) => {
     lastTouched = p; oled.page = from === "R" ? "list" : "standard";
+    clearTimeout(oled.timer);
+    if (from === "R") oled.timer = setTimeout(() => { oled.page = "standard"; redraw(); }, OLED_LIST_MS);
     api.touched && api.touched(p); refresh();
   };
   // the legend: one entry per mapped control, {g, key, param() (its parameter now), text(values)}
@@ -678,8 +682,9 @@ export function renderDevice(host, device, model, api) {
     /** the outputs' values changed (the meter, about 20 Hz): their legend rows and the lights they drive */
     live,
     selection: sel,
-    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page */
-    leave() { oled.page = "standard"; },
+    /** a control off the drawing moved (a table's Value or button): the Magus OLED goes back to its standard page,
+     * which shows `p` (a parameter set) as the last edited */
+    leave(p = null) { oled.page = "standard"; clearTimeout(oled.timer); if (p) lastTouched = p; },
     /** highlight the controls driving `key` (hkey: "p<pid>" a parameter, "o<index>" an output; null: none) */
     highlight(key) { outside = key; refresh(); },
   };
@@ -715,7 +720,7 @@ function draggable(g, getV, setV, opts = {}) {
   g.setAttribute("tabindex", "0");
   g.addEventListener("pointerdown", (e) => {
     dragging = true; moved = false; startY = e.clientY; startV = getV(); lastDy = 0; t0 = e.timeStamp;
-    capture(g, e); e.preventDefault();
+    capture(g, e); e.preventDefault(); focusOn(g);
   });
   g.addEventListener("pointermove", (e) => {
     if (!dragging) return;
@@ -736,10 +741,10 @@ function draggable(g, getV, setV, opts = {}) {
     turn(dv); setV(clamp(getV() + dv));
   }, { passive: false });
   g.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 0.002 : 0.01;
-    if (e.key === "ArrowUp" || e.key === "ArrowRight") { turn(step); setV(clamp(getV() + step)); e.preventDefault(); }
-    else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { turn(-step); setV(clamp(getV() - step)); e.preventDefault(); }
-    else if ((e.key === "Enter" || e.key === " ") && opts.click) { opts.click(); e.preventDefault(); }
+    const step = e.shiftKey ? 0.002 : 0.01, k = keyOf(e);
+    if (k === "ArrowUp" || k === "ArrowRight") { turn(step); setV(clamp(getV() + step)); e.preventDefault(); }
+    else if (k === "ArrowDown" || k === "ArrowLeft") { turn(-step); setV(clamp(getV() - step)); e.preventDefault(); }
+    else if ((k === "Enter" || k === " ") && opts.click) { opts.click(); e.preventDefault(); }
   });
   if (opts.reset) g.addEventListener("dblclick", opts.reset);
 }
@@ -749,6 +754,21 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
  * chooses its next parameter; a longer press without a drag does nothing, and a drag only turns it.
  */
 export const SHORT_CLICK_MS = 300;
+/** How long the Magus OLED shows encoder L's list after encoder R's last turn or push (ms; issue e783071a). */
+export const OLED_LIST_MS = 1500;
+/**
+ * A press on a control focuses it, so that the arrow keys then turn it (issue 53c0e3b1): the pointerdown's
+ * preventDefault (no text selection, no scrolling on a touch drag) also stops the browser's own focus on press. Not
+ * scrolled into view; after a press the browsers do not show :focus-visible until a key is used.
+ */
+/**
+ * A key event's key: `key`, or for an arrow, Page Up/Down, Home or End whose `key` is a control character (Safari's
+ * WebDriver sends Shift and Arrow Up as "\u001e", its old character for it, with code "ArrowUp") its `code`.
+ */
+export function keyOf(e) {
+  return e.key && e.key.length === 1 && e.key < " " && /^(Arrow|Page|Home$|End$)/.test(e.code || "") ? e.code : e.key;
+}
+export function focusOn(g) { if (document.activeElement !== g) g.focus({ preventScroll: true }); }
 /** The pointer capture for a drag; a synthetic event (the tests) has no pointer to capture. */
 function capture(g, e) { try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
 const defaultPos = (p) => clamp(positionOf(p, p.init));
@@ -833,15 +853,23 @@ function knob(ctx, c, p) {
   };
 }
 
-/** An encoder's body: a ridged cap, and the dot that turns; returns the dot. */
+/**
+ * An encoder's body (issue 382ec991): an endless knurled knob in the panel's flat style, as on the Genius and
+ * Magus photos: a knurled skirt (fine teeth all round, no scale and no end stops), a smooth top, and the dot that
+ * turns with it; returns the dot.
+ */
 function encoderShape(g, c) {
-  el("circle", { cx: c.x, cy: c.y, r: c.r, class: "enc-body" }, g);
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * 2 * Math.PI;
-    el("line", { x1: c.x + c.r * 0.82 * Math.sin(a), y1: c.y - c.r * 0.82 * Math.cos(a), x2: c.x + c.r * Math.sin(a), y2: c.y - c.r * Math.cos(a), class: "enc-tick" }, g);
+  // flat-topped teeth (a quarter of the pitch up, a fifth down), about 1.1 mm apart, shallow
+  const n = Math.max(24, Math.round(2 * Math.PI * c.r / 1.1)), depth = Math.min(0.4, c.r * 0.06), pts = [];
+  for (let i = 0; i < n; i++) {
+    for (const [f, up] of [[0, false], [0.2, true], [0.6, true], [0.8, false]]) {
+      const a = ((i + f) / n) * 2 * Math.PI, r = up ? c.r : c.r - depth;
+      pts.push(`${(c.x + r * Math.sin(a)).toFixed(3)},${(c.y - r * Math.cos(a)).toFixed(3)}`);
+    }
   }
-  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.55, class: "enc-cap" }, g);
-  return el("circle", { cx: c.x, cy: c.y - c.r * 0.38, r: Math.max(0.7, c.r * 0.09), class: "enc-dot" }, g);
+  el("polygon", { points: pts.join(" "), class: "enc-body" }, g);
+  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.78, class: "enc-cap" }, g);
+  return el("circle", { cx: c.x, cy: c.y - c.r * 0.52, r: Math.max(0.6, c.r * 0.1), class: "enc-dot" }, g);
 }
 
 function encoder(ctx, c, e) {
@@ -893,7 +921,7 @@ function selector(ctx, c, e) {
   // a drag turns it (a step each 20 px); a short click (no drag, SHORT_CLICK_MS) pushes it, a step on; a long
   // press without a drag does nothing (issue 74dad660)
   let y0 = null, yStart = 0, acc = 0, moved = false, t0 = 0;
-  g.addEventListener("pointerdown", (ev) => { y0 = yStart = ev.clientY; acc = 0; moved = false; t0 = ev.timeStamp; capture(g, ev); ev.preventDefault(); });
+  g.addEventListener("pointerdown", (ev) => { y0 = yStart = ev.clientY; acc = 0; moved = false; t0 = ev.timeStamp; capture(g, ev); ev.preventDefault(); focusOn(g); });
   g.addEventListener("pointermove", (ev) => {
     if (y0 === null) return;
     if (Math.abs(ev.clientY - yStart) > 2) moved = true;
@@ -904,8 +932,9 @@ function selector(ctx, c, e) {
   g.addEventListener("pointercancel", () => { y0 = null; });
   g.addEventListener("wheel", (ev) => { ev.preventDefault(); step(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
   g.addEventListener("keydown", (ev) => {
-    if (ev.key === "ArrowUp" || ev.key === "ArrowRight" || ev.key === "Enter" || ev.key === " ") { step(1); ev.preventDefault(); }
-    else if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { step(-1); ev.preventDefault(); }
+    const k = keyOf(ev);
+    if (k === "ArrowUp" || k === "ArrowRight" || k === "Enter" || k === " ") { step(1); ev.preventDefault(); }
+    else if (k === "ArrowDown" || k === "ArrowLeft") { step(-1); ev.preventDefault(); }
   });
   return () => {
     const i = Math.max(0, e.choices.indexOf(sel.L));
@@ -928,7 +957,7 @@ function button(ctx, c) {
     + (xs.length ? `; its LED shows the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : "");
   if (c.ids.length) {
     g.setAttribute("tabindex", "0");
-    const down = (e) => { e.preventDefault(); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
+    const down = (e) => { e.preventDefault(); focusOn(g); g.classList.add("down"); ctx.oled.page = "standard"; clearTimeout(ctx.oled.timer); api.button(c.ids, true); };
     const up = () => { if (g.classList.contains("down")) { g.classList.remove("down"); api.button(c.ids, false); } };
     g.addEventListener("pointerdown", down);
     g.addEventListener("pointerup", up);
@@ -1054,10 +1083,13 @@ export function ledColour(name, v) {
 }
 
 /**
- * The OLED (or the Lich's digit). The Genius shows its standard page; the Magus its standard page, or after a
- * turn or push of encoder R (oled.page "list") encoder L's parameters as the firmware's selection list shows
- * them (MagusParameterController.hpp drawGlobalParameterNames): the title, then the previous, the selected
- * (inverted, the left half of the screen) and the next name, in the order L chooses them (`list`).
+ * The OLED (or the Lich's digit). The Genius shows its standard page. The Magus shows, as the firmware's standard
+ * page does (MagusParameterController.hpp drawParameter: the last changed parameter's name and its bar), the patch
+ * as the title and the last edited parameter (else encoder L's): its name, its value and a bar across the screen
+ * (issue e783071a: larger than the firmware's 64 x 6 pixels); while encoder R turns or is pushed (oled.page
+ * "list", OLED_LIST_MS) encoder L's parameters as the firmware's selection list shows them
+ * (drawGlobalParameterNames): the title, then the previous, the selected (inverted, the left half of the screen)
+ * and the next name, in the order L chooses them (`list`).
  */
 function screen(svg, c, model, sel, last, oled, list) {
   if (c.screen === "seg7") {
@@ -1080,6 +1112,14 @@ function screen(svg, c, model, sel, last, oled, list) {
     lines.push(el("text", { x: c.x + 1.4, y: c.y + 3.5 + i * dy, class: c.screen === "genius" ? "oled-text" : "oled-text small" }, svg));
   }
   const bars = [0, 1].map(() => el("rect", { x: c.x + 1.4, y: 0, width: 0, height: 1, class: "oled-bar" }, svg));
+  // the Magus standard page: the last edited parameter's name, its value, and its bar in an outline
+  const one = c.screen === "magus" ? {
+    name: el("text", { x: c.x + 1.4, y: c.y + 9.2, class: "oled-text big oled-param" }, svg),
+    value: el("text", { x: c.x + 1.4, y: c.y + 13.4, class: "oled-text oled-value" }, svg),
+    frame: el("rect", { x: c.x + 1.4, y: c.y + 15.2, width: c.w - 2.8, height: 2.8, class: "oled-frame" }, svg),
+    bar: el("rect", { x: c.x + 1.9, y: c.y + 15.7, width: 0, height: 1.8, class: "oled-bar oled-param-bar" }, svg),
+  } : null;
+  const showOne = (on) => { if (one) for (const n of Object.values(one)) n.style.display = on ? "" : "none"; };
   const short = (s, k) => (s.length > k ? s.slice(0, k - 1) + "." : s);
   return (values) => {
     if (c.screen === "genius") {
@@ -1095,6 +1135,7 @@ function screen(svg, c, model, sel, last, oled, list) {
       // Magus, the selection list: the title, encoder L's previous, selected (inverted) and next parameter
       face.dataset.page = "list";
       inv.style.display = "";
+      showOne(false);
       const i = list.indexOf(sel.L);
       lines[0].textContent = short(model.model, 24);
       // the rows at the firmware's pixel rows 24, 34 and 44 of 64: lines 1-3 here, the selected one on line 2
@@ -1107,19 +1148,19 @@ function screen(svg, c, model, sel, last, oled, list) {
       bars[0].setAttribute("width", 0);
       bars[1].setAttribute("width", 0);
     } else {
-      // Magus: the patch, the four block encoders' parameters, and a bar for encoder L's (or the last moved)
+      // Magus, the standard page: the patch, then the last edited parameter (else encoder L's): its name, its
+      // value and its bar
       face.dataset.page = "standard";
       inv.style.display = "none";
-      for (const t of lines) t.classList.remove("inv");
+      for (const t of lines) { t.classList.remove("inv"); t.textContent = ""; }
       lines[0].textContent = short(model.model, 24);
-      [1, 2, 3, 4].forEach((k, i) => {
-        const p = sel[k];
-        lines[1 + i].textContent = p ? `${k} ${short(p.name, 12)} ${format(p, values[p.pid] ?? 0)}` : `${k} -`;
-      });
-      const lp = last() || sel.L;
-      bars[0].setAttribute("y", c.y + c.h - 1.3);
-      bars[0].setAttribute("height", 0.7);
-      bars[0].setAttribute("width", lp ? (c.w - 2.8) * (values[lp.pid] ?? 0) : 0);
+      const lp = last() || sel.L, v = lp ? clamp(values[lp.pid] ?? 0) : 0;
+      showOne(!!lp);
+      one.name.textContent = lp ? short(lp.name, 17) : "";
+      one.value.textContent = lp ? format(lp, values[lp.pid] ?? 0) : "";
+      one.bar.setAttribute("width", ((c.w - 3.8) * v).toFixed(3));
+      face.dataset.param = lp ? lp.name : "";
+      bars[0].setAttribute("width", 0);
       bars[1].setAttribute("width", 0);
     }
   };
