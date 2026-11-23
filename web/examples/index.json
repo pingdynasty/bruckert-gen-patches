@@ -1,0 +1,10 @@
+[
+  {"file": "spline-lfo-ladder.json", "title": "Spline LFO into a ladder filter",
+   "description": "offset-spline-random on the Lich sweeps the cutoff of zdf-diode-ladder on the Genius (CV out 1 into CV B in) as the bass plays through it."},
+  {"file": "random-gates.json", "title": "Random gates",
+   "description": "offset-spline-random's gate out on the Lich clocks bernoulli-gate on the Genius (trigger in A, external mode): each step clicks left or right at the toss of a coin."},
+  {"file": "chaos-magus.json", "title": "Chaos on a Magus",
+   "description": "lorenz-rossler-chaos's z (port 6) on one Magus drives the rate of cswitch-tremolo (port 1) on a second Magus, chopping the bass at a chaotic speed."},
+  {"file": "ufo-frost.json", "title": "UFO into the Frost Machine",
+   "description": "ufo on the Genius, run at 55 Hz as an oscillator, plays into frost-machine's dark reverb on the Lich (audio)."}
+]

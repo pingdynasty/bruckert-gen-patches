@@ -40,6 +40,7 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest --rack`, `--model delays-delays` | 2026-11-23 | the Curator, on the merged tree of tasks rack-hash and web-notes (D159-D165): the rack, rack CPU and rack link checks pass; delays-delays, 10 views (8 patched on the drawing), and the once-per-run checks pass |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest --rack`, then three `--model` runs of 8, 9 and 8 models | 2026-11-23 | after export, import and the Examples menu (task rack-io, R6's second half, D166-D168), on the final tree: the rack, rack CPU, rack link and rack file checks pass (no example listed yet: the menu hidden; with a temporary, uncommitted `web/examples/` of one example the file check opened it with no notice); all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing, the once-per-run checks in every run; lowest peak -19.6 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task rack-io: the rack link and rack file checks pass (the drop and the file input by a `DataTransfer`); the rack and rack CPU checks fail at Play ("the audio clock does not advance (context suspended)"): the Mac's sound output stopped pulling audio again, as in backlog 7c7c1eac. The 250 views were not run in Firefox |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest --rack` | 2026-11-23 | after the rack examples (task rack-examples, D169-D171): the rack, rack CPU, rack link and rack examples checks pass; each example by its link with no notice, the speaker's peak spline-lfo-ladder -10.8, random-gates 0.0, chaos-magus -16.9, ufo-frost -10.5 dBFS. Device views not rerun (no page change) |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -121,6 +122,17 @@ stereo jacks take a cable per channel).
   or a later version is refused with the row kept ("Could not open ...: ... The row is kept."). The **Examples**
   menu lists `examples/index.json`'s patches (each one's description as its tooltip and, once opened, as the
   notice); it is hidden while there are none.
+- **Examples** (task R6, [examples/](examples/), D169-D171): rack files in the export format, listed in
+  `examples/index.json` ({file, title, description}) for the Examples menu, each with its audio chain and values
+  set so it is heard at once; `scripts/test-examples.mjs` (make check) checks and renders them in node:
+  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`): offset-spline-random on the Lich sweeps
+    zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
+  - *Random gates* (`random-gates.json`): offset-spline-random's gate out on the Lich clocks bernoulli-gate on the
+    Genius (trigger in A, external mode); each step clicks left or right at the toss of a coin.
+  - *Chaos on a Magus* (`chaos-magus.json`): lorenz-rossler-chaos's z (port 6) drives cswitch-tremolo's rate (port
+    1) on a second Magus, chopping the bass at a chaotic speed.
+  - *UFO into the Frost Machine* (`ufo-frost.json`): ufo on the Genius at 55 Hz, an oscillator, into frost-machine's
+    reverb on the Lich (audio).
 - Review points (R4-R6): the tab order is every header then every panel (D152); a row of more than two devices
   stays whole when the window narrows (D154); browser CPU shares run about 3x the node table's (D150).
 
@@ -557,6 +569,10 @@ file is written) and dropped on a page showing another row gives the same row an
 Play; a file with an unknown device, by the Import button's input, loads the rest with a notice; a file of another
 format is refused, the row and hash kept; each example the Examples menu lists loads with no notice (the menu hidden
 while `web/examples/` has none, and its index's 404 then not an error), and an example's path by a stub. It serves `web/` and runs Chrome's DevTools (or Firefox's
+chain and are written back unchanged; a link with an unknown device loads the others with a notice. Then the
+examples (D171): each by its link on a fresh page, no notice, the hash written back the same, the speaker not
+silent once playing; `scripts/test-examples.mjs` (make check, about 1 s) checks the files and renders each 4 s in
+node. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).
