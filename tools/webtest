@@ -89,6 +89,10 @@
 //     panels by the keyboard (Enter, Tabs, Enter); removing the Witch's left cable leaves the right one on channel R
 //     (D133); a device removed by its button and one by the keyboard drop their cables with a notice naming them and
 //     join their audio neighbours; --shots saves DIR/rack.default.png, rack.four.png and rack.patched.png;
+//   - then the rack page's CPU budget (task R5, D160-D163), on a fresh rack: each device's header shows its CPU
+//     share and the bar the rack's, their total within rounding; with a low test limit (the `budget` message) an
+//     Add and a patch change are refused with the estimate's message, the row unchanged; with the watchdog's limit
+//     low the overload removes the newest device from the row, the worklet's reason first in the notice;
 //   - no page error, exception or failed request.
 // Results: DIR/results.json (one row per model, route and device; the browser and its version in the summary)
 // and a summary on stdout. Default DIR: build/webtest (build/webtest-firefox, build/webtest-safari). --shots also saves a
@@ -2010,6 +2014,70 @@ async function rackCheck(drv, webPort, shots = null) {
   return { problems, note: notes.join("; ") };
 }
 
+// ---------------------------------------------------------------- the rack page's CPU budget (task R5, D160-D163)
+//
+// Once per run, after the rack check, on a fresh rack page: each device's header shows a CPU share and the bar the
+// rack's, their total within rounding; with a low test limit sent by the `budget` message (and a long grace, so the
+// watchdog waits) an Add and a patch change are refused with the estimate's message, the row, the cables and the
+// worklet's builds unchanged; with the watchdog's limit low and no grace the worklet unloads the newest build and the
+// page removes its device from the row with the worklet's reason first in the notice, its neighbours joined.
+async function rackCpuCheck(drv, webPort) {
+  const problems = [], notes = [];
+  const take = (r) => { problems.push(...(r.problems || [])); return r; };
+  await drv.navigate(`http://${HOST}:${webPort}/rack.html`);
+  const st = take(await drv.evaluate(PAGE_RACK_START));
+  if (st.problems.length && !st.default) return { problems, note: "" };
+  const budget = (b) => `R.cpu.limit = -1; R.node.port.postMessage({ type: "budget", id: 9000 + (++R.msgId), ...${JSON.stringify(b)} });
+    await until(() => R.cpu.limit === ${JSON.stringify(b.limit)}, 3000, () => "no budget answer (limit " + R.cpu.limit + ")");`;
+  // the shares: the Lich added, then two whole windows for the figures
+  const sh = take(await rackEv(drv, `await until(() => R.cpu.table !== undefined, 5000, () => "the cost table was not fetched");
+    if (!R.cpu.table) bad("cpu: no cost table: " + R.cpu.problem);
+    fresh(); document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-Lich"]').click();
+    if (kinds().join() !== "player,Witch,Lich,speaker") bad("cpu: add: the row is " + kinds());
+    await agree("cpu: add", out.problems);
+    const devs = R.row.filter((s) => s.kind === "device");
+    const shown = () => devs.every((s) => /^CPU \\d+(\\.\\d)?%$/.test(act(s, "cpu") ? act(s, "cpu").textContent : ""));
+    await sleep(2300);
+    try { await until(shown, 4000, () => devs.map((s) => act(s, "cpu") ? act(s, "cpu").textContent : "none").join(", ")); } catch (e) { bad("cpu: a header shows no share: " + e.message); }
+    const pc = (t) => { const m = /^CPU (\\d+(?:\\.\\d)?)%/.exec(t); return m ? +m[1] : NaN; };
+    const each = devs.map((s) => pc(act(s, "cpu").textContent)), tot = document.getElementById("rackCpu").textContent;
+    const sum = pc(tot), add = each.reduce((a, b) => a + b, 0);
+    if (!/^CPU \\d+(\\.\\d)?% of 70%$/.test(tot)) bad("cpu: the rack's line is '" + tot + "'");
+    else if (!(Math.abs(sum - add) <= 0.5 * (each.length + 1))) bad("cpu: the rack's " + sum + "% is not the devices' " + each.join(" + ") + "%");
+    out.note = "shares " + devs.map((s) => act(s, "cpu").textContent).join(", ") + ", rack " + tot;`));
+  if (sh.note) notes.push(sh.note);
+  // the refusal: a test limit of 0.1% (the watchdog's grace long, so it does not act)
+  const rf = take(await rackEv(drv, `${budget({ limit: 0.001, grace: 100000, hold: 2 })}
+    const before = kinds().join(), cables = pairs(R.cables), L = dev("Lich"), loads = L.loadId, model = L.model.model;
+    // (no fresh(): a refusal sends the worklet nothing, so its last answers must still agree)
+    document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-Genius"]').click();
+    if (kinds().join() !== before || pairs(R.cables) !== cables) bad("cpu: a refused add changed the row to " + kinds() + " / " + pairs(R.cables));
+    if (!/^\\S+ would take about \\d+(\\.\\d)?% of the audio thread; the rack is at \\d+(\\.\\d)?% of 0\\.1%: the Genius was not added\\.$/.test(note())) bad("cpu: the refused add's notice says '" + note() + "'");
+    out.add = note();
+    const sel = act(L, "patch"), next = R.data.models.find((m) => m.model !== model);
+    sel.value = next.model; sel.dispatchEvent(new Event("change"));
+    if (L.model.model !== model || L.loadId !== loads || sel.value !== model) bad("cpu: a refused patch change loaded " + L.model.model + " (menu " + sel.value + ")");
+    if (!/would take about .* of 0\\.1%: the Lich keeps /.test(note())) bad("cpu: the refused patch change's notice says '" + note() + "'");
+    if (pairs(R.cables) !== cables) bad("cpu: a refused patch change changed the cables");
+    out.change = note();
+    await agree("cpu: refused", out.problems);`));
+  if (rf.add) notes.push(`refused: ${rf.add}`);
+  // the overload: the watchdog at 0.1%, no grace, one window
+  const ov = take(await rackEv(drv, `const n0 = R.overloads || 0;
+    ${budget({ limit: 0.001, grace: 0, hold: 0 })}
+    try { await until(() => (R.overloads || 0) > n0, 8000, () => "the row is " + kinds()); } catch (e) { bad("cpu: no overload: " + e.message); }
+    if (kinds().join() !== "player,Witch,speaker") bad("cpu: after the overload the row is " + kinds());
+    if (!/^\\S+ was unloaded: the rack took .* over its limit of 0\\.1%\\. Removed the Lich and its \\d+ cables: .*Joined in its place: /.test(note())) bad("cpu: the overload's notice says '" + note() + "'");
+    const def = "Witch.out/0>speaker.inL, Witch.out/1>speaker.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
+    if (pairs(R.cables) !== def) bad("cpu: after the overload the cables are " + pairs(R.cables));
+    fresh(); R.api.setCables(R.cables.map((k) => ({ from: k.from, to: k.to })));
+    await agree("cpu: overload", out.problems);
+    out.note = note();
+    ${budget({ limit: 0.7, grace: 5, hold: 2 })}`));
+  if (ov.note) notes.push(`overload: ${ov.note}`);
+  return { problems, note: notes.join("; ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -2065,6 +2133,12 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "rack", note: r.note || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} the rack page (default cables, meters, add, refuse, focus, move, patch, audio cables, stereo, remove): ${problems.length ? problems.join("; ") : r.note}`);
+      drv.errors.length = 0;
+      try { r = await rackCpuCheck(drv, webPort); } catch (e) { r = { problems: [`rack cpu: ${e.message}`] }; }
+      const cpuProblems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "rack-cpu", note: r.note || null, ok: !cpuProblems.length, problems: cpuProblems });
+      console.log(`${cpuProblems.length ? "FAIL" : "ok  "} the rack page's CPU budget (shares, refused add and patch change, overload): ${cpuProblems.length ? cpuProblems.join("; ") : r.note}`);
     }
     for (const m of a.rack ? [] : models) {
       for (const route of routes) {
