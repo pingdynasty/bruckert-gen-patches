@@ -1514,7 +1514,7 @@ a build of the page is missing from it or one it has is not on the page. The mac
 at the top of the file; the ratio makes the machine that wrote it unimportant, so the table is not rewritten per
 machine.
 
-## D160. Each build's CPU share is its WEB_processBlock time over the quantum, averaged over one-second windows (2026-11-23)
+## D141. Each build's CPU share is its WEB_processBlock time over the quantum, averaged over one-second windows (2026-11-23)
 
 Proposed by task rack-budget (cycle 27, the worklet half of R5, backlog 6672c95a); provisional. web/owl-worklet.js
 times each build's `WEB_processBlock` call (performance.now where the AudioWorkletGlobalScope has it, else
@@ -1528,7 +1528,7 @@ the clip, about 0.2%) and the modules are not counted. The one-device page's out
 fields) and `ready` answers are bit for bit the previous worklet's: 200 renders compared (50 builds x the bass,
 drums, ramp and clock signals, 400 quanta with a parameter change).
 
-## D161. The watchdog unloads the newest build after 2 s of whole windows over the limit, once it is 5 s old; never the only build (2026-11-23)
+## D142. The watchdog unloads the newest build after 2 s of whole windows over the limit, once it is 5 s old; never the only build (2026-11-23)
 
 Proposed by task rack-budget (cycle 27, R5); provisional; docs/patching-multi.md section 2's "if the measured sum
 stays over the limit for two seconds after a load, the worklet unloads the newest build", with D139's transient.
@@ -1543,17 +1543,17 @@ takes about 25% for its first 5 s, aether-particle Faust about 60% in its first 
 the steady state is not cut by a transient; a build that really overloads the rack is unloaded 7 to 8 s after its
 load (the window under way when its grace ends is not whole). The second option of D139 (comparing with the
 young builds' `start`) needs the table in the worklet and was not taken. A rack of one build is never unloaded:
-nothing would be left to play, the estimate (D162) has already let it in, and the one-device page keeps its
+nothing would be left to play, the estimate (D143) has already let it in, and the one-device page keeps its
 behaviour. Any time, not only after a load: a rack that becomes too heavy later (a slower machine, a parameter)
 loses its newest build the same way, as tools/owl-bench unloads a patch over 85%. `budget {id, limit, grace,
 hold}` sets them (a field left out keeps its value; `limit: null` turns the watchdog off) and is answered
 `budget` with the settings; the tests set a low limit.
 
-## D162. The estimate: the node share times the machine's ratio over builds past 5 s; a young build counts at its estimate (2026-11-23)
+## D143. The estimate: the node share times the machine's ratio over builds past 5 s; a young build counts at its estimate (2026-11-23)
 
 Proposed by task rack-budget (cycle 27, R5); confirms D140 and makes it precise, in web/rack-budget.js (no DOM; the
 page and node use it). The ratio is the sum of the measured shares (the meter's `slots[s].cpu`) of the running
-builds at least `YOUNG_S` (5 s, D161's grace) old and in the table, over the sum of their `share`s; 1 when there
+builds at least `YOUNG_S` (5 s, D142's grace) old and in the table, over the sum of their `share`s; 1 when there
 are none or their shares sum to under 1% (`MIN_BASIS`: below that a browser's Date.now timing is mostly noise).
 A build's estimate is its `share` times the ratio; a build the table lacks takes the table's median share (the gate
 keeps the table complete, D140, so this is a fallback). The rack's share is the sum of each running build's

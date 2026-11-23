@@ -312,7 +312,7 @@ Every task keeps `make check` free of browsers and hardware; the page's behaviou
 - **R5 (CPU)**: in node, the cost table is current (`make check`, as `check-heap` for heap sizes); in webtest,
   each slot reports a CPU share, four light builds play without the audio clock falling behind (the check
   webtest already makes), and a build whose estimate exceeds the limit is refused (with a test limit set low).
-  The worklet half is done (task rack-budget, D160-D162): in node (`scripts/test-rack-budget.mjs`, make check),
+  The worklet half is done (task rack-budget, D141-D143): in node (`scripts/test-rack-budget.mjs`, make check),
   each slot reports a CPU share and the rack their sum; the watchdog unloads the newest build with a test limit
   set low and spares a light rack, the only build and a build in its transient; `web/rack-budget.js`'s scaling
   and refusal on fixed tables. The refusal on the rack page (webtest) waits for the page's wiring.

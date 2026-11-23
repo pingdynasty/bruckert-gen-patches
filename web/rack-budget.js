@@ -1,5 +1,5 @@
 // owl-gen-patches web page (DEL6): the rack's CPU budget before a load, the estimate (task R5 of the rack page;
-// docs/patching-multi.md section 2, The CPU budget; docs/decisions.md D138-D140, D160-D163).
+// docs/patching-multi.md section 2, The CPU budget; docs/decisions.md D138-D143).
 // GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
 //
 // A build's cost is not known until it runs, and a heavy one can stall the rack at once, so the page estimates it
