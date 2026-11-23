@@ -43,8 +43,8 @@ python3 scripts/check-heap.py --check || fail=1
 # the web page (DEL6): its files, the data of every model on every device, matching docs/mappings.md; strict:
 # a model mapped on every device must be on the page (the task that maps it runs scripts/web-data.py --build)
 python3 scripts/check-web.py --strict || fail=1
-# the rack worklet (graphical patching, phase 1): the jacks' data, the scaling table for every pair of jacks, and
-# a CV and a gate cable on one build, in node (no browser; about a second)
+# the rack worklet (graphical patching): the jacks' data, the scaling table for every pair of jacks, a CV and a
+# gate cable on one build, and the slots (cables between builds, unload, the fade), in node (no browser; about 6 s)
 if command -v node > /dev/null; then
   node scripts/test-rack.mjs || fail=1
   # the page's link (web/hash.js, the URL hash v=2): round trips, today's links, bad links left out with a note
