@@ -1402,3 +1402,66 @@ disc with 18 radial ticks, which read as a scale with end stops. They are now dr
 `encoderShape` in web/devices.js), a smooth top and the accent dot, which turns with the encoder (how far it has
 turned, not the value, since it is endless). Same size, position, halo, focus stroke, legend, value display and
 behaviour as before.
+
+## D133. An audio cable carries one channel; the Witch's stereo jacks take a cable per channel, named or the first free (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, PH9 task R2, backlog 6672c95a); provisional; ESC10's "the Witch's audio in
+and out are stereo jacks where two cables take one channel each" made precise. Every audio jack is one channel of
+its build (`ch` in web/devices.js: 0 for In L / Out L, 1 for In R / Out R; the player's outs and the speaker's ins
+likewise), except the Witch's In L/R and Out L/R (`ch: "LR"`). An end of a cable on a stereo jack takes the channel
+it names (`{build, jack, ch}`, `ch` 0 left or 1 right), else the first channel of that jack still free, the named
+ends first, then the others in the `cables` list's order: so the first cable into the Witch's In feeds its left
+channel (its right stays at 0, as a mono plug in a stereo jack) and the second its right, and the first cable from
+its Out carries the left channel, the second the right. A third cable on a stereo jack, or a second naming the
+same channel, is dropped ("its stereo jack has a cable on each channel"). The `cables` answer gives each kept
+cable's stereo ends their channel (`ch`), so the page can keep a cable's channel when another is removed (it sends
+`ch` back); without it, removing the left cable moves the right one to the left. A stereo out into a mono in, or a
+mono out into the stereo in, is one channel like any other cable.
+
+## D134. Audio runs in a topological order of the audio cables, ties by the row; a loop is cut at its first slot in the row (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; docs/patching-multi.md section 2, approved
+in ESC10. Each quantum the slots (builds and modules) run in a topological order of the audio cables between
+slots (a self-patch is no edge), ties broken by the row's `order`; when every slot left has a source still to run
+(a loop), the first of them in the row runs next. A build reads its audio inputs just before it runs, from its
+sources' last block: a source that ran earlier in the quantum gives this block (a forward chain, player to
+speaker, adds no latency), one that runs later, or the build itself, gives the previous block (2.67 ms at 48 kHz),
+so in a loop the cables into its first slot in the row (right to left, or a self-patch) are the late ones. The
+order is made again after every load, unload, `cables` and `order` message (not per quantum), and answered as
+`run` in the `cables` and `order` answers. CV and gate cables are unchanged: all of them one block late, applied
+after every slot has run (D114, D126).
+
+## D135. The player and the speaker are slots of their own kinds, with fixed jacks; they decide what a build hears and what the master is (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; ESC10's virtual audio player and speaker.
+`load {id, slot, module: "player"}` and `load {id, slot, module: "speaker"}` (no code) put a record of that kind
+in the slot at once, without the fade of D128 (nothing is instantiated, so nothing stalls), replacing whatever
+the slot held (its cables go, as for a build), and are answered `ready {id, slot, module, name, names: {},
+values: {}, ms: 0}`; another `module` is answered `error`. Their jacks are the worklet's own, not the page's:
+the player's audio outs `outL` and `outR`, the speaker's audio ins `inL` and `inR` (the page's `builds` entry for
+a module slot is ignored). The player's outs carry the source (the test signal, the file or the microphone; one
+source for every player). Once a rack has a player, a build's input channel without an audio cable is silent;
+without a player it hears the source as before (D127). Once a rack has a speaker, the master is the sum of every
+speaker's ins (then the DC blocker, the master gain, the fade and the soft clip as before), and a build is heard
+only through cables into a speaker; without a speaker the master is the sum of every build's outs (D127). So a
+rack without modules, the one-device page, is R1's number for number (checked against the previous worklet over
+100 renders: 25 models, four test signals). `param` and `button` to a module slot are ignored.
+
+## D136. A build's audio input sums its cables, sanitised and clamped to -1..1; the speaker's are summed, not clamped (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; ESC10 (summed, full scale to full
+scale). Each sample of a build's input channel is the sum of its cables' samples (a value that is not finite
+counting as 0), copied unscaled between every pair of devices, then clamped to -1..1, a codec's full scale: this
+bounds a feedback loop at full scale (scripts/test-rack.mjs runs one for 60 s of audio). The player's test signals
+reach a build through the same clamp, so on a rack with a player the drums signal's rare peaks above 1 are
+clipped, as a device's codec would. The speaker's ins are summed and sanitised but not clamped, as the master was
+(D127): the master's soft clip limits what is heard.
+
+## D137. The meter names each slot's kind; modules report their peaks; the top level is slot 0's build, else the first build's (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; extends D126's meter. Each entry of
+`meter.slots` has `kind` ("build", "player" or "speaker") and `peak` (a build's outs before the master, the
+player's outs, the speaker's ins, each since the last meter message); a build's entry keeps buttons, values,
+effective and presses. The top-level fields are those of slot 0 when it holds a build, else of the first build in
+the processing order (`slot` names it), and `slot: null` with empty fields when the rack has no build. The
+`cables` list of the meter has the audio cables too, with `volts` and `edges` at 0.
