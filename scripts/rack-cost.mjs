@@ -90,7 +90,7 @@ if (args.includes("--check")) {
     console.error(`rack-cost: ${path.relative(ROOT, FILE)}: ${e.message}`);
     process.exit(1);
   }
-  const bad = check(cost, models, path.dirname(path.dirname(MODELS)));
+  const bad = check(cost, models, WEB);
   for (const b of bad) console.error(`rack-cost: ${path.relative(ROOT, FILE)}: ${b}`);
   if (bad.length) process.exit(1);
   process.exit(0);
