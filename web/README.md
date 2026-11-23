@@ -28,6 +28,7 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 9 and 7 models) | 2026-11-23 | after the worklet's audio cables and modules (task R2, D133-D137), the page on its slotless messages: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -20.1 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust --device Genius` | 2026-11-23 | after task R2: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the view fails at load ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 8 and 8 models) | 2026-11-23 | after the rack page (task R3, D141-D147) and `web/patching.js` factored out of `app.js`: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check (below, Test it) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -20.1 dBFS |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 8 and 8 models) | 2026-11-23 | after the rack page's CPU budget (task rack-cpu, R5, D155-D158): all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check and the rack CPU check (shares and their sum, a refused Add and patch change at a 0.1% test limit, the overload removing the Lich) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -19.5 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust`, and `--rack` | 2026-11-23 | after task R3: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended: the views and the rack check fail at Play ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run) | 2026-11-23 | after cables across panels, zoom and narrow screens (task R4, D151-D154), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check with its R4 part (drags across panels at Fit 4.33, 100% 3.78 and 200% 7.56 px per mm, hit radius 14.7, 12.9 and 25.7 CSS px; autoscroll; the arrow keys across panels; a reorder; the narrow layout in a 700 px viewport) and the Magus port, link, device menu, Stop and keys checks pass; lowest peak -19.5 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task R4: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the rack check fails at Play ("the audio clock does not advance"). Backlog 7c7c1eac stays open |
@@ -88,7 +89,17 @@ stereo jacks take a cable per channel).
   down a lane on the right; two devices at most (the Add column says why, a third is refused with a message).
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header
   highlighted) shows its legend, description and tables under the cable table (D147); the others stay live.
-- Not yet: the CPU budget on the page (R5), the link's `rack` form, export and import (R6). The page does not write the address's hash.
+- **The CPU budget** (task R5, [rack-cpu.js](rack-cpu.js), D155-D158; below, The CPU budget): each device's
+  header shows its share of the audio thread ("CPU 12%", "CPU 1.8%") and the bar, by Play, the rack's ("CPU 14% of
+  70%", their sum and the limit, in the warning colour over it), about once a second, as plain text (a screen
+  reader reads them in place; the notice is not flooded). Before Add device and a patch or route change the page
+  estimates the build (`data/rack-cost.json`, fetched once) and refuses one that would take the rack past the
+  limit, with the row, cables and menus left as they were and the message as the notice ("delays-delays would take
+  about 48% of the audio thread; the rack is at 40% of 70%: the Genius was not added."). A missing cost file, a
+  build the table lacks or the table still loading never block a load (the watchdog still applies). When the
+  worklet's watchdog unloads a build (`overload`), its device leaves the row as a removal does (its cables named,
+  its neighbours joined), the worklet's reason first in the notice.
+- Not yet: the link's `rack` form, export and import (R6). The page does not write the address's hash.
 
 ## Benchmarks
 
@@ -373,12 +384,18 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     shares of the builds at least 5 s old; 1 when none, or when their shares sum to under 1%), adds the rack's
     share (each build's measured share, or its estimate while young) without the slot a model change replaces,
     and refuses past the limit: `{ok: false, message: "delays-delays would take about 48% of the audio thread;
-    the rack is at 40% of 70%"}`. The rack page shows the message and leaves the row as it was (task R3 and later).
+    the rack is at 40% of 70%"}`. The rack page ([rack-cpu.js](rack-cpu.js), D156) runs it before Add device and a
+    patch or route change, with the limit of the worklet's last `budget` answer (none when the watchdog is off),
+    shows the message and leaves the row as it was; nothing known (no table, no entry) never refuses.
+  - **On the rack page** (D155, D157): the `overload` removes the device from the row; the headers' and the bar's
+    CPU shares (above, The rack page).
 
   `scripts/test-rack-budget.mjs` (in `make check`, under a second, a test clock) checks the shares and their sum,
   the watchdog (a light rack kept, a low test limit unloading the newest after 3 s, the only build kept, a 4 s
   transient spared by the grace and not without it, a heavy build gone after 7.5 s, the watchdog off) and the
-  estimate's ratio, refusal and model change on fixed tables.
+  estimate's ratio, refusal and model change on fixed tables; `scripts/test-rack-cpu.mjs` (make check) the page's
+  glue in `rack-cpu.js` (the running builds from the row and the meter, the refusals and what never refuses, the
+  shown shares and their sum, once a second).
 - **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
   its link (no server, no account):
 
@@ -470,7 +487,11 @@ dropped 9 CSS px off its jack, reaching the worklet and drawn as a wire ending a
 or more; a drag held at the row's right edge scrolling it (200%); the arrow keys patching across panels with the
 target scrolled into view; the cable surviving a reorder there and back, redrawn at its jacks; and, in a 700 px
 viewport, the panels stacked, the wire down the side lane, the Add column saying why and a third device refused
-(`--shots` adds `rack.narrow.png`). It serves `web/` and runs Chrome's DevTools (or Firefox's
+(`--shots` adds `rack.narrow.png`). Then the rack page's CPU budget (D158), on a
+fresh rack: each device's header shows a share and the bar their sum within rounding; with a low test limit (the
+`budget` message, a long grace) an Add and a patch change are refused with the estimate's message, the row and the
+worklet's answers unchanged; with the watchdog's limit low and no grace the newest device is unloaded and removed
+from the row, the worklet's reason first in the notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

@@ -6,6 +6,7 @@ import { DEVICES, renderDevice, format, focusOn, keyOf } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
+import { cpu, fetchCosts, setBudget, refusal, cpuBadge, showCpu } from "./rack-cpu.js";
 
 const $ = (id) => document.getElementById(id);
 // the device menu's order (issue bde5fcd9), as on the one-device page; a new rack's device is the first
@@ -226,7 +227,11 @@ function addDevice(device) {
     announce(`A narrow screen holds ${NARROW_MAX} devices (the panels stack under 860 px): widen the window to add the ${DEVICES[device].title}.`);
     return null;
   }
-  const s = newDevice(device, rack.lastModel || rack.data.models[0].model);
+  // the CPU estimate first (D156): a refused device leaves the row as it was
+  const pick = modelOf(rack.lastModel || rack.data.models[0].model);
+  const no = refusal(rack.row, rack.meter, { model: pick.model, route: pick.route });
+  if (no) { announce(`${no}: the ${DEVICES[device].title} was not added.`); return null; }
+  const s = newDevice(device, pick.model);
   const spk = rack.row.find((x) => x.kind === "speaker");
   const at = spk ? rack.row.indexOf(spk) : rack.row.length;
   const prev = [...rack.row.slice(0, at)].reverse().find((x) => x.kind === "device") || rack.row.find((x) => x.kind === "player") || null;
@@ -296,6 +301,16 @@ function removeSlot(s) {
   rowChanged();
   announce(`Removed ${name}${texts.length ? ` and ${texts.length > 1 ? `its ${texts.length} cables` : "its cable"}: ${texts.join("; ")}` : ""}`
     + `${joined.length ? `. Joined in its place: ${joined.join("; ")}` : ""}.${devicesIn().length ? "" : " The row has no device: add one."}`);
+}
+
+/** The worklet's watchdog unloaded a build (`overload`, D149): its device leaves the row as a removal does (its
+ * cables dropped, its neighbours joined, D143), with the worklet's reason first in the notice (D155). */
+function overloaded(m) {
+  rack.overloads = (rack.overloads || 0) + 1;
+  const s = slotOf(m.slot);
+  if (!s || s.kind !== "device") { announce(`${m.message}.`); return; }
+  removeSlot(s);
+  announce(`${m.message}. ${$("rackNote").textContent}`);
 }
 
 /** Move device `s` one place left (-1) or right (+1) among the devices; its build, values and cables stay. */
@@ -488,7 +503,7 @@ function header(s) {
     sel.setAttribute("aria-label", `Patch on ${name}`);
     for (const m of rack.data.models) sel.add(new Option(m.model, m.model));
     sel.value = s.model.model;
-    sel.onchange = () => { rack.lastModel = sel.value; changeModel(s, sel.value, null); };
+    sel.onchange = () => { if (changeModel(s, sel.value, null)) rack.lastModel = sel.value; else sel.value = s.model.model; };
     h.appendChild(sel);
     const routes = document.createElement("span");
     routes.className = "routes";
@@ -498,7 +513,7 @@ function header(s) {
       inp.checked = s.route === r;
       inp.disabled = !modelOf(s.model.model).files[r];
       inp.setAttribute("aria-label", `${t} route on ${name}`);
-      inp.onchange = () => { if (inp.checked) changeModel(s, s.model.model, r); };
+      inp.onchange = () => { if (inp.checked && !changeModel(s, s.model.model, r)) for (const x of routes.querySelectorAll("input")) x.checked = x.value === s.route; };
       lab.append(inp, ` ${t}${r === s.model.route && s.model.route_chosen ? " (chosen)" : ""}`);
       routes.appendChild(lab);
     }
@@ -532,6 +547,8 @@ function header(s) {
   m.title = "peak, -60..0 dBFS";
   s.meters = [0, 1].map(() => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "meter"; o.appendChild(i); m.appendChild(o); return i; });
   h.appendChild(m);
+  // a device's CPU share (D157)
+  if (s.kind === "device") h.appendChild(cpuBadge(s));
   return h;
 }
 
@@ -761,13 +778,19 @@ function press(s, ids, down) {
 
 /** A device's patch menu or route switch: load the other build into the same slot (its cables kept where they still
  * can be made, D120). */
+/** Load `id` on `route` (null: its chosen one) into device `s`; false, with the row as it was, when the CPU estimate
+ * refuses it (D156). */
 function changeModel(s, id, route) {
+  const m = modelOf(id), r = route === "faust" || route === "gen" ? route : m.route;
+  const no = refusal(rack.row, rack.meter, { model: m.model, route: r }, s.slot);
+  if (no) { announce(`${no}: ${theName(s)} keeps ${s.model.model}.`); return false; }
   if (s.held) press(s, BITS.filter((n) => s.held & (1 << n)), false);
   setModel(s, id, route);
   const gone = validateSlot(s);
   drawRow();
   cablesChanged(gone.length ? `Removed ${gone.length > 1 ? `${gone.length} cables` : "a cable"} ${s.model.model} cannot keep: ${gone.join("; ")}.` : null);
   load(s);
+  return true;
 }
 
 // ---------------------------------------------------------------- the jacks, the attenuators and the arcs
@@ -1359,6 +1382,11 @@ function message(m) {
     }
   } else if (m.type === "order") {
     rack.order = { id: m.id, slots: m.slots, run: m.run };
+  } else if (m.type === "overload") {
+    overloaded(m);
+  } else if (m.type === "budget") {
+    setBudget(m);
+    showCpu(rack.row, rack.playing ? rack.meter : null, { force: true });
   } else if (m.type === "error") {
     const s = slotOf(m.slot);
     status(`could not load ${s && s.kind === "device" ? `${s.model.model} on ${theName(s)}` : "a slot"}: ${m.message}`, true);
@@ -1379,6 +1407,7 @@ function message(m) {
     showMeters(m.peak);
     updateCableLevels();
     updateInfo();
+    showCpu(rack.row, m);
   }
 }
 
@@ -1439,6 +1468,7 @@ async function stop() {
   }
   showMeters([0, 0]);
   updateCableLevels();
+  showCpu(rack.row, null, { force: true });
 }
 
 async function setSource(kind) {
@@ -1479,6 +1509,9 @@ async function main() {
     status("This page must be served over http (the AudioWorklet and the patches are fetched): run `python3 -m http.server --bind 127.0.0.1 8770` in web/ and open http://127.0.0.1:8770/rack.html.", true);
   }
   rack.data = await (await fetch("data/models.json")).json();
+  // the CPU cost table, once, for the estimate before a load (D156); the page does not wait for it
+  rack.cpu = cpu;
+  fetchCosts().then(() => { if (cpu.problem) status(cpu.problem, true); });
   // a new rack (D141): the player, one device (the one-device page's first, the Witch, on the first model) and the
   // speaker, patched player -> device -> speaker
   const player = newModule("player");

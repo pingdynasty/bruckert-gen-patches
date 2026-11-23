@@ -58,8 +58,10 @@ if command -v node > /dev/null; then
   # the rack's CPU budget (task R5): the worklet's per-slot timing and its watchdog (a test clock, a test limit),
   # and web/rack-budget.js's estimate and refusal on fixed tables (under a second)
   node scripts/test-rack-budget.mjs || fail=1
+  # the rack page's CPU glue (web/rack-cpu.js): the running builds, the refusal, the shown shares (no browser)
+  node scripts/test-rack-cpu.mjs || fail=1
 else
-  echo "check: no node: scripts/test-rack.mjs, test-hash.mjs, rack-cost.mjs, test-rack-cost.mjs and test-rack-budget.mjs not run"; fail=1
+  echo "check: no node: scripts/test-rack.mjs, test-hash.mjs, rack-cost.mjs, test-rack-cost.mjs, test-rack-budget.mjs and test-rack-cpu.mjs not run"; fail=1
 fi
 # the benchmark page (web/benchmarks.html): current against results/device-*.json (rerun scripts/web-bench.py)
 python3 scripts/web-bench.py --check || fail=1
