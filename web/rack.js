@@ -14,6 +14,17 @@ const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
 const MAX_DEVICES = 4;
 // the gap between two panels, mm; the largest scale (CSS px per mm, about the one-device page's panel)
 const GAP = 4, MAX_MM = 5.6, MIN_MM = 1.6;
+// zoom (docs/patching-multi.md, Scrolling and zoom): 100% is CSS millimetres (96 px per 25.4 mm), 200% twice that
+const MM100 = 96 / 25.4;
+// a header strip's distance above its panel, CSS px; the Add column's width, CSS px
+const HEAD_GAP = 6, ADD_W = 128;
+// narrow screens (style.css's breakpoint): the panels stacked, at most two devices; the side lane of the cables
+// between two panels, mm right of the widest panel, and the spacing of its wires
+const NARROW = "(max-width: 860px)", NARROW_MAX = 2, LANE = 3, LANE_STEP = 1.6, LANES = 4;
+// the hit radius of a jack: at least 12 CSS px (D119, WCAG 2.2 2.5.8) at every zoom, at least the socket's nut (mm)
+const HIT_PX = 12.5, HIT_MM = 3.4;
+// autoscroll while dragging a cable: the edge band of the row's view, CSS px, and the largest step per frame
+const EDGE = 40, EDGE_STEP = 18;
 // the signals the rack patches (D106: like to like; MIDI is not patched)
 const PATCHABLE = ["cv", "gate", "audio"];
 const EURO_H = 128.5;
@@ -36,10 +47,13 @@ const rack = {
   // the worklet's answers (for the page and the tests): the last `order`, the last `cables`, the last meter
   order: null, cablesAnswer: null, meter: null, msgId: 0,
   ctx: null, node: null, playing: false, source: "bass", gain: -6,
-  inputNode: null, mic: null, fileEl: null, fileNode: null, mm: 3,
+  inputNode: null, mic: null, fileEl: null, fileNode: null,
+  // the row's drawing: its SVG (the panels as nested SVGs at their x, y in row mm, the cable layer last), the scale
+  // (CSS px per mm), the zoom ("fit", "1", "2"), the narrow layout, the row's size and its lowest panel bottom (mm)
+  svg: null, layer: null, mm: 3, zoom: "fit", narrow: false, size: { w: 0, h: 0 }, bottom: EURO_H, laneX: 0, hit: HIT_MM,
 };
 // the cable layer's state: a cable being dragged, a jack picked up (Enter or a tap), the pointed-at cable and jack
-const cab = { drag: null, pick: null, hoverCable: -1, hoverJack: null, opacity: 0.85, hidden: false };
+const cab = { drag: null, pick: null, hoverCable: -1, hoverJack: null, opacity: 0.85, hidden: false, scroll: 0 };
 
 const modelOf = (id) => rack.data.models.find((m) => m.model === id) || rack.data.models[0];
 const slotOf = (id) => rack.row.find((s) => s.slot === id) || null;
@@ -190,7 +204,7 @@ function validateSlot(s) {
 
 /** The cables changed: draw them, list them, send them to the worklet. */
 function cablesChanged(text) {
-  for (const s of rack.row) renderCables(s);
+  renderCables();
   drawCableTable();
   sendCables();
   for (const s of devicesIn()) updateModArcs(s);
@@ -206,6 +220,10 @@ function announce(text) { const n = $("rackNote"); if (n) n.textContent = text; 
 function addDevice(device) {
   if (devicesIn().length >= MAX_DEVICES) {
     announce(`The row is full: at most ${MAX_DEVICES} devices. Remove one to add the ${DEVICES[device].title}.`);
+    return null;
+  }
+  if (window.matchMedia(NARROW).matches && devicesIn().length >= NARROW_MAX) {
+    announce(`A narrow screen holds ${NARROW_MAX} devices (the panels stack under 860 px): widen the window to add the ${DEVICES[device].title}.`);
     return null;
   }
   const s = newDevice(device, rack.lastModel || rack.data.models[0].model);
@@ -299,19 +317,89 @@ function rowChanged() {
 
 // ---------------------------------------------------------------- drawing the row
 
-/** The scale (Fit, docs/patching-multi.md, Scrolling and zoom): the row fits the page's width (and the panels the
- * window's height), at most MAX_MM CSS px per mm. */
-function fitScale() {
-  const host = $("rack");
-  const mm = rack.row.reduce((t, s) => t + panelSize(s).w, 0) + GAP * Math.max(0, rack.row.length - 1);
-  const avail = Math.max(200, (host.parentElement.clientWidth || 1000) - 150);
-  const k = Math.max(MIN_MM, Math.min(MAX_MM, mm ? avail / (mm + GAP) : MAX_MM, (window.innerHeight * 0.8) / EURO_H));
-  rack.mm = k;
-  host.style.setProperty("--mm", k.toFixed(3));
-  return k;
+/** The scale, CSS px per mm (docs/patching-multi.md, Scrolling and zoom): 100% and 200% are CSS millimetres and
+ * twice that; Fit (the default) fits the row to the page's width (side by side: and the panels to 80% of the
+ * window's height; stacked: the widest panel and the side lane), at most MAX_MM. */
+function scaleFor(narrow) {
+  if (rack.zoom === "1") return MM100;
+  if (rack.zoom === "2") return 2 * MM100;
+  const view = $("rack").parentElement;
+  const avail = Math.max(200, (view.clientWidth || 1000) - 8);
+  if (narrow) {
+    const w = Math.max(30, ...rack.row.map((s) => panelSize(s).w)) + LANE + LANE_STEP * LANES;
+    return Math.max(MIN_MM, Math.min(MAX_MM, avail / w));
+  }
+  const mm = rack.row.reduce((t, s) => t + panelSize(s).w, 0) + GAP * rack.row.length;
+  return Math.max(MIN_MM, Math.min(MAX_MM, (avail - ADD_W) / Math.max(mm, 1), (window.innerHeight * 0.8) / EURO_H));
 }
 
 const panelSize = (s) => (s.kind === "device" ? { w: DEVICES[s.device].w, h: DEVICES[s.device].h } : { w: MODULES[s.kind].w, h: MODULES[s.kind].h });
+
+/**
+ * Lay the row out at the scale: each panel's place in row mm (s.x, s.y), its header strip above it (HTML, as wide as
+ * its panel), the row SVG's size, the Add column; then the hit radius and the cables. Side by side, the panels are
+ * bottom-aligned 4 mm apart under the tallest header; on a narrow screen they are stacked at the page's width, each
+ * under its header, with a lane on the right for the cables between two panels.
+ */
+function layoutRow() {
+  const host = $("rack"), svg = rack.svg;
+  if (!svg) return;
+  rack.narrow = window.matchMedia(NARROW).matches;
+  host.classList.toggle("narrow", rack.narrow);
+  const k = scaleFor(rack.narrow);
+  rack.mm = k;
+  host.style.setProperty("--mm", k.toFixed(3));
+  for (const s of rack.row) s.col.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`);
+  const hh = rack.row.map((s) => s.col.offsetHeight);
+  const add = host.querySelector(".rack-add");
+  let w = 0, h = 0;
+  if (!rack.narrow) {
+    const top = (Math.max(0, ...hh) + HEAD_GAP) / k, tall = Math.max(0, ...rack.row.map((s) => panelSize(s).h));
+    let x = 0;
+    rack.row.forEach((s, i) => {
+      const p = panelSize(s);
+      s.x = x; s.y = top + tall - p.h;
+      s.col.style.left = `${(s.x * k).toFixed(1)}px`;
+      s.col.style.top = `${(s.y * k - hh[i] - HEAD_GAP).toFixed(1)}px`;
+      x += p.w + GAP;
+    });
+    w = Math.max(0, x - GAP); h = top + tall + 1;
+    rack.bottom = top + tall; rack.laneX = w;
+    add.style.left = `${((w + GAP) * k).toFixed(1)}px`; add.style.top = "0px";
+    host.style.width = `${Math.ceil((w + GAP) * k + ADD_W + 4)}px`;
+    host.style.height = `${Math.ceil(h * k)}px`;
+  } else {
+    let y = 0;
+    rack.row.forEach((s, i) => {
+      s.col.style.left = "0px"; s.col.style.top = `${(y * k).toFixed(1)}px`;
+      y += (hh[i] + HEAD_GAP) / k;
+      s.x = 0; s.y = y;
+      y += panelSize(s).h + GAP;
+    });
+    w = Math.max(30, ...rack.row.map((s) => panelSize(s).w));
+    rack.laneX = w + LANE;
+    w = rack.laneX + LANE_STEP * LANES;
+    h = Math.max(1, y);
+    rack.bottom = h;
+    add.style.left = "0px"; add.style.top = `${(y * k).toFixed(1)}px`;
+    host.style.width = `${Math.ceil(w * k)}px`;
+    host.style.height = `${Math.ceil(y * k + add.offsetHeight + 4)}px`;
+  }
+  rack.size = { w, h };
+  svg.setAttribute("viewBox", `0 0 ${w.toFixed(2)} ${h.toFixed(2)}`);
+  svg.setAttribute("width", (w * k).toFixed(1));
+  svg.setAttribute("height", (h * k).toFixed(1));
+  for (const s of rack.row) {
+    const p = panelSize(s);
+    for (const [a, v] of [["x", s.x], ["y", s.y], ["width", p.w], ["height", p.h]]) {
+      s.svg.setAttribute(a, v.toFixed(2));
+      // the page's `svg.panel` rule sizes a lone panel: here a nested SVG takes its size in row mm (user units)
+      if (a === "width" || a === "height") s.svg.style[a] = `${v.toFixed(2)}px`;
+    }
+  }
+  hitRadius();
+  renderCables();
+}
 
 function drawRow() {
   const host = $("rack");
@@ -319,25 +407,41 @@ function drawRow() {
   const act = document.activeElement, col = act && act.closest ? act.closest(".rack-col") : null;
   const keep = col && act.dataset.act ? { slot: +col.dataset.slot, act: act.dataset.act } : null;
   host.textContent = "";
-  const k = fitScale();
+  // the row: one SVG whose children are the panels (nested SVGs at their places, row mm) and, last, the cable layer
+  // (D151); the header strips are HTML over it, the Add column at its end
+  const svg = svgEl("svg", { class: "rack-svg", id: "rackSvg", role: "group", "aria-label": "The row's panels" }, host);
+  rack.svg = svg;
+  const heads = document.createElement("div");
+  heads.className = "rack-heads";
+  host.appendChild(heads);
   for (const s of rack.row) {
     const c = document.createElement("div");
     c.className = "rack-col" + (s.kind === "device" && s.slot === rack.focus ? " focused" : "");
     c.dataset.slot = s.slot;
     c.dataset.kind = s.kind;
-    c.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`);
-    host.appendChild(c);
+    heads.appendChild(c);
     s.col = c;
     c.appendChild(header(s));
+    // the panel is drawn in the page (its text measured there), then moved into the row's SVG
     const ph = document.createElement("div");
     ph.className = "panel-host";
-    c.appendChild(ph);
+    host.appendChild(ph);
     if (s.kind === "device") drawDevice(s, ph); else drawModule(s, ph);
+    s.svg.classList.add("rack-panel");
+    s.svg.dataset.slot = s.slot;
+    s.svg.dataset.kind = s.kind;
+    s.svg.style.maxWidth = "none";
+    svg.appendChild(s.svg);
+    ph.remove();
     attachJacks(s);
-    c.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
-    c.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+    for (const el of [c, s.svg]) {
+      el.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+      el.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+    }
   }
+  rack.layer = svgEl("g", { class: `cable-layer${cab.hidden ? " hidden" : ""}`, "aria-hidden": "true" }, svg);
   host.appendChild(addColumn());
+  layoutRow();
   if (rack.playing && rack.meter) showMeters(rack.meter.peak);
   drawInfo();
   drawCableTable();
@@ -456,6 +560,14 @@ function addColumn() {
     menu.appendChild(button(`the ${kind}`, `Add the ${kind}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
   }
   c.append(open, menu);
+  // on a narrow screen the Add button says why it adds no more (D154)
+  if (window.matchMedia(NARROW).matches && devicesIn().length >= NARROW_MAX) {
+    const why = document.createElement("p");
+    why.className = "add-why note"; why.id = "addWhy";
+    why.textContent = `${NARROW_MAX} devices fit a narrow screen: widen the window to add more.`;
+    open.setAttribute("aria-describedby", "addWhy");
+    c.appendChild(why);
+  }
   return c;
 }
 
@@ -674,7 +786,7 @@ function attachJacks(s) {
     g.dataset.slot = s.slot;
     g.setAttribute("tabindex", "0");
     g.setAttribute("role", "button");
-    g.insertBefore(svgEl("circle", { cx: c.x, cy: c.y, r: 3.4, class: "jack-hit" }), g.firstChild);
+    g.insertBefore(svgEl("circle", { cx: c.x, cy: c.y, r: rack.hit, class: "jack-hit" }), g.firstChild);
     const end = { build: s.slot, jack: c.id };
     // a click must not focus the jack (issue 657db4c3); the keyboard reaches it with Tab
     g.addEventListener("mousedown", (e) => e.preventDefault());
@@ -686,10 +798,20 @@ function attachJacks(s) {
     g.addEventListener("pointerenter", () => { cab.hoverJack = end; });
     g.addEventListener("pointerleave", () => { if (cab.hoverJack && sameEnd(cab.hoverJack, end)) cab.hoverJack = null; });
     g.addEventListener("keydown", (e) => jackKey(e, s, c.id));
+    // the focused jack is scrolled into the row's view (Tab, the arrow keys)
+    g.addEventListener("focus", () => intoView(g));
   });
-  hitRadius(s);
   if (s.kind === "device") { attachPots(s); attachModArcs(s); }
-  renderCables(s);
+}
+
+/** Scroll the row's view (sideways) and the page (up and down) so that element `el` is in sight, with a margin. */
+function intoView(el) {
+  const view = $("rack").parentElement, r = el.getBoundingClientRect(), v = view.getBoundingClientRect(), m = 24;
+  if (r.left < v.left + m) view.scrollLeft -= v.left + m - r.left;
+  else if (r.right > v.right - m) view.scrollLeft += r.right - (v.right - m);
+  const r2 = el.getBoundingClientRect();
+  if (r2.top < m) window.scrollBy(0, r2.top - m);
+  else if (r2.bottom > window.innerHeight - m) window.scrollBy(0, r2.bottom - (window.innerHeight - m));
 }
 
 /** The Lich's and Modular's CV attenuators set their jacks' gains (D115, D121), keyed "<slot>:<jack>". */
@@ -780,30 +902,39 @@ function updateModArcs(s) {
   }
 }
 
-/** A panel's jacks' hit radius (mm): at least 12 CSS px (24 across, WCAG 2.2 2.5.8), at least the socket's nut. */
-function hitRadius(s) {
-  if (!s.svg) return 3.4;
-  const w = s.svg.getBoundingClientRect().width, mmw = panelSize(s).w;
-  const r = w > 0 ? Math.min(6, Math.max(3.4, 12.5 / (w / mmw))) : 3.4;
-  for (const h of s.svg.querySelectorAll("circle.jack-hit")) h.setAttribute("r", r.toFixed(2));
-  s.hit = r;
+/** The jacks' hit radius (mm): at least 12 CSS px (24 across, WCAG 2.2 2.5.8) at every zoom (D153), at least the
+ * socket's nut; where two hit areas overlap, the nearest jack takes the pointer. */
+function hitRadius() {
+  const r = Math.max(HIT_MM, HIT_PX / rack.mm);
+  rack.hit = r;
+  if (rack.svg) for (const h of rack.svg.querySelectorAll("circle.jack-hit")) h.setAttribute("r", r.toFixed(2));
   return r;
 }
 
 // ---------------------------------------------------------------- patching on the panels (D119)
 
-function svgPoint(s, e) {
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.svg.getScreenCTM().inverse());
+/** A pointer's place in row mm. */
+function svgPoint(e) {
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(rack.svg.getScreenCTM().inverse());
   return { x: p.x, y: p.y };
 }
 
-/** The nearest jack of panel `s` within its hit radius of `pt` that `ok` accepts, or null. */
-function jackAt(s, pt, ok = () => true) {
+/** A jack's place in row mm (its panel's place plus its own), with its slot and role; null if not drawn. */
+function jackPos(end) {
+  const s = slotOf(end.build), r = s && s.roles[end.jack];
+  return r && r.g && s.x !== undefined ? { x: s.x + r.c.x, y: s.y + r.c.y, s, r } : null;
+}
+
+/** The nearest jack of any panel within the hit radius of `pt` (row mm) that `ok` accepts, as an end, or null. */
+function jackAt(pt, ok = () => true) {
   let best = null, bd = Infinity;
-  for (const r of Object.values(s.roles)) {
-    if (!r.g) continue;
-    const dd = Math.hypot(r.c.x - pt.x, r.c.y - pt.y);
-    if (dd <= (s.hit || 3.4) && dd < bd && ok(r.id)) { best = r.id; bd = dd; }
+  for (const s of rack.row) {
+    if (s.x === undefined) continue;
+    for (const r of Object.values(s.roles)) {
+      if (!r.g) continue;
+      const end = { build: s.slot, jack: r.id }, dd = Math.hypot(s.x + r.c.x - pt.x, s.y + r.c.y - pt.y);
+      if (dd <= rack.hit && dd < bd && ok(end)) { best = end; bd = dd; }
+    }
   }
   return best;
 }
@@ -824,18 +955,56 @@ function markTargets(fixed, skip = -1) {
   }
 }
 
+/**
+ * A press on a jack (D119, D152): a drag from it to a jack of any panel. The jack is the nearest one to the pointer
+ * (hit areas overlap at a small zoom), not the one whose area took the press.
+ */
 function dragStart(e, s, id) {
-  if (e.button !== 0 || cab.drag || !patchable(s.roles[id])) return;
+  if (e.button !== 0 || cab.drag) return;
+  const near = jackAt(svgPoint(e)) || { build: s.slot, jack: id };
+  if (!patchable(roleOf(near))) return;
   e.preventDefault();
   try { s.roles[id].g.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic event has no pointer to capture */ }
-  const here = { build: s.slot, jack: id }, at = cablesAt(here);
+  const here = near, at = cablesAt(here);
   // a patched jack: its (last) cable's plug comes off, to move or remove it; with Ctrl or Cmd a new cable instead
   const index = at.length && !(e.ctrlKey || e.metaKey) ? at[at.length - 1] : -1;
   const k = rack.cables[index];
   const fixed = index < 0 ? here : sameEnd(k.from, here) ? k.to : k.from;
-  cab.drag = { s, index, fixed, origin: id, pointer: e.pointerId, touch: e.pointerType === "touch", x0: e.clientX, y0: e.clientY,
-    at: svgPoint(s, e), target: null, moved: false };
+  cab.drag = { index, fixed, origin: here, pointer: e.pointerId, touch: e.pointerType === "touch", x0: e.clientX, y0: e.clientY,
+    cx: e.clientX, cy: e.clientY, at: svgPoint(e), target: null, moved: false };
   markTargets(fixed, index);
+}
+
+/** The drag's pointer at (cx, cy): its place, the lit jack under it (of any panel), the wire. */
+function dragAt(cx, cy) {
+  const dr = cab.drag;
+  dr.cx = cx; dr.cy = cy;
+  dr.at = svgPoint({ clientX: cx, clientY: cy });
+  dr.target = jackAt(dr.at, (j) => sameEnd(j, dr.origin) || !cableBetween(dr.fixed, j, dr.index).why);
+  for (const s of rack.row) for (const r of Object.values(s.roles)) if (r.g) r.g.classList.toggle("target", !!dr.target && sameEnd(dr.target, { build: s.slot, jack: r.id }));
+  renderCables();
+}
+
+/** Autoscroll (D153): the pointer within EDGE px of the row view's left or right edge scrolls it that way, faster
+ * nearer the edge; 0 elsewhere or when the view cannot scroll further. */
+function edgeStep(cx) {
+  const view = $("rack").parentElement, v = view.getBoundingClientRect();
+  const max = view.scrollWidth - view.clientWidth;
+  if (cx < v.left + EDGE && view.scrollLeft > 0) return -Math.ceil(EDGE_STEP * Math.min(1, (v.left + EDGE - cx) / EDGE));
+  if (cx > v.right - EDGE && view.scrollLeft < max) return Math.ceil(EDGE_STEP * Math.min(1, (cx - (v.right - EDGE)) / EDGE));
+  return 0;
+}
+
+function autoScroll() {
+  cab.scroll = 0;
+  const dr = cab.drag;
+  if (!dr || !dr.moved) return;
+  const step = edgeStep(dr.cx);
+  if (!step) return;
+  const view = $("rack").parentElement, before = view.scrollLeft;
+  view.scrollLeft += step;
+  if (view.scrollLeft !== before) dragAt(dr.cx, dr.cy);
+  cab.scroll = requestAnimationFrame(autoScroll);
 }
 
 function dragMove(e) {
@@ -843,31 +1012,35 @@ function dragMove(e) {
   if (!dr || e.pointerId !== dr.pointer) return;
   if (Math.hypot(e.clientX - dr.x0, e.clientY - dr.y0) > 4) dr.moved = true;
   if (!dr.moved) return;
-  dr.at = svgPoint(dr.s, e);
-  dr.target = jackAt(dr.s, dr.at, (j) => j === dr.origin || !cableBetween(dr.fixed, { build: dr.s.slot, jack: j }, dr.index).why);
-  for (const r of Object.values(dr.s.roles)) if (r.g) r.g.classList.toggle("target", r.id === dr.target);
-  renderCables(dr.s);
+  dragAt(e.clientX, e.clientY);
+  if (!cab.scroll && edgeStep(e.clientX)) cab.scroll = requestAnimationFrame(autoScroll);
+}
+
+function dragDone() {
+  if (cab.scroll) cancelAnimationFrame(cab.scroll);
+  cab.scroll = 0;
+  cab.drag = null;
+  for (const s of rack.row) for (const r of Object.values(s.roles)) if (r.g) r.g.classList.remove("target");
 }
 
 function dragEnd(e) {
   const dr = cab.drag;
   if (!dr || e.pointerId !== dr.pointer) return;
   dragMove(e);
-  cab.drag = null;
+  dragDone();
   markTargets(null);
-  for (const r of Object.values(dr.s.roles)) if (r.g) r.g.classList.remove("target");
   if (!dr.moved) {
     // a click or a tap: with a jack picked up, it patches to this one; a tap picks up (tap-tap, touch)
-    renderCables(dr.s);
-    if (cab.pick || dr.touch) pickJack(dr.s, dr.origin);
+    renderCables();
+    if (cab.pick || dr.touch) pickJack(slotOf(dr.origin.build), dr.origin.jack);
     return;
   }
-  const t = dr.target === null ? null : { build: dr.s.slot, jack: dr.target };
+  const t = dr.target;
   if (dr.index < 0) {
-    if (t && dr.target !== dr.origin) addCable(cableBetween(dr.fixed, t));
-    else { renderCables(dr.s); announce("No cable: dropped on no jack it can go to."); }
-  } else if (dr.target === dr.origin) {
-    renderCables(dr.s);
+    if (t && !sameEnd(t, dr.origin)) addCable(cableBetween(dr.fixed, t));
+    else { renderCables(); announce("No cable: dropped on no jack it can go to."); }
+  } else if (t && sameEnd(t, dr.origin)) {
+    renderCables();
   } else if (t) {
     const k = rack.cables[dr.index], r = cableBetween(dr.fixed, t, dr.index);
     const keep = { from: sameEnd(r.from, k.from) ? k.from : r.from, to: sameEnd(r.to, k.to) ? k.to : r.to };
@@ -882,9 +1055,9 @@ function dragEnd(e) {
 function dragCancel(e) {
   const dr = cab.drag;
   if (!dr || (e && e.pointerId !== dr.pointer)) return;
-  cab.drag = null;
+  dragDone();
   markTargets(cab.pick);
-  renderCables(dr.s);
+  renderCables();
 }
 
 /** Enter on a jack, or a tap: pick it up; on a second jack (of any panel), patch the two; on the same, put it back. */
@@ -915,6 +1088,27 @@ function cancelPick() {
   announce(`Put ${endText(p)} back: no cable.`);
 }
 
+/**
+ * The nearest jack from `from` in direction (dx, dy), on any panel (row mm): the arrow keys cross panel edges
+ * (D152). The score favours the direction: the distance along it plus twice the distance across.
+ */
+function jackToward(from, dx, dy) {
+  const at = jackPos(from);
+  if (!at) return null;
+  let best = null, bd = Infinity;
+  for (const s of rack.row) {
+    if (s.x === undefined) continue;
+    for (const r of Object.values(s.roles)) {
+      if (!r.g || (s.slot === from.build && r.id === from.jack)) continue;
+      const vx = s.x + r.c.x - at.x, vy = s.y + r.c.y - at.y, along = vx * dx + vy * dy, across = Math.abs(vx * dy - vy * dx);
+      if (along <= 0.5) continue;
+      const score = along + 2 * across;
+      if (score < bd) { bd = score; best = r; }
+    }
+  }
+  return best;
+}
+
 function jackKey(e, s, id) {
   const here = { build: s.slot, jack: id };
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); pickJack(s, id); }
@@ -924,79 +1118,90 @@ function jackKey(e, s, id) {
     if (at.length) removeCables(at); else announce(`${endText(here)} has no cable.`);
   } else if (e.key === "Escape") { e.stopPropagation(); cancelPick(); }
   else if (keyOf(e).startsWith("Arrow")) {
-    // the arrow keys move to the nearest jack that way, on the panel
+    // the arrow keys move to the nearest jack that way, on this panel or across its edge on the next
     e.preventDefault();
-    const at = s.roles[id].c, [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[keyOf(e)];
-    let best = null, bd = Infinity;
-    for (const r of Object.values(s.roles)) {
-      if (!r.g || r.id === id) continue;
-      const vx = r.c.x - at.x, vy = r.c.y - at.y, along = vx * dx + vy * dy, across = Math.abs(vx * dy - vy * dx);
-      if (along <= 0.5) continue;
-      const score = along + 2 * across;
-      if (score < bd) { bd = score; best = r; }
-    }
+    const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[keyOf(e)];
+    const best = jackToward(here, dx, dy);
     if (best) best.g.focus();
   }
 }
 
 /**
- * Panel `s`'s cable layer: the cables within the panel as wires (D118), and a plug on each of its patched jacks; a
- * cable between two panels shows as its plugs (its wire across the panels is task R4's; the cable table lists it).
+ * A wire from a to b (jack places in row mm, jackPos), D118's Bezier: within a panel its sag cut above that panel's
+ * bottom, between two panels side by side above the lowest panel bottom of the row (D151); stacked (a narrow
+ * screen), a wire between two panels runs down the lane at the side of the upper one (D154), `lane` its place in it.
  */
-function renderCables(s) {
-  const svg = s.svg;
-  if (!svg) return;
-  const h = panelSize(s).h;
-  const old = svg.querySelector(":scope > g.cable-layer");
-  if (old) old.remove();
-  const layer = svgEl("g", { class: `cable-layer${cab.hidden ? " hidden" : ""}`, "aria-hidden": "true" }, svg);
+function wirePath(a, b, lane = 0) {
+  if (a.s === b.s) return cablePath(a.x, a.y, b.x, b.y, a.s.y + panelSize(a.s).h);
+  if (!rack.narrow) return cablePath(a.x, a.y, b.x, b.y, rack.bottom);
+  const [u, l] = a.y <= b.y ? [a, b] : [b, a], X = rack.laneX + LANE_STEP * (lane % LANES), f = (v) => v.toFixed(2);
+  const y0 = u.y + 6, y1 = Math.max(y0, l.y - 6);
+  return `M${f(u.x)},${f(u.y)} C${f(u.x)},${f(u.y + 5)} ${f(X)},${f(u.y + 1)} ${f(X)},${f(y0)} L${f(X)},${f(y1)}`
+    + ` C${f(X)},${f(l.y - 1)} ${f(l.x)},${f(l.y + 5)} ${f(l.x)},${f(l.y)}`;
+}
+
+/**
+ * The row's cable layer (the row SVG's last group, row mm, D151): every cable as a wire with a plug on each end, a
+ * cable between two panels as one too; and the cable being dragged, from its fixed end to the pointer.
+ */
+function renderCables() {
+  const layer = rack.layer;
+  if (!layer) return;
+  layer.textContent = "";
+  layer.classList.toggle("hidden", cab.hidden);
   layer.style.setProperty("--cable-opacity", cab.opacity);
-  const dr = cab.drag && cab.drag.moved && cab.drag.s === s ? cab.drag : null;
+  const dr = cab.drag && cab.drag.moved ? cab.drag : null;
+  let lane = 0;
   rack.cables.forEach((k, i) => {
-    const a = k.from.build === s.slot ? s.roles[k.from.jack] : null, z = k.to.build === s.slot ? s.roles[k.to.jack] : null;
-    if ((!a && !z) || (dr && dr.index === i)) return;
-    const sig = (a || z).signal;
-    const g = svgEl("g", { class: `cable ${sig}${i === cab.hoverCable ? " hover" : ""}${a && z ? "" : " across"}`, "data-index": i }, layer);
+    const a = jackPos(k.from), z = jackPos(k.to);
+    if (!a || !z || (dr && dr.index === i)) return;
+    const sig = a.r.signal, across = a.s !== z.s;
+    const g = svgEl("g", { class: `cable ${sig}${i === cab.hoverCable ? " hover" : ""}${across ? " across" : ""}`, "data-index": i }, layer);
     const col = PALETTE[k.color % PALETTE.length][0];
-    if (a && z) {
-      const p = cablePath(a.c.x, a.c.y, z.c.x, z.c.y, h);
-      svgEl("path", { d: p, class: "cable-edge" }, g);
-      svgEl("path", { d: p, class: "cable-wire", stroke: col }, g);
-      svgEl("path", { d: p, class: "cable-hit" }, g);
-    }
-    for (const r of [a, z]) if (r) plug(g, r.c.x, r.c.y, sig, col);
-    g.addEventListener("pointerenter", () => hoverCable(i, true));
-    g.addEventListener("pointerleave", () => hoverCable(i, false));
-    g.addEventListener("pointerdown", (e) => { const j = jackAt(s, svgPoint(s, e)); if (j) { e.stopPropagation(); dragStart(e, s, j); } });
-  });
-  // the cable being dragged: from its fixed end (or, when that is on another panel, the jack it left) to the pointer
-  if (dr) {
-    const f = dr.fixed.build === s.slot ? s.roles[dr.fixed.jack] : s.roles[dr.origin], to = dr.target ? s.roles[dr.target].c : dr.at;
-    const color = dr.index >= 0 ? rack.cables[dr.index].color : rack.nextColor % PALETTE.length;
-    const g = svgEl("g", { class: `cable ${f.signal} dragging` }, layer);
-    const col = PALETTE[color % PALETTE.length][0], p = cablePath(f.c.x, f.c.y, to.x, to.y, h);
+    const p = wirePath(a, z, across ? lane++ : 0);
     svgEl("path", { d: p, class: "cable-edge" }, g);
     svgEl("path", { d: p, class: "cable-wire", stroke: col }, g);
-    if (dr.fixed.build === s.slot) plug(g, f.c.x, f.c.y, f.signal, col);
-    plug(g, to.x, to.y, f.signal, col);
+    svgEl("path", { d: p, class: "cable-hit" }, g);
+    for (const r of [a, z]) plug(g, r.x, r.y, sig, col);
+    g.addEventListener("pointerenter", () => hoverCable(i, true));
+    g.addEventListener("pointerleave", () => hoverCable(i, false));
+    g.addEventListener("pointerdown", (e) => {
+      const j = jackAt(svgPoint(e));
+      if (j) { e.stopPropagation(); dragStart(e, slotOf(j.build), j.jack); }
+    });
+  });
+  // the cable being dragged: from its fixed end to the lit jack under the pointer, else to the pointer
+  if (dr) {
+    const f = jackPos(dr.fixed), t = dr.target ? jackPos(dr.target) : null, to = t || { x: dr.at.x, y: dr.at.y, s: null };
+    if (f) {
+      const color = dr.index >= 0 ? rack.cables[dr.index].color : rack.nextColor % PALETTE.length;
+      const g = svgEl("g", { class: `cable ${f.r.signal} dragging` }, layer);
+      const col = PALETTE[color % PALETTE.length][0];
+      const p = t ? wirePath(f, t) : cablePath(f.x, f.y, to.x, to.y, Math.max(rack.bottom, f.y, to.y));
+      svgEl("path", { d: p, class: "cable-edge" }, g);
+      svgEl("path", { d: p, class: "cable-wire", stroke: col }, g);
+      plug(g, f.x, f.y, f.r.signal, col);
+      plug(g, to.x, to.y, f.r.signal, col);
+    }
   }
   const top = layer.querySelector(".cable.hover");
   if (top) layer.appendChild(top);
-  for (const r of Object.values(s.roles)) {
-    if (!r.g) continue;
-    const at = cablesAt({ build: s.slot, jack: r.id });
-    r.g.classList.toggle("patched", at.length > 0);
-    const kind = r.signal === "cv" ? "CV" : r.signal === "gate" ? "gate" : r.signal === "midi" ? "MIDI" : "audio";
-    r.g.setAttribute("aria-label", `${r.name} on ${slotName(s)}, ${kind} ${r.dir === "io" ? "in/out" : r.dir}` + (at.length
-      ? `, patched: ${at.map((i) => cableText(rack.cables[i])).join(", ")}` : patchable(r) ? "" : ", not patchable"));
+  for (const s of rack.row) {
+    for (const r of Object.values(s.roles)) {
+      if (!r.g) continue;
+      const at = cablesAt({ build: s.slot, jack: r.id });
+      r.g.classList.toggle("patched", at.length > 0);
+      const kind = r.signal === "cv" ? "CV" : r.signal === "gate" ? "gate" : r.signal === "midi" ? "MIDI" : "audio";
+      r.g.setAttribute("aria-label", `${r.name} on ${slotName(s)}, ${kind} ${r.dir === "io" ? "in/out" : r.dir}` + (at.length
+        ? `, patched: ${at.map((i) => cableText(rack.cables[i])).join(", ")}` : patchable(r) ? "" : ", not patchable"));
+    }
   }
 }
 
 function hoverCable(i, on) {
   if (on) cab.hoverCable = i; else if (cab.hoverCable === i) cab.hoverCable = -1;
-  for (const s of rack.row) {
-    const layer = s.svg && s.svg.querySelector(":scope > g.cable-layer");
-    if (!layer) continue;
+  const layer = rack.layer;
+  if (layer) {
     for (const g of layer.querySelectorAll(".cable[data-index]")) g.classList.toggle("hover", +g.dataset.index === cab.hoverCable);
     const top = layer.querySelector(".cable.hover");
     if (top) layer.appendChild(top);
@@ -1004,14 +1209,21 @@ function hoverCable(i, on) {
   for (const tr of $("cables").children) tr.classList.toggle("hl", +tr.dataset.index === cab.hoverCable);
 }
 
+/** The zoom (D153): "fit" (the default), "1" (100%), "2" (200%); the row keeps its middle in view. */
+function setZoom(z) {
+  const view = $("rack").parentElement, mid = view.clientWidth ? (view.scrollLeft + view.clientWidth / 2) / Math.max(1, view.scrollWidth) : 0;
+  rack.zoom = z === "1" || z === "2" ? z : "fit";
+  if ($("zoom").value !== rack.zoom) $("zoom").value = rack.zoom;
+  layoutRow();
+  view.scrollLeft = Math.max(0, mid * view.scrollWidth - view.clientWidth / 2);
+  announce(`Zoom: ${rack.zoom === "fit" ? "Fit, the row fits the page's width" : rack.zoom === "1" ? "100%" : "200%"}.`);
+}
+
 function setCableView(opacity, hidden) {
   cab.opacity = opacity; cab.hidden = hidden;
   $("cableHide").setAttribute("aria-pressed", String(hidden));
   $("cableHide").textContent = hidden ? "Show cables (H)" : "Hide cables (H)";
-  for (const s of rack.row) {
-    const layer = s.svg && s.svg.querySelector(":scope > g.cable-layer");
-    if (layer) { layer.classList.toggle("hidden", hidden); layer.style.setProperty("--cable-opacity", opacity); }
-  }
+  if (rack.layer) { rack.layer.classList.toggle("hidden", hidden); rack.layer.style.setProperty("--cable-opacity", opacity); }
 }
 
 /** The cable table: every cable of the row, from and to ("jack on device"), its level, colour and a remove button. */
@@ -1293,14 +1505,15 @@ async function main() {
   let pending = 0;
   window.addEventListener("resize", () => {
     cancelAnimationFrame(pending);
-    pending = requestAnimationFrame(() => {
-      const k = fitScale();
-      for (const s of rack.row) if (s.col) { s.col.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`); hitRadius(s); }
-    });
+    // a change between side by side and stacked redraws the row (the Add column says why it adds no more); else
+    // the row is laid out again at the new width
+    pending = requestAnimationFrame(() => { if (window.matchMedia(NARROW).matches !== rack.narrow) drawRow(); else layoutRow(); });
   });
+  $("zoom").value = rack.zoom;
+  $("zoom").onchange = () => setZoom($("zoom").value);
   rowChanged();
   // for tests and the console
-  rack.api = { addDevice, addModule, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
+  rack.api = { addDevice, addModule, setZoom, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
     setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,
     setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); } };
   window.owlRack = rack;

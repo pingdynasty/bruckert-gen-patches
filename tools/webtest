@@ -142,7 +142,8 @@ const SOURCES = { "curvature-shaper": "ramp", "bernoulli-gate": "clock", "poisso
 // the keys the keyboard checks press: their DevTools key codes and W3C WebDriver values
 const KEYS = { Tab: { code: 9, w3c: String.fromCharCode(0xE004) }, Enter: { code: 13, w3c: String.fromCharCode(0xE007) },
   Delete: { code: 46, w3c: String.fromCharCode(0xE017) }, Escape: { code: 27, w3c: String.fromCharCode(0xE00C) },
-  ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) } };
+  ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) },
+  ArrowLeft: { code: 37, w3c: String.fromCharCode(0xE012) }, ArrowRight: { code: 39, w3c: String.fromCharCode(0xE014) } };
 const SHIFT = String.fromCharCode(0xE008);
 const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []),
   { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c }, ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
@@ -289,7 +290,12 @@ async function chromeDriver(exe, profile) {
     await cdp.send("Input.dispatchMouseEvent", { type: { move: "mouseMoved", down: "mousePressed", up: "mouseReleased" }[type],
       x, y, button: type === "move" ? "none" : "left", buttons: type === "down" ? 1 : 0, clickCount: type === "move" ? 0 : 1 }, sessionId);
   };
-  // a real key press (KEYS: Tab, Enter, Delete, Escape), with Shift held when `shift`
+  // the viewport's size in CSS px (the rack's narrow layout), or the window's own with no size
+  d.viewport = async (w, h) => {
+    if (w) await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false }, sessionId);
+    else await cdp.send("Emulation.clearDeviceMetricsOverride", {}, sessionId);
+  };
+  // a real key press (KEYS: Tab, Enter, Delete, Escape, the arrows), with Shift held when `shift`
   d.key = async (k, shift = false) => {
     const code = KEYS[k].code, base = { key: k, code: k, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers: shift ? 8 : 0 };
     // Enter with its text, as a keyboard sends it: a focused button activates on it (rawKeyDown has no text)
@@ -412,6 +418,7 @@ async function firefoxDriver(exe, profile) {
   d.key = async (k, shift = false) => {
     await bidi.send("input.performActions", { context, actions: [{ type: "key", id: "keyboard", actions: keyActions(k, shift) }] });
   };
+  d.viewport = async (w, h) => { await bidi.send("browsingContext.setViewport", { context, viewport: w ? { width: w, height: h } : null }); };
   return d;
 }
 
@@ -1791,7 +1798,8 @@ const PAGE_RACK_LIB = `
   const mod = (kind) => R.row.find((s) => s.kind === kind);
   const col = (s) => document.querySelector('.rack-col[data-slot="' + s.slot + '"]');
   const act = (s, a) => col(s).querySelector('[data-act="' + a + '"]');
-  const J = (s, id) => col(s).querySelector('svg [data-jack="' + id + '"]:not(.pot)');
+  const panel = (s) => document.querySelector('#rackSvg svg.rack-panel[data-slot="' + s.slot + '"]');
+  const J = (s, id) => panel(s).querySelector('[data-jack="' + id + '"]:not(.pot)');
   const tag = (b) => { const s = R.row.find((x) => x.slot === b); return s ? (s.kind === "device" ? s.device : s.kind) : "?" + b; };
   const end = (e) => tag(e.build) + "." + e.jack + (e.ch === 0 || e.ch === 1 ? "/" + e.ch : "");
   const pair = (k) => end(k.from) + ">" + end(k.to);
@@ -1815,6 +1823,17 @@ const PAGE_RACK_LIB = `
     return true;
   };
   const fresh = () => { R.cablesAnswer = null; };
+  // a jack's centre in the viewport (CSS px); a synthetic pointer event on g at p (task R4's drags)
+  const centre = (g) => { const r = g.querySelector(".jack-nut").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+  const pev = (g, type, p, ctrl = false) => g.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "mouse",
+    isPrimary: true, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, clientX: p.x, clientY: p.y, ctrlKey: ctrl }));
+  const zoom = (z) => { const sel = document.getElementById("zoom"); sel.value = z; sel.dispatchEvent(new Event("change")); };
+  const view = () => document.querySelector(".rack-view");
+  const wireOf = (k) => document.querySelector('#rackSvg > g.cable-layer .cable[data-index="' + R.cables.indexOf(k) + '"] .cable-wire');
+  // a wire's two ends (its path's first and last points) at its cable's jacks (row mm)
+  const wireAt = (k) => { const w = wireOf(k); if (!w) return false; const n = w.getAttribute("d").match(/-?[0-9.]+/g).map(Number);
+    const a = R.api.jackPos(k.from), b = R.api.jackPos(k.to);
+    return Math.hypot(n[0] - a.x, n[1] - a.y) < 0.05 && Math.hypot(n[n.length - 2] - b.x, n[n.length - 1] - b.y) < 0.05; };
 `;
 
 const PAGE_RACK_START = `(async () => {
@@ -1864,6 +1883,109 @@ const PAGE_RACK_METERS = (what) => `(async () => {
 
 const rackEv = (drv, body) => drv.evaluate(`(async () => { ${PAGE_RACK_LIB} const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
   try { ${body} } catch (e) { bad(e.message); } return out; })()`);
+
+// Task R4, on the row left by rackCheck (the player, the Witch, the Genius, the speaker): a cable between two panels
+// dragged by the pointer at each zoom (Fit, 100%, 200%), dropped 9 CSS px off the target's centre, reaches the
+// worklet and is drawn as a wire; the hit radius is 12 CSS px or more at each zoom; a drag near the row's right edge
+// scrolls it (200%); the keyboard patches across panels with the arrow keys, the focused jack scrolled into view; a
+// cable between panels survives a reorder, redrawn at its jacks; the narrow layout (a 700 px viewport) stacks the
+// panels, routes the wire down the side lane, says why Add adds no more and refuses a third device.
+async function rackAcross(drv, problems, take, shots) {
+  const notes = [];
+  const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom").value !== "fit") bad("zoom: the default is " + document.getElementById("zoom").value + ", not Fit");
+    if (kinds().join() !== "player,Witch,Genius,speaker") throw new Error("across: the row is " + kinds());
+    const G = dev("Genius"), S = mod("speaker"), want = "Genius.outR>speaker.inL";
+    if (R.cables.some((k) => pair(k) === want)) throw new Error("across: " + want + " is patched already");
+    out.hits = [];
+    for (const z of ["fit", "1", "2"]) {
+      zoom(z);
+      const a = J(G, "outR"), b = J(S, "inL");
+      a.scrollIntoView({ block: "center", inline: "center" });
+      const px = R.hit * R.mm;
+      out.hits.push(z + " " + R.mm.toFixed(2) + " px/mm, hit " + px.toFixed(1) + " px");
+      if (px < 12) bad("zoom " + z + ": the hit radius is " + px.toFixed(1) + " CSS px");
+      const p0 = centre(a), p1 = centre(b), off = { x: p1.x, y: p1.y + 9 };
+      fresh();
+      pev(a, "pointerdown", p0, true); pev(a, "pointermove", { x: (p0.x + off.x) / 2, y: (p0.y + off.y) / 2 }, true);
+      pev(a, "pointermove", off, true); pev(a, "pointerup", off, true);
+      const k = R.cables.find((x) => pair(x) === want);
+      if (!k) { bad("zoom " + z + ": the drag from the Genius's Out R to the speaker's In L made no cable (" + note() + ")"); continue; }
+      if (!(await agree("drag across panels at zoom " + z, out.problems))) continue;
+      if (!wireOf(k) || !wireOf(k).closest(".cable.across")) bad("zoom " + z + ": the cable between panels is not drawn as a wire");
+      else if (!wireAt(k)) bad("zoom " + z + ": the wire does not end at its jacks");
+      fresh(); document.getElementById("cables").children[R.cables.indexOf(k)].querySelector("button.remove").click();
+      await agree("remove at zoom " + z, out.problems);
+    }
+    // autoscroll (200%): a drag held near the right edge scrolls the row
+    const v = view();
+    if (v.scrollWidth <= v.clientWidth + 10) bad("zoom 200%: the row (" + v.scrollWidth + " px) does not scroll in " + v.clientWidth + " px");
+    else {
+      v.scrollLeft = 0;
+      await sleep(50);
+      const a = J(mod("player"), "outL"), p0 = centre(a), r = v.getBoundingClientRect(), edge = { x: r.right - 6, y: p0.y };
+      pev(a, "pointerdown", p0, true); pev(a, "pointermove", { x: p0.x + 30, y: p0.y }, true); pev(a, "pointermove", edge, true);
+      await sleep(400);
+      out.scrolled = v.scrollLeft;
+      pev(a, "pointercancel", edge, true);
+      if (!(out.scrolled > 0)) bad("autoscroll: a drag held at the row's right edge did not scroll it");
+      if (R.cables.length !== R.cablesAnswer.cables.length) bad("autoscroll: the cancelled drag changed the cables");
+    }
+    v.scrollLeft = 0;`));
+  notes.push(`drags across panels at ${(zoomed.hits || []).join(", ")}; autoscroll ${zoomed.scrolled} px`);
+  // the keyboard at 200%: Enter on the Genius's Out R, the arrow keys across to the speaker's In L (scrolled into view)
+  await rackEv(drv, `fresh(); view().scrollLeft = 0; document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Genius"), "outR").focus();`);
+  await drv.key("Enter");
+  const onSpk = `(() => { const e = document.activeElement; return e && e.closest('svg.rack-panel[data-kind="speaker"]') ? e.dataset.jack : null; })()`;
+  let at = null, presses = 0;
+  for (; presses < 8 && !at; presses++) { await drv.key("ArrowRight"); at = await drv.evaluate(onSpk); }
+  if (at === "inR") { await drv.key("ArrowLeft"); presses++; at = await drv.evaluate(onSpk); }
+  if (at !== "inL") problems.push(`rack: keyboard: the arrow keys from the Genius's Out R reach ${at}, not the speaker's In L`);
+  else {
+    take(await rackEv(drv, `const e = document.activeElement.getBoundingClientRect(), r = view().getBoundingClientRect();
+      if (e.left < r.left || e.right > r.right) bad("keyboard: the focused In L (" + Math.round(e.left) + ".." + Math.round(e.right) + ") is not in the row's view (" + Math.round(r.left) + ".." + Math.round(r.right) + ")");`));
+    await drv.key("Enter");
+    take(await rackEv(drv, `if (!R.cables.some((k) => pair(k) === "Genius.outR>speaker.inL")) bad("keyboard (arrows): no Genius Out R -> speaker In L cable (" + note() + ")");
+      await agree("keyboard across panels (arrows)", out.problems);`));
+  }
+  notes.push(`arrows across panels (${presses} presses)`);
+  // a reorder: the cable between panels survives, redrawn at its jacks' new places
+  take(await rackEv(drv, `zoom("fit");
+    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL"), before = pairs(R.cables);
+    if (!k) throw new Error("reorder: no Genius Out R -> speaker In L cable");
+    const x0 = R.api.jackPos(k.from).x;
+    fresh(); act(dev("Genius"), "left").click();
+    if (kinds().join() !== "player,Genius,Witch,speaker") bad("reorder: the row is " + kinds());
+    if (pairs(R.cables) !== before) bad("reorder: the cables changed to " + pairs(R.cables));
+    await agree("reorder with a cable across panels", out.problems);
+    if (!(R.api.jackPos(k.from).x < x0)) bad("reorder: the Genius's Out R did not move left");
+    if (!wireAt(k)) bad("reorder: the wire is not redrawn at its jacks");
+    fresh(); act(dev("Genius"), "right").click();
+    await agree("reorder back", out.problems);
+    if (!wireAt(k)) bad("reorder back: the wire is not redrawn at its jacks");`));
+  notes.push("survives a reorder");
+  // the narrow layout
+  if (!drv.viewport) { notes.push("narrow not checked (no viewport control)"); return notes.join("; "); }
+  await drv.viewport(700, 1000);
+  take(await rackEv(drv, `await until(() => R.narrow, 3000, () => "the page is not narrow at " + innerWidth + " px");
+    await sleep(100);
+    const ps = [...document.querySelectorAll("#rackSvg > svg.rack-panel")].map((e) => ({ x: +e.getAttribute("x"), y: +e.getAttribute("y"), h: +e.getAttribute("height") }));
+    if (ps.length !== R.row.length) bad("narrow: " + ps.length + " panels drawn for " + R.row.length);
+    for (let i = 1; i < ps.length; i++) if (!(ps[i].x === ps[0].x && ps[i].y >= ps[i - 1].y + ps[i - 1].h)) bad("narrow: panel " + i + " is not stacked under panel " + (i - 1) + " (" + JSON.stringify(ps.slice(i - 1, i + 1)) + ")");
+    if (document.getElementById("rack").getBoundingClientRect().width > innerWidth) bad("narrow: the row (" + document.getElementById("rack").getBoundingClientRect().width + " px) is wider than the page at Fit");
+    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL");
+    if (!k || !wireOf(k) || !/ L/.test(wireOf(k).getAttribute("d")) || !wireAt(k)) bad("narrow: the cable between two panels does not run down the side lane");
+    const why = document.getElementById("addWhy");
+    if (!why || !/2 devices fit a narrow screen/.test(why.textContent)) bad("narrow: the Add column does not say why it adds no more");
+    fresh(); document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-Lich"]').click();
+    if (kinds().join() !== "player,Witch,Genius,speaker") bad("narrow: a third device was added: " + kinds());
+    if (!/narrow screen holds 2 devices/.test(note())) bad("narrow: the refusal says '" + note() + "'");
+    out.narrow = note();`));
+  await rackShot(drv, shots, "narrow");
+  await drv.viewport(0);
+  take(await rackEv(drv, `await until(() => !R.narrow, 3000, () => "the page is still narrow at " + innerWidth + " px");`));
+  notes.push("narrow: two stacked, a third refused");
+  return notes.join("; ");
+}
 
 // --shots: the page's top (the bar, the row) as DIR/rack.<name>.png
 async function rackShot(drv, dir, name) {
@@ -1963,18 +2085,18 @@ async function rackCheck(drv, webPort, shots = null) {
     fresh();
     pev(a, "pointerdown", q0); pev(a, "pointermove", { x: (q0.x + q1.x) / 2, y: (q0.y + q1.y) / 2 }); pev(a, "pointermove", q1); pev(a, "pointerup", q1);
     if (!R.cables.some((k) => pair(k) === "Genius.outL>Genius.inL")) bad("drag: no Genius Out L -> In L cable (" + note() + ")");
-    if (!col(G).querySelector(".cable-layer .cable.audio:not(.across) .cable-wire")) bad("drag: the cable within the Genius is not drawn");
+    if (!document.querySelector("#rackSvg > g.cable-layer .cable.audio:not(.across) .cable-wire")) bad("drag: the cable within the Genius is not drawn");
     if (!J(G, "outL").classList.contains("patched")) bad("drag: Out L not shown patched");
     await agree("audio cable (pointer)", out.problems);
     out.drag = note();`));
   await rackEv(drv, `fresh(); document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Lich"), "outR").focus();`);
   await drv.key("Enter");
-  const tabs = await rackEv(drv, `out.picked = document.querySelector('.rack-col[data-kind="speaker"] [data-jack="inR"]').classList.contains("can"); out.note = note();`);
+  const tabs = await rackEv(drv, `out.picked = document.querySelector('svg.rack-panel[data-kind="speaker"] [data-jack="inR"]').classList.contains("can"); out.note = note();`);
   if (!tabs.picked) problems.push(`rack: keyboard: Enter on the Lich's Out R did not light the speaker's In R (${tabs.note})`);
   let reached = false, n = 0;
   for (; n < 200 && !reached; n++) {
     await drv.key("Tab");
-    reached = await drv.evaluate(`(() => { const e = document.activeElement; return !!e && e.dataset.jack === "inR" && !!e.closest('.rack-col[data-kind="speaker"]'); })()`);
+    reached = await drv.evaluate(`(() => { const e = document.activeElement; return !!e && e.dataset.jack === "inR" && !!e.closest('svg.rack-panel[data-kind="speaker"]'); })()`);
   }
   if (!reached) problems.push("rack: keyboard: Tab never reached the speaker's In R");
   else {
@@ -2007,6 +2129,7 @@ async function rackCheck(drv, webPort, shots = null) {
     out.cables = pairs(R.cables);`));
   const m3 = take(await drv.evaluate(PAGE_RACK_METERS("after the removals")));
   notes.push(`after: ${JSON.stringify(m3.peaks)}`);
+  notes.push(await rackAcross(drv, problems, take, shots));
   return { problems, note: notes.join("; ") };
 }
 

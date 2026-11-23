@@ -1644,3 +1644,49 @@ the rack is at 40% of 70%" (a share under 10% with a decimal: "1.8%"); a model c
 the slot's own share is not counted in the rack (its build still counts in the ratio, being this machine's). The
 worklet's own work (`overhead`) is in neither side. The rack page (R3) wires it in: the refusal's notice and the
 header's CPU share are a later task's.
+
+## D151. The row is one SVG: the panels nested at their places, one cable layer last; a cable between panels is a wire (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4, backlog 6672c95a); provisional; docs/patching-multi.md section 1
+(Cables across panels); replaces D146. `web/rack.js` draws the row as one SVG in row millimetres: each panel is
+drawn as on the one-device page (`renderDevice`, the player's and speaker's own) and moved into it as a nested SVG
+at its place (x, y, its width and height in mm), so its controls, ids and events are unchanged; the cable layer
+is the row SVG's last group. Every cable is D118's Bezier between its jacks' places in the row, its sag cut above
+its panel's bottom for a cable within a panel and above the row's lowest panel bottom for one between two panels
+(side by side the panels are bottom-aligned, so that is the common bottom). The header strips stay HTML (buttons
+and selects), each as wide as its panel and placed just above it over the SVG; the Add column sits at the row's
+end. A reorder, a zoom or a resize lays the row out again and redraws every cable at its jacks' new places.
+
+## D152. Drag and arrow keys cross panels; a press takes the nearest jack; the headers come first in the tab order (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; D119 across the row. A drag from a jack of any panel
+connects to, moves to or drops on a compatible jack of any panel (the compatible jacks lit on every panel); the
+press and the drop take the nearest jack within the hit radius (hit areas overlap at a small zoom), not the one
+whose area took the event. The arrow keys go to the nearest jack that way among every panel's jacks (the distance
+along the direction plus twice the distance across), so they cross a panel's edge; Tab goes through the panels'
+controls in the row's order. A focused jack is scrolled into the row's view and the page's. As the row is one SVG
+after the header strips, the tab order is every header (left to right), then every panel's controls: one stop
+before the panels rather than a header before each.
+
+## D153. Zoom Fit, 100%, 200%; the row scrolls sideways; hit areas 12 CSS px at every zoom; autoscroll while dragging (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; docs/patching-multi.md, Scrolling and zoom. A Zoom menu
+in the bar: Fit (the default: the row and the Add column fit the page's width, the panels at most 80% of the
+window's height, 1.6 to 5.6 CSS px per mm, as D141), 100% (CSS millimetres, 96 / 25.4 = 3.78 px per mm) and 200%
+(7.56 px per mm). It is not saved. The row (the header strips with it) is in a sideways scroll container. A jack's
+hit radius is max(3.4 mm, 12.5 CSS px) at every zoom: D119's 6 mm cap gives way where it would leave less than
+12 px (at Fit with four devices, about 4 px per mm, it is 3.4 mm = 14.7 px). While a cable is dragged within
+40 px of the row view's left or right edge, the view scrolls that way (up to 18 px a frame, faster nearer the
+edge) and the drag follows the pointer, so a cable reaches a panel off screen.
+
+## D154. Narrow screens: the panels stacked at the page's width, wires down a side lane, two devices (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; docs/patching-multi.md, Narrow screens, and ESC10
+question 4. Below the page's breakpoint (max-width 860 px, `style.css`), the row is laid out stacked: each panel
+under its header, left-aligned, 4 mm apart, at one scale (Fit: the widest panel and the lane fill the page's
+width). A cable within a panel is D118's; one between two panels leaves its upper jack for a lane 3 mm right of
+the widest panel (a wire per cable, 1.6 mm apart, four in turn), runs down it and comes into its lower jack from
+below. At most two devices: with two the Add column says why ("2 devices fit a narrow screen: widen the window to
+add more") and a third is refused with a message naming the limit, the row unchanged. A row of more devices made
+wide stays whole when the window narrows (stacked, nothing removed; only adding is refused); a link or file with
+more devices is R6's. A change of the breakpoint redraws the row; any other resize lays it out again.

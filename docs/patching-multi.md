@@ -306,7 +306,7 @@ Every task keeps `make check` free of browsers and hardware; the page's behaviou
   the hash: a `rack` link of three devices loads and writes the same hash back, a phase-1 link loads as a rack of
   one and is written back unchanged, a link with an unknown device loads the rest with a notice. In node (make
   check): the hash parse/format round trip and the characters check.
-- **R4 (cables across panels)**, in webtest: a cable dragged from a jack of one panel to a jack of another (the
+- **R4 (cables across panels, done: D151-D154)**, in webtest: a cable dragged from a jack of one panel to a jack of another (the
   pointer, then the keyboard) reaches the worklet; it survives a reorder; zoom and scroll keep jacks hittable (a
   drag at each zoom); the narrow layout stacks two devices and refuses a third with a message.
 - **R5 (CPU)**: in node, the cost table is current (`make check`, as `check-heap` for heap sizes); in webtest,

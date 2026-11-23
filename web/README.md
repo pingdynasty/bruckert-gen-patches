@@ -29,6 +29,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust --device Genius` | 2026-11-23 | after task R2: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the view fails at load ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 8 and 8 models) | 2026-11-23 | after the rack page (task R3, D141-D147) and `web/patching.js` factored out of `app.js`: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check (below, Test it) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -20.1 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust`, and `--rack` | 2026-11-23 | after task R3: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended: the views and the rack check fail at Play ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run) | 2026-11-23 | after cables across panels, zoom and narrow screens (task R4, D151-D154), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check with its R4 part (drags across panels at Fit 4.33, 100% 3.78 and 200% 7.56 px per mm, hit radius 14.7, 12.9 and 25.7 CSS px; autoscroll; the arrow keys across panels; a reorder; the narrow layout in a 700 px viewport) and the Magus port, link, device menu, Stop and keys checks pass; lowest peak -19.5 dBFS |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task R4: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the rack check fails at Play ("the audio clock does not advance"). Backlog 7c7c1eac stays open |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -70,16 +72,23 @@ stereo jacks take a cable per channel).
   message. **Removing** a device removes its cables (the notice names them), unloads its build (the others keep
   playing) and joins its audio neighbours again, channel by channel (D143). **Reordering** keeps the build, the
   values and the cables.
-- **Cables** are D118-D121's, per slot: a cable within one panel is drawn as a wire; one between two panels as a
-  plug on each of its jacks (the wires across panels are task R4's, D146). Drag within a panel; Enter (or a tap) on
-  a jack picks it up and Enter on a jack of any panel patches the two. Audio, CV and gates, like to like; the Witch's
-  stereo jacks a cable per channel, the channel kept as the worklet answers it (D145). The cable table lists every
-  cable of the row ("Out L on the Lich to In L on the Genius"), its level (volts, or an audio source's peak in
-  dBFS), colour and a remove button; the status line under the bar (aria-live) says every change.
+- **Cables** are D118-D121's across the row (D151, D152): the row is one SVG (the panels nested at their places, the
+  cable layer last), so a cable between two panels is a wire like one within a panel, its sag above the lowest
+  panel bottom, redrawn at its jacks after a reorder. Drag from a jack of any panel to a lit jack of any panel;
+  Enter (or a tap) on a jack picks it up and Enter on a jack of any panel patches the two; the arrow keys go to
+  the nearest jack that way across panel edges, and the focused jack is scrolled into view. Audio, CV and gates,
+  like to like; the Witch's stereo jacks a cable per channel, the channel kept as the worklet answers it (D145).
+  The cable table lists every cable of the row ("Out L on the Lich to In L on the Genius"), its level (volts, or
+  an audio source's peak in dBFS), colour and a remove button; the status line under the bar (aria-live) says
+  every change.
+- **Zoom and scrolling** (D153): the bar's Zoom menu, Fit (the default), 100% (CSS millimetres) and 200%; the row
+  scrolls sideways with its header strips; a jack's hit radius stays 12 CSS px or more at every zoom; dragging a
+  cable near the row's left or right edge scrolls it.
+- **Narrow screens** (below 860 px, D154): the panels stack at the page's width, a cable between two panels runs
+  down a lane on the right; two devices at most (the Add column says why, a third is refused with a message).
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header
   highlighted) shows its legend, description and tables under the cable table (D147); the others stay live.
-- Not yet: cables drawn across panels, zoom and narrow screens (R4), the CPU budget (R5), the link's `rack`
-  form, export and import (R6). The page does not write the address's hash.
+- Not yet: the CPU budget on the page (R5), the link's `rack` form, export and import (R6). The page does not write the address's hash.
 
 ## Benchmarks
 
@@ -455,7 +464,13 @@ device added by the button and one by the keyboard taking the speaker's cables, 
 device's legend and tables, a move by Enter and one by a click (slot, values, build and cables kept), a patch change
 keeping the audio cables, an audio cable dragged within a panel and one patched across panels by the keyboard, the
 Witch's right cable staying on R when its left one goes, and a device removed by its button and one by the
-keyboard (their cables named in the notice, the neighbours joined). It serves `web/` and runs Chrome's DevTools (or Firefox's
+keyboard (their cables named in the notice, the neighbours joined); then task R4's part on the row left (the
+player, the Witch, the Genius, the speaker): a cable between two panels dragged at each zoom (Fit, 100%, 200%),
+dropped 9 CSS px off its jack, reaching the worklet and drawn as a wire ending at its jacks, the hit radius 12 CSS px
+or more; a drag held at the row's right edge scrolling it (200%); the arrow keys patching across panels with the
+target scrolled into view; the cable surviving a reorder there and back, redrawn at its jacks; and, in a 700 px
+viewport, the panels stacked, the wire down the side lane, the Add column saying why and a third device refused
+(`--shots` adds `rack.narrow.png`). It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).
