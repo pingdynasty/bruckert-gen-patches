@@ -258,13 +258,23 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   | `order {id, slots}` | the row's order: the named slots in the rack, then those left out | `order {id, slots, run}` (`run`: the processing order) |
   | `cables {id, builds, cables, gains}` | the whole list; `builds` an array by slot id (or an object keyed by it; a module's entry is ignored), ends `{build: slot, jack}` (`ch` 0 or 1 on a stereo jack, D133), gains keyed `"<slot>:<jack>"` | `cables {id, cables, dropped, run}`, the stereo ends with their `ch` |
   | `source {kind}`, `gain {db}` | the test signal or the input, the master volume | none |
+  | `budget {id, limit, grace, hold}` | the CPU watchdog (below, The CPU budget): the limit as a share of the quantum (0.7; `null` turns it off), the grace and hold in seconds (5, 2); a field left out keeps its value | `budget {id, limit, grace, hold}` |
+  | (none: the watchdog) | the rack's sum stayed over the limit: its newest build is unloaded | `overload {slot, name, cpu, limit, slots, message}`, then `cables {slot, cables, dropped, run}` as for an `unload` |
 
   About 20 times a second the worklet posts `meter {peak, slot, buttons, values, effective, presses, cables,
-  slots}`: the master's peaks, slot 0's (else the first slot's, named by `slot`) state at the top level as the
-  one-device page reads it, every cable's volts and edges, and `slots: {<slot>: {peak, buttons, values,
-  effective, presses}}`, each with its `kind` (a module's entry has only `kind` and `peak`: the player's outs, the
-  speaker's ins; D137). A message without `slot` means slot 0, so the one-device page (`app.js`) runs unchanged
-  on the same worklet.
+  cpu, slots}`: the master's peaks, slot 0's (else the first slot's, named by `slot`) state at the top level as the
+  one-device page reads it, every cable's volts and edges, the rack's CPU share `cpu` (the sum of its builds'),
+  and `slots: {<slot>: {peak, buttons, values, effective, presses, cpu, age}}`, each with its `kind` (a module's
+  entry has only `kind` and `peak`: the player's outs, the speaker's ins; D137). The CPU fields:
+
+  | field | what it is |
+  |---|---|
+  | `cpu` | the rack's share of the audio thread: the sum of its builds' `slots[s].cpu` (0 with no build) |
+  | `slots[s].cpu` | the build's `WEB_processBlock` time over the quantum (128 / sampleRate, 2.67 ms at 48 kHz), averaged over the last whole window of about a second (375 quanta); before its first, the share so far (D148) |
+  | `slots[s].age` | the build's seconds since it joined the rack (for the estimate's young builds, D150) |
+
+  A message without `slot` means slot 0, so the one-device page (`app.js`) runs unchanged on the same worklet
+  (its output and its meters but for the new fields bit for bit the previous worklet's: 200 renders, D148).
 
   **A load stalls the rack**: `instantiate` evaluates the build's code on the one audio thread, so every slot
   misses the quanta it takes. So a load while another slot plays waits for one quantum in which the master fades
@@ -314,9 +324,9 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   Regenerate it after a model or a build changes (a new model, a rebuilt `patches/*.js`): `node
   scripts/rack-cost.mjs --write` (about 20 s on an M1 Pro; without `--write` it prints the table, `--only
   <model>[.<route>]` times one). `make check` runs `--check`, no timing: the file is valid and covers exactly the
-  page's builds, so a model added without it fails the gate. Task R5 will scale the table by the machine: over
-  the builds already running, the ratio of their measured cost in the worklet to their `share` here (1 when none
-  runs), times the new build's `share` (D140).
+  page's builds, so a model added without it fails the gate. `rack-budget.js` scales the table by the machine: over
+  the builds already running and past their transient, the ratio of their measured cost in the worklet to their
+  `share` here (1 when none runs), times the new build's `share` (D140, D150; below, The CPU budget).
 
   The figures, 2026-11-23, Apple M1 Pro, node 24.9.0 (two runs back to back: the median build differs by under
   1%, the largest difference zdf-diode-ladder Faust's, 1.95% and 2.32%, 0.4 percentage points; every `start`
@@ -335,6 +345,31 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   after; most builds settle within 2 s, a few (aether-drift Gen, frost-machine Gen) take up to 11 s, hence the
   10 s warm-up. Experiment 2's figures are of the order of the `start` column. A browser's V8 (Chrome) does the
   same; Firefox and Safari have other engines, which R5's ratio absorbs once a build runs.
+- **The CPU budget** (task R5, docs/patching-multi.md section 2, D148-D150; the limit 70%, ESC10). Three parts:
+  - **Timing, in the worklet** (D148): each build's `WEB_processBlock` is timed with `performance.now()` where the
+    AudioWorkletGlobalScope has it, else `Date.now()` (millisecond steps that average out over a window's 375
+    calls; emscripten's own clock is `currentTime`, not a wall clock), and reported as its share of the quantum,
+    averaged over windows of about a second: the meter's `slots[s].cpu` and their sum `cpu` (the table above).
+  - **The watchdog, in the worklet** (D149): at the end of each window, if the rack's sum is over the limit, the
+    rack has two builds or more, none is loading and the newest is at least `grace` (5 s) old, the window counts;
+    after `hold` (2 s) of counted windows in a row the newest build is unloaded and the worklet posts `overload`
+    with a message ("ufo was unloaded: the rack took 85% of the audio thread for 2 s, over its limit of 70%"),
+    then the unload's `cables` answer. The grace lets V8's transient after a load pass (D139: delays-delays Faust
+    takes about 25% for its first 5 s), so a build that really overloads the rack goes 7 to 8 s after its load.
+    The only build of a rack is never unloaded (the one-device page). `budget {limit, grace, hold}` changes them.
+  - **The estimate, on the page** ([rack-budget.js](rack-budget.js), D150; no DOM, node tests it): before a load
+    or a model change, `checkLoad(table, {model, route, name}, running, {limit, replaces})` with `table` the
+    parsed `data/rack-cost.json` and `running` the rack's builds from the meter (`[{slot, model, route, cpu,
+    age}]`) estimates the build at its `share` times this machine's ratio (the measured shares over the node
+    shares of the builds at least 5 s old; 1 when none, or when their shares sum to under 1%), adds the rack's
+    share (each build's measured share, or its estimate while young) without the slot a model change replaces,
+    and refuses past the limit: `{ok: false, message: "delays-delays would take about 48% of the audio thread;
+    the rack is at 40% of 70%"}`. The rack page shows the message and leaves the row as it was (task R3 and later).
+
+  `scripts/test-rack-budget.mjs` (in `make check`, under a second, a test clock) checks the shares and their sum,
+  the watchdog (a light rack kept, a low test limit unloading the newest after 3 s, the only build kept, a 4 s
+  transient spared by the grace and not without it, a heavy build gone after 7.5 s, the watchdog off) and the
+  estimate's ratio, refusal and model change on fixed tables.
 - **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
   its link (no server, no account):
 

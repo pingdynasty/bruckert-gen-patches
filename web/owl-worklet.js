@@ -147,10 +147,21 @@ async function instantiate(code, sr) {
 //   param {slot, pid, value}        a control's value; button {slot, ids, value}: a press on the page
 //   order {id, slots}               the processing order; answers order (the order kept)
 //   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
+//   budget {id, limit, grace, hold}  the CPU watchdog's limit (a share of the quantum), grace and hold (seconds)
 // Answers: ready {id, slot, name, names, values, ms, module}, error {id, slot, message}, cables {id, cables,
-// dropped, run}, order {id, slots, run} (`run`: the processing order, D134), and about 20 times a second meter
-// {peak (the master), slot, buttons, values, effective, presses (those of slot 0, else the first build in the
-// order), cables, slots: {<slot>: {kind, peak, and for a build buttons, values, effective, presses}}}.
+// dropped, run}, order {id, slots, run} (`run`: the processing order, D134), budget {id, limit, grace, hold}, and
+// about 20 times a second meter {peak (the master), slot, buttons, values, effective, presses (those of slot 0,
+// else the first build in the order), cables, cpu (the rack's sum), slots: {<slot>: {kind, peak, and for a build
+// buttons, values, effective, presses, cpu, age}}}; from the watchdog, overload {slot, name, cpu, limit, slots,
+// message} followed by the cables answer of an unload.
+//
+// The CPU budget (task R5, docs/patching-multi.md section 2): each build's WEB_processBlock is timed (`clock`:
+// performance.now where the scope has it, else Date.now) and reported as a share of the quantum (128 /
+// sampleRate), averaged over a window of about a second (`WINDOW` quanta); the rack's `cpu` is the sum of its
+// builds' shares (the worklet's own work is not counted, as in web/data/rack-cost.json). The watchdog: when the sum
+// stays over the limit (70%, ESC10) for `hold` seconds (2) of whole windows, counted only once the newest build is
+// `grace` seconds old (5: V8's transient after a load, D139), the newest build is unloaded and the page told why,
+// as tools/owl-bench unloads a patch over 85%. The only build of a rack is never unloaded (the one-device page).
 //
 // The page sends a `cables` message: {builds: one spec per slot (an array indexed by slot id, an entry's `slot`
 // overriding its index, or an object keyed by slot id), cables: [{from: {build: slot, jack}, to: {build: slot,
@@ -270,7 +281,16 @@ function slotId(x) {
 // quanta after the last pending build is ready
 const FADE_IN = 4;
 
-const clock = () => (typeof performance !== "undefined" && performance.now ? performance.now() : Date.now());
+const clock = typeof performance !== "undefined" && performance && typeof performance.now === "function"
+  ? () => performance.now() : () => Date.now();
+
+// the CPU budget (task R5): the timing window, about a second of quanta; the watchdog's defaults
+const WINDOW = M.max(1, M.round(sampleRate / BLOCK));
+const QUANTUM_MS = BLOCK / sampleRate * 1000;
+const BUDGET = { limit: 0.7, grace: 5, hold: 2 };
+
+/** A share of the audio thread as the messages say it: "48%", under 10% with a decimal ("1.8%"). */
+const pct = (x) => (x < 0.1 ? `${(M.round(x * 1000) / 10).toFixed(1)}%` : `${M.round(x * 100)}%`);
 
 class OwlProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -296,6 +316,12 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.dcR = 1 - 2 * M.PI * 5 / sampleRate;
     this.peak = [0, 0];
     this.frames = 0;
+    // the CPU budget: quanta processed, quanta in the current window, the watchdog's settings and its count of
+    // whole windows over the limit
+    this.quanta = 0;
+    this.wq = 0;
+    this.budget = { ...BUDGET };
+    this.over = 0;
     this.port.onmessage = (e) => this.message(e.data);
   }
 
@@ -360,6 +386,8 @@ class OwlProcessor extends AudioWorkletProcessor {
       this.source.kind = m.kind;
     } else if (m.type === "gain") {
       this.gain = M.pow(10, m.db / 20);
+    } else if (m.type === "budget") {
+      this.setBudget(m);
     }
     return undefined;
   }
@@ -424,9 +452,12 @@ class OwlProcessor extends AudioWorkletProcessor {
       // name not ending in ">"); a new build starts without cables (the page sends them again)
       const control = { ...values, ...(m.values || {}) };
       const inputs = Object.keys(names).map(Number).filter((pid) => !names[pid].endsWith(">"));
-      this.place(slot, { kind: "build", p, control, inputs, held: 0, cv: {}, gates: {}, pressed: {}, presses: {},
-        seen: 0, peak: [0, 0] });
-      this.port.postMessage({ type: "ready", id: m.id, slot, name: p.str(p.Module._WEB_getPatchName()), names, values, ms });
+      // its timing (task R5): `t` ms and `q` quanta in the current window, `cpu` the last whole window's share,
+      // `born` the quantum it joined at
+      const name = p.str(p.Module._WEB_getPatchName());
+      this.place(slot, { kind: "build", p, name, control, inputs, held: 0, cv: {}, gates: {}, pressed: {}, presses: {},
+        seen: 0, peak: [0, 0], t: 0, q: 0, cpu: null, born: this.quanta });
+      this.port.postMessage({ type: "ready", id: m.id, slot, name, names, values, ms });
     } catch (err) {
       if (this.tokens.get(slot) === token) {
         this.port.postMessage({ type: "error", id: m.id, slot, message: String(err && err.message || err) });
@@ -552,7 +583,10 @@ class OwlProcessor extends AudioWorkletProcessor {
           else if (plan.player) dst.fill(0);
           else dst.set(this.src[c]);
         }
+        const t0 = clock();
         p.Module._WEB_processBlock(p.ins, p.outs);
+        b.t += clock() - t0;
+        b.q++;
         // the buttons a patch set in any block since the last meter message, so a gate output of a few ms shows
         b.seen |= p.Module._WEB_getButtons();
         o = [p.view(p.bufs[2]), p.view(p.bufs[3])];
@@ -587,6 +621,8 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.fade = g1;
     this.frames += n;
     if (this.frames >= sampleRate / 20) this.meter(run);
+    this.quanta++;
+    if (++this.wq >= WINDOW) this.window();
     // faded out: the waiting loads instantiate now (the stall falls between this quantum and the next)
     if (this.queue.length) this.flush();
     return true;
@@ -596,6 +632,7 @@ class OwlProcessor extends AudioWorkletProcessor {
    * top level, as the one-device page reads it. */
   meter(run) {
     const slots = {};
+    let cpuSum = 0;
     for (const [s, b] of run) {
       if (b.kind !== "build") {
         slots[s] = { kind: b.kind, peak: b.peak.slice() };
@@ -610,7 +647,11 @@ class OwlProcessor extends AudioWorkletProcessor {
       // each input parameter's effective value (its control plus its cables' CV, D104)
       const effective = {};
       for (const pid of b.inputs) effective[pid] = pid in b.cv ? clamp01(b.control[pid] + b.cv[pid]) : b.control[pid];
-      slots[s] = { kind: "build", peak: b.peak.slice(), buttons, values, effective, presses: { ...b.presses } };
+      // its share of the quantum: the last whole window's, else the current one's so far (task R5)
+      const cpu = b.cpu !== null ? b.cpu : b.q ? b.t / (b.q * QUANTUM_MS) : 0;
+      cpuSum += cpu;
+      slots[s] = { kind: "build", peak: b.peak.slice(), buttons, values, effective, presses: { ...b.presses },
+        cpu, age: (this.quanta - b.born) * BLOCK / sampleRate };
       b.peak = [0, 0];
     }
     const builds = run.filter(([, b]) => b.kind === "build").map(([s]) => s);
@@ -618,9 +659,56 @@ class OwlProcessor extends AudioWorkletProcessor {
     const top = first === null ? { buttons: 0, values: {}, effective: {}, presses: {} } : slots[first];
     const cables = this.cables.map((k) => ({ from: k.from.key, to: k.to.key, volts: k.volts, edges: k.edges }));
     this.port.postMessage({ type: "meter", peak: this.peak.slice(), slot: first, buttons: top.buttons,
-      values: top.values, effective: top.effective, presses: top.presses, cables, slots });
+      values: top.values, effective: top.effective, presses: top.presses, cables, cpu: cpuSum, slots });
     this.peak = [0, 0];
     this.frames = 0;
+  }
+
+  /** A `budget` message: the watchdog's limit (a share of the quantum, > 0; null or 0 turns it off), grace and hold
+   * (seconds, >= 0); a field left out keeps its value. Answered with the settings. */
+  setBudget(m) {
+    const b = this.budget;
+    if (m.limit === null || m.limit === 0) b.limit = null;
+    else if (isFin(m.limit) && m.limit > 0) b.limit = m.limit;
+    if (isFin(m.grace) && m.grace >= 0) b.grace = m.grace;
+    if (isFin(m.hold) && m.hold >= 0) b.hold = m.hold;
+    this.over = 0;
+    this.port.postMessage({ type: "budget", id: m.id, ...b });
+  }
+
+  /**
+   * The end of a timing window (about a second): every build's share of the quantum over it becomes its `cpu`, and
+   * the watchdog counts the window if the rack's sum is over the limit, the rack has two builds or more, none is
+   * loading and the newest was at least `grace` seconds old when the window began; any other window resets the
+   * count. After `hold` seconds of counted windows in a row the newest build is unloaded: an `overload` message,
+   * then the unload's `cables` answer.
+   */
+  window() {
+    const start = this.quanta - this.wq;
+    this.wq = 0;
+    let sum = 0, n = 0, newest = null;
+    for (const [s, b] of this.slots) {
+      if (b.kind !== "build") continue;
+      if (b.q) b.cpu = b.t / (b.q * QUANTUM_MS);
+      b.t = 0; b.q = 0;
+      sum += b.cpu || 0;
+      n++;
+      if (!newest || b.born >= newest[1].born) newest = [s, b];
+    }
+    const { limit, grace, hold } = this.budget;
+    const counts = limit !== null && n > 1 && !this.inFlight && !this.queue.length &&
+      start - newest[1].born >= grace * sampleRate / BLOCK;
+    // the whole windows that make `hold` seconds (at least one)
+    const need = M.max(1, M.ceil(hold * sampleRate / (WINDOW * BLOCK) - 1e-9));
+    this.over = counts && sum > limit ? this.over + 1 : 0;
+    if (this.over < need) return;
+    this.over = 0;
+    const [slot, b] = newest, shares = {};
+    for (const [s, r] of this.slots) if (r.kind === "build") shares[s] = r.cpu || 0;
+    const secs = M.round(need * WINDOW * BLOCK / sampleRate * 10) / 10;
+    this.port.postMessage({ type: "overload", slot, name: b.name, cpu: sum, limit, slots: shares,
+      message: `${b.name} was unloaded: the rack took ${pct(sum)} of the audio thread for ${secs} s, over its limit of ${pct(limit)}` });
+    this.unload(slot, {});
   }
 
   /** The specs of a `cables` message by slot: an array indexed by slot (an entry's `slot` overriding its index),

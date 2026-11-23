@@ -1593,3 +1593,54 @@ controls took a press or the focus (the next one in the row when it is removed).
 notes. The other panels stay live (knobs, encoders, buttons, cables, LEDs); only their tables are folded. Each
 header shows its slot's peaks (a build's outs, the player's outs, the speaker's ins) and the speaker's panel the
 master's, from the meter.
+
+## D148. Each build's CPU share is its WEB_processBlock time over the quantum, averaged over one-second windows (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, the worklet half of R5, backlog 6672c95a); provisional. web/owl-worklet.js
+times each build's `WEB_processBlock` call (performance.now where the AudioWorkletGlobalScope has it, else
+Date.now: millisecond steps, which average out over a window's 375 calls) and divides the sum over a window of
+`WINDOW` quanta (round(sampleRate / 128): 375, 1.0 s at 48 kHz) by the build's quanta in it times the quantum
+(2.67 ms). The meter's `slots[s].cpu` is the last whole window's share (before the first, the share so far, so the
+page has a figure within 50 ms), `slots[s].age` the build's seconds since it joined, and the top-level `cpu` the
+sum over the rack's builds. Only the builds' calls are timed, as `web/data/rack-cost.json`'s `share` is (D138), so
+the measured and node figures compare one to one; the worklet's own work (the source, the mix, the DC blocker,
+the clip, about 0.2%) and the modules are not counted. The one-device page's output, meters (but for the new
+fields) and `ready` answers are bit for bit the previous worklet's: 200 renders compared (50 builds x the bass,
+drums, ramp and clock signals, 400 quanta with a parameter change).
+
+## D149. The watchdog unloads the newest build after 2 s of whole windows over the limit, once it is 5 s old; never the only build (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, R5); provisional; docs/patching-multi.md section 2's "if the measured sum
+stays over the limit for two seconds after a load, the worklet unloads the newest build", with D139's transient.
+At the end of each window the worklet counts it when the rack's sum is over the limit (70%, ESC10), the rack has
+two builds or more, no load is waiting or instantiating, and the newest build (the latest to join) was at least
+`grace` seconds old when the window began; any other window sets the count back to 0. When the count makes
+`hold` seconds (2 windows), the newest build is unloaded: the worklet posts `overload {slot, name, cpu, limit,
+slots, message}` ("delays-delays was unloaded: the rack took 85% of the audio thread for 2 s, over its limit of
+70%"), then the unload's `cables` answer (its cables dropped as "no such build", `run` without it); the slot leaves
+the order, so the page removes its device from the row. `grace` is 5 s, D139's first option: delays-delays Faust
+takes about 25% for its first 5 s, aether-particle Faust about 60% in its first second, so a rack that fits in
+the steady state is not cut by a transient; a build that really overloads the rack is unloaded 7 to 8 s after its
+load (the window under way when its grace ends is not whole). The second option of D139 (comparing with the
+young builds' `start`) needs the table in the worklet and was not taken. A rack of one build is never unloaded:
+nothing would be left to play, the estimate (D150) has already let it in, and the one-device page keeps its
+behaviour. Any time, not only after a load: a rack that becomes too heavy later (a slower machine, a parameter)
+loses its newest build the same way, as tools/owl-bench unloads a patch over 85%. `budget {id, limit, grace,
+hold}` sets them (a field left out keeps its value; `limit: null` turns the watchdog off) and is answered
+`budget` with the settings; the tests set a low limit.
+
+## D150. The estimate: the node share times the machine's ratio over builds past 5 s; a young build counts at its estimate (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, R5); confirms D140 and makes it precise, in web/rack-budget.js (no DOM; the
+page and node use it). The ratio is the sum of the measured shares (the meter's `slots[s].cpu`) of the running
+builds at least `YOUNG_S` (5 s, D149's grace) old and in the table, over the sum of their `share`s; 1 when there
+are none or their shares sum to under 1% (`MIN_BASIS`: below that a browser's Date.now timing is mostly noise).
+A build's estimate is its `share` times the ratio; a build the table lacks takes the table's median share (the gate
+keeps the table complete, D140, so this is a fallback). The rack's share is the sum of each running build's
+measured share, or its estimate while it is younger than 5 s or unmeasured, so a build in its transient neither
+inflates the rack nor the ratio. `checkLoad(table, build, running, {limit, replaces})` refuses when the rack's share
+plus the estimate exceeds the limit (70%), with the message "delays-delays would take about 48% of the audio thread;
+the rack is at 40% of 70%" (a share under 10% with a decimal: "1.8%"); a model change passes `replaces: slot`, so
+the slot's own share is not counted in the rack (its build still counts in the ratio, being this machine's). The
+worklet's own work (`overhead`) is in neither side. The rack page (R3) wires it in: the refusal's notice and the
+header's CPU share are a later task's.
