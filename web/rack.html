@@ -33,6 +33,12 @@
       <button id="cableHide" type="button" aria-pressed="false" title="hide or show every cable while turning knobs (key H)">Hide cables (H)</button>
     </span>
     <button id="copyLink" type="button" title="copy this page's link: the row (its devices, their patches and routes), the cables and the controls' values (the address bar has it too)">Copy link</button>
+    <span class="file-tools">
+      <button id="exportRack" type="button" title="save the row as a JSON file (its devices, patches, routes, cables and values), to open later with Import">Export</button>
+      <button id="importRack" type="button" title="open a rack file saved by Export (or drop it on the row); it replaces the row">Import</button>
+      <label id="examplesBox" hidden>Examples <select id="examples" title="open an example patch; it replaces the row">
+        <option value="">Choose&hellip;</option></select></label>
+    </span>
     <span id="rackCpu" class="rack-cpu" title="the rack's share of the audio thread (the sum of its devices'), and its limit; a device that would take it past the limit is refused">CPU - of 70%</span>
     <span id="status" class="status">press Play to start the audio</span>
   </div>
@@ -98,6 +104,7 @@
     <div>Written by <a href="https://github.com/pingdynasty/10km">ten thousand monkeys</a></div>
   </footer>
   <input type="file" id="file" accept="audio/*" hidden>
+  <input type="file" id="rackFile" accept=".json,application/json" hidden>
   <script type="module" src="rack.js"></script>
 </body>
 </html>

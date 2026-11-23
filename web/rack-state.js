@@ -1,6 +1,6 @@
 // owl-gen-patches web page (DEL6): the rack page's state as plain data, its checks and its link (the URL hash's
 // `rack` form; graphical patching task R6, docs/patching-multi.md section 3; docs/decisions.md D159-D163). No DOM:
-// node tests it (scripts/test-rack-state.mjs), and the JSON export and import (R6's second half) use the same state.
+// node tests it (scripts/test-rack-state.mjs), and the JSON export and import (toFile, fromFile; D166) use the same state.
 // GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
 //
 // The state, in the JSON file's shape (docs/patching-multi.md, JSON export and import):
@@ -274,4 +274,78 @@ export function formatRack(state, devices) {
   const vals = ds.flatMap((d, n) => Object.entries(d.vals || {}).map(([k, v]) => `${n}.${k}:${formatValue(v)}`));
   if (vals.length) parts.push(`vals=${vals.join(",")}`);
   return parts.join("&");
+}
+
+// ---------------------------------------------------------------- the file
+
+/** The JSON file's `format` and `version` (docs/patching-multi.md, JSON export and import; D166), and its size limit. */
+export const FILE_FORMAT = "owl-gen-patches-rack", FILE_VERSION = 1, FILE_MAX = 64 * 1024;
+const FILE_KEYS = ["format", "version", "devices", "player", "speaker", "cables"];
+const DEVICE_KEYS = ["device", "patch", "route", "vals"];
+const CABLE_KEYS = ["from", "to", "color"], END_KEYS = ["dev", "jack", "ch"];
+
+/**
+ * The file's object (JSON.stringify it) of a clean state (validate's): the format and version, the devices (each
+ * `device`, `patch`, `route` only when it is not the model's chosen one, `vals` the controls off their defaults),
+ * both modules' flags and every cable, the audio chain included (as a `rack` link, D160). Nothing is implied.
+ */
+export function toFile(state) {
+  const end = (e) => ({ dev: e.dev, jack: e.jack, ...(e.ch === 0 || e.ch === 1 ? { ch: e.ch } : {}) });
+  return {
+    format: FILE_FORMAT, version: FILE_VERSION,
+    devices: state.devices.map((d) => ({ device: d.device, patch: d.patch, ...(d.route ? { route: d.route } : {}), vals: { ...(d.vals || {}) } })),
+    player: !!state.player, speaker: !!state.speaker,
+    cables: state.cables.map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })),
+  };
+}
+
+/** The file's text: toFile's object, indented by two spaces, with a final newline. */
+export function fileText(state) {
+  return JSON.stringify(toFile(state), null, 2) + "\n";
+}
+
+/**
+ * A file's text read as the hash is: {state, notes, error}. The text is measured (at most FILE_MAX bytes, before
+ * parsing) and parsed with JSON.parse only, never evaluated; a text too long, not JSON, not an object, of another
+ * `format` or of a `version` this page does not know (a later one, or none) is refused: `error` says why, and
+ * `state` is null (the page keeps its row). Anything else goes through `validate` with `opts` (as the hash, but
+ * with no fallback device or patch: a file names its own), so the drops and their notes are the hash's; a key the
+ * file's form does not have is left out with a note.
+ */
+export function fromFile(text, devices, models, opts = {}) {
+  const refuse = (error) => ({ state: null, notes: [], error });
+  if (typeof text !== "string") return refuse("the file is not text");
+  const bytes = typeof TextEncoder === "function" ? new TextEncoder().encode(text).length : text.length;
+  if (bytes > FILE_MAX) return refuse(`the file is ${Math.ceil(bytes / 1024)} KiB, over the ${FILE_MAX / 1024} KiB a rack file may have`);
+  let obj;
+  try { obj = JSON.parse(text); } catch (err) { return refuse(`the file is not JSON (${err.message})`); }
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return refuse("the file is not a rack file (not a JSON object)");
+  if (obj.format !== FILE_FORMAT) {
+    return refuse(obj.format === undefined ? `the file has no "format": not a rack file ("${FILE_FORMAT}")`
+      : `the file's format is ${JSON.stringify(obj.format)}, not "${FILE_FORMAT}"`);
+  }
+  if (!Number.isInteger(obj.version) || obj.version < 1) return refuse(`the file's version ${JSON.stringify(obj.version)} is not a version of "${FILE_FORMAT}"`);
+  if (obj.version > FILE_VERSION) return refuse(`the file is version ${obj.version} of "${FILE_FORMAT}", and this page reads version ${FILE_VERSION}: a later page wrote it`);
+  const notes = [];
+  for (const k of Object.keys(obj)) if (!FILE_KEYS.includes(k)) notes.push(`"${k}" is not part of a rack file: left out`);
+  if (obj.devices !== undefined && !Array.isArray(obj.devices)) notes.push("devices is not a list: no device is read");
+  if (obj.cables !== undefined && !Array.isArray(obj.cables)) notes.push("cables is not a list: no cable is read");
+  for (const k of ["player", "speaker"]) if (obj[k] !== undefined && typeof obj[k] !== "boolean") notes.push(`${k} is not true or false: the row has one`);
+  // only the form's keys reach validate (a device entry's `invalid`, the state's `chain` are the link's own)
+  const pick = (o, keys, what) => {
+    if (!o || typeof o !== "object" || Array.isArray(o)) return o;
+    const out = {};
+    for (const [k, v] of Object.entries(o)) {
+      if (keys.includes(k)) out[k] = v; else notes.push(`${what} has "${k}", which is not part of a rack file: left out`);
+    }
+    return out;
+  };
+  const devs = Array.isArray(obj.devices) ? obj.devices.map((d, i) => pick(d, DEVICE_KEYS, `device ${i}`)) : [];
+  const cables = Array.isArray(obj.cables) ? obj.cables.map((c, i) => {
+    const k = pick(c, CABLE_KEYS, `cable ${i}`);
+    return k && typeof k === "object" ? { ...k, ...(k.from ? { from: pick(k.from, END_KEYS, `cable ${i}'s from`) } : {}), ...(k.to ? { to: pick(k.to, END_KEYS, `cable ${i}'s to`) } : {}) } : k;
+  }) : [];
+  const state = { devices: devs, player: obj.player !== false, speaker: obj.speaker !== false, cables };
+  const v = validate(state, devices, models, { ...opts, fallback: {} });
+  return { state: v.state, notes: [...notes, ...v.notes], error: null };
 }
