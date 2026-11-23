@@ -1759,3 +1759,14 @@ shows the note under the device note (`#firmwareNote`) on those views only; the 
 focused device's note, its only change to `web/rack.js` (one line). `tools/webtest` checks it on every view: shown
 with the data's text where the data has it, hidden elsewhere. The device note itself still names the device's
 default platform (the Witch, Magus and Lich OWL2, `web/devices.js`).
+
+## D160. tools/webtest sends Option-Tab for Tab in Safari; the page's Tab order is left as it is (2026-11-23)
+
+Proposed by task web-notes (cycle 29; numbered as D159 is, which see); provisional. Safari's
+Tab alone moves between form fields only, skipping buttons and links (its default; Settings > Advanced > *Press
+Tab to highlight each item*), and Option-Tab moves through every focusable element, as Tab does in Chrome and
+Firefox. The rack check's keyboard add (Enter on Add device, three Tabs to the Genius in the menu) reached nothing
+in Safari, and the rest of the check failed after it. The page is not changed: a Safari user who browses by the
+keyboard has the setting on or uses Option-Tab, and the page's buttons and jacks are in its Tab order for them.
+The test's Safari driver sends Tab with Option held (`keyActions`, the W3C Alt key); the one-device page's
+keyboard patching (Tab to an SVG jack) passes with it too.
