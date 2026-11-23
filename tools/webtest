@@ -1551,6 +1551,40 @@ async function linkCheck(drv, webPort) {
   return { problems, note: b.note || null, copied: cp.note };
 }
 
+// The device menu (issue bde5fcd9): the names only, in the order Witch, OWL Modular, Lich, Genius, Magus; a page
+// without a device in its link shows the first, the Witch (and writes it into its link); a v1 link and a v2 link
+// naming a device still open that device; the platform stays in the note under the drawing.
+const MENU = ["Witch", "OWL Modular", "Lich", "Genius", "Magus"];
+const PAGE_MENU = `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = Date.now();
+  while (!(window.owlPage && window.owlPage.data && window.owlPage.panel)) {
+    if (Date.now() - t0 > 20000) return { error: "the page did not start" };
+    await sleep(50);
+  }
+  await sleep(450);
+  const sel = document.getElementById("device"), svg = document.querySelector("#panel svg");
+  return { names: [...sel.options].map((o) => o.textContent), value: sel.value, device: owlPage.device,
+    drawn: svg && svg.getAttribute("aria-label"), note: document.getElementById("deviceNote").textContent, hash: location.hash.slice(1) };
+})()`;
+
+async function menuCheck(drv, webPort) {
+  const problems = [], base = `http://${HOST}:${webPort}/`;
+  await drv.navigate(base);
+  const r = await drv.evaluate(PAGE_MENU);
+  if (r.error) return { problems: [`menu: ${r.error}`] };
+  if (JSON.stringify(r.names) !== JSON.stringify(MENU)) problems.push(`menu: the device menu is ${JSON.stringify(r.names)}, not ${JSON.stringify(MENU)}`);
+  if (r.value !== "Witch" || r.device !== "Witch") problems.push(`menu: a page without a link shows the ${r.device} (menu ${r.value}), not the Witch`);
+  if (!/^Witch, OWL2: /.test(r.note)) problems.push(`menu: the device note is '${r.note.slice(0, 40)}', not the Witch's with its platform`);
+  if (!/(^|&)device=Witch(&|$)/.test(r.hash)) problems.push(`menu: the page's link is ${r.hash}, without device=Witch`);
+  for (const [link, dev] of [["device=Magus&patch=ufo&route=faust", "Magus"], ["v=2&device=Modular&patch=ufo", "Modular"], ["v=2&device=Genius&patch=ufo", "Genius"]]) {
+    await drv.navigate(base + "#" + link);
+    const x = await drv.evaluate(PAGE_MENU);
+    if (x.error || x.value !== dev || x.device !== dev) problems.push(`menu: the link ${link} shows ${x.error || "the " + x.device + " (menu " + x.value + ")"}`);
+  }
+  return { problems, note: r.names.join(", ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1704,6 +1738,15 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // the device menu: once per run
+    {
+      let r;
+      try { r = await menuCheck(drv, webPort); } catch (e) { r = { problems: [`menu: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "device-menu", note: r.note || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} the device menu (names, order, the Witch by default, links naming a device): ${problems.length ? problems.join("; ") : r.note}`);
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);

@@ -67,7 +67,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   at the output's row, the control or its legend row highlights the other two (backlog dea4433a). Which control
   an output drives comes from the table's Jack text: each control lists the texts it answers to (`outs` in
   `devices.js`: "CV A out", "Gate out 1", "Button 2 LED"; a Magus port "Port 6 (output)").
-- **Devices** (`devices.js`): the Modular, Genius, Witch, Magus and Lich panels, flat and lightly shaded, in
+- **Devices** (`devices.js`): the Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
   desktop box), the controls redrawn and the print copied, from these sources in

@@ -8,9 +8,11 @@ import { byId, idName, paramName } from "./names.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
+// the device menu's order (issue bde5fcd9); the first is the device a page without one in its link shows
+const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
 const state = {
   // buttons: what the build reports (its button state, read with the meter); held: the presses on the page
-  data: null, model: null, device: "Magus", route: null, values: {}, buttons: 0, held: 0, outValues: {},
+  data: null, model: null, device: DEVICE_ORDER[0], route: null, values: {}, buttons: 0, held: 0, outValues: {},
   ctx: null, node: null, loaded: null, playing: false, loadId: 0, panel: null, source: "bass",
   inputNode: null, mic: null, fileEl: null, fileNode: null,
   // the rack (graphical patching, phase 1; owl-worklet.js): the cables, [{from: {build, jack}, to: {build, jack}}]
@@ -50,9 +52,10 @@ const defaultOf = (p) => clamp(positionOf(p, p.init));
 function fillMenus() {
   const dev = $("device"), pat = $("patch");
   dev.textContent = ""; pat.textContent = "";
-  // the Magus first (the default device), then the others in the data's order
-  const order = ["Magus", ...state.data.devices.filter((d) => d !== "Magus")].filter((d) => state.data.devices.includes(d));
-  for (const d of order) dev.add(new Option(`${DEVICES[d].title} (${DEVICES[d].platform})`, d));
+  // the names only, in DEVICE_ORDER (then any other the data has); the platform is in the note under the drawing
+  const order = [...DEVICE_ORDER, ...state.data.devices.filter((d) => !DEVICE_ORDER.includes(d))].filter((d) => state.data.devices.includes(d));
+  if (!order.includes(state.device)) state.device = order[0];
+  for (const d of order) dev.add(new Option(DEVICES[d].title, d));
   for (const m of state.data.models) pat.add(new Option(m.model, m.model));
   readHash(location.hash, true);
   dev.onchange = () => { state.device = dev.value; draw(); };

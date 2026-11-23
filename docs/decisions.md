@@ -1316,3 +1316,13 @@ Copy link button (in the bar, a native button, so Tab and Enter or Space reach i
 the address with `navigator.clipboard`; the same note says what it copied ("the Lich playing offset-spline-random, 2
 cables and 4 values set") or, where the clipboard is refused (a page not on https or localhost), to copy the address
 bar instead.
+
+## D126. The device menu shows the names only, in the order Witch, OWL Modular, Lich, Genius, Magus; the Witch by default (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue bde5fcd9, the operator's order); provisional (the parallel task
+rack-slots numbers from D126 too: the Curator renumbers). The one-device page's device menu lists the device names
+without the platform (the platform stays in the note under the drawing, "Witch, OWL2: ..."), in the operator's order
+(web/app.js `DEVICE_ORDER`), and a page whose link names no device shows the first, the Witch (it was the Magus). A
+link naming a device, v1 or v2, opens that device as before. The data (web/data/models.json `devices`) keeps its
+order; the README (scripts/readme.py) and the device lists of the docs follow the menu's order; docs/mappings.md and
+the DESIGN.md files keep their per-device sections in the order they were written (docs/design-template.md).
