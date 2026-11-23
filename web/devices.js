@@ -93,6 +93,8 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  *   id      a stable key, unique on its device (cables and links name jacks by it: "cvAi", "cv1o", "g1i", "p6")
  *   signal  "audio", "cv", "gate" or "midi"
  *   dir     "in", "out", or "io" (a Magus port: an output when the patch routes an output to it, else an input)
+ *   ch      an audio jack: the channel of the build it is (0 left, input or output 1; 1 right), or "LR" for a
+ *           stereo jack (the Witch's In and Out: two cables, one channel each, D133)
  *   via     a CV input: the mapping field that finds the parameter it adds to ({knob: "A"}: the parameter on knob
  *           A; {cv: 1}: the Witch's, the Genius's "cv"; {port: 6}: the Magus's); none: the jack reaches no patch
  *   presses a gate input: the OwlProgram buttons it presses (ORed with the device's button)
@@ -357,8 +359,8 @@ function jackRow(y, specs, dy = -4.4) {
   return specs.map(([x, label, name, cv = null, out = false, outs = [], rack = {}]) => ({ kind: "jack", label, name, cv, out, outs, x, y, ly: y + dy, ...rack }));
 }
 
-/** An audio jack's rack data. */
-function audio(id, dir) { return { id, signal: "audio", dir }; }
+/** An audio jack's rack data; its channel `ch` from its id: "...L" 0, "...R" 1, else "LR" (the Witch's stereo jacks). */
+function audio(id, dir) { return { id, signal: "audio", dir, ch: /L$/.test(id) ? 0 : /R$/.test(id) ? 1 : "LR" }; }
 
 /** A Magus port's rack data: a CV input on its parameter, or an output when the patch routes one to it. */
 function magusPort(n) { return { id: `p${n}`, signal: "cv", dir: "io", via: { port: n }, outs: [`Port ${n} (output)`] }; }

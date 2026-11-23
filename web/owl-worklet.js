@@ -6,13 +6,17 @@
 // evaluated here with its own `Module`, so a new patch is a new instance. It runs in blocks of 128 frames, the
 // AudioWorklet quantum and the Genius block size: WEB_setup(rate, 128), then WEB_processBlock per quantum.
 //
-// Signal path: source (a built-in test signal, or the node's input: microphone or file) -> every slot's patch (2
-// in / 2 out), in the rack's order -> the sum of their outputs -> DC blocker (5 Hz) -> master gain (and the fade
-// around a load) -> soft clip above -2 dBFS. With one slot this is the one-device page's path. The DC blocker
-// and the clip are for listening only: they are not part of the patch. Until audio cables (task R2) every slot
-// hears the source and the master hears every slot (D127).
+// Signal path: source (a built-in test signal, or the node's input: microphone or file) -> the patches (2 in / 2
+// out) -> the master: DC blocker (5 Hz) -> master gain (and the fade around a load) -> soft clip above -2 dBFS.
+// The DC blocker and the clip are for listening only: they are not part of the patch. On the rack page (task R2,
+// D133-D137) a player module carries the source and a speaker module is the master, joined to the builds by
+// audio cables; without them (the one-device page) every build hears the source and the master is the sum of
+// every build (D127), number for number the one-device page's path.
 
 const BLOCK = 128;
+// Math and Number.isFinite as bindings of this script, looked up once: the per-sample loops then reach no global
+// (in node's vm, where scripts/test-rack.mjs runs this file, each global lookup is a slow interceptor call)
+const M = Math, isFin = Number.isFinite;
 
 /** A built-in test signal, generated in the worklet so it needs no file. */
 class Source {
@@ -40,22 +44,22 @@ class Source {
       switch (this.kind) {
         case "bass": {
           // a 16-step saw bass line at 124 BPM, decaying notes
-          const step = Math.floor(t * 124 / 60 * 4);
+          const step = M.floor(t * 124 / 60 * 4);
           const notes = [33, 33, 45, 33, 36, 33, 43, 45, 33, 33, 45, 48, 31, 31, 43, 46];
           const pos = t * 124 / 60 * 4 - step;
-          const f = 440 * Math.pow(2, (notes[step % 16] - 69) / 12);
+          const f = 440 * M.pow(2, (notes[step % 16] - 69) / 12);
           this.phase = (this.phase + f / sr) % 1;
-          v = (2 * this.phase - 1) * 0.5 * Math.exp(-pos * 3);
+          v = (2 * this.phase - 1) * 0.5 * M.exp(-pos * 3);
           w = v;
           break;
         }
         case "drums": {
           // kick on the beats, snare on 2 and 4, hats on the eighths, 110 BPM
           const beat = t * 110 / 60;
-          const b = beat % 1, e = (beat * 2) % 1, bar = Math.floor(beat) % 4;
-          const kick = Math.sin(2 * Math.PI * (50 * b + 120 * (1 - Math.exp(-b * 30)) / 30)) * Math.exp(-b * 8);
-          const sn = bar % 2 === 1 ? this.noise() * Math.exp(-b * 18) * 0.5 : 0;
-          const hat = this.noise() * Math.exp(-e * 60) * 0.15;
+          const b = beat % 1, e = (beat * 2) % 1, bar = M.floor(beat) % 4;
+          const kick = M.sin(2 * M.PI * (50 * b + 120 * (1 - M.exp(-b * 30)) / 30)) * M.exp(-b * 8);
+          const sn = bar % 2 === 1 ? this.noise() * M.exp(-b * 18) * 0.5 : 0;
+          const hat = this.noise() * M.exp(-e * 60) * 0.15;
           v = 0.6 * kick + sn + hat;
           w = 0.6 * kick + sn - hat;
           break;
@@ -76,7 +80,7 @@ class Source {
         }
         case "sine": {
           this.phase = (this.phase + 220 / sr) % 1;
-          v = w = 0.5 * Math.sin(2 * Math.PI * this.phase);
+          v = w = 0.5 * M.sin(2 * M.PI * this.phase);
           break;
         }
         case "noise":
@@ -127,16 +131,26 @@ async function instantiate(code, sr) {
 // block's value whatever the order (approved by the operator, ESC10), as on the hardware, where two devices'
 // blocks are not in step.
 //
+// Audio (task R2, D133-D137): audio cables join audio jacks (one channel each: the Witch's stereo In and Out take
+// two cables, a channel each, D133); the cables into one input are summed, sanitised and clamped to -1..1 (a
+// codec's full scale). Audio needs the order: the slots run in a topological order of the audio cables between
+// slots, ties by the row's order (`order`), so a forward chain is heard in the same quantum; a cable whose source
+// runs later (one closing a loop, or a self-patch) carries its source's previous block (D134). A slot is a build
+// or a module (D135): a player, whose outs L and R carry the source (once a rack has one, a build input without
+// a cable is silent), or a speaker, whose ins L and R, summed over every speaker, are the master (once a rack has
+// one, a build is heard only through it).
+//
 // Messages (the page to the worklet; `slot` absent means slot 0, the one-device page's messages):
 //   load {id, slot, code, values}   instantiate a build into the slot (replacing its build); answers ready or error
+//   load {id, slot, module}         a module, "player" or "speaker", into the slot (at once, no fade); answers ready
 //   unload {id, slot}               drop the slot and its cables; answers cables (them dropped, "no such build")
 //   param {slot, pid, value}        a control's value; button {slot, ids, value}: a press on the page
 //   order {id, slots}               the processing order; answers order (the order kept)
 //   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
-// Answers: ready {id, slot, name, names, values, ms}, error {id, slot, message}, cables {id, cables, dropped},
-// order {id, slots}, and about 20 times a second meter {peak (the master), slot, buttons, values, effective,
-// presses (those of slot 0, else the first in the order), cables, slots: {<slot>: {peak, buttons, values,
-// effective, presses}}}.
+// Answers: ready {id, slot, name, names, values, ms, module}, error {id, slot, message}, cables {id, cables,
+// dropped, run}, order {id, slots, run} (`run`: the processing order, D134), and about 20 times a second meter
+// {peak (the master), slot, buttons, values, effective, presses (those of slot 0, else the first build in the
+// order), cables, slots: {<slot>: {kind, peak, and for a build buttons, values, effective, presses}}}.
 //
 // The page sends a `cables` message: {builds: one spec per slot (an array indexed by slot id, an entry's `slot`
 // overriding its index, or an object keyed by slot id), cables: [{from: {build: slot, jack}, to: {build: slot,
@@ -150,11 +164,11 @@ async function instantiate(code, sr) {
 // gate level when high. An input sums the volts of its cables (D105), limits them to its range (0..Vin, the inputs
 // are unipolar), and adds volts / Vin x its attenuation to its control's value, clamped 0..1. A gate in is high
 // while any of its cables carries at least the input's threshold (2 V; gates are OR-ed, D105). Like to like only
-// (D106): CV to CV, gate to gate; audio cables are phase 3. Every value read from a build is sanitised first: a
-// non-finite one counts as 0.
+// (D106): CV to CV, gate to gate, audio to audio (full scale to full scale, ESC10); no MIDI. Every value read from
+// a build is sanitised first: a non-finite one counts as 0.
 
-const finite = (x) => (Number.isFinite(x) ? x : 0);
-const clamp01 = (x) => Math.min(1, Math.max(0, finite(x)));
+const finite = (x) => (isFin(x) ? x : 0);
+const clamp01 = (x) => M.min(1, M.max(0, finite(x)));
 
 /** The volts of a CV output at `v` (0..1), on a device whose CV outs reach `vmax` volts (0 when it has none). */
 function outVolts(v, vmax) {
@@ -165,7 +179,7 @@ function outVolts(v, vmax) {
  * `vin`, times the input's attenuation. */
 function cvFraction(volts, vin, attenuation = 1) {
   if (!vin) return 0;
-  return Math.min(vin, Math.max(0, finite(volts))) / vin * clamp01(attenuation);
+  return M.min(vin, M.max(0, finite(volts))) / vin * clamp01(attenuation);
 }
 
 /** Whether a gate input with threshold `threshold` (volts) reads `volts` as high. */
@@ -184,6 +198,11 @@ function gateHigh(volts, threshold) {
 function resolveJacks(spec) {
   const jacks = {}, v = spec.volts || {}, map = spec.map || {}, params = spec.params || [];
   for (const j of spec.jacks || []) {
+    if (j.signal === "audio") {
+      // an audio jack: its channel of the build (0 or 1), or "LR" for a stereo jack (D133)
+      if (j.dir === "in" || j.dir === "out") jacks[j.id] = { signal: "audio", dir: j.dir, ch: audioChannel(j) };
+      continue;
+    }
     const routed = (spec.outputs || []).find((o) => (j.outs || []).includes(o.at));
     if (j.dir === "out" || (j.dir === "io" && routed)) {
       const gate = j.signal === "gate";
@@ -199,6 +218,36 @@ function resolveJacks(spec) {
   return jacks;
 }
 
+/** An audio jack's channel: its `ch` (0, 1 or "LR"), else from its id ("inL" 0, "outR" 1, "in" a stereo jack). */
+function audioChannel(j) {
+  if (j.ch === 0 || j.ch === 1 || j.ch === "LR") return j.ch;
+  return /L$/.test(j.id) ? 0 : /R$/.test(j.id) ? 1 : "LR";
+}
+
+// the modules' jacks (D135): the player's outs carry the source, the speaker's ins are the master
+const MODULE_JACKS = {
+  player: { outL: { signal: "audio", dir: "out", ch: 0 }, outR: { signal: "audio", dir: "out", ch: 1 } },
+  speaker: { inL: { signal: "audio", dir: "in", ch: 0 }, inR: { signal: "audio", dir: "in", ch: 1 } },
+};
+
+/**
+ * The processing order (D134): the slots of `order` that `has`, in a topological order of the audio `edges`
+ * ([from, to] slot pairs; a self-patch is no edge), ties by `order`. When every slot left has a source still to
+ * run (a loop), the first of them in `order` runs next: its cables from the slots after it carry their previous
+ * block.
+ */
+function runOrder(order, edges, has = () => true) {
+  const left = order.filter(has), ins = new Map(left.map((s) => [s, new Set()]));
+  for (const [a, b] of edges) if (a !== b && ins.has(a) && ins.has(b)) ins.get(b).add(a);
+  const out = [];
+  while (left.length) {
+    let i = left.findIndex((s) => [...ins.get(s)].every((a) => !left.includes(a)));
+    if (i < 0) i = 0;
+    out.push(left.splice(i, 1)[0]);
+  }
+  return out;
+}
+
 /** Why a cable between roles `a` and `b` cannot be made, or null when it can. */
 function cableProblem(a, b) {
   if (!a) return "no such output jack";
@@ -206,7 +255,7 @@ function cableProblem(a, b) {
   if (a.dir !== "out") return "its source is not an output";
   if (b.dir !== "in") return "its destination is not an input";
   if (a.signal !== b.signal) return `${a.signal} to ${b.signal}: like to like only (D106)`;
-  if (a.signal !== "cv" && a.signal !== "gate") return `${a.signal} cables are not in phase 1`;
+  if (a.signal !== "cv" && a.signal !== "gate" && a.signal !== "audio") return `${a.signal} cables are not patched`;
   return null;
 }
 
@@ -226,10 +275,12 @@ const clock = () => (typeof performance !== "undefined" && performance.now ? per
 class OwlProcessor extends AudioWorkletProcessor {
   constructor() {
     super();
-    // the rack: slot id -> its build ({kind: "build", p, control, inputs, held, cv, gates, pressed, presses, seen,
-    // peak}); `order` lists the slots of the row, loaded or loading, in processing order
+    // the rack: slot id -> its record, a build ({kind: "build", p, control, inputs, held, cv, gates, pressed,
+    // presses, seen, peak}) or a module ({kind: "player", out, peak}, {kind: "speaker", buf, peak}); `order` lists
+    // the slots of the row, loaded or loading, in the row's order
     this.slots = new Map();
     this.order = [];
+    this.plan = null; // the processing order and every input's audio sources, made again after any change (D134)
     this.tokens = new Map(); // slot -> the number of its latest load or unload (a newer one cancels an older load)
     this.queue = []; // loads waiting for the master's fade-out
     this.inFlight = 0; // loads instantiating
@@ -240,9 +291,9 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.useInput = false;
     this.src = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
     this.mix = [new Float32Array(BLOCK), new Float32Array(BLOCK)];
-    this.gain = Math.pow(10, -6 / 20);
+    this.gain = M.pow(10, -6 / 20);
     this.dc = [{ x: 0, y: 0 }, { x: 0, y: 0 }];
-    this.dcR = 1 - 2 * Math.PI * 5 / sampleRate;
+    this.dcR = 1 - 2 * M.PI * 5 / sampleRate;
     this.peak = [0, 0];
     this.frames = 0;
     this.port.onmessage = (e) => this.message(e.data);
@@ -251,14 +302,28 @@ class OwlProcessor extends AudioWorkletProcessor {
   /** Slot 0's build (the one-device page's), or null. */
   get patch() {
     const b = this.slots.get(0);
-    return b ? b.p : null;
+    return b && b.kind === "build" ? b.p : null;
   }
 
-  /** The slots with a build, in processing order. */
+  /** The slots with a record, in processing order: [[slot, record]]. */
   running() {
-    const r = [];
-    for (const s of this.order) { const b = this.slots.get(s); if (b) r.push([s, b]); }
-    return r;
+    return this.wiring().run;
+  }
+
+  /** The processing order and the audio sources of every input channel ({run, feeds: slot -> [[{b, ch}], [...]],
+   * player, speaker}), made again after a load, an unload, a `cables` or an `order` message. */
+  wiring() {
+    if (this.plan) return this.plan;
+    const audio = this.cables.filter((k) => k.audio);
+    const run = runOrder(this.order, audio.map((k) => [k.from.b, k.to.b]), (s) => this.slots.has(s))
+      .map((s) => [s, this.slots.get(s)]);
+    const feeds = new Map();
+    for (const k of audio) {
+      if (!feeds.has(k.to.b)) feeds.set(k.to.b, [[], []]);
+      feeds.get(k.to.b)[k.to.ch].push({ b: k.from.b, ch: k.from.ch });
+    }
+    this.plan = { run, feeds, player: run.some(([, r]) => r.kind === "player"), speaker: run.some(([, r]) => r.kind === "speaker") };
+    return this.plan;
   }
 
   message(m) {
@@ -273,14 +338,14 @@ class OwlProcessor extends AudioWorkletProcessor {
     else if (m.type === "param") {
       // the control's value; a parameter a cable moves gets it plus the cable's CV (the effective value)
       const b = this.slots.get(slot);
-      if (!b) return undefined;
+      if (!b || b.kind !== "build") return undefined;
       b.control[m.pid] = m.value;
       b.p.Module._WEB_setParameter(m.pid, m.pid in b.cv ? clamp01(m.value + b.cv[m.pid]) : m.value);
     } else if (m.type === "button") {
       // a press on the page; a button a gate cable holds stays pressed when the page lets go (ORed, as a gate in
       // with its button on the device)
       const b = this.slots.get(slot);
-      if (!b) return undefined;
+      if (!b || b.kind !== "build") return undefined;
       for (const id of m.ids) {
         b.held = m.value ? b.held | (1 << id) : b.held & ~(1 << id);
         if (b.pressed[id]) continue;
@@ -294,7 +359,7 @@ class OwlProcessor extends AudioWorkletProcessor {
       this.useInput = m.kind === "input";
       this.source.kind = m.kind;
     } else if (m.type === "gain") {
-      this.gain = Math.pow(10, m.db / 20);
+      this.gain = M.pow(10, m.db / 20);
     }
     return undefined;
   }
@@ -304,15 +369,39 @@ class OwlProcessor extends AudioWorkletProcessor {
    * instantiated after it (D128); else at once, as the one-device page did. Loading into a slot that has a build
    * replaces it: the old build plays until its replacement starts instantiating, and its cables go with it
    * (silently: the page sends the list again after `ready`, D114). The slot keeps its place in the order; a new
-   * slot joins at the end. Resolves once the build is ready or has failed (for the tests).
+   * slot joins at the end. A module (`m.module`) needs no code and does not stall: it is put in at once (D135).
+   * Resolves once the build is ready or has failed (for the tests).
    */
   load(slot, m) {
     const token = (this.tokens.get(slot) || 0) + 1;
     this.tokens.set(slot, token);
+    if (m.module !== undefined) return Promise.resolve(this.module(slot, m));
     if (!this.order.includes(slot)) this.order.push(slot);
     const others = this.running().some(([s]) => s !== slot);
     if (others && this.fade > 0) return new Promise((resolve) => this.queue.push({ slot, m, token, resolve }));
     return this.start(slot, m, token);
+  }
+
+  /** A module into a slot (replacing what it held, whose cables go), answered `ready` at once, or `error`. */
+  module(slot, m) {
+    if (!Object.hasOwn(MODULE_JACKS, m.module)) {
+      this.port.postMessage({ type: "error", id: m.id, slot, message: `no such module ${JSON.stringify(m.module)}` });
+      return;
+    }
+    // a load of the slot still waiting for the fade is cancelled by the new token
+    this.queue = this.queue.filter((l) => l.slot !== slot || (l.resolve(), false));
+    if (!this.order.includes(slot)) this.order.push(slot);
+    this.drop(slot);
+    const two = () => [new Float32Array(BLOCK), new Float32Array(BLOCK)];
+    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0] } : { kind: "speaker", buf: two(), peak: [0, 0] });
+    this.port.postMessage({ type: "ready", id: m.id, slot, module: m.module, name: m.module, names: {}, values: {}, ms: 0 });
+  }
+
+  /** A slot's new record joins the rack (the master's DC blocker starts again in an empty rack). */
+  place(slot, rec) {
+    this.slots.set(slot, rec);
+    this.plan = null;
+    if (this.slots.size === 1) this.dc.forEach((s) => { s.x = 0; s.y = 0; });
   }
 
   /** Instantiate a load whose turn has come: drop the slot's old build, then build the new one. */
@@ -335,9 +424,8 @@ class OwlProcessor extends AudioWorkletProcessor {
       // name not ending in ">"); a new build starts without cables (the page sends them again)
       const control = { ...values, ...(m.values || {}) };
       const inputs = Object.keys(names).map(Number).filter((pid) => !names[pid].endsWith(">"));
-      this.slots.set(slot, { kind: "build", p, control, inputs, held: 0, cv: {}, gates: {}, pressed: {}, presses: {},
+      this.place(slot, { kind: "build", p, control, inputs, held: 0, cv: {}, gates: {}, pressed: {}, presses: {},
         seen: 0, peak: [0, 0] });
-      if (this.slots.size === 1) this.dc.forEach((s) => { s.x = 0; s.y = 0; });
       this.port.postMessage({ type: "ready", id: m.id, slot, name: p.str(p.Module._WEB_getPatchName()), names, values, ms });
     } catch (err) {
       if (this.tokens.get(slot) === token) {
@@ -355,11 +443,12 @@ class OwlProcessor extends AudioWorkletProcessor {
     for (const l of q) this.start(l.slot, l.m, l.token).then(l.resolve, l.resolve);
   }
 
-  /** Remove a slot's build and its cables, restoring what they drove in the other slots; returns the cables. */
+  /** Remove a slot's record and its cables, restoring what they drove in the other slots; returns the cables. */
   drop(slot) {
     const gone = this.cables.filter((k) => k.from.b === slot || k.to.b === slot);
     if (gone.length) this.cables = this.cables.filter((k) => !gone.includes(k));
     this.slots.delete(slot);
+    this.plan = null;
     this.release();
     return gone;
   }
@@ -374,7 +463,7 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.order = this.order.filter((s) => s !== slot);
     const gone = this.drop(slot);
     this.port.postMessage({ type: "cables", id: m.id, slot, cables: this.cables.map((k) => k.cable),
-      dropped: gone.map((k) => ({ cable: k.cable, reason: "no such build" })) });
+      dropped: gone.map((k) => ({ cable: k.cable, reason: "no such build" })), run: this.running().map(([s]) => s) });
   }
 
   /** An `order`: the slots named, in that order (unknown or repeated ones left out), then any the list leaves
@@ -387,19 +476,50 @@ class OwlProcessor extends AudioWorkletProcessor {
     }
     for (const s of this.order) if (!seen.has(s)) next.push(s);
     this.order = next;
-    this.port.postMessage({ type: "order", id: m.id, slots: next.slice() });
+    this.plan = null;
+    this.port.postMessage({ type: "order", id: m.id, slots: next.slice(), run: this.running().map(([s]) => s) });
+  }
+
+  /** The samples of output channel `ch` of slot record `r` as they are now: a build's last block, a player's. */
+  static outBuf(r, ch) {
+    if (r.kind === "build") return r.p.view(r.p.bufs[2 + ch]);
+    if (r.kind === "player") return r.out[ch];
+    return null;
+  }
+
+  /** The peak of `src` from `pk` on, each sample not finite counting as 0; and adds `src` into `mix` unless null. */
+  static peakOf(src, mix, pk) {
+    for (let i = 0; i < src.length; i++) {
+      const x = isFin(src[i]) ? src[i] : 0;
+      if (mix) mix[i] += x;
+      const a = M.abs(x);
+      if (a > pk) pk = a;
+    }
+    return pk;
+  }
+
+  /** Sum the audio sources `from` ([{b, ch}]) into `dst`, each sample not finite counting as 0; then, for a build's
+   * input, clamp to -1..1 (a codec's full scale, D136). */
+  gather(dst, from, clampIt) {
+    dst.fill(0);
+    for (const f of from) {
+      const r = this.slots.get(f.b), src = r && OwlProcessor.outBuf(r, f.ch);
+      if (!src) continue;
+      for (let i = 0; i < dst.length; i++) { const x = src[i]; if (isFin(x)) dst[i] += x; }
+    }
+    if (clampIt) for (let i = 0; i < dst.length; i++) { const x = dst[i]; dst[i] = x > 1 ? 1 : x < -1 ? -1 : x; }
   }
 
   process(inputs, outputs) {
     const out = outputs[0];
     const n = out[0].length;
-    const run = this.running();
+    const plan = this.wiring(), run = plan.run;
     if (!run.length || n !== BLOCK) {
       for (const ch of out) ch.fill(0);
       if (this.queue.length) this.flush();
       return true;
     }
-    // the source, once per quantum, for every slot (D127)
+    // the source, once per quantum: for every build (D127), or the players' outs (D135)
     const [sl, sr] = this.src;
     const input = inputs[0];
     if (this.useInput) {
@@ -412,33 +532,42 @@ class OwlProcessor extends AudioWorkletProcessor {
     }
     const mix = this.mix;
     mix[0].fill(0); mix[1].fill(0);
-    for (const [, b] of run) {
-      const p = b.p;
-      p.view(p.bufs[0]).set(sl);
-      p.view(p.bufs[1]).set(sr);
-      p.Module._WEB_processBlock(p.ins, p.outs);
-      // the buttons a patch set in any block since the last meter message, so a gate output of a few ms shows
-      b.seen |= p.Module._WEB_getButtons();
-      for (let c = 0; c < 2; c++) {
-        const o = p.view(p.bufs[2 + c]), d = mix[c];
-        let pk = b.peak[c];
-        for (let i = 0; i < n; i++) {
-          const x = Number.isFinite(o[i]) ? o[i] : 0;
-          d[i] += x;
-          const a = Math.abs(x);
-          if (a > pk) pk = a;
+    // what is heard: the speakers' ins when the rack has a speaker, else every build's outs (D127)
+    const heard = plan.speaker ? "speaker" : "build";
+    for (const [s, b] of run) {
+      const feeds = plan.feeds.get(s);
+      let o;
+      if (b.kind === "player") {
+        b.out[0].set(sl); b.out[1].set(sr);
+        o = b.out;
+      } else if (b.kind === "speaker") {
+        for (let c = 0; c < 2; c++) this.gather(b.buf[c], feeds ? feeds[c] : [], false);
+        o = b.buf;
+      } else {
+        const p = b.p;
+        for (let c = 0; c < 2; c++) {
+          const dst = p.view(p.bufs[c]);
+          // an input channel with audio cables hears them; one without, the source, unless the rack has a player
+          if (feeds && feeds[c].length) this.gather(dst, feeds[c], true);
+          else if (plan.player) dst.fill(0);
+          else dst.set(this.src[c]);
         }
-        b.peak[c] = pk;
+        p.Module._WEB_processBlock(p.ins, p.outs);
+        // the buttons a patch set in any block since the last meter message, so a gate output of a few ms shows
+        b.seen |= p.Module._WEB_getButtons();
+        o = [p.view(p.bufs[2]), p.view(p.bufs[3])];
       }
+      const into = b.kind === heard;
+      for (let c = 0; c < 2; c++) b.peak[c] = OwlProcessor.peakOf(o[c], into ? mix[c] : null, b.peak[c]);
     }
-    // every build has run: the cables set the inputs for the next block
+    // every build has run: the CV and gate cables set the inputs for the next block
     if (this.cables.length) this.applyCables();
     // the master's fade: out over this quantum when loads wait, held at 0 while any instantiates, then in
     const g0 = this.fade;
     let g1 = g0;
     if (this.queue.length) g1 = 0;
-    else if (this.inFlight === 0 && g0 < 1) g1 = Math.min(1, g0 + 1 / FADE_IN);
-    const lim = Math.pow(10, -2 / 20);
+    else if (this.inFlight === 0 && g0 < 1) g1 = M.min(1, g0 + 1 / FADE_IN);
+    const lim = M.pow(10, -2 / 20);
     for (let c = 0; c < 2; c++) {
       const dst = out[c] || out[0], src = mix[c], s = this.dc[c];
       let pk = this.peak[c];
@@ -448,8 +577,8 @@ class OwlProcessor extends AudioWorkletProcessor {
         s.x = x; s.y = y;
         let v = y * this.gain;
         if (g0 !== 1 || g1 !== 1) v *= g0 + (g1 - g0) * (i + 1) / n;
-        const a = Math.abs(v);
-        if (a > lim) v = Math.sign(v) * (lim + (1 - lim) * Math.tanh((a - lim) / (1 - lim)));
+        const a = M.abs(v);
+        if (a > lim) v = M.sign(v) * (lim + (1 - lim) * M.tanh((a - lim) / (1 - lim)));
         dst[i] = v;
         if (a > pk) pk = a;
       }
@@ -463,11 +592,16 @@ class OwlProcessor extends AudioWorkletProcessor {
     return true;
   }
 
-  /** The meter message: the master's peaks, every slot's state, and slot 0's (else the first's) at the top
-   * level, as the one-device page reads it. */
+  /** The meter message: the master's peaks, every slot's state, and slot 0's (else the first build's) at the
+   * top level, as the one-device page reads it. */
   meter(run) {
     const slots = {};
     for (const [s, b] of run) {
+      if (b.kind !== "build") {
+        slots[s] = { kind: b.kind, peak: b.peak.slice() };
+        b.peak = [0, 0];
+        continue;
+      }
       const M = b.p.Module;
       const buttons = b.seen | M._WEB_getButtons();
       b.seen = 0;
@@ -476,10 +610,12 @@ class OwlProcessor extends AudioWorkletProcessor {
       // each input parameter's effective value (its control plus its cables' CV, D104)
       const effective = {};
       for (const pid of b.inputs) effective[pid] = pid in b.cv ? clamp01(b.control[pid] + b.cv[pid]) : b.control[pid];
-      slots[s] = { peak: b.peak.slice(), buttons, values, effective, presses: { ...b.presses } };
+      slots[s] = { kind: "build", peak: b.peak.slice(), buttons, values, effective, presses: { ...b.presses } };
       b.peak = [0, 0];
     }
-    const first = 0 in slots ? 0 : run[0][0], top = slots[first];
+    const builds = run.filter(([, b]) => b.kind === "build").map(([s]) => s);
+    const first = builds.includes(0) ? 0 : builds.length ? builds[0] : null;
+    const top = first === null ? { buttons: 0, values: {}, effective: {}, presses: {} } : slots[first];
     const cables = this.cables.map((k) => ({ from: k.from.key, to: k.to.key, volts: k.volts, edges: k.edges }));
     this.port.postMessage({ type: "meter", peak: this.peak.slice(), slot: first, buttons: top.buttons,
       values: top.values, effective: top.effective, presses: top.presses, cables, slots });
@@ -500,28 +636,77 @@ class OwlProcessor extends AudioWorkletProcessor {
   setCables(m) {
     const specs = OwlProcessor.specs(m.builds);
     const roles = new Map();
-    for (const s of this.slots.keys()) roles.set(s, specs.has(s) ? resolveJacks(specs.get(s)) : {});
-    const kept = [], dropped = [];
+    for (const [s, r] of this.slots) {
+      roles.set(s, r.kind !== "build" ? MODULE_JACKS[r.kind] : specs.has(s) ? resolveJacks(specs.get(s)) : {});
+    }
+    let kept = [];
+    const dropped = [];
     for (const c of Array.isArray(m.cables) ? m.cables : []) {
       const fb = c && c.from ? slotId(c.from.build) : -1, tb = c && c.to ? slotId(c.to.build) : -1;
       const a = roles.has(fb) ? roles.get(fb)[c.from.jack] : undefined, z = roles.has(tb) ? roles.get(tb)[c.to.jack] : undefined;
       const missing = [fb, tb].find((s) => !this.slots.has(s));
       const why = missing !== undefined ? (this.order.includes(missing) ? "its build is loading" : "no such build") : cableProblem(a, z);
       if (why) { dropped.push({ cable: c, reason: why }); continue; }
-      kept.push({ cable: c, from: { b: fb, key: `${fb}:${c.from.jack}`, role: a }, to: { b: tb, key: `${tb}:${c.to.jack}`, role: z },
-        volts: 0, high: false, edges: 0 });
+      kept.push({ cable: c, audio: a.signal === "audio", from: { b: fb, key: `${fb}:${c.from.jack}`, role: a, ch: a.ch },
+        to: { b: tb, key: `${tb}:${c.to.jack}`, role: z, ch: z.ch }, volts: 0, high: false, edges: 0 });
     }
+    kept = this.channels(kept, dropped);
     this.cables = kept;
     this.gains = m.gains || {};
+    this.plan = null;
     // the presses of each gate input, counted from this list on (the meter reports them)
-    for (const b of this.slots.values()) b.presses = {};
+    for (const b of this.slots.values()) if (b.kind === "build") b.presses = {};
     this.release();
-    this.port.postMessage({ type: "cables", id: m.id, cables: kept.map((k) => k.cable), dropped });
+    this.port.postMessage({ type: "cables", id: m.id, cables: kept.map((k) => k.cable), dropped, run: this.running().map(([s]) => s) });
+  }
+
+  /**
+   * The channels of the audio cables on stereo jacks (D133): an end on a stereo jack takes the channel it names
+   * (`ch` 0 or 1), else the first one free, in the list's order after the named ones; a cable that finds both
+   * channels of a stereo end taken is dropped. The kept cable is answered with its ends' channels. Returns the
+   * kept list.
+   */
+  channels(kept, dropped) {
+    for (;;) {
+      const taken = new Map(), bad = new Set();
+      const ends = [];
+      for (const k of kept) {
+        if (!k.audio) continue;
+        for (const [e, side] of [[k.from, "from"], [k.to, "to"]]) if (e.role.ch === "LR") ends.push({ k, e, side, want: k.cable[side].ch });
+      }
+      // the named channels first, then the others in the list's order
+      for (const pass of [true, false]) {
+        for (const x of ends) {
+          const named = x.want === 0 || x.want === 1;
+          if (named !== pass || bad.has(x.k)) continue;
+          const t = taken.get(x.e.key) || [false, false];
+          const ch = named ? x.want : t.indexOf(false);
+          if (ch < 0 || t[ch]) { bad.add(x.k); continue; }
+          t[ch] = true;
+          taken.set(x.e.key, t);
+          x.e.ch = ch;
+        }
+      }
+      if (!bad.size) break;
+      for (const k of bad) {
+        dropped.push({ cable: k.cable, reason: "its stereo jack has a cable on each channel" });
+      }
+      kept = kept.filter((k) => !bad.has(k));
+      for (const k of kept) { k.from.ch = k.from.role.ch; k.to.ch = k.to.role.ch; }
+    }
+    for (const k of kept) {
+      if (!k.audio || (k.from.role.ch !== "LR" && k.to.role.ch !== "LR")) continue;
+      const c = k.cable;
+      k.cable = { ...c, from: k.from.role.ch === "LR" ? { ...c.from, ch: k.from.ch } : c.from,
+        to: k.to.role.ch === "LR" ? { ...c.to, ch: k.to.ch } : c.to };
+    }
+    return kept;
   }
 
   /** What no cable drives now goes back to its control: the parameters' values, the gates' buttons. */
   release() {
     for (const [i, b] of this.slots) {
+      if (b.kind !== "build") continue;
       for (const pid of Object.keys(b.cv).map(Number)) {
         if (this.cables.some((k) => k.to.b === i && k.to.role.signal === "cv" && k.to.role.pid === pid)) continue;
         delete b.cv[pid];
@@ -533,10 +718,12 @@ class OwlProcessor extends AudioWorkletProcessor {
     }
   }
 
-  /** After every build has run: read each cable's source, sum per input, and set the inputs for the next block. */
+  /** After every build has run: read each CV and gate cable's source, sum per input, and set the inputs for the
+   * next block. */
   applyCables() {
     const ins = new Map();
     for (const k of this.cables) {
+      if (k.audio) continue;
       const src = this.slots.get(k.from.b).p.Module, r = k.from.role;
       let volts = 0;
       if (r.signal === "gate") volts = r.bit !== null && (src._WEB_getButtons() & (1 << r.bit)) ? r.vmax || 0 : 0;

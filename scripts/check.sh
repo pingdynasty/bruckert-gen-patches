@@ -44,7 +44,8 @@ python3 scripts/check-heap.py --check || fail=1
 # a model mapped on every device must be on the page (the task that maps it runs scripts/web-data.py --build)
 python3 scripts/check-web.py --strict || fail=1
 # the rack worklet (graphical patching): the jacks' data, the scaling table for every pair of jacks, a CV and a
-# gate cable on one build, and the slots (cables between builds, unload, the fade), in node (no browser; about 6 s)
+# gate cable on one build, the slots (cables between builds, unload, the fade), and audio (cables, the player and
+# speaker modules, the Witch's stereo jacks, a 60 s feedback loop), in node (no browser; about 4 s)
 if command -v node > /dev/null; then
   node scripts/test-rack.mjs || fail=1
   # the page's link (web/hash.js, the URL hash v=2): round trips, today's links, bad links left out with a note

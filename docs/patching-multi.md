@@ -1,11 +1,21 @@
-# Patching several devices on the web page (spec, for review)
+# Patching several devices on the web page (spec, approved)
+
+**Operator's answer (ESC10, dd2421c9, 2026-11-23).** The recommendations of section 8 are approved, with these
+changes, which this document now follows: several audio cables into one input are summed (question 1, (a));
+multi-device patching is on a separate rack page (`index.html` stays the one-device page); a virtual audio player
+(the page's input loops: the test signals, the file, the microphone) and a speaker (the system's audio output) are
+rack modules, patched in by default; a new device takes the previous device's outputs and feeds the speaker; the
+Witch's audio in and out are stereo jacks where two cables take one channel each (not summed). The speaker is the
+master of question 8, which replaces its "to master" switch and the source menu's "source in" of section 4. The
+work is scheduled as tasks R1-R6 (section 7; loop PLAN.md PH9). Where the text below still says "proposal" for an
+item of section 8, read "approved".
 
 A specification of graphical patching phases 2 (CV and gates between devices) and 3 (audio cables) of
 [patching.md](patching.md) section 4, for the operator to approve before any of it is built (PH9, v2; backlog
 6672c95a). It refines that plan into what the user sees (1), what the rack worklet does (2), the saved forms:
 the URL hash, JSON files and example patches (3), audio cables (4), the tests (5), the risks (6), a task breakdown
-(7) and the open questions for the operator (8). Proposals, not decisions: nothing here is in
-[decisions.md](decisions.md) until the operator answers section 8 and the tasks land.
+(7) and the operator's questions (8, answered). Each item enters [decisions.md](decisions.md) as the task that
+builds it lands (R1: D126-D128).
 
 Written 2026-11-21 against this repository's `bruckert-patching` branch (`web/app.js`, `web/devices.js`,
 `web/owl-worklet.js` after patching phase 1 tasks 1 and 2, D114-D121) and OwlProgram `develop` (`c10975fe`). It
@@ -21,6 +31,22 @@ device or model change keeping the cables it still can (D120), live attenuators 
 landing in parallel in task rack-hash, the hash `v=2` with `device`, `patch`, `route`, `cables` and `vals`.
 
 ## 1. The user's view
+
+### The rack page
+
+- **A page of its own** (ESC10): the rack is a separate page of the site, linked from the one-device page;
+  `index.html` keeps one device as now (phase 1), and its links keep working. Everything below is the rack page.
+- **The player and the speaker** are two modules of the row, drawn as small panels of their own: the **player**
+  (left end) has the page's input loops (the test signals, the file, the microphone: today's source menu, moved
+  onto it) and two audio outs, L and R; the **speaker** (right end) has two audio ins, L and R, the master volume
+  and the master meter. They are patched like the devices and can be removed and added back like them (a rack
+  without a speaker is silent).
+- **Default cables.** A new rack is the player, one device and the speaker, with the player's outs into the
+  device's audio ins and its audio outs into the speaker. Adding a device puts it after the last one and moves the
+  speaker's cables: the cables that fed the speaker from the previous device now feed the new device's ins, and the
+  new device's outs feed the speaker; the user can then repatch. Removing a device removes its cables (below,
+  Removing); whether the page then joins its neighbours again is task R3's choice. On the Witch, whose audio in
+  and out are stereo jacks, the default cables are two, one per channel (section 4).
 
 ### The rack row
 
@@ -47,8 +73,8 @@ landing in parallel in task rack-hash, the hash `v=2` with `device`, `patch`, `r
   keeps the page as long as today's with four devices of up to 20 parameters each.
 - **The cable table** lists every cable of the row, under the panels: from, to (each "jack on device n"), its
   colour, a remove button; the status line (`aria-live`, D119) announces every change.
-- **Global controls** stay single: Play/Stop, the master volume, the source menu (section 4), the cables'
-  opacity and Hide (D118), copy link, Export, Import and the Examples menu (section 3).
+- **Global controls** stay single: Play/Stop, the cables' opacity and Hide (D118), copy link, Export, Import and
+  the Examples menu (section 3); the source menu is the player's and the master volume the speaker's (above).
 
 ### Cables across panels
 
@@ -99,9 +125,9 @@ scrolling page.
   build").
 - **The stall of a load.** `instantiate` evaluates the build's code (`new Function`) and runs `WEB_setup` on the
   one rendering thread (patching.md, experiment 3), so the other builds miss their quanta while it runs: a load is
-  an audible gap for the whole rack, not only for the new device. Not measured yet (task P2.1 measures each
-  build's instantiate time in node). Proposal: fade the master out over one quantum before the load and in over
-  a few after it, so a gap is a short dropout, not a click (question 7).
+  an audible gap for the whole rack, not only for the new device. Measured in task R1 (node, every build: median
+  6.6 ms, the longest 27 ms, D128). Approved (question 7): the master fades out over one quantum before the load
+  and in over four after it, so a gap is a short dropout, not a click (D128).
 - **Memory.** Every build has its own emscripten heap of 16.19 MiB (patching.md, experiment 1), so four devices
   take about 65 MiB; an unload frees its build when the worklet drops its references. A smaller `INITIAL_MEMORY`
   for the web build would need an OwlProgram change (a separate, minimal commit on its `bruckert-patching`); not
@@ -117,10 +143,17 @@ scrolling page.
   proposal keeps the one rule: every CV and gate cable takes the previous block's value, forward, backward or a
   self-patch alike (2.67 ms at 128 frames). Question 2 offers the alternative.
 - **Audio: in order, one block late on loops only.** Audio cables need the order (section 4): the worklet runs the
-  builds in a topological order of the audio cables between slots (ties broken by the row's order), so a forward
-  chain adds no latency; a cable that closes a loop is cut, and takes its source's previous block (one quantum,
-  2.67 ms). Which cable of a loop is cut: the one that goes against the row's order (right to left, or a
-  self-patch). The order is recomputed on every `cables` or `order` message, not per quantum.
+  slots (the player, the builds, the speaker) in a topological order of the audio cables between slots (ties
+  broken by the row's order), so a forward chain, player to speaker, adds no latency; a cable that closes a loop is
+  cut, and takes its source's previous block (one quantum, 2.67 ms). Which cable of a loop is cut: the one into
+  the slot of the loop that comes first in the row's order (so a right-to-left cable, or a self-patch). The order
+  is recomputed on every `cables`, `order`, load and unload, not per quantum.
+- **The modules.** The player and the speaker are slots of their own kinds in the same map (`load {slot, module:
+  "player"}`, `load {slot, module: "speaker"}`, no code, so no stall and no fade): the player's outs carry the
+  source; once a rack has a player, a build hears only its audio cables (an input without a cable is silent);
+  the speaker's ins, summed over every speaker, are the master (DC blocker, volume, the fade around a load, soft
+  clip). Without them the rack is phase 1's and R1's (D127): every build hears the source and the master is the
+  sum of every build, so the one-device page runs unchanged.
 - **Block size**: 128 frames for every device, as now (D108); a device's own block (32 on the Lich, Magus and
   Modular) multiplies the per-call cost (patching.md, experiment 2: median build 1.6% at 128, 3.7% at 32) and is
   not proposed for phase 2.
@@ -144,7 +177,7 @@ output reaches (attenuation 1):
 Gates: a gate output is 5 V high (every device with gate outs), a gate input high at 2 V or more (Modular,
 Genius, Lich); the Witch's trigger jacks take a cable and do nothing, and the Magus has no gates (D117). So every
 gate cable that can be made works between any two devices. The node test `scripts/test-rack.mjs` already checks
-the like-to-like pairs of one device (964 pairs); P2.1 extends it to every pair of devices.
+the like-to-like pairs of one device (964 pairs); R1 extended it to every pair of devices.
 
 ### The CPU budget
 
@@ -189,7 +222,7 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   `rack` and `device` takes `rack` and drops the other with a notice. A v1 link (no `v`) loads as today.
 - **The characters.** The form relies on jack ids, device names and model names containing none of `.`, `-` (in
   jack ids), `,`, `:` and `&`. The jack ids (`cvAi`, `cv1o`, `g1i`, `go`, `p6`, `inL`) and device names already
-  hold that; model names have `-` and `_`, which only appear after a `:`. A `make check` test (P2.2) asserts it
+  hold that; model names have `-` and `_`, which only appear after a `:`. A `make check` test (R6) asserts it
   for every id and name in `devices.js` and `models.json`, so a later rename cannot break the parser.
 - **Dropped with a notice, never an error** (as D107 and rack-hash): an unknown device, model or route drops that
   device (its cables with it, the others renumbered); a device past the maximum (question 5) is dropped; an
@@ -226,62 +259,69 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   patching.md's "a Witch's gate clocking a Magus" cannot be made: the Magus has no gate inputs (D117). A
   `make check` test loads every example through the import checks and fails on any dropped item.
 
-## 4. Audio cables (phase 3)
+## 4. Audio cables (task R2)
 
-- **What a cable carries.** One audio jack is one channel (In L, Out R), except the Witch's stereo jacks (In L/R,
-  Out L/R), which carry two. Stereo into stereo carries both; a stereo output into a mono input carries the left
-  channel (a TRS plug's tip in a mono jack); a mono output into the Witch's stereo input feeds its left channel and
-  leaves the right at 0, as a mono cable in a stereo jack does.
-- **Several cables into one input: summed** (D105, provisional for audio as for CV), each sample, then limited
-  (below). The alternative is one cable per input (question 1).
-- **Levels.** The web build's samples are the codec's full scale, -1..1. `volts.audio` is 10 V peak to peak for
-  the Modular and the Genius and not stated for the Witch, Magus and Lich (D116). Proposal: an audio cable copies
-  the samples unscaled (full scale to full scale) between every pair of devices until the levels are known;
-  question 6 asks for them.
+- **What a cable carries: one channel.** An audio jack is one channel (In L, Out R; the player's outs and the
+  speaker's ins too), except the Witch's stereo jacks (In L/R, Out L/R), which take two cables, one channel each,
+  not summed (ESC10). On a stereo jack a cable's end names its channel (`ch`: 0 left, 1 right) or takes the first
+  one free, in the order of the `cables` list: the first cable on the Witch's In takes L and the second R, the
+  first cable from its Out carries L and the second R; a third is refused (its jack has a cable on each channel).
+  So one cable into the Witch's In feeds its left channel and leaves the right at 0, as a mono plug does; a cable
+  from the Witch's Out into a mono input carries the channel it was given.
+- **Several cables into one input: summed** (ESC10, question 1 (a), as CV, D105), each sample, then limited
+  (below). The speaker's ins sum too: several devices into the speaker are mixed.
+- **Levels.** The web build's samples are the codec's full scale, -1..1. Approved (question 6 (b)): an audio cable
+  copies the samples unscaled, full scale to full scale, between every pair of devices, until the Witch's,
+  Magus's and Lich's levels are known.
 - **Limiting.** A device's codec clips its input at full scale; the worklet does the same: after summing, each
-  input sample is clamped to -1..1, and a value that is not finite becomes 0. This bounds a feedback loop at full
-  scale, as on the hardware (patching.md section 2 proposed a soft clip at +-8; clamping at the codec's full scale
-  is simpler and what a device does). The master keeps its DC blocker and soft clip (`owl-worklet.js`).
-- **The master** (question 8): by default, the sum of the audio outputs that have no outgoing audio cable (the
-  ends of the chains), each device with a "to master" switch on its header to override, so a device feeding
-  another can also be heard. Summing several devices can clip the master; the master soft clip and the volume
-  stay as now.
-- **The source menu** (test signals, the microphone, a file) feeds every audio input that has no cable, of the
-  devices whose header has "source in" checked: by default the leftmost device only, so a chain is not fed twice.
-- **Meters**: a peak meter per device (its audio out, at the 20 Hz of today's meter message, which reports each
-  slot's peaks), drawn on its header strip; the master meter stays.
-- **Audio to CV and CV to audio** stay out (D106) unless the operator asks for them (question 9).
+  input sample of a build is clamped to -1..1, and a value that is not finite becomes 0. This bounds a feedback
+  loop at full scale, as on the hardware. The speaker's ins are summed and sanitised (not finite: 0) but not
+  clamped: the master's DC blocker and soft clip follow, as on the one-device page.
+- **The player** (ESC10) is the source of the rack: its outs L and R carry the test signal, the file or the
+  microphone (the one-device page's source menu, on the player). Once a rack has a player, a build hears only its
+  audio cables: an input without a cable is silent, so a chain is never fed twice.
+- **The speaker** (ESC10; question 8's master) is the rack's output: the sum of its ins, then the DC blocker, the
+  master volume, the fade around a load (D128) and the soft clip. What reaches the speaker is heard, nothing else:
+  no "to master" switch (the user patches a second cable into the speaker to hear a device that also feeds
+  another). Without a speaker the rack is silent on the rack page; the worklet keeps R1's rule (the master is the
+  sum of every build, D127) only for a rack without a speaker slot, the one-device page.
+- **Order and loops** (section 2): the slots run in a topological order of the audio cables, ties by the row's
+  order; a cable whose source runs later in the quantum, or a self-patch, takes its source's previous block.
+- **Meters**: the meter message reports each slot's peaks (a build's outs, the player's outs, the speaker's ins)
+  at about 20 Hz; the page draws them on the headers and the speaker (R3).
+- **Audio to CV and CV to audio** stay out (D106; question 9 (a)).
 
 ## 5. The tests
 
 Every task keeps `make check` free of browsers and hardware; the page's behaviour is tested in `tools/webtest`
 (headless Chrome and Firefox), and all of its existing views (250) still pass with one device and no cables.
 
-- **P2.1 (worklet)**, in node (`scripts/test-rack.mjs`, in `make check`): two and three builds with cables between
+- **R1 (worklet slots, done: D126-D128)**, in node (`scripts/test-rack.mjs`, in `make check`): two and three builds with cables between
   them change the destination per block, each cable one block late in both orders; unloading a build drops its
   cables and leaves the others running (their output unchanged block by block); the scaling table of section 2 for
   every pair of devices; gates across devices count their edges; phase 1's slotless messages still work. The
   instantiate time of every build is measured and printed (for question 7).
-- **P2.2 (row)**, in webtest: add, remove and reorder (buttons and keyboard only) with the build list the worklet
+- **R3 (the rack page) and R6 (the hash's `rack` form)**, in webtest: add, remove and reorder (buttons and keyboard only) with the build list the worklet
   reports agreeing with the row; removing a device drops its cables with a notice; the focused device's tables;
   the hash: a `rack` link of three devices loads and writes the same hash back, a phase-1 link loads as a rack of
   one and is written back unchanged, a link with an unknown device loads the rest with a notice. In node (make
   check): the hash parse/format round trip and the characters check.
-- **P2.3 (cables across panels)**, in webtest: a cable dragged from a jack of one panel to a jack of another (the
+- **R4 (cables across panels)**, in webtest: a cable dragged from a jack of one panel to a jack of another (the
   pointer, then the keyboard) reaches the worklet; it survives a reorder; zoom and scroll keep jacks hittable (a
   drag at each zoom); the narrow layout stacks two devices and refuses a third with a message.
-- **P2.4 (CPU)**: in node, the cost table is current (`make check`, as `check-heap` for heap sizes); in webtest,
+- **R5 (CPU)**: in node, the cost table is current (`make check`, as `check-heap` for heap sizes); in webtest,
   each slot reports a CPU share, four light builds play without the audio clock falling behind (the check
   webtest already makes), and a build whose estimate exceeds the limit is refused (with a test limit set low).
-- **P2.5 (files)**: in node, every example and an exported file round-trip through the import checks with
+- **R6 (files)**: in node, every example and an exported file round-trip through the import checks with
   nothing dropped; a bad file (unknown device, wrong format, too large) is refused or trimmed with notices; in
   webtest, export then import reproduces the row and the hash.
-- **P3.1 (audio worklet)**, in node: an impulse through a chain of two builds arrives in the same quantum, with
-  the level of the same chain run block by block offline within a tolerance; a loop is one quantum late and stays
-  finite and within -1..1 at every input for a minute of audio; summing two cables into one input; the stereo and
-  mono rules; the topological order with ties.
-- **P3.2 (audio page)**, in webtest: audio jacks patch, the master and source switches route as section 4 says
-  (read back as per-device peaks), the meters move.
+- **R2 (audio in the worklet)**, in node: a player -> device -> speaker chain matches an offline render of the
+  same build fed the source; two devices in a chain, in both row orders, give the same output; two cables summed
+  into one mono input; the Witch's stereo In with one and two cables, and its Out; a feedback loop of two builds
+  stays finite and within -1..1 at every input for a minute of audio; unloading a middle device silences its
+  downstream input while the others run; the slotless (one-device) tests still pass.
+- **R3 (the rack page)**, in webtest: the default cables (player, device, speaker; a new device in the chain),
+  audio jacks patch, the meters move (read back as per-slot peaks).
 
 ## 6. Risks
 
@@ -303,24 +343,33 @@ Every task keeps `make check` free of browsers and hardware; the page's behaviou
 
 ## 7. Task breakdown
 
-One deliverable step per task, each under three hours as the loop sizes them, in this order (each depends on the
-ones before it, except P2.4 and P2.5, which only need P2.2):
+One deliverable step per task, each under three hours as the loop sizes them, in this order (loop PLAN.md PH9,
+after ESC10; it replaces the P2.x and P3.x tasks first proposed here, with audio from the start):
 
 | task | what | needs |
 |---|---|---|
-| P2.1 | **Rack worklet, several builds**: slots, `load`/`unload`/`order`, per-slot `param`, `button`, `gains`, meter; cables between slots, one block late; the scaling across devices; instantiate time measured; node tests | phase 1 |
-| P2.2 | **The rack row and `rack` in the hash**: panels in a row with header strips (patch menu, route, move, remove), Add, the focused device's tables; cables per slot, drawn within each panel as now; the hash's `rack` form; webtest and node tests | P2.1 |
-| P2.3 | **Cables across panels**: the row SVG and its cable layer, drag and keyboard across panels, scrolling, zoom and autoscroll, the narrow-screen layout; webtest | P2.2 |
-| P2.4 | **The CPU budget**: per-slot timing in the worklet, the cost table (script, data, check), the estimate and refusal, the header's CPU share; tests | P2.2 |
-| P2.5 | **Export, import and examples**: the JSON form, the file picker and drop, `web/examples/` and their menu, the checks; tests | P2.2 |
-| P3.1 | **Audio cables in the worklet**: topological order, loops cut a block late, summing, stereo and mono, clamping, master and source routing by slot; node tests | P2.1 |
-| P3.2 | **Audio on the page**: audio jacks patchable, the "to master" and "source in" switches, per-device meters, examples with audio; webtest | P3.1, P2.3 |
-| P3.3 | (only if question 9 says so) audio to CV and CV to audio | P3.2 |
+| R1 | **Rack worklet slots** (done, cycle 25, D126-D128): slots, `load`/`unload`/`order`, per-slot `param`, `button`, `gains`, meter; CV and gate cables between slots, one block late; the scaling across devices; the fade around a load; instantiate times; node tests | phase 1 |
+| R2 | **Audio in the worklet**: audio cables summed per input and clamped, the Witch's stereo jacks one channel per cable, the topological order with loops a block late; the player and speaker modules; node tests | R1 |
+| R3 | **The rack page**: a separate page, the row of panels with header strips (patch menu, route, move, remove), Add, the focused device's tables, the player and speaker panels, the default cables; cables per slot, drawn within each panel; webtest | R2 |
+| R4 | **Cables across panels**: the row SVG and its cable layer, drag and keyboard across panels, scrolling, zoom and autoscroll, the narrow-screen layout (two stacked); webtest | R3 |
+| R5 | **The CPU budget** (70%): per-slot timing in the worklet, the cost table (script, data, check), the estimate and refusal, the header's CPU share; tests | R3 |
+| R6 | **The hash's `rack` form, export, import and examples**: section 3; tests | R3 |
+
+Audio to CV and CV to audio (the old P3.3) is not built (question 9 (a)).
 
 Each task records its choices as decisions through the Curator and updates `web/README.md`. No task needs a
 device or an OwlProgram change.
 
-## 8. Questions for the operator
+## 8. Questions for the operator (answered, ESC10, 2026-11-23)
+
+Every recommendation is approved; the answers in short, then the questions as asked:
+
+1. Summed, (a). 2. One block late on every CV and gate cable, (a). 3. 70%, (b). 4. Phones: two devices stacked,
+(b). 5. At most 4 devices, (a). 6. Full scale to full scale, (b), until the levels are known. 7. Fade the master
+around a load, (a) (D128). 8. The master is now the speaker module: what is patched into it is heard (section 4),
+which replaces (c)'s per-device switch. 9. Not built, (a). Besides: the rack is a separate page, the player and
+the speaker are modules patched in by default, a new device takes the previous device's outputs and feeds the
+speaker, and the Witch's stereo jacks take one channel per cable.
 
 1. **Several audio cables into one input**: (a) summed, as CV (D105) and as gen~ and Voltage Modular; (b) one
    cable per input, as Bitwig Grid and Softube Modular (to mix, a mixer patch). Recommendation: (a), since the page
