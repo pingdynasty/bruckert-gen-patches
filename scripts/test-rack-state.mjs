@@ -12,6 +12,10 @@
 // - The drops, each with a note and never an exception: an unknown device, model or route (the device and its
 //   cables, the rest renumbered), a fifth device, an unknown jack or control, a cable between unlike jacks or two
 //   outputs, a third cable on a stereo jack, a value outside 0..1, a cable to a missing module; `rack` with `device`.
+// - The JSON file (toFile, fromFile, D166): export/import round trips of one, two and four devices, the same row by
+//   hash and by file; a file too long, not JSON, of another format or a later version refused; the drops as the
+//   hash's, with the same notes; keys not of the form left out with a note; every web/examples/ file listed in its
+//   index.json read with no note (when there is one).
 // - The characters the form relies on: no `.`, `,`, `:`, `&`, `/` or `-` in any jack id (web/devices.js and the
 //   modules), and no `.`, `,`, `:`, `&` in any device name, model name or route (web/data/models.json).
 import fs from "node:fs";
@@ -19,7 +23,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const { parseRack, validate, formatRack, defaultChain, MAX_DEVICES, MODULE_JACKS } = await import(path.join(ROOT, "web", "rack-state.js"));
+const { parseRack, validate, formatRack, defaultChain, MAX_DEVICES, MODULE_JACKS, toFile, fileText, fromFile, FILE_FORMAT, FILE_VERSION, FILE_MAX } = await import(path.join(ROOT, "web", "rack-state.js"));
 const { parseHash, formatHash } = await import(path.join(ROOT, "web", "hash.js"));
 const { DEVICES } = await import(path.join(ROOT, "web", "devices.js"));
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, "web", "data", "models.json"), "utf8"));
@@ -164,6 +168,130 @@ for (const t of ["v=2&rack=,,,", "v=2&rack=%E0%A4%A", "v=2&rack=Lich:ufo&cables=
   try { load(t); } catch (e) { fails.push(`${t}: threw ${e.message}`); }
 }
 
+// ---------------------------------------------------------------- the JSON file (export and import, D166)
+
+/** A file's text through the import's path: read and checked, written back as a link and as a file. */
+function loadFile(text, opts = {}) {
+  const r = fromFile(text, DEVICES, models, opts);
+  return { ...r, link: r.state ? formatRack(r.state, DEVICES) : null, file: r.state ? fileText(r.state) : null };
+}
+let fileTrips = 0;
+// round trips: one (with a missing module, and phase 1's form with its chain), two and four devices
+for (const text of [racks[0], phase1[2], racks[1], racks[2]]) {
+  const h = load(text);
+  const out = fileText(h.state), f = loadFile(out);
+  expect(f.error === null && f.notes.length === 0, `${text}: its file reads with ${f.error} ${JSON.stringify(f.notes)}`);
+  // the same state gives the same row by hash and by file
+  expect(f.link === h.text, `${text}: by file the row's link is ${f.link}`);
+  expect(JSON.stringify(f.state) === JSON.stringify(h.state), `${text}: by file the state differs`);
+  expect(f.file === out, `${text}: the file is not written back the same`);
+  const o = JSON.parse(out);
+  expect(o.format === FILE_FORMAT && o.version === FILE_VERSION && o.cables.length === h.state.cables.length
+    && o.devices.length === h.state.devices.length, `${text}: the file's form: ${out}`);
+  fileTrips++;
+}
+{
+  // the file lists every cable (no implied chain) and both flags; route only off the chosen one; vals per device
+  const o = toFile(load(phase1[2]).state);
+  expect(o.player === true && o.speaker === true && o.cables.length === 6 && o.cables[0].from.dev === "player", `phase 1's file: ${JSON.stringify(o)}`);
+  expect(JSON.stringify(o.devices) === '[{"device":"Lich","patch":"offset-spline-random","vals":{"A":0.25,"B":1,"C":0,"cvAi":0.5}}]', `phase 1's devices: ${JSON.stringify(o.devices)}`);
+  const w = toFile(load(racks[2]).state);
+  expect(w.player === false && w.speaker === false && w.devices[2].route === "faust" && w.cables[0].from.ch === 0 && w.cables[0].to.ch === undefined,
+    `the four-device file: ${JSON.stringify(w)}`);
+  // the spec's example (docs/patching-multi.md, JSON export and import): read with no note, as its link
+  const spec = { format: "owl-gen-patches-rack", version: 1,
+    devices: [{ device: "Lich", patch: "offset-spline-random", route: "gen", vals: { A: 0.42 } }, { device: "Genius", patch: "zdf-diode-ladder", vals: { A: 0.3 } }],
+    cables: [{ from: { dev: 0, jack: "cv1o" }, to: { dev: 1, jack: "cvAi" }, color: 0 }] };
+  const s = loadFile(JSON.stringify(spec));
+  expect(s.error === null && s.notes.length === 0, `the spec's example: ${s.error} ${JSON.stringify(s.notes)}`);
+  expect(s.link === "v=2&rack=Lich:offset-spline-random:gen,Genius:zdf-diode-ladder&cables=0.cv1o-1.cvAi.0&vals=0.A:0.42,1.A:0.3"
+    || s.link === "v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder&cables=0.cv1o-1.cvAi.0&vals=0.A:0.42,1.A:0.3", `the spec's example as a link: ${s.link}`);
+}
+// refused: the row is kept (no state), the error says why
+const refused = [
+  ["x".repeat(FILE_MAX + 1), /over the 64 KiB/],
+  [JSON.stringify({ format: FILE_FORMAT, version: 1, devices: [], cables: [], pad: "é".repeat(FILE_MAX / 2) }), /over the 64 KiB/],
+  ["{\"format\": \"owl-gen-patches-rack\", ", /not JSON/],
+  ["", /not JSON/],
+  ["alert(1)", /not JSON/],
+  ["[1, 2]", /not a JSON object/],
+  ["null", /not a JSON object/],
+  ['"owl-gen-patches-rack"', /not a JSON object/],
+  [JSON.stringify({ version: 1, devices: [] }), /has no "format"/],
+  [JSON.stringify({ format: "owl-gen-patches-rack-2", version: 1 }), /format is "owl-gen-patches-rack-2"/],
+  [JSON.stringify({ format: FILE_FORMAT, version: 2, devices: [] }), /version 2 .* a later page/],
+  [JSON.stringify({ format: FILE_FORMAT, devices: [] }), /version undefined/],
+  [JSON.stringify({ format: FILE_FORMAT, version: "1" }), /version "1"/],
+  [JSON.stringify({ format: FILE_FORMAT, version: 0.5 }), /version 0.5/],
+];
+for (const [text, re] of refused) {
+  let r;
+  try { r = fromFile(text, DEVICES, models); } catch (e) { fails.push(`fromFile(${text.slice(0, 40)}) threw ${e.message}`); continue; }
+  expect(r.state === null && typeof r.error === "string" && re.test(r.error), `${text.slice(0, 60)}: ${JSON.stringify(r).slice(0, 200)}, not ${re}`);
+}
+expect(fromFile(JSON.stringify({ format: FILE_FORMAT, version: 1, devices: [] }) + " ".repeat(FILE_MAX), DEVICES, models).error !== null, "a padded file is measured");
+expect(fromFile(42, DEVICES, models).error === "the file is not text", "a file that is not text");
+// the drops: as the hash's, each with a note; unknown keys left out with a note
+const fileDrops = [
+  // [file, its link, a note's pattern]
+  [{ devices: [{ device: "Lich", patch: "offset-spline-random" }, { device: "Foo", patch: "ufo", vals: { A: 0.5 } }, { device: "Genius", patch: "ufo", vals: { A: 0.3 } }],
+    cables: [{ from: { dev: 0, jack: "cv1o" }, to: { dev: 2, jack: "cvAi" }, color: 1 }, { from: { dev: 1, jack: "x" }, to: { dev: 2, jack: "cvAi" }, color: 2 }] },
+    "v=2&rack=Lich:offset-spline-random,Genius:ufo&cables=0.cv1o-1.cvAi.1&vals=1.A:0.3", /no device "Foo"/],
+  [{ devices: [{ patch: "ufo" }, { device: "Genius", patch: "ufo" }] }, "v=2&rack=Genius:ufo", /no device "null"/],
+  [{ devices: [{ device: "Genius" }, { device: "Genius", patch: "ufo" }] }, "v=2&rack=Genius:ufo", /no patch "null"/],
+  [{ devices: [{ device: "Genius", patch: "ufo", route: "tape" }, { device: "Lich", patch: "ufo" }] }, "v=2&rack=Lich:ufo", /no route "tape"/],
+  [{ devices: [1, 2, 3, 4, 5].map(() => ({ device: "Lich", patch: "ufo" })) }, "v=2&rack=Lich:ufo,Lich:ufo,Lich:ufo,Lich:ufo", /at most 4 devices/],
+  [{ devices: [{ device: "Lich", patch: "ufo", vals: { A: 2, Q: 0.5, B: 0.5 } }] }, "v=2&rack=Lich:ufo&vals=0.B:0.5", /not between 0 and 1/],
+  [{ devices: [{ device: "Lich", patch: "ufo" }, { device: "Genius", patch: "ufo" }], cables: [{ from: { dev: 0, jack: "cv1o" }, to: { dev: 1, jack: "g1i" }, color: 0 }] },
+    "v=2&rack=Lich:ufo,Genius:ufo", /like to like/],
+  [{ devices: [{ device: "Lich", patch: "ufo" }], speaker: false, cables: [{ from: { dev: 0, jack: "outL" }, to: { dev: "speaker", jack: "inL" }, color: 0 }] },
+    "v=2&rack=Lich:ufo&modules=player", /no speaker/],
+  [{ devices: [{ device: "Lich", patch: "ufo" }, { device: "Genius", patch: "ufo" }], cables: [{ from: { dev: 0, jack: "cv1o" }, to: { dev: 1, jack: "cvAi" }, color: 12 }] },
+    "v=2&rack=Lich:ufo,Genius:ufo&cables=0.cv1o-1.cvAi.0", /colour 12/],
+  [{ devices: [{ device: "Lich", patch: "ufo", invalid: "x", knob: 1 }], chain: true, extra: 1 }, "v=2&rack=Lich:ufo", /device 0 has "invalid"/],
+  [{ devices: [{ device: "Lich", patch: "ufo" }], chain: true }, "v=2&rack=Lich:ufo", /"chain" is not part of a rack file/],
+  [{ devices: [{ device: "Lich", patch: "ufo" }, { device: "Genius", patch: "ufo" }], cables: [{ from: { dev: 0, jack: "cv1o", x: 1 }, to: { dev: 1, jack: "cvAi" }, color: 0, w: 2 }] },
+    "v=2&rack=Lich:ufo,Genius:ufo&cables=0.cv1o-1.cvAi.0", /cable 0's from has "x"/],
+  [{ devices: "Lich" }, "v=2&rack=", /devices is not a list/],
+  [{ devices: [], cables: {} }, "v=2&rack=", /cables is not a list/],
+  [{ devices: [], player: "no" }, "v=2&rack=", /player is not true or false/],
+  [{ devices: [null, { device: "Lich", patch: "ufo" }], cables: [null, 3, { from: 1, to: 2 }] }, "v=2&rack=Lich:ufo", /not from-to/],
+];
+for (const [o, want, re] of fileDrops) {
+  const f = loadFile(JSON.stringify({ format: FILE_FORMAT, version: 1, ...o }));
+  expect(f.error === null && f.link === want, `${JSON.stringify(o)}: read as ${f.link} (${f.error}), not ${want}`);
+  expect(has(f.notes, re), `${JSON.stringify(o)}: no note ${re} in ${JSON.stringify(f.notes)}`);
+}
+// the drops are the hash's: a link and its file lose the same items with the same notes
+for (const [text] of drops.slice(0, 15)) {
+  const h = load(text);
+  const p = parseRack(text);
+  const f = fromFile(JSON.stringify({ format: FILE_FORMAT, version: 1, ...p.state }), DEVICES, models, { fallback });
+  const vn = validate(p.state, DEVICES, models, { fallback }).notes;
+  if (p.state.devices.some((d) => d.invalid !== undefined)) continue;
+  expect(f.error === null && formatRack(f.state, DEVICES) === h.text, `${text}: by file ${f.state && formatRack(f.state, DEVICES)}, by hash ${h.text}`);
+  expect(JSON.stringify(f.notes) === JSON.stringify(vn), `${text}: by file the notes ${JSON.stringify(f.notes)}, by hash ${JSON.stringify(vn)}`);
+}
+// the examples (web/examples/, when there are any): each listed file reads with no note
+let examples = 0;
+{
+  const dir = path.join(ROOT, "web", "examples"), index = path.join(dir, "index.json");
+  if (fs.existsSync(index)) {
+    let list = null;
+    try { list = JSON.parse(fs.readFileSync(index, "utf8")); } catch (e) { fails.push(`web/examples/index.json: ${e.message}`); }
+    if (list !== null && !Array.isArray(list)) fails.push("web/examples/index.json is not a list");
+    for (const e of Array.isArray(list) ? list : []) {
+      const ok = e && typeof e.file === "string" && /^[A-Za-z0-9_-]+\.json$/.test(e.file) && typeof e.title === "string" && e.title && typeof e.description === "string";
+      if (!ok) { fails.push(`web/examples/index.json: ${JSON.stringify(e)} is not {file, title, description}`); continue; }
+      const p = path.join(dir, e.file);
+      if (!fs.existsSync(p)) { fails.push(`web/examples/${e.file}: listed, missing`); continue; }
+      const f = fromFile(fs.readFileSync(p, "utf8"), DEVICES, models);
+      expect(f.error === null && f.notes.length === 0, `web/examples/${e.file}: ${f.error || JSON.stringify(f.notes)}`);
+      examples++;
+    }
+  }
+}
+
 // ---------------------------------------------------------------- the characters
 
 const jackBad = /[.,:&/-]/, nameBad = /[.,:&/]/;
@@ -187,4 +315,4 @@ if (fails.length) {
   process.exit(1);
 }
 console.log(`test-rack-state: ok (${racks.length} rack links and ${phase1.length} phase-1 links round-trip, ${drops.length} drops, `
-  + `${ids} ids and ${models.length} models checked)`);
+  + `${fileTrips} files round-trip, ${refused.length} files refused, ${fileDrops.length} file drops, ${examples} examples, ${ids} ids and ${models.length} models checked)`);
