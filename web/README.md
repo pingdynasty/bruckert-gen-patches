@@ -111,7 +111,18 @@ stereo jacks take a cable per channel).
   the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
   written as the device page's link, and every device-page link opens here as that rack.
-- Not yet: export, import and example patches (R6's second half).
+- **Examples** (task R6, [examples/](examples/), D166-D168): rack files in the export format, listed in
+  `examples/index.json` ({file, title, description}) for the Examples menu, each with its audio chain and values
+  set so it is heard at once; `scripts/test-examples.mjs` (make check) checks and renders them in node:
+  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`): offset-spline-random on the Lich sweeps
+    zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
+  - *Random gates* (`random-gates.json`): offset-spline-random's gate out on the Lich clocks bernoulli-gate on the
+    Genius (trigger in A, external mode); each step clicks left or right at the toss of a coin.
+  - *Chaos on a Magus* (`chaos-magus.json`): lorenz-rossler-chaos's z (port 6) drives cswitch-tremolo's rate (port
+    1) on a second Magus, chopping the bass at a chaotic speed.
+  - *UFO into the Frost Machine* (`ufo-frost.json`): ufo on the Genius at 55 Hz, an oscillator, into frost-machine's
+    reverb on the Lich (audio).
+- Not yet: export and import (R6's second half).
 
 ## Benchmarks
 
@@ -521,7 +532,10 @@ worklet's answers unchanged; with the watchdog's limit low and no grace the newe
 from the row, the worklet's reason first in the notice. Then the rack page's link (D163), on fresh pages: a
 three-device link loads its row, cables and values, the worklet agreeing at Play, and is written back the same; a
 turned knob reaches the hash; a phase-1 link opened by hashchange and one opened on load are a rack of one with the
-chain and are written back unchanged; a link with an unknown device loads the others with a notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
+chain and are written back unchanged; a link with an unknown device loads the others with a notice. Then the
+examples (D168): each by its link on a fresh page, no notice, the hash written back the same, the speaker not
+silent once playing; `scripts/test-examples.mjs` (make check, about 1 s) checks the files and renders each 4 s in
+node. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

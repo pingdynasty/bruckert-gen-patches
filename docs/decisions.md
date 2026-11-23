@@ -1836,3 +1836,52 @@ in Safari, and the rest of the check failed after it. The page is not changed: a
 keyboard has the setting on or uses Option-Tab, and the page's buttons and jacks are in its Tab order for them.
 The test's Safari driver sends Tab with Option held (`keyActions`, the W3C Alt key); the one-device page's
 keyboard patching (Tab to an SVG jack) passes with it too.
+
+## D166. The four rack examples as built, and where they differ from the proposal (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6); provisional; section 3 of docs/patching-multi.md, Example patches.
+`web/examples/` holds the four proposed examples as rack files (the export format, `web/rack-state.js`'s state)
+and `index.json`, a JSON array of {file, title, description}, which the rack page's Examples menu reads. Each has
+its audio chain to the speaker (D160) and values chosen so that its idea is heard at once:
+
+- *spline-lfo-ladder*: offset-spline-random on the Lich (frequency 2 Hz, range 100) into zdf-diode-ladder on the
+  Genius, the bass through it. Not CV A in, as proposed: on the Genius zdf-diode-ladder's cutoff is encoder 1 and
+  CV B in (CV A in is accent, the D11 order). The spline (sent as (x + 1) / 2, D65) sits around 5 V, about half
+  the cutoff's travel, so the cutoff's own value is 0 and the cable sweeps it over about 340 Hz to 2.2 kHz
+  (effective 0.41 to 0.68), resonance 1.0.
+- *random-gates*: offset-spline-random's gate out on the Lich (6 Hz) into trigger in A of bernoulli-gate on the
+  Genius (trigmode external, its default), whose pulses A and B (one sample each, D50) go to the speaker's left and
+  right: each step clicks on one side at the toss of the coin. The clicks are full scale by the model's design.
+- *chaos-magus*: lorenz-rossler-chaos's z (port 6) on one Magus into port 1 of cswitch-tremolo on a second Magus,
+  which reads it as rate (the proposal left the second model open): rate's own value 0 and the band-pass off
+  (filter_depth 0), so z (about 0 to 6 V) moves the chop between still and about 6 Hz, chaotically.
+- *ufo-frost*: ufo on the Genius into frost-machine on the Lich, audio. ufo is an LFO and its outputs at 1 Hz
+  are not heard, so it runs at 55 Hz (saw) as an oscillator, at gain 0.5; frost-machine's fuzz at 18 dB instead of
+  35 keeps its first second under 0 dBFS (35 dB peaked at +0.7 dBFS while the reverb filled).
+
+patching.md's Witch gate clocking a Magus still cannot be made (D117). All four fit the CPU budget by far (the
+estimate 0.3% to 2.7% of the audio thread, D156).
+
+## D167. Every example keeps the player, patched or not; values as positions to three decimals (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6); provisional; D135, D160. random-gates and ufo-frost patch nothing
+from the player, but keep it in the row: a rack without a player feeds the source to every unpatched input (D135),
+and the bass on the Genius's In L would trigger bernoulli-gate too (external mode ORs a rising edge of audio in 1
+with Button A); with the player there an input without a cable is silent. The files write `player` and `speaker`
+explicitly, no `route` (each model's chosen one), and each value as a control's position (0..1, the link's
+`vals`) with at most three decimals, so the link carries it exactly and the file and its link are the same state.
+
+## D168. scripts/test-examples.mjs in make check, with a render of each example; the webtest opens each by its link (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6); provisional; section 5 of docs/patching-multi.md. In the gate
+(about 1 s, the renders included): the index (every entry's file there, every file of `web/examples/` listed but
+`index.json` and `test-io.json`, the export and import task's), each file's `format` and `version`, `validate`
+with no note and the state unchanged (nothing dropped), an audio cable into the speaker, each device through
+`checkLoad` with `web/data/rack-cost.json` as the page adds it and the rack's estimate under 70%, and the link
+(formatRack, parseRack, validate) giving the same state and the same link. The render runs each rack 4 s through
+the worklet as `scripts/test-rack.mjs` drives it (the player on the bass, the page's default source): the speaker
+finite and over -50 dBFS RMS after the first second, each CV cable's destination moving (its effective value's
+5th to 95th percentile over 0.05), each gate cable pressing; the levels are printed (`--no-render` skips it).
+`tools/webtest --rack` adds `rackExamplesCheck`: each example's link on a fresh rack page, no notice, the row and
+cables the file's, the hash written back the same, and the speaker's peak over -60 dBFS once playing. The rack
+page itself is unchanged by this task.

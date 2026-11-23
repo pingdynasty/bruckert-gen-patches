@@ -267,6 +267,24 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
 
   patching.md's "a Witch's gate clocking a Magus" cannot be made: the Magus has no gate inputs (D117). A
   `make check` test loads every example through the import checks and fails on any dropped item.
+- **The examples as built (task rack-examples, cycle 30, D166-D168).** `web/examples/index.json` lists them
+  ({file, title, description}); each file is the export format above with `player` and `speaker` written out:
+  1. `spline-lfo-ladder.json`: offset-spline-random on the Lich (2 Hz, range 100), CV out 1 into CV B in on the
+     Genius, which is zdf-diode-ladder's cutoff there (CV A in is accent); cutoff at 0 and resonance 1.0, so the
+     spline sweeps it over about 340 Hz to 2.2 kHz; the bass through the filter.
+  2. `random-gates.json`: offset-spline-random's gate out on the Lich (6 Hz) into trigger in A of bernoulli-gate
+     on the Genius (external mode, its default); pulses A and B to the speaker's left and right.
+  3. `chaos-magus.json`: lorenz-rossler-chaos's z (port 6) into port 1 of cswitch-tremolo (rate) on a second
+     Magus, rate's own value 0 and the band-pass off; the bass chopped at a chaotic speed.
+  4. `ufo-frost.json`: ufo on the Genius at 55 Hz (saw, gain 0.5: an oscillator, not an LFO, so that it is
+     heard) into frost-machine on the Lich (fuzz 18 dB), audio.
+
+  The player stays in every row, also where nothing is patched from it: without a player the source would reach
+  every unpatched input, and would trigger bernoulli-gate (D167). `scripts/test-examples.mjs` (make check, about
+  1 s) checks the index, each file (no note, the CPU budget, the link the same state) and renders each 4 s
+  through the worklet in node; `tools/webtest --rack` opens each by its link (D168). Levels at the speaker in
+  node, after the first second: spline-lfo-ladder -19.8 dBFS RMS, random-gates -42.0 (single-sample clicks at
+  full scale), chaos-magus -24.5, ufo-frost -16.9.
 
 ## 4. Audio cables (task R2)
 
