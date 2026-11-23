@@ -1836,3 +1836,50 @@ in Safari, and the rest of the check failed after it. The page is not changed: a
 keyboard has the setting on or uses Option-Tab, and the page's buttons and jacks are in its Tab order for them.
 The test's Safari driver sends Tab with Option held (`keyActions`, the W3C Alt key); the one-device page's
 keyboard patching (Tab to an SVG jack) passes with it too.
+
+## D166. The rack file is the link's state as JSON, read through the link's checks; a file the page cannot read is refused whole (2026-11-23)
+
+Proposed by task rack-io (cycle 30, R6's second half); provisional; docs/patching-multi.md section 3 (JSON export
+and import), D159-D163. `web/rack-state.js` `toFile(state)` writes `{"format": "owl-gen-patches-rack", "version":
+1, "devices", "player", "speaker", "cables"}` from a clean state: each device's `device`, `patch`, `route` (only off
+the model's chosen one) and `vals` (phase 1's keys); both module flags always; every cable, the audio chain
+included, for one device too (the file implies nothing, unlike phase 1's form of the link, D161); `ch` on a stereo
+end. `fromFile(text, devices, models, opts)` returns `{state, notes, error}`. It refuses, with `error` and no state
+(the page keeps its row and its hash), a text over 64 KiB (UTF-8 bytes, measured before parsing), one `JSON.parse`
+rejects (the only parser: the file is never evaluated), a value that is not an object, a `format` other than the
+rack's, and a `version` other than the integer 1 (a later one says a later page wrote it). Anything else is read:
+a key the form does not have, at any level, is left out with a note (so a link's own `chain` and `invalid` never
+reach the checks), and the rest goes through the link's `validate` with no fallback device or patch (a file names
+its own). So a file and its link give the same state, the same drops and the same notes; `scripts/test-rack-state.mjs`
+checks that for the link drop cases, round trips of one, two and four devices, fourteen refusals and sixteen file
+drops. Refusing a wrong format or version whole, rather than reading what it can, keeps a file of another program
+or a later layout from being half-read into a row that looks right.
+
+## D167. Export downloads the row's file; Import, a dropped file and the examples rebuild the row by the link's builder (2026-11-23)
+
+Proposed by task rack-io (cycle 30); provisional; D163, D166. `web/rack.js`'s `readLink` is split: the parse and
+`validate` stay, and `buildRow(state, notes)` (the slots unloaded, each device through the CPU estimate, D156, the
+cables through the page's rules, D145, the narrow screen's note) is shared by the link, Import and the Examples
+menu. **Export** (the bar) writes `fileText(rowState())` as a Blob download named `<first device's model>-rack.json`
+(`empty-rack.json` for a row without devices), with "Exported <name>: n devices, m cables." as the notice; a test
+may set `rack.exportSink` to take the file instead of a download. **Import** opens a file picker (`accept=".json,
+application/json"`), and a file dragged from the desktop and dropped on the row (its view, outlined while one is
+over it; the cables' pointer drags are not HTML drag and drop, so they do not meet) is read the same way: a File
+over 64 KiB is refused unread, else its text goes through `fromFile`. An imported file replaces the row, the
+playing builds included, and writes the hash with the next change (replaceState, D163: no history entry); the
+notice says "Opened the file <name>." or, with what was left out, "Opened the file <name>: ...", and a refusal
+"Could not open the file <name>: <why>. The row is kept." The webtest's `rackFileCheck` exports the three-device
+link's row, drops the file on a page showing another row (the same hash comes back, the worklet agreeing at Play),
+imports a file with an unknown device by the input and refuses one of another format.
+
+## D168. The Examples menu lists web/examples/index.json and hides itself without it (2026-11-23)
+
+Proposed by task rack-io (cycle 30); provisional; D167. The bar's Examples menu fetches `examples/index.json`
+(relative, so it works on GitHub Pages), a JSON array of `{"file": "<name>.json", "title", "description"}`; an entry
+whose file is not `[A-Za-z0-9_-]+.json` (no path, no other directory) or has no title is not offered, and the menu
+stays hidden while the index is missing, empty or not a list (so the page works before task rack-examples' files
+exist). Each entry's description is its option's tooltip; choosing one fetches the file and opens it as Import
+does (D167), the menu returns to "Choose...", and the notice is "<title>: <description>." alone when nothing was
+left out. `scripts/test-rack-state.mjs` reads every listed example through `fromFile` and fails on any note, and
+`tools/webtest`'s rack file check opens each from the menu and fails on any notice; while `web/examples/index.json`
+does not exist, the page's 404 for it is not counted as a page error (`QUIET` in the webtest, as the favicon's).

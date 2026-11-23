@@ -38,6 +38,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari --rack`, `--model ufo --route faust`, `--model delays-delays` | 2026-11-23 | after the firmware note (task web-notes, D164), the screen unlocked and awake: the rack check and the rack CPU check pass (the narrow layout not checked: Safari's WebDriver has no viewport control); ufo Faust, 5 views, and delays-delays, 10 views (8 patched on the drawing and by keyboard, the firmware note on its 6 Witch, Magus and Lich views), and the once-per-run checks pass. The rack check's first run failed at its keyboard add: Safari's Tab skips buttons by default (Settings > Advanced > *Press Tab to highlight each item*), so `tools/webtest` now sends Option-Tab for Tab in Safari |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack`, then three `--model` runs of 9, 8 and 8 models | 2026-11-23 | after the firmware note: the Mac's sound output pulls audio again; the rack check and the rack CPU check pass, and all 250 views pass (12 Modular views with no mapped control, 48 CV and 4 gate cables, 48 views patched on the drawing, the firmware note on its 6 views), the once-per-run checks in every run; lowest peak -19.5 dBFS. Backlog 7c7c1eac resolved |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest --rack`, `--model delays-delays` | 2026-11-23 | the Curator, on the merged tree of tasks rack-hash and web-notes (D159-D165): the rack, rack CPU and rack link checks pass; delays-delays, 10 views (8 patched on the drawing), and the once-per-run checks pass |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest --rack`, then three `--model` runs of 8, 9 and 8 models | 2026-11-23 | after export, import and the Examples menu (task rack-io, R6's second half, D166-D168), on the final tree: the rack, rack CPU, rack link and rack file checks pass (no example listed yet: the menu hidden; with a temporary, uncommitted `web/examples/` of one example the file check opened it with no notice); all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing, the once-per-run checks in every run; lowest peak -19.6 dBFS |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task rack-io: the rack link and rack file checks pass (the drop and the file input by a `DataTransfer`); the rack and rack CPU checks fail at Play ("the audio clock does not advance (context suspended)"): the Mac's sound output stopped pulling audio again, as in backlog 7c7c1eac. The 250 views were not run in Firefox |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -111,7 +113,16 @@ stereo jacks take a cable per channel).
   the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
   written as the device page's link, and every device-page link opens here as that rack.
-- Not yet: export, import and example patches (R6's second half).
+- **Export, Import and Examples** (task R6, [rack-state.js](rack-state.js) `toFile`/`fromFile`, D166-D168; below,
+  How it works): **Export** in the bar saves the row as a JSON file, `<first model>-rack.json` (a download made in
+  the page; nothing is sent anywhere); **Import** opens one (a file picker, `.json`), and so does a file dropped on
+  the row. An imported file replaces the row and the hash, and is checked as a link is: what the page cannot use is
+  left out and named in the notice ("Opened the file x.json: ..."); a file over 64 KiB, not JSON, of another format
+  or a later version is refused with the row kept ("Could not open ...: ... The row is kept."). The **Examples**
+  menu lists `examples/index.json`'s patches (each one's description as its tooltip and, once opened, as the
+  notice); it is hidden while there are none.
+- Review points (R4-R6): the tab order is every header then every panel (D152); a row of more than two devices
+  stays whole when the window narrows (D154); browser CPU shares run about 3x the node table's (D150).
 
 ## Benchmarks
 
@@ -441,8 +452,27 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   others renumbered), a device past four (two on a narrow screen) and one the CPU estimate refuses likewise, an
   unknown jack or control, a cable it cannot make or a value outside 0..1 drop that item; each is named in the
   notice ("This link: ..."). A hashchange replaces the row. `rack-state.js` (no DOM; `scripts/test-rack-state.mjs`
-  in `make check`) is the state as the JSON file's object (for the export and import to come), its checks and the
-  hash's parse and format; it reuses `hash.js`'s readers for phase 1's form.
+  in `make check`) is the state as the JSON file's object, its checks and the hash's parse and format; it reuses
+  `hash.js`'s readers for phase 1's form.
+- **The rack file** (`rack-state.js` `toFile`, `fromFile`, D166-D168). The same state as the link, as JSON:
+
+      {"format": "owl-gen-patches-rack", "version": 1,
+       "devices": [{"device": "Lich", "patch": "offset-spline-random", "vals": {"A": 0.42}},
+                   {"device": "Genius", "patch": "zdf-diode-ladder", "vals": {"A": 0.3}}],
+       "player": true, "speaker": true,
+       "cables": [{"from": {"dev": "player", "jack": "outL"}, "to": {"dev": 0, "jack": "inL"}, "color": 0}, ...,
+                  {"from": {"dev": 0, "jack": "cv1o"}, "to": {"dev": 1, "jack": "cvAi"}, "color": 6}]}
+
+  `devices` left to right (`route` only when not the model's chosen one, `vals` phase 1's keys); `player` and
+  `speaker` whether the row has them (a missing one counts as true); `cables` every cable, the audio chain too
+  (nothing is implied, even for one device), an end's `dev` a device's number or `"player"`/`"speaker"`, `ch` (0, 1)
+  on a Witch stereo end. Import measures the text (64 KiB; a larger File is refused unread), parses it with
+  `JSON.parse` only, refuses another `format` or a `version` other than 1, leaves out a key the form does not have
+  with a note, and passes the rest through the link's `validate` and the same row builder (`buildRow` in
+  `rack.js`: the CPU estimate, the page's cable rules), so a file and its link give the same row, the same drops and
+  the same notes. The Examples menu fetches `examples/index.json`, a list of `{"file", "title", "description"}`
+  (file names `[A-Za-z0-9_-]+.json` only), and opens the chosen file by the same path; `scripts/test-rack-state.mjs`
+  loads each listed example and fails on any note.
 
 ## Test it
 
@@ -521,7 +551,12 @@ worklet's answers unchanged; with the watchdog's limit low and no grace the newe
 from the row, the worklet's reason first in the notice. Then the rack page's link (D163), on fresh pages: a
 three-device link loads its row, cables and values, the worklet agreeing at Play, and is written back the same; a
 turned knob reaches the hash; a phase-1 link opened by hashchange and one opened on load are a rack of one with the
-chain and are written back unchanged; a link with an unknown device loads the others with a notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
+chain and are written back unchanged; a link with an unknown device loads the others with a notice. Then the rack
+file (D166-D168): the three-device row exported by the Export button (the test takes the download in the page: no
+file is written) and dropped on a page showing another row gives the same row and hash, the worklet agreeing at
+Play; a file with an unknown device, by the Import button's input, loads the rest with a notice; a file of another
+format is refused, the row and hash kept; each example the Examples menu lists loads with no notice (the menu hidden
+while `web/examples/` has none, and its index's 404 then not an error), and an example's path by a stub. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

@@ -267,6 +267,19 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
 
   patching.md's "a Witch's gate clocking a Magus" cannot be made: the Magus has no gate inputs (D117). A
   `make check` test loads every example through the import checks and fails on any dropped item.
+- **As built (task rack-io, cycle 30, D166-D168; `web/rack-state.js` `toFile`, `fromFile`; `web/rack.js`).**
+  Where the form above left a gap or differs: the file also has `"player"` and `"speaker"` (booleans, both always
+  written; a missing one reads as true) and lists every cable, the audio chain included, for one device too (as a
+  `rack` link, D160: nothing is implied, so the example above opens with its devices unpatched to the modules); a
+  stereo end carries `"ch"` (0, 1). The 64 KiB are UTF-8 bytes, measured before parsing (a larger File is refused
+  unread); `version` must be the integer 1 (a later one says a later page wrote it; none or another value is
+  refused too); a key the form does not have (at the top, in a device, a cable or an end) is left out with a note;
+  a device without `device` or `patch` is dropped (no fallback, unlike a phase-1 link). A refused file leaves the
+  row and the hash as they were, with the reason in the notice. Export with no device writes `empty-rack.json`.
+  The Examples menu reads `web/examples/index.json`, `[{"file", "title", "description"}]` (file names
+  `[A-Za-z0-9_-]+.json` only), and hides itself when the index is missing, empty or not a list; the description is
+  the entry's tooltip and, once opened, the notice. The `make check` test of the examples is in
+  `scripts/test-rack-state.mjs`.
 
 ## 4. Audio cables (task R2)
 
