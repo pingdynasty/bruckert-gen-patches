@@ -658,7 +658,8 @@ function drawInfo() {
   if (s.legend) lb.appendChild(s.legend);
   $("modelName").textContent = `${slotName(s)}: ${m.model}`;
   $("modelDesc").textContent = m.description || "";
-  $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}`;
+  // with the note of a model offered on one firmware only of this device (data: `firmware`; delays-delays, D111)
+  $("deviceNote").textContent = `${d.title}, ${d.platform}: ${d.note}${(m.firmware || {})[s.device] ? " " + m.firmware[s.device].note : ""}`;
   const tb = $("mapping");
   tb.textContent = "";
   const map = m.devices[s.device];

@@ -18,6 +18,8 @@
 //     new value, the drawing follows (the mapped one), and a double-click restores the default;
 //   - the audio runs and the output peak over `--seconds` (default 1) is above -80 dBFS, on the bass loop
 //     (the phase ramp for curvature-shaper, the clock for the trigger-driven bernoulli-gate and poisson-cloud);
+//   - a model offered on one firmware only of the device (data: firmware, D164; delays-delays on the Witch, Magus
+//     and Lich) shows the data's note under the device note; every other view shows none;
 //   - an adapted model's output parameters (data: outputs) register with their names, and its outputs table
 //     shows a row per output with the device's jack and a value (outputs_seen: those not 0 or off at a read);
 //   - a model that reads the device buttons (data: buttons, issue a13e3dbd) shows them in its buttons table, its
@@ -149,8 +151,10 @@ const KEYS = { Tab: { code: 9, w3c: String.fromCharCode(0xE004) }, Enter: { code
   ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) },
   ArrowLeft: { code: 37, w3c: String.fromCharCode(0xE012) }, ArrowRight: { code: 39, w3c: String.fromCharCode(0xE014) } };
 const SHIFT = String.fromCharCode(0xE008);
-const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []),
-  { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c }, ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
+const ALT = String.fromCharCode(0xE00A);
+const keyActions = (k, shift, alt = false) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []), ...(alt ? [{ type: "keyDown", value: ALT }] : []),
+  { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c },
+  ...(alt ? [{ type: "keyUp", value: ALT }] : []), ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
 
 // ---------------------------------------------------------------- arguments
 
@@ -564,7 +568,9 @@ async function safariDriver(exe) {
   };
   d.key = async (k, shift = false) => {
     await call("POST", S + "/window", { handle: await call("GET", S + "/window") });
-    await call("POST", S + "/actions", { actions: [{ type: "key", id: "keyboard", actions: keyActions(k, shift) }] });
+    // Tab as Option-Tab: Safari's Tab alone skips buttons and links (its default; Settings > Advanced > "Press Tab
+    // to highlight each item"), Option-Tab moves through every focusable element, as Tab does in Chrome and Firefox
+    await call("POST", S + "/actions", { actions: [{ type: "key", id: "keyboard", actions: keyActions(k, shift, k === "Tab") }] });
   };
   return d;
 }
@@ -778,6 +784,13 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
   out.audio = s.ctx.state;
   if (s.ctx.state !== "running") out.problems.push("audio context " + s.ctx.state);
   if (!(window.__wt.peak > 1e-4)) out.problems.push("output peak " + out.peak_dbfs + " dBFS, not above -80");
+  // a model offered on one firmware only of this device (data: firmware, D111): its note shows, else none
+  {
+    const fw = (s.model.firmware || {})[${JSON.stringify(dev)}], fn = document.getElementById("firmwareNote");
+    if (fw && (fn.hidden || fn.textContent !== fw.note)) out.problems.push("the firmware note is " + (fn.hidden ? "hidden" : "'" + fn.textContent + "'") + ", the data says '" + fw.note + "'");
+    if (!fw && !fn.hidden) out.problems.push("a firmware note shows ('" + fn.textContent + "') but the data has none for this device");
+    if (fw) out.firmware_note = fw.platform;
+  }
   // the buttons a model reads (data: buttons, issue a13e3dbd): the buttons table shows each one's control on
   // this device, and where the device has the first button, pressing it on the drawing does what its kind
   // (data: buttons[].kind, issue 2fa19418) says:

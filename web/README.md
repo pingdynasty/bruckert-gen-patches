@@ -34,13 +34,18 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task R4: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the rack check fails at Play ("the audio clock does not advance"). Backlog 7c7c1eac stays open |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 8, 9 and 8 models) | 2026-11-23 | after the rack page's link (task rack-hash, R6's first half, D159-D163), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack, rack CPU and rack link checks (three devices written back the same, phase 1 on load and by hashchange unchanged, an unknown device) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -19.5 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task rack-hash: the rack, rack CPU and rack link checks pass. The Mac's sound output pulls audio again (backlog 7c7c1eac); the 250 views were not rerun in Firefox |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run), and `--rack` | 2026-11-23 | after the firmware note (task web-notes, D164): all 250 views pass, the firmware note on its 6 views (delays-delays on the Witch, Magus and Lich, both routes) and on no other, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack, rack CPU, Magus port, link, device menu, Stop and keys checks pass; lowest peak -19.5 dBFS |
+| Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari --rack`, `--model ufo --route faust`, `--model delays-delays` | 2026-11-23 | after the firmware note (task web-notes, D164), the screen unlocked and awake: the rack check and the rack CPU check pass (the narrow layout not checked: Safari's WebDriver has no viewport control); ufo Faust, 5 views, and delays-delays, 10 views (8 patched on the drawing and by keyboard, the firmware note on its 6 Witch, Magus and Lich views), and the once-per-run checks pass. The rack check's first run failed at its keyboard add: Safari's Tab skips buttons by default (Settings > Advanced > *Press Tab to highlight each item*), so `tools/webtest` now sends Option-Tab for Tab in Safari |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack`, then three `--model` runs of 9, 8 and 8 models | 2026-11-23 | after the firmware note: the Mac's sound output pulls audio again; the rack check and the rack CPU check pass, and all 250 views pass (12 Modular views with no mapped control, 48 CV and 4 gate cables, 48 views patched on the drawing, the firmware note on its 6 views), the once-per-run checks in every run; lowest peak -19.5 dBFS. Backlog 7c7c1eac resolved |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
 
 To run the Safari test (macOS; once, by the user: `safaridriver --enable`, or Develop > Developer Settings >
 *Allow remote automation*): unlock the screen, keep the display awake, and run `tools/webtest --browser safari`
-(three or four runs of eight or nine models each, `--model`, keep each under ten minutes). Safari opens its own
+(three or four runs of eight or nine models each, `--model`, keep each under ten minutes), and
+`tools/webtest --browser safari --rack` for the rack page (its keyboard steps use Option-Tab, as Safari's Tab
+alone skips buttons). Safari opens its own
 automation window (its own ephemeral storage, not your tabs): don't touch it while the test runs. To test Safari by
 hand instead:
 
@@ -136,7 +141,9 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   `devices.js`: "CV A out", "Gate out 1", "Button 2 LED"; a Magus port "Port 6 (output)").
 - **Devices** (`devices.js`): the device menu lists them by name in the order Witch, OWL Modular, Lich, Genius,
   Magus, and a page whose link names none shows the Witch (D129, issue bde5fcd9); the platform is in the note
-  under the drawing. The Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
+  under the drawing. A model offered on one firmware only of a device (data `firmware`, from the model's
+  DESIGN.md: delays-delays on the Witch, Magus and Lich runs on their OWL3 firmware only, D111) says so in a note
+  under it, and on the rack page at the end of that note (D164). The Witch, Modular, Lich, Genius and Magus panels, flat and lightly shaded, in
   each device's layout and proportions (the Modular 20HP = 101.3 mm, the Genius 10HP = 50.5 mm, the Magus 20HP,
   the Lich 12HP = 60.6 mm, all 128.5 mm high with Eurorack mounting holes 7.5 mm in and 3 mm from the edges; the Witch a 119.5 x 94 mm
   desktop box), the controls redrawn and the print copied, from these sources in

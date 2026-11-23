@@ -1811,3 +1811,28 @@ cable (made, moved, removed, recoloured) or a value (a knob, encoder or table co
 every 350 ms (LINK_MS, as app.js: Safari refuses more than 100 replaceState calls in 30 s); Copy link in the bar
 copies the address and says so in the notice. The webtest's `rackHashCheck` checks a three-device link, a phase-1
 link on load and by hashchange, and a link with an unknown device.
+
+## D164. A model offered on one firmware only of a device says so on its view, from its DESIGN.md (2026-11-23)
+
+Proposed by task web-notes (cycle 29; numbered D159 in the task, renumbered D164 by the Curator after task
+rack-hash's D159-D163); provisional; follows D111.
+`scripts/web-data.py` (`firmware_only`) reads the model's DESIGN.md: each "On the <device>'s OWL<n> firmware only"
+names a device and its firmware, and its one "not offered on OWL<n> firmware (D<n>)" the firmware left out and the
+decision. The model's entry in `web/data/models.json` gets `firmware`: per device, `platform`, `not`, `decision`
+and the `note` the page shows (delays-delays: the Witch, Magus and Lich, OWL3, not OWL2, D111). Nothing is written
+by hand, as for the rest of the data, and `scripts/check-web.py` checks the entry against the DESIGN.md. The page
+shows the note under the device note (`#firmwareNote`) on those views only; the rack page appends it to the
+focused device's note, its only change to `web/rack.js` (one line). `tools/webtest` checks it on every view: shown
+with the data's text where the data has it, hidden elsewhere. The device note itself still names the device's
+default platform (the Witch, Magus and Lich OWL2, `web/devices.js`).
+
+## D165. tools/webtest sends Option-Tab for Tab in Safari; the page's Tab order is left as it is (2026-11-23)
+
+Proposed by task web-notes (cycle 29; numbered D160 in the task, renumbered as D164 is); provisional. Safari's
+Tab alone moves between form fields only, skipping buttons and links (its default; Settings > Advanced > *Press
+Tab to highlight each item*), and Option-Tab moves through every focusable element, as Tab does in Chrome and
+Firefox. The rack check's keyboard add (Enter on Add device, three Tabs to the Genius in the menu) reached nothing
+in Safari, and the rest of the check failed after it. The page is not changed: a Safari user who browses by the
+keyboard has the setting on or uses Option-Tab, and the page's buttons and jacks are in its Tab order for them.
+The test's Safari driver sends Tab with Option held (`keyActions`, the W3C Alt key); the one-device page's
+keyboard patching (Tab to an SVG jack) passes with it too.
