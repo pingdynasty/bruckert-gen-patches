@@ -1402,3 +1402,52 @@ disc with 18 radial ticks, which read as a scale with end stops. They are now dr
 `encoderShape` in web/devices.js), a smooth top and the accent dot, which turns with the encoder (how far it has
 turned, not the value, since it is endless). Same size, position, halo, focus stroke, legend, value display and
 behaviour as before.
+
+## D133. A build's cost for the rack's estimate is its steady-state median in node, after a 10 s warm-up (2026-11-23)
+
+Proposed by task rack-cost (cycle 26, the data part of task R5, backlog 6672c95a); provisional. The rack page
+(docs/patching-multi.md section 2, The CPU budget) estimates a build's cost before loading it from
+`web/data/rack-cost.json`, written by `scripts/rack-cost.mjs --write`: each build of the page alone in
+web/owl-worklet.js (its text, unchanged), 48 kHz, 128-frame quanta, the page's default source (the bass line) and
+the model's defaults on that route. The figure, `share`, is the median over 3 s of audio after 10 s of warm-up of
+the build's `WEB_processBlock` time, over the quantum's 2.67 ms; the 90th percentile is kept beside it (`p90`).
+
+- **The build's call, not the whole quantum**: the rack's sum is the sum of its builds' calls, which is what the
+  worklet will time per slot (R5); the worklet's own work (the source, the mix, the DC blocker, the clip) is one
+  figure at the top (`overhead`, 0.2% on an M1 Pro), the same whatever the builds.
+- **The median, not a mean or a high percentile**: a quantum's time in node has rare spikes (garbage collection,
+  the OS) that a mean follows and that are not the build's. The p90 is within 20% of the median for 40 of the 50
+  builds; the others are mostly light ones (under 1%, where a microsecond is a large part of the figure), with
+  aether-drift Gen (2.5%, p90 3.7%) and frost-machine Gen (1.0%, p90 4.3%, its cost alternating) the widest. Two runs back to back agree to under 1% for the median build and to 0.4 percentage points for every
+  build.
+- **10 s of warm-up**: V8 optimises a build's code in steps, so its cost falls over its first seconds (delays-delays
+  Faust: about 25% of the quantum for 5 s, then under 2%; aether-drift and frost-machine Gen settle only after
+  about 11 s); measured earlier, the figure would be the transient's (D134). docs/patching.md's experiment 2
+  (2000 quanta after 200) measured mostly the transient: median 1.6% and delays-delays Faust 48.1% there, 0.6%
+  and 1.8% here.
+- **In this realm, not in a vm context**: the script evaluates the worklet's text with `new Function` and the
+  scope's names as arguments, not with `vm.runInContext` as scripts/test-rack.mjs does: a vm context's global
+  object makes the worklet's every global lookup (Math, Number) slow, which put its own work at 4.9% of the
+  quantum instead of 0.2%. The builds' own times are the same either way.
+
+## D134. The table also keeps each build's cost in its first second after the load (2026-11-23)
+
+Proposed by task rack-cost (cycle 26); provisional. `start` in `web/data/rack-cost.json` is the median over the
+first second after the load: median 3.0%, aether-particle Faust 59.5%, delays-delays Faust 25.9%,
+householder-fdn-16 Faust 14.0%, all 50 together 269% (the steady state: 64%). Task R5 refuses on the steady
+state (`share`, D133), but its watchdog ("the measured sum over the limit for two seconds after a load unloads the
+newest build", docs/patching-multi.md section 2) would see the transient: aether-particle Faust loaded into a
+rack at 20% passes the estimate and then runs at about 80% for its first second. So R5 should either start the
+watchdog's two seconds after the newest build's transient (about 5 s, the slowest settling heavy build), or
+compare against the sum of the running builds' `start` while they are young. R5 decides; the table carries both.
+
+## D135. R5 scales the node figures by the machine's measured ratio over the running builds (2026-11-23)
+
+Proposed by task rack-cost (cycle 26); provisional, for task R5 to confirm. The estimate of a new build on this
+machine and browser is its `share` times the ratio, over the builds already running and past their transient
+(D134), of their measured cost in the worklet (summed) to their `share` (summed); 1 when none runs. A sum of ratios
+weights the heavy builds, whose times are the least noisy. The table is regenerated (`scripts/rack-cost.mjs
+--write`, about 20 s) after a model or a build changes; `make check` runs `--check` (no timing), which fails when
+a build of the page is missing from it or one it has is not on the page. The machine, node version and date are
+at the top of the file; the ratio makes the machine that wrote it unimportant, so the table is not rewritten per
+machine.

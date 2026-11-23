@@ -10,7 +10,7 @@
  "source": "bass",
  "warmup_s": 10,
  "measured_s": 3,
- "figure": "share: the median over the measured quanta (after the warm-up) of the build's WEB_processBlock time, over the quantum's 2.667 ms (D150); p90: their 90th percentile; start: the median over the first second after the load (D151); overhead: the worklet's own work per quantum",
+ "figure": "share: the median over the measured quanta (after the warm-up) of the build's WEB_processBlock time, over the quantum's 2.667 ms (D133); p90: their 90th percentile; start: the median over the first second after the load (D134); overhead: the worklet's own work per quantum",
  "overhead": 0.0017,
  "costs": {
   "aether-drift": {

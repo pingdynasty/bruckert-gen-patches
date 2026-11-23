@@ -11,10 +11,10 @@
 // line) and the model's default control values on that route (web/app.js defaults()). Every quantum is timed: the
 // build's WEB_processBlock (what the rack's sum is made of) and the worklet's whole process() call.
 //
-// - share: the median over the 3 s of audio after a warm-up of 10 s, as a share of the quantum's 2.67 ms (D150).
+// - share: the median over the 3 s of audio after a warm-up of 10 s, as a share of the quantum's 2.67 ms (D133).
 //   The warm-up is long because V8 optimises a build's code in steps: delays-delays (Faust) takes about 25% of
 //   the quantum for its first 5 s and under 2% after; most builds settle within 2 s, a few take up to 11 s.
-// - p90: the 90th percentile over the same quanta; start: the median over the first second after the load (D151).
+// - p90: the 90th percentile over the same quanta; start: the median over the first second after the load (D134).
 // - overhead: the worklet's own work per quantum (the source, the mix, the DC blocker, the clip), the median of
 //   process() minus the build's, the median over every build.
 //
@@ -202,7 +202,7 @@ if (args.includes("--write")) {
     source: "bass",
     warmup_s: +(WARMUP * BLOCK / RATE).toFixed(2),
     measured_s: +(MEASURE * BLOCK / RATE).toFixed(2),
-    figure: "share: the median over the measured quanta (after the warm-up) of the build's WEB_processBlock time, over the quantum's 2.667 ms (D150); p90: their 90th percentile; start: the median over the first second after the load (D151); overhead: the worklet's own work per quantum",
+    figure: "share: the median over the measured quanta (after the warm-up) of the build's WEB_processBlock time, over the quantum's 2.667 ms (D133); p90: their 90th percentile; start: the median over the first second after the load (D134); overhead: the worklet's own work per quantum",
     overhead: +overhead.toFixed(4),
     costs,
   };
