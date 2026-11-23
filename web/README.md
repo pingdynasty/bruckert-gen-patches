@@ -266,6 +266,42 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
 
   The worklet reads `Math` and `Number.isFinite` through bindings of its own (`M`, `isFin`): in node's `vm`, where
   `scripts/test-rack.mjs` runs it, every global lookup in a per-sample loop is a slow interceptor call.
+- **The CPU cost table** (`data/rack-cost.json`, for task R5's budget, docs/patching-multi.md section 2, D138-D140).
+  A build's cost is not known until it runs, and a heavy one can stall the rack at once, so the rack page will
+  estimate it before loading from this table: every build of the page (each model on each route with a file in
+  `patches/`) measured in node by `scripts/rack-cost.mjs`, alone in `owl-worklet.js` (its text, unchanged) as the
+  page runs it: 48 kHz, 128-frame quanta, the bass line, the model's defaults on that route. Per build:
+  - `share`: the median, over 3 s of audio after a warm-up of 10 s, of its `WEB_processBlock` time over the
+    quantum's 2.67 ms: the steady-state cost (D138);
+  - `p90`: the 90th percentile over the same quanta; `start`: the median over the first second after the load
+    (D139), for the transient while V8 optimises the build;
+  - at the top, the machine, the node version and the date, and `overhead`, the worklet's own work per quantum
+    (the source, the mix, the DC blocker, the clip; 0.2%).
+
+  Regenerate it after a model or a build changes (a new model, a rebuilt `patches/*.js`): `node
+  scripts/rack-cost.mjs --write` (about 20 s on an M1 Pro; without `--write` it prints the table, `--only
+  <model>[.<route>]` times one). `make check` runs `--check`, no timing: the file is valid and covers exactly the
+  page's builds, so a model added without it fails the gate. Task R5 will scale the table by the machine: over
+  the builds already running, the ratio of their measured cost in the worklet to their `share` here (1 when none
+  runs), times the new build's `share` (D140).
+
+  The figures, 2026-11-23, Apple M1 Pro, node 24.9.0 (two runs back to back: the median build differs by under
+  1%, the largest difference zdf-diode-ladder Faust's, 1.95% and 2.32%, 0.4 percentage points; every `start`
+  within 2.6 points; the sum 64.0% and 64.3%):
+
+  | | steady state (`share`) | first second (`start`) |
+  |---|---|---|
+  | median build | 0.6% | 3.0% |
+  | heaviest | householder-fdn-16 Gen 4.2%, precision-svf-48db Faust 3.6%, householder-fdn-16 Faust 3.6%, aether-particle Faust 3.2%; delays-delays 1.8% (Faust), 3.0% (Gen) | aether-particle Faust 59.5%, delays-delays Faust 25.9%, householder-fdn-16 14.0% (Faust), 10.5% (Gen) |
+  | all 50 together | 64% | 269% |
+
+  These are far below docs/patching.md's experiment 2 (median 1.6%, delays-delays Faust 48.1%, aether-particle
+  Faust 23.9%, householder-fdn-16 11.6%, all 50 together 216%), which timed 2000 quanta after 200: mostly while V8
+  was still optimising the builds' code. V8 compiles a build in steps, so its cost falls over the first seconds:
+  delays-delays Faust takes about 25% of the quantum for its first 5 s (over 100% in its first 0.4 s) and under 2%
+  after; most builds settle within 2 s, a few (aether-drift Gen, frost-machine Gen) take up to 11 s, hence the
+  10 s warm-up. Experiment 2's figures are of the order of the `start` column. A browser's V8 (Chrome) does the
+  same; Firefox and Safari have other engines, which R5's ratio absorbs once a build runs.
 - **The link** (`hash.js`, D107, D122-D125). The address keeps the page's state in its hash, so a patch is shared by
   its link (no server, no account):
 
@@ -344,7 +380,8 @@ real cables, every build's instantiate time) and its audio (player -> device -> 
 a chain in both orders, summing and clamping, the Witch's stereo jacks, a 60 s feedback loop, unloading a middle
 device) are `scripts/test-rack.mjs` (about 4 s), and the
 link's syntax (round trips for every pair of jacks, today's links, bad links) `scripts/test-hash.mjs`, both in node
-and in `make check`. It serves `web/` and runs Chrome's DevTools (or Firefox's
+and in `make check`; so are `scripts/rack-cost.mjs --check` (the CPU cost table covers exactly the page's builds,
+no timing) and `scripts/test-rack-cost.mjs` (that check fails on a missing, extra or broken entry). It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).
@@ -360,8 +397,9 @@ Once a model has its mappings in docs/mappings.md for the five devices:
 
     scripts/web-data.py --build     # builds the missing web builds (scripts/build-patches.sh -t web)
     scripts/check-web.py
+    node scripts/rack-cost.mjs --write   # the CPU cost table (about 20 s)
 
-and commit `web/data/models.json` and the new `web/patches/*.js`. Without `--build`, web-data.py only uses the
+and commit `web/data/models.json`, `web/data/rack-cost.json` and the new `web/patches/*.js`. Without `--build`, web-data.py only uses the
 builds already under `build/patches/`, and refuses (writing nothing) if there are none or if a model on the page
 has none. The gate runs `scripts/check-web.py --strict`: a model mapped on every device must be on the page, so
 the task that maps a model also runs `scripts/web-data.py --build`. A new kind of control text in
