@@ -715,7 +715,7 @@ function draggable(g, getV, setV, opts = {}) {
   g.setAttribute("tabindex", "0");
   g.addEventListener("pointerdown", (e) => {
     dragging = true; moved = false; startY = e.clientY; startV = getV(); lastDy = 0; t0 = e.timeStamp;
-    capture(g, e); e.preventDefault();
+    capture(g, e); e.preventDefault(); focusOn(g);
   });
   g.addEventListener("pointermove", (e) => {
     if (!dragging) return;
@@ -749,6 +749,12 @@ const clamp = (v) => Math.min(1, Math.max(0, v));
  * chooses its next parameter; a longer press without a drag does nothing, and a drag only turns it.
  */
 export const SHORT_CLICK_MS = 300;
+/**
+ * A press on a control focuses it, so that the arrow keys then turn it (issue 53c0e3b1): the pointerdown's
+ * preventDefault (no text selection, no scrolling on a touch drag) also stops the browser's own focus on press. Not
+ * scrolled into view; after a press the browsers do not show :focus-visible until a key is used.
+ */
+export function focusOn(g) { if (document.activeElement !== g) g.focus({ preventScroll: true }); }
 /** The pointer capture for a drag; a synthetic event (the tests) has no pointer to capture. */
 function capture(g, e) { try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } }
 const defaultPos = (p) => clamp(positionOf(p, p.init));
@@ -893,7 +899,7 @@ function selector(ctx, c, e) {
   // a drag turns it (a step each 20 px); a short click (no drag, SHORT_CLICK_MS) pushes it, a step on; a long
   // press without a drag does nothing (issue 74dad660)
   let y0 = null, yStart = 0, acc = 0, moved = false, t0 = 0;
-  g.addEventListener("pointerdown", (ev) => { y0 = yStart = ev.clientY; acc = 0; moved = false; t0 = ev.timeStamp; capture(g, ev); ev.preventDefault(); });
+  g.addEventListener("pointerdown", (ev) => { y0 = yStart = ev.clientY; acc = 0; moved = false; t0 = ev.timeStamp; capture(g, ev); ev.preventDefault(); focusOn(g); });
   g.addEventListener("pointermove", (ev) => {
     if (y0 === null) return;
     if (Math.abs(ev.clientY - yStart) > 2) moved = true;
@@ -928,7 +934,7 @@ function button(ctx, c) {
     + (xs.length ? `; its LED shows the patch's ${xs.map((x) => `${x.o.name} (${idName(x.o.id)})`).join(", ")}` : "");
   if (c.ids.length) {
     g.setAttribute("tabindex", "0");
-    const down = (e) => { e.preventDefault(); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
+    const down = (e) => { e.preventDefault(); focusOn(g); g.classList.add("down"); ctx.oled.page = "standard"; api.button(c.ids, true); };
     const up = () => { if (g.classList.contains("down")) { g.classList.remove("down"); api.button(c.ids, false); } };
     g.addEventListener("pointerdown", down);
     g.addEventListener("pointerup", up);

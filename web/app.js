@@ -3,7 +3,7 @@
 //
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
-import { DEVICES, renderDevice, format, positionOf } from "./devices.js";
+import { DEVICES, renderDevice, format, positionOf, focusOn } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
 
@@ -641,7 +641,7 @@ function attachPots(svg, d) {
     };
     const set = (v) => { const x = clamp(v); if (x === get()) return; state.gains = { ...state.gains, [key]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
-    g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); });
+    g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); focusOn(g); });
     g.addEventListener("pointermove", (e) => { if (on) set(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 150)); });
     for (const t of ["pointerup", "pointercancel"]) g.addEventListener(t, () => { on = false; });
     g.addEventListener("wheel", (e) => { e.preventDefault(); set(get() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01)); }, { passive: false });

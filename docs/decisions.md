@@ -1326,3 +1326,13 @@ without the platform (the platform stays in the note under the drawing, "Witch, 
 link naming a device, v1 or v2, opens that device as before. The data (web/data/models.json `devices`) keeps its
 order; the README (scripts/readme.py) and the device lists of the docs follow the menu's order; docs/mappings.md and
 the DESIGN.md files keep their per-device sections in the order they were written (docs/design-template.md).
+
+## D127. A press on a knob, encoder or button of the drawing focuses it, so the arrow keys then turn it (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 53c0e3b1); provisional. The controls had a tabindex and a key handler,
+but their pointerdown calls preventDefault (no text selection, no scroll on a touch drag), which also stops the
+browser's focus on press: a click left the focus where it was, and the arrow keys then scrolled the page. Only Tab
+reached them. Every press on a knob, encoder (also the Magus encoder R), button or live attenuator now focuses it
+(`focusOn` in web/devices.js, without scrolling). After a press the browsers do not draw the focus until a key is
+used; then, and on Tab, `:focus-visible` strokes the control's body in the accent colour (style.css). Jacks and
+ports still take no focus from a click (issue 657db4c3). The page's instructions say "click it (or Tab to it)".

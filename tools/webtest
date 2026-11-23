@@ -121,7 +121,8 @@ const HOST = "127.0.0.1";
 const SOURCES = { "curvature-shaper": "ramp", "bernoulli-gate": "clock", "poisson-cloud": "clock" };
 // the keys the keyboard checks press: their DevTools key codes and W3C WebDriver values
 const KEYS = { Tab: { code: 9, w3c: String.fromCharCode(0xE004) }, Enter: { code: 13, w3c: String.fromCharCode(0xE007) },
-  Delete: { code: 46, w3c: String.fromCharCode(0xE017) }, Escape: { code: 27, w3c: String.fromCharCode(0xE00C) } };
+  Delete: { code: 46, w3c: String.fromCharCode(0xE017) }, Escape: { code: 27, w3c: String.fromCharCode(0xE00C) },
+  ArrowUp: { code: 38, w3c: String.fromCharCode(0xE013) }, ArrowDown: { code: 40, w3c: String.fromCharCode(0xE015) } };
 const SHIFT = String.fromCharCode(0xE008);
 const keyActions = (k, shift) => [...(shift ? [{ type: "keyDown", value: SHIFT }] : []),
   { type: "keyDown", value: KEYS[k].w3c }, { type: "keyUp", value: KEYS[k].w3c }, ...(shift ? [{ type: "keyUp", value: SHIFT }] : [])];
@@ -1627,6 +1628,79 @@ async function stopCheck(drv, webPort) {
   return drv.evaluate(PAGE_STOP);
 }
 
+// The keys on the drawing (issue 53c0e3b1), once per run on every device (ufo, its Faust route): a real click (a press
+// held past SHORT_CLICK_MS, so an encoder is not pushed) on the first knob or encoder that drives a parameter
+// focuses it, without scrolling; then five real arrow keys move its parameter by 0.05 and Shift and an arrow by
+// 0.002 more, the page does not scroll, and the control shows its focus (:focus-visible, the accent stroke).
+const PAGE_KEYS_AIM = (dev) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const t0 = Date.now();
+  while (!(window.owlPage && window.owlPage.data && window.owlPage.panel)) { if (Date.now() - t0 > 20000) return { error: "the page did not start" }; await sleep(50); }
+  const sel = document.getElementById("device");
+  sel.value = ${JSON.stringify(dev)}; sel.dispatchEvent(new Event("change"));
+  await sleep(50);
+  const svg = document.querySelector("#panel svg");
+  const ctl = [...svg.querySelectorAll("g.knob:not(.unmapped), g.encoder:not(.unmapped)")]
+    .find((g) => !(g.querySelector("title") || {}).textContent.startsWith("Encoder R:"));
+  if (!ctl) return { none: true };
+  ctl.dataset.wtKeys = "1";
+  document.activeElement && document.activeElement.blur && document.activeElement.blur();
+  ctl.scrollIntoView({ block: "center", inline: "center" });
+  await sleep(50);
+  window.__wtKeys = { values: { ...owlPage.values } };
+  const r = ctl.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2, sy: scrollY, name: (ctl.querySelector("title") || {}).textContent.split(":")[0] };
+})()`;
+const PAGE_KEYS_STATE = `(() => {
+  const ctl = document.querySelector("#panel svg [data-wt-keys]"), before = window.__wtKeys.values, now = owlPage.values;
+  const moved = Object.keys(now).filter((pid) => now[pid] !== before[pid]).map((pid) => ({ pid: +pid, from: before[pid], to: now[pid] }));
+  const body = ctl.querySelector(".knob-body, .enc-body");
+  return { focused: document.activeElement === ctl, visible: ctl.matches(":focus-visible"), sy: scrollY, moved,
+    stroke: body ? getComputedStyle(body).stroke : null, accent: getComputedStyle(document.documentElement).getPropertyValue("--accent").trim(),
+    value: (ctl.querySelector("title") || {}).textContent };
+})()`;
+
+async function keysCheck(drv, webPort, devices) {
+  const problems = [], done = [];
+  const { SHORT_CLICK_MS } = await import(path.join(WEB, "devices.js"));
+  await drv.navigate(`http://${HOST}:${webPort}/#device=${devices[0]}&patch=ufo&route=faust`);
+  for (const dev of devices) {
+    const bad = (m) => problems.push(`keys (${dev}): ${m}`);
+    const a = await drv.evaluate(PAGE_KEYS_AIM(dev));
+    if (a.error) { bad(a.error); continue; }
+    if (a.none) continue;
+    await drv.mouse("move", a.x, a.y);
+    await drv.mouse("down", a.x, a.y);
+    await sleep(SHORT_CLICK_MS + 150);
+    await drv.mouse("up", a.x, a.y);
+    await drv.mouse("move", 1, 1);
+    const c = await drv.evaluate(PAGE_KEYS_STATE);
+    if (!c.focused) bad(`a click on ${a.name} does not focus it`);
+    if (c.moved.length) bad(`a long press on ${a.name} moved ${JSON.stringify(c.moved)}`);
+    for (let i = 0; i < 5; i++) await drv.key("ArrowUp");
+    let k = await drv.evaluate(PAGE_KEYS_STATE), dir = 1, m = k.moved[0], from = m ? m.from : null;
+    if (k.moved.length <= 1 && !(m && Math.abs(m.to - m.from - 0.05) < 1e-6)) {
+      // near the top (or the keys do nothing): ten down, from where the five up left it
+      const top = m ? m.to : null;
+      for (let i = 0; i < 10; i++) await drv.key("ArrowDown");
+      k = await drv.evaluate(PAGE_KEYS_STATE); dir = -1; m = k.moved[0];
+      if (m) from = (top !== null ? top : m.from) - 0.05;
+    }
+    if (k.moved.length !== 1) { bad(`the arrow keys on ${a.name} moved ${k.moved.length} parameters`); continue; }
+    if (Math.abs(m.to - (from + dir * 0.05)) > 1e-6) bad(`arrow keys on ${a.name} moved its parameter from ${m.from} to ${m.to}, not by 0.05 a key`);
+    await drv.key(dir > 0 ? "ArrowUp" : "ArrowDown", true);
+    const f = await drv.evaluate(PAGE_KEYS_STATE);
+    if (!f.moved.length || Math.abs(f.moved[0].to - (m.to + dir * 0.002)) > 1e-6) bad(`Shift and an arrow on ${a.name}: ${JSON.stringify(f.moved)}, not ${dir * 0.002} more`);
+    if (f.sy !== a.sy) bad(`the page scrolled from ${a.sy} to ${f.sy}`);
+    if (!f.focused) bad(`${a.name} lost the focus to the keys`);
+    if (!f.visible) bad(`${a.name} does not show its focus (:focus-visible) after the keys`);
+    done.push({ device: dev, control: a.name, from: m.from, to: f.moved[0] && f.moved[0].to, focus_visible: f.visible, stroke: f.stroke });
+    // put it back: a double-click restores the default
+    await drv.evaluate(`document.querySelector("#panel svg [data-wt-keys]").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+  }
+  return { problems, done, note: done.map((d) => `${d.device} ${d.control} ${d.from.toFixed(3)} -> ${(d.to ?? NaN).toFixed(3)}`).join(", ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -1798,6 +1872,15 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "stop", model: "offset-spline-random", route: "faust", device: "Witch", note: r.note || null, ok: !problems.length, problems });
       console.log(`${problems.length ? "FAIL" : "ok  "} Stop silences the meter, the outputs and their LEDs, Play brings them back: ${problems.length ? problems.join("; ") : r.note}`);
+    }
+    // the arrow keys on the drawing's knobs and encoders, after a real click: once per run
+    if (data.models.some((m) => m.model === "ufo")) {
+      let r;
+      try { r = await keysCheck(drv, webPort, devices); } catch (e) { r = { problems: [`keys: ${e.message}`] }; }
+      const problems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "keys", model: "ufo", route: "faust", devices, done: r.done || null, ok: !problems.length, problems });
+      console.log(`${problems.length ? "FAIL" : "ok  "} a click focuses a knob or encoder, the arrow keys turn it (real input): ${problems.length ? problems.join("; ") : r.note}`);
     }
   } catch (e) {
     console.error(`webtest: ${e.message}`);
