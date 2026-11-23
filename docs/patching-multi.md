@@ -237,7 +237,7 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   also excludes `/`. A rack of one device is written in phase 1's form only when it has both modules and the
   default chain (player -> device -> speaker, coloured from 0) and no other audio cable; the chain is then implied,
   and a hash without `rack` is read as that rack (D161). An unreadable `rack` entry keeps its number until it is
-  dropped (D162). A link of four devices in a chain with two CV cables and twenty values is about 550 characters.
+  dropped (D162). A link of four devices in a chain with a CV and a gate cable and twenty values is about 500 characters.
 
 ### JSON export and import
 
