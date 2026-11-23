@@ -27,6 +27,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Safari | 27.2 (macOS 26.7.3) | `tools/webtest --browser safari --model ufo --route faust` | 2026-11-23 | after the five fixes, on the final tree: 5 views and the five once-per-run checks pass. Its first run found that Safari's WebDriver sends Shift and Arrow Up as the key "\u001e" (code ArrowUp): the page now reads the code for such a key (`keyOf`, D130). Not rerun on every model |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 9 and 7 models) | 2026-11-23 | after the worklet's audio cables and modules (task R2, D133-D137), the page on its slotless messages: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -20.1 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust --device Genius` | 2026-11-23 | after task R2: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the view fails at load ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 9, 8 and 8 models) | 2026-11-23 | after the rack page (task R3, D141-D147) and `web/patching.js` factored out of `app.js`: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check (below, Test it) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -20.1 dBFS |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust`, and `--rack` | 2026-11-23 | after task R3: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended: the views and the rack check fail at Play ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -47,6 +49,37 @@ hand instead:
 5. Choose Route Gen and do the same. Then choose bernoulli-gate with the input *Clock 4 Hz on input 1*: it
    plays; press button A: it fires.
 6. Stop the server (Ctrl-C) and note Safari's version and the result in the table above.
+
+## The rack page
+
+`rack.html` (`rack.js`, `rack.css`; linked from the page's intro), docs/patching-multi.md section 1, task R3
+(D141-D147): several devices patched together, on the rack worklet (below, The rack worklet: slots). One row,
+left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; audio
+outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
+panel; audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. A new rack
+is the player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's
+stereo jacks take a cable per channel).
+
+- **Each panel's header strip**: its name ("Lich 2" when the row has two Lichs; a press focuses it), the patch menu
+  and the route switch (a change loads the other build into the same slot and keeps the cables it can), move left
+  and right (among the devices) and remove (x), all buttons or selects in the tab order with labels ("Move Lich 2
+  left"), and the slot's peak meter.
+- **+ Add device** (the row's right end) opens the device menu (Witch, OWL Modular, Lich, Genius, Magus; the player
+  or the speaker when one was removed). The new device goes after the last one and takes the speaker's cables: the
+  previous device's outs now feed its ins and its outs feed the speaker (D142). A fifth device is refused with a
+  message. **Removing** a device removes its cables (the notice names them), unloads its build (the others keep
+  playing) and joins its audio neighbours again, channel by channel (D143). **Reordering** keeps the build, the
+  values and the cables.
+- **Cables** are D118-D121's, per slot: a cable within one panel is drawn as a wire; one between two panels as a
+  plug on each of its jacks (the wires across panels are task R4's, D146). Drag within a panel; Enter (or a tap) on
+  a jack picks it up and Enter on a jack of any panel patches the two. Audio, CV and gates, like to like; the Witch's
+  stereo jacks a cable per channel, the channel kept as the worklet answers it (D145). The cable table lists every
+  cable of the row ("Out L on the Lich to In L on the Genius"), its level (volts, or an audio source's peak in
+  dBFS), colour and a remove button; the status line under the bar (aria-live) says every change.
+- **The focused device** (the one added last, or the one whose name or control was pressed; its header
+  highlighted) shows its legend, description and tables under the cable table (D147); the others stay live.
+- Not yet: cables drawn across panels, zoom and narrow screens (R4), the CPU budget (R5), the link's `rack`
+  form, export and import (R6). The page does not write the address's hash.
 
 ## Benchmarks
 
@@ -381,7 +414,13 @@ a chain in both orders, summing and clamping, the Witch's stereo jacks, a 60 s f
 device) are `scripts/test-rack.mjs` (about 4 s), and the
 link's syntax (round trips for every pair of jacks, today's links, bad links) `scripts/test-hash.mjs`, both in node
 and in `make check`; so are `scripts/rack-cost.mjs --check` (the CPU cost table covers exactly the page's builds,
-no timing) and `scripts/test-rack-cost.mjs` (that check fails on a missing, extra or broken entry). It serves `web/` and runs Chrome's DevTools (or Firefox's
+no timing) and `scripts/test-rack-cost.mjs` (that check fails on a missing, extra or broken entry). Once per run (and alone with `--rack`), the rack page (`rack.html`), by its buttons and real keys, the worklet's order and
+kept cables agreeing with the row at every step: the default cables, every slot's peaks and the meters moving, a
+device added by the button and one by the keyboard taking the speaker's cables, a fifth refused, the focused
+device's legend and tables, a move by Enter and one by a click (slot, values, build and cables kept), a patch change
+keeping the audio cables, an audio cable dragged within a panel and one patched across panels by the keyboard, the
+Witch's right cable staying on R when its left one goes, and a device removed by its button and one by the
+keyboard (their cables named in the notice, the neighbours joined). It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

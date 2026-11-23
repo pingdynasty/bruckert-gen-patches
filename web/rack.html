@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<!-- owl-gen-patches web page (DEL6): the rack page, several devices patched together (docs/patching-multi.md).
+     GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md). -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GEN-patches on OWL | the rack: patch several devices together</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="tables.css">
+  <link rel="stylesheet" href="rack.css">
+</head>
+<body class="rack-page">
+  <header>
+    <div class="header-top">
+      <span class="badge">OWL &bull; OwlProgram web build &bull; 48 kHz, block 128</span>
+      <span class="credit">gen~ originals: Max Bruckert &bull; Faust ports: GRAME</span>
+    </div>
+    <h1>The rack: several OWL devices, patched</h1>
+    <p class="intro">
+      A row of up to four OWL devices between a player (the test signals, a file or the microphone) and a speaker.
+      Each device plays its own patch; patch them with cables (audio, CV and gates), press <b>Play</b> and turn their
+      knobs. One device on its own: <a href="index.html">the device page</a>.
+    </p>
+  </header>
+
+  <div class="bar">
+    <button id="play" type="button">Play</button>
+    <span class="cable-tools">
+      <label>Cables' opacity <input type="range" id="cableOpacity" min="0.15" max="1" step="0.05" value="0.85" title="the cables' opacity (the pointed-at one is always opaque)"></label>
+      <button id="cableHide" type="button" aria-pressed="false" title="hide or show every cable while turning knobs (key H)">Hide cables (H)</button>
+    </span>
+    <span id="status" class="status">press Play to start the audio</span>
+  </div>
+  <p id="rackNote" class="note live rack-note" role="status" aria-live="polite"></p>
+
+  <main class="rack-main">
+    <section class="rack-view" aria-label="The rack">
+      <div id="rack" class="rack-row"></div>
+    </section>
+    <section class="rack-cables" id="cablesBox">
+      <h2>Cables</h2>
+      <table class="mapping cables">
+        <thead><tr><th>From</th><th>To</th><th>Level</th><th>Colour</th><th><span class="sr">Remove</span></th></tr></thead>
+        <tbody id="cables"></tbody>
+      </table>
+      <p id="cablesEmpty" class="note">No cables.</p>
+      <p class="note">Every cable of the row. On a panel: drag from a jack to a lit jack of the same kind (audio, CV,
+        gate; an output to an input) to patch a cable within that device, drag a plug to another jack to move it or onto
+        nothing to remove it. Between two panels, and with the keyboard: Tab to a jack, Enter picks it up, Enter on a
+        jack of any panel patches them, Escape puts it back, Delete removes the jack's cables; on a touch screen tap
+        one jack, then the other. A cable between two panels shows as a plug on each jack (the wires across panels come
+        later). Point at a cable and press Delete to remove it, or C to change its colour; H hides the cables.</p>
+    </section>
+    <section class="info rack-info" id="info">
+      <h2 id="modelName"></h2>
+      <p id="modelDesc" class="desc"></p>
+      <div id="legendBox" class="legend-box"></div>
+      <table class="mapping">
+        <thead><tr><th>Parameter</th><th>OwlProgram id</th><th>Control on this device</th><th>Value</th></tr></thead>
+        <tbody id="mapping"></tbody>
+      </table>
+      <p id="offNote" class="note"></p>
+      <div id="buttonsBox" hidden>
+        <table class="mapping outputs">
+          <thead><tr><th>Button input</th><th>OwlProgram id</th><th>Control on this device</th><th>State</th></tr></thead>
+          <tbody id="buttons"></tbody>
+        </table>
+        <p id="buttonsNote" class="note"></p>
+      </div>
+      <div id="outputsBox" hidden>
+        <table class="mapping outputs">
+          <thead><tr><th>Output</th><th>OwlProgram id</th><th>Jack on this device</th><th>Value</th></tr></thead>
+          <tbody id="outputs"></tbody>
+        </table>
+        <p id="audioNote" class="note"></p>
+      </div>
+      <p id="routeNote" class="note warn" hidden></p>
+      <p id="deviceNote" class="note"></p>
+      <p class="note">The legend and the tables are the focused device's (its header is highlighted): click its name,
+        or any of its controls, to focus another. Every panel stays live. The speaker plays what is patched into it,
+        after a 5 Hz DC blocker, the master volume and a soft clip above -2 dBFS.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div>owl-gen-patches &bull; GPLv3 &bull; the models and the Faust ports MIT (see ATTRIBUTIONS.md)</div>
+    <div>Originals: Max Bruckert, <a href="https://github.com/mxbrckrt/GEN-patches">GEN-patches</a> &bull;
+      Faust ports: <a href="https://github.com/sletz/faust-gen-patches">faust-gen-patches</a> &bull;
+      OWL: <a href="https://github.com/RebelTechnology/OwlProgram">OwlProgram</a>, Rebel Technology</div>
+    <div><a href="https://github.com/pingdynasty/bruckert-gen-patches">Source on GitHub</a> &bull;
+      <a class="quiet" href="index.html">one device</a> &bull; <a class="quiet" href="benchmarks.html">benchmarks</a></div>
+    <div>Written by <a href="https://github.com/pingdynasty/10km">ten thousand monkeys</a></div>
+  </footer>
+  <input type="file" id="file" accept="audio/*" hidden>
+  <script type="module" src="rack.js"></script>
+</body>
+</html>
