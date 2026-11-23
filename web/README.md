@@ -32,6 +32,8 @@ then open http://127.0.0.1:8770/ in a desktop browser and press **Play**.
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --model ufo --route faust`, and `--rack` | 2026-11-23 | after task R3: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended: the views and the rack check fail at Play ("the audio clock does not advance"); the device menu and keys checks pass. Backlog 7c7c1eac stays open |
 | Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (one run) | 2026-11-23 | after cables across panels, zoom and narrow screens (task R4, D151-D154), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack check with its R4 part (drags across panels at Fit 4.33, 100% 3.78 and 200% 7.56 px per mm, hit radius 14.7, 12.9 and 25.7 CSS px; autoscroll; the arrow keys across panels; a reorder; the narrow layout in a 700 px viewport) and the Magus port, link, device menu, Stop and keys checks pass; lowest peak -19.5 dBFS |
 | Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task R4: not run. The Mac's sound output still pulls no audio (a sounddevice stream got 0 frames in a second, "MacBook Pro Speakers"), so Firefox's context stays suspended and the rack check fails at Play ("the audio clock does not advance"). Backlog 7c7c1eac stays open |
+| Chrome | 158.0.8127.37 (macOS) | headless, `tools/webtest` (three `--model` runs of 8, 9 and 8 models) | 2026-11-23 | after the rack page's link (task rack-hash, R6's first half, D159-D163), on the final tree: all 250 views pass, 48 CV and 4 gate cables, 48 views patched on the drawing; the rack, rack CPU and rack link checks (three devices written back the same, phase 1 on load and by hashchange unchanged, an unknown device) and the Magus port, link, device menu, Stop and keys checks pass in every run; lowest peak -19.5 dBFS |
+| Firefox | 156.0.1 (macOS) | headless, `tools/webtest --browser firefox --rack` | 2026-11-23 | after task rack-hash: the rack, rack CPU and rack link checks pass. The Mac's sound output pulls audio again (backlog 7c7c1eac); the 250 views were not rerun in Firefox |
 
 The Safari run in numbers: 250 views (25 models x 2 routes x 5 devices), 250 pass; Chrome and Firefox on the same
 tree: 250 of 250.
@@ -99,7 +101,11 @@ stereo jacks take a cable per channel).
   build the table lacks or the table still loading never block a load (the watchdog still applies). When the
   worklet's watchdog unloads a build (`overload`), its device leaves the row as a removal does (its cables named,
   its neighbours joined), the worklet's reason first in the notice.
-- Not yet: the link's `rack` form, export and import (R6). The page does not write the address's hash.
+- **The link** (task R6, [rack-state.js](rack-state.js), D159-D163; below, How it works): the address's hash keeps
+  the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
+  when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
+  written as the device page's link, and every device-page link opens here as that rack.
+- Not yet: export, import and example patches (R6's second half).
 
 ## Benchmarks
 
@@ -411,11 +417,24 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   jack, control or key it does not know, a cable it cannot make, a value outside 0..1) is left out and named in a
   notice under the bar; the rest loads. **Copy link** in the bar copies the address and says so in the same note
   (an aria-live status). The syntax alone is `hash.js` (`parseHash`, `formatHash`; no DOM, so node tests it,
-  `scripts/test-hash.mjs`); `app.js` checks the names against the data and the devices. Phase 2 (several
-  devices) extends it without breaking these links: `rack=Genius:ufo,Lich:offset-spline-random:gen` in place of
-  `device` and `patch`, each cable end and value prefixed by its device's slot (`cables=1.cv1o-0.cvAi.3`,
-  `vals=0.A:0.42`), still `v=2`-compatible because a one-device link has no slot dots; until then those forms are
-  left out with a notice.
+  `scripts/test-hash.mjs`); `app.js` checks the names against the data and the devices. A `rack` link (below) is
+  read here as far as it goes (none of its devices), with a notice pointing to the rack page.
+- **The rack page's link** (`rack-state.js`, D159-D163). The same `v=2`, with the row in `rack`:
+
+      #v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-1.inL.2,0.outR-1.inR.3,1.outL-s.inL.4,1.outR-s.inR.5,0.cv1o-1.cvAi.6&vals=0.A:0.42,1.A:0.3
+
+  `rack`: the devices left to right, each `device:patch[:route]`, numbered from 0; `cables`: each end `n.jack`, the
+  player's `p.`, the speaker's `s.`, a Witch stereo end with its channel (`0.out/R`), then the colour; every cable
+  is listed, the audio chain too; `vals`: `n.key:value`, phase 1's keys; `modules=player`, `speaker` or `none` only
+  when the row lacks one. A rack of one device with both modules and the default chain (player -> device ->
+  speaker, coloured from 0) is written in phase 1's form, the chain left implied, and a hash without `rack` (phase
+  1's, a v1 link, none) is read as that rack, so device-page links open here and come back unchanged. The page
+  checks a link as it checks an Add: unknown devices, models and routes drop their device (its cables with it, the
+  others renumbered), a device past four (two on a narrow screen) and one the CPU estimate refuses likewise, an
+  unknown jack or control, a cable it cannot make or a value outside 0..1 drop that item; each is named in the
+  notice ("This link: ..."). A hashchange replaces the row. `rack-state.js` (no DOM; `scripts/test-rack-state.mjs`
+  in `make check`) is the state as the JSON file's object (for the export and import to come), its checks and the
+  hash's parse and format; it reuses `hash.js`'s readers for phase 1's form.
 
 ## Test it
 
@@ -491,7 +510,10 @@ viewport, the panels stacked, the wire down the side lane, the Add column saying
 fresh rack: each device's header shows a share and the bar their sum within rounding; with a low test limit (the
 `budget` message, a long grace) an Add and a patch change are refused with the estimate's message, the row and the
 worklet's answers unchanged; with the watchdog's limit low and no grace the newest device is unloaded and removed
-from the row, the worklet's reason first in the notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
+from the row, the worklet's reason first in the notice. Then the rack page's link (D163), on fresh pages: a
+three-device link loads its row, cables and values, the worklet agreeing at Play, and is written back the same; a
+turned knob reaches the hash; a phase-1 link opened by hashchange and one opened on load are a rack of one with the
+chain and are written back unchanged; a link with an unknown device loads the others with a notice. It serves `web/` and runs Chrome's DevTools (or Firefox's
 WebDriver BiDi) on 127.0.0.1 only and stops both at the end. Results in `build/webtest/results.json`
 (`build/webtest-firefox/` for Firefox), with the browser's version; about ten seconds per model and route. Not
 part of `make check` (it needs a browser).

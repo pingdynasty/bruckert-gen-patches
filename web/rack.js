@@ -7,12 +7,13 @@ import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
 import { cpu, fetchCosts, setBudget, refusal, cpuBadge, showCpu } from "./rack-cpu.js";
+import { MAX_DEVICES, parseRack, validate, formatRack } from "./rack-state.js";
+import { formatValue } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
 // the device menu's order (issue bde5fcd9), as on the one-device page; a new rack's device is the first
 const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
 // at most four devices in the row (ESC10, question 5)
-const MAX_DEVICES = 4;
 // the gap between two panels, mm; the largest scale (CSS px per mm, about the one-device page's panel)
 const GAP = 4, MAX_MM = 5.6, MIN_MM = 1.6;
 // zoom (docs/patching-multi.md, Scrolling and zoom): 100% is CSS millimetres (96 px per 25.4 mm), 200% twice that
@@ -209,6 +210,7 @@ function cablesChanged(text) {
   drawCableTable();
   sendCables();
   for (const s of devicesIn()) updateModArcs(s);
+  hash();
   if (text) announce(text);
 }
 
@@ -767,6 +769,7 @@ function setParam(s, p, v) {
   s.values[p.pid] = v;
   post({ type: "param", slot: s.slot, pid: p.pid, value: v });
   updateSlot(s);
+  hash(false);
 }
 
 function press(s, ids, down) {
@@ -865,7 +868,7 @@ function attachPots(s) {
       g.dataset.gain = v.toFixed(4);
       title.textContent = `${what}: ${Math.round(v * 100)} % of its CV reaches its knob's parameter. Drag, scroll or arrow keys; double-click: fully open.`;
     };
-    const set = (v) => { const x = clamp(v); if (x === get()) return; s.gains = { ...s.gains, [c.jack]: x }; show(); sendCables(); };
+    const set = (v) => { const x = clamp(v); if (x === get()) return; s.gains = { ...s.gains, [c.jack]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
     g.addEventListener("pointerdown", (e) => { on = true; y0 = e.clientY; v0 = get(); try { g.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } e.preventDefault(); focusOn(g); });
     g.addEventListener("pointermove", (e) => { if (on) set(v0 + (y0 - e.clientY) / (e.shiftKey ? 600 : 150)); });
@@ -1502,6 +1505,140 @@ function status(text, bad = false) {
   $("status").classList.toggle("bad", bad);
 }
 
+// ---------------------------------------------------------------- the link (the URL hash's rack form, web/rack-state.js)
+//
+// D159-D163: the row (its devices, their patches and routes, the modules), the cables and the controls' positions
+// that differ from their defaults; a rack of one device with the default chain in phase 1's form, so that a
+// one-device link reads on both pages. Written back with replaceState (no history entry) on every change of the
+// row, a cable or a value, at most every LINK_MS (Safari refuses more than 100 replaceState calls in 30 s, as
+// app.js); read on load and on hashchange.
+
+const LINK_MS = 350;
+const link = { timer: 0, last: 0, text: null };
+
+/** The row as rack-state.js's state: the devices (number = place among the devices), the modules, the cables. */
+function rowState() {
+  const devs = devicesIn(), num = new Map(devs.map((s, n) => [s.slot, n]));
+  const devices = devs.map((s) => {
+    const vals = {};
+    for (const p of byId(s.model.parameters, (q) => q.id)) {
+      const v = s.values[p.pid];
+      if (v !== undefined && formatValue(v) !== formatValue(defaultOf(p))) vals[p.id] = v;
+    }
+    for (const c of DEVICES[s.device].controls) {
+      if (c.kind !== "pot" || !c.jack) continue;
+      const g = s.gains[c.jack];
+      if (g !== undefined && formatValue(g) !== "1") vals[c.jack] = g;
+    }
+    return s.route !== modelOf(s.model.model).route ? { device: s.device, patch: s.model.model, route: s.route, vals } : { device: s.device, patch: s.model.model, vals };
+  });
+  const end = (e) => {
+    const s = slotOf(e.build), dev = s.kind === "device" ? num.get(s.slot) : s.kind;
+    return stereo(roleOf(e)) ? { dev, jack: e.jack, ch: e.ch } : { dev, jack: e.jack };
+  };
+  return { devices, player: rack.row.some((s) => s.kind === "player"), speaker: rack.row.some((s) => s.kind === "speaker"),
+    cables: rack.cables.filter((k) => slotOf(k.from.build) && slotOf(k.to.build)).map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })) };
+}
+
+/** Write the row into the hash: now, or within LINK_MS (a knob being turned writes a few times a second). */
+function hash(now = true) {
+  if (!rack.linked) return;
+  if (link.timer) { if (!now) return; clearTimeout(link.timer); link.timer = 0; }
+  const wait = now ? 0 : Math.max(0, link.last + LINK_MS - Date.now());
+  if (!wait) { writeHash(); return; }
+  link.timer = setTimeout(() => { link.timer = 0; writeHash(); }, wait);
+}
+
+function writeHash() {
+  link.last = Date.now();
+  link.text = formatRack(rowState(), DEVICES);
+  if (location.hash.slice(1) !== link.text) history.replaceState(null, "", "#" + link.text);
+}
+
+/**
+ * Build the row from a link (D161): parsed and checked by rack-state.js (what the page cannot use is left out with
+ * a note), each device through the CPU estimate as an Add is (D156: a device it refuses is left out with its
+ * cables and the message), then the cables through the page's own rules (D145). Replaces the row: the old slots
+ * are unloaded; while playing, the new ones are loaded. Returns the notes.
+ */
+function readLink(text) {
+  const p = parseRack(text, { colors: PALETTE.length });
+  const narrow = window.matchMedia(NARROW).matches;
+  const first = DEVICE_ORDER.find((d) => rack.data.devices.includes(d)) || rack.data.devices[0];
+  const v = validate(p.state, DEVICES, rack.data.models, { max: narrow ? NARROW_MAX : MAX_DEVICES, colors: PALETTE.length,
+    fallback: { device: first, patch: rack.data.models[0].model }, offered: rack.data.devices });
+  const notes = [...p.notes, ...v.notes];
+  if (narrow && notes.some((n) => /at most \d+ devices/.test(n))) notes.push(`a narrow screen holds ${NARROW_MAX} devices (the panels stack under 860 px)`);
+  for (const s of rack.row) {
+    s.removed = true;
+    if (s.legend) s.legend.remove();
+    post({ type: "unload", id: ++rack.msgId, slot: s.slot });
+  }
+  rack.row = [];
+  rack.cables = [];
+  const st = v.state, slots = [];
+  if (st.player) rack.row.push(newModule("player"));
+  for (const d of st.devices) {
+    const m = modelOf(d.patch), route = d.route || m.route;
+    const no = refusal(rack.row, null, { model: m.model, route });
+    if (no) { notes.push(`${no}: the ${DEVICES[d.device].title} playing ${m.model} is left out with its cables`); slots.push(null); continue; }
+    const s = newDevice(d.device, m.model, route);
+    for (const [k, x] of Object.entries(d.vals || {})) {
+      const q = s.model.parameters.find((y) => y.id === k);
+      if (q) s.values[q.pid] = x; else s.gains[k] = x;
+    }
+    rack.row.push(s);
+    slots.push(s);
+  }
+  if (st.speaker) rack.row.push(newModule("speaker"));
+  const slotFor = (dev) => (typeof dev === "number" ? slots[dev] : rack.row.find((s) => s.kind === dev)) || null;
+  let next = 0;
+  for (const k of st.cables) {
+    const a = slotFor(k.from.dev), b = slotFor(k.to.dev);
+    if (!a || !b) continue;
+    const from = { build: a.slot, jack: k.from.jack, ...(k.from.ch !== undefined ? { ch: k.from.ch } : {}) };
+    const to = { build: b.slot, jack: k.to.jack, ...(k.to.ch !== undefined ? { ch: k.to.ch } : {}) };
+    const c = cableBetween(from, to);
+    if (c.why) { notes.push(`cable ${cableText({ from, to })}: ${c.why}: left out`); continue; }
+    rack.cables.push({ from: c.from, to: c.to, color: k.color, uid: ++rack.uid });
+    next = k.color + 1;
+  }
+  rack.nextColor = next;
+  const d0 = devicesIn()[0];
+  rack.focus = d0 ? d0.slot : null;
+  rack.linked = true;
+  rowChanged();
+  if (rack.node) for (const s of rack.row) load(s);
+  return notes;
+}
+
+/** Read a link and say what was left out (the notice, #rackNote). */
+function openLink(text) {
+  const notes = readLink(text);
+  announce(notes.length ? `This link: ${notes.join("; ")}.` : "");
+}
+
+/** The link changed in the address bar (or by a script): build its row. */
+function hashChanged() {
+  if (location.hash.slice(1) === link.text) return;
+  if (link.timer) { clearTimeout(link.timer); link.timer = 0; }
+  openLink(location.hash);
+}
+
+/** The copy link button: the row's link to the clipboard, said in the notice. */
+async function copyLink() {
+  hash(true);
+  const n = devicesIn().length, c = rack.cables.length;
+  const what = `${n} device${n === 1 ? "" : "s"}, ${c} cable${c === 1 ? "" : "s"}`;
+  try {
+    if (!navigator.clipboard) throw new Error("no clipboard here");
+    await navigator.clipboard.writeText(location.href);
+    announce(`Link copied: ${what}.`);
+  } catch (err) {
+    announce(`Could not copy the link (${err.message || err}): copy it from the address bar (${what}).`);
+  }
+}
+
 // ---------------------------------------------------------------- start
 
 async function main() {
@@ -1509,21 +1646,14 @@ async function main() {
     status("This page must be served over http (the AudioWorklet and the patches are fetched): run `python3 -m http.server --bind 127.0.0.1 8770` in web/ and open http://127.0.0.1:8770/rack.html.", true);
   }
   rack.data = await (await fetch("data/models.json")).json();
-  // the CPU cost table, once, for the estimate before a load (D156); the page does not wait for it
+  // the CPU cost table, once, for the estimate before a load (D156); a link's devices go through it (D161), so the
+  // page waits for it (a small local file; nothing known never blocks)
   rack.cpu = cpu;
-  fetchCosts().then(() => { if (cpu.problem) status(cpu.problem, true); });
-  // a new rack (D141): the player, one device (the one-device page's first, the Witch, on the first model) and the
-  // speaker, patched player -> device -> speaker
-  const player = newModule("player");
-  const first = DEVICE_ORDER.find((d) => rack.data.devices.includes(d)) || rack.data.devices[0];
-  const dev = newDevice(first, rack.data.models[0].model);
-  const speaker = newModule("speaker");
-  rack.row = [player, dev, speaker];
-  rack.focus = dev.slot;
-  for (const [a, b] of [[player, dev], [dev, speaker]]) {
-    const outs = audioEnds(a, "out"), ins = audioEnds(b, "in");
-    outs.forEach((o, i) => { if (ins[i]) addCable({ from: o, to: ins[i] }, false); });
-  }
+  await fetchCosts();
+  if (cpu.problem) status(cpu.problem, true);
+  // the row: the link's (D161), else a new rack (D141), which is the link of no hash: the player, one device (the
+  // one-device page's first, the Witch, on the first model) and the speaker, patched player -> device -> speaker
+  openLink(location.hash);
   $("play").onclick = () => (rack.playing ? stop() : start());
   $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);
   $("cableHide").onclick = () => setCableView(cab.opacity, !cab.hidden);
@@ -1544,11 +1674,13 @@ async function main() {
   });
   $("zoom").value = rack.zoom;
   $("zoom").onchange = () => setZoom($("zoom").value);
-  rowChanged();
+  $("copyLink").onclick = () => copyLink();
+  window.addEventListener("hashchange", hashChanged);
   // for tests and the console
   rack.api = { addDevice, addModule, setZoom, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
     setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,
-    setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); } };
+    setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); },
+    openLink, rowState, setParam: (slot, pid, v) => { const s = slotOf(slot); setParam(s, s.model.parameters.find((p) => p.pid === pid), v); } };
   window.owlRack = rack;
 }
 

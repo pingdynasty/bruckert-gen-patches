@@ -2201,6 +2201,74 @@ async function rackCpuCheck(drv, webPort) {
   return { problems, note: notes.join("; ") };
 }
 
+// Task R6 (the hash's rack form, web/rack-state.js, D159-D163), on fresh rack pages: a link of three devices loads
+// (its row, cables and values; the worklet agreeing once playing) and the page writes the same hash back; a turned
+// knob reaches the hash within LINK_MS; a phase-1 link opened by hashchange, and one opened on load, is a rack of one
+// (the player, the device, the speaker in a chain, plus its cables) and is written back unchanged; a link with an
+// unknown device loads the others, renumbered, with a notice. A query string makes each navigation a new load.
+const RACK_LINK3 = "v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder,Witch:ufo:gen"
+  + "&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-1.inL.2,0.outR-1.inR.3,1.outL-2.in/L.4,1.outR-2.in/R.5,2.out/L-s.inL.6,2.out/R-s.inR.0,"
+  + "0.cv1o-1.cvAi.1,0.go-1.g1i.2&vals=0.A:0.42,0.cvAi:0.5,1.A:0.3";
+const RACK_PHASE1 = "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.4,go-g1i.5&vals=A:0.25,cvBi:0.5";
+const RACK_UNKNOWN = "v=2&rack=Lich:offset-spline-random,Nonesuch:ufo,Genius:ufo&cables=0.cv1o-2.cvAi.1,1.cv1o-2.cvBi.2&vals=1.A:0.5,2.A:0.3";
+const RACK_UNKNOWN_BACK = "v=2&rack=Lich:offset-spline-random,Genius:ufo&cables=0.cv1o-1.cvAi.1&vals=1.A:0.3";
+
+async function rackHashCheck(drv, webPort) {
+  const problems = [], notes = [], base = `http://${HOST}:${webPort}/rack.html`;
+  const take = (r) => { problems.push(...(r.problems || [])); return r; };
+  const ready = `while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack hash: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }`;
+  const open = async (q, link) => { await drv.navigate(`${base}?${q}#${link}`); return drv.evaluate(`(async () => { const t0 = Date.now(); ${ready} return { problems: [] }; })()`); };
+  const val = (devExpr, id) => `((s) => { const p = s.model.parameters.find((q) => q.id === ${JSON.stringify(id)}); return s.values[p.pid]; })(${devExpr})`;
+  // three devices
+  take(await open("h=1", RACK_LINK3));
+  const r3 = take(await rackEv(drv, `const want = ${JSON.stringify(RACK_LINK3)};
+    if (kinds().join() !== "player,Lich,Genius,Witch,speaker") bad("hash: the three-device link's row is " + kinds());
+    if (R.cables.length !== 10) bad("hash: the three-device link has " + R.cables.length + " cables, not 10");
+    if (location.hash.slice(1) !== want) bad("hash: the three-device link is written back as " + location.hash.slice(1));
+    if (note()) bad("hash: the three-device link's notice says '" + note() + "'");
+    const L = dev("Lich"), G = dev("Genius"), W = dev("Witch");
+    if (Math.abs(${val('L', 'A')} - 0.42) > 1e-9 || Math.abs(${val('G', 'A')} - 0.3) > 1e-9 || L.gains.cvAi !== 0.5) bad("hash: the values are not the link's");
+    if (W.route !== "gen" || L.route !== R.data.models.find((m) => m.model === "offset-spline-random").route) bad("hash: the routes are " + L.route + ", " + W.route);
+    if (!document.getElementById("copyLink")) bad("hash: no Copy link button");
+    out.note = "three devices: " + R.cables.length + " cables and 3 values, written back the same; a knob in the link";
+    fresh(); document.getElementById("play").click();
+    await until(() => R.ctx, 5000, () => "no AudioContext");
+    await agree("hash: three devices", out.problems);
+    if (location.hash.slice(1) !== want) bad("hash: after Play the link is " + location.hash.slice(1));
+    // a turned knob: the hash within LINK_MS (350 ms)
+    R.api.setParam(G.slot, G.model.parameters.find((q) => q.id === "A").pid, 0.7);
+    await sleep(600);
+    if (!location.hash.includes("1.A:0.7")) bad("hash: a turned knob did not reach the link: " + location.hash.slice(1));
+    // a phase-1 link by hashchange: a rack of one, the row rebuilt, the link unchanged
+    const p1 = ${JSON.stringify(RACK_PHASE1)};
+    fresh(); location.hash = p1;
+    await until(() => kinds().join() === "player,Lich,speaker", 5000, () => "the row is " + kinds());
+    await agree("hash: hashchange", out.problems);
+    const chain = "Lich.cv1o>Lich.cvAi, Lich.go>Lich.g1i, Lich.outL>speaker.inL, Lich.outR>speaker.inR, player.outL>Lich.inL, player.outR>Lich.inR";
+    if (pairs(R.cables) !== chain) bad("hash: the phase-1 link by hashchange has the cables " + pairs(R.cables));
+    if (location.hash.slice(1) !== p1) bad("hash: the phase-1 link by hashchange is written back as " + location.hash.slice(1));
+    document.getElementById("play").click();
+    out.note += "; phase 1 by hashchange unchanged";`));
+  if (r3.note) notes.push(r3.note);
+  // a phase-1 link on load
+  take(await open("h=2", RACK_PHASE1));
+  take(await rackEv(drv, `const want = ${JSON.stringify(RACK_PHASE1)};
+    if (kinds().join() !== "player,Lich,speaker") bad("hash: the phase-1 link's row is " + kinds());
+    if (location.hash.slice(1) !== want) bad("hash: the phase-1 link is written back as " + location.hash.slice(1));
+    if (note()) bad("hash: the phase-1 link's notice says '" + note() + "'");
+    const L = dev("Lich");
+    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.5) bad("hash: the phase-1 link's values are not its own");`));
+  notes.push("phase 1 on load unchanged");
+  // an unknown device
+  take(await open("h=3", RACK_UNKNOWN));
+  const ru = take(await rackEv(drv, `if (kinds().join() !== "player,Lich,Genius,speaker") bad("hash: the link with an unknown device has the row " + kinds());
+    if (!/^This link: no device "Nonesuch"/.test(note())) bad("hash: the unknown device's notice says '" + note() + "'");
+    if (location.hash.slice(1) !== ${JSON.stringify(RACK_UNKNOWN_BACK)}) bad("hash: the link with an unknown device is written back as " + location.hash.slice(1));
+    out.note = note();`));
+  if (ru.note) notes.push(ru.note);
+  return { problems, note: notes.join("; ") };
+}
+
 // ---------------------------------------------------------------- main
 
 async function main() {
@@ -2262,6 +2330,12 @@ async function main() {
       drv.errors.length = 0;
       checks.push({ check: "rack-cpu", note: r.note || null, ok: !cpuProblems.length, problems: cpuProblems });
       console.log(`${cpuProblems.length ? "FAIL" : "ok  "} the rack page's CPU budget (shares, refused add and patch change, overload): ${cpuProblems.length ? cpuProblems.join("; ") : r.note}`);
+      drv.errors.length = 0;
+      try { r = await rackHashCheck(drv, webPort); } catch (e) { r = { problems: [`rack hash: ${e.message}`] }; }
+      const hashProblems = [...r.problems, ...drv.errors];
+      drv.errors.length = 0;
+      checks.push({ check: "rack-hash", note: r.note || null, ok: !hashProblems.length, problems: hashProblems });
+      console.log(`${hashProblems.length ? "FAIL" : "ok  "} the rack page's link (three devices, phase 1 on load and by hashchange, an unknown device): ${hashProblems.length ? hashProblems.join("; ") : r.note}`);
     }
     for (const m of a.rack ? [] : models) {
       for (const route of routes) {
