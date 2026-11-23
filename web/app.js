@@ -3,8 +3,10 @@
 //
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
-import { DEVICES, renderDevice, format, positionOf, focusOn, keyOf } from "./devices.js";
+import { DEVICES, renderDevice, format, focusOn, keyOf } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
+import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles as rolesOf, buildSpec, cablePath, plug,
+  arcPath, DOES, BITS, jackName, holdButton as holdCell, valueControl as valueCell } from "./patching.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
@@ -23,13 +25,6 @@ const state = {
 
 function modelOf(id) { return state.data.models.find((m) => m.model === id) || state.data.models[0]; }
 
-// The model as one route plays it: each parameter with that route's own range and default (`routes` in the
-// data). The Gen route maps its 0..1 parameter over the gen~ export's range and starts at the export's value,
-// which can differ from the Faust port's.
-function routeView(model, route) {
-  return { ...model, parameters: model.parameters.map((p) => ({ ...p, ...((p.routes || {})[route] || {}) })) };
-}
-
 // Show `id` played by `route`, with that route's defaults.
 function choose(id, route) {
   const m = modelOf(id);
@@ -37,15 +32,6 @@ function choose(id, route) {
   state.model = routeView(m, state.route);
   state.values = defaults(state.model);
 }
-
-function defaults(model) {
-  const v = {};
-  for (const p of model.parameters) v[p.pid] = defaultOf(p);
-  return v;
-}
-
-const clamp = (v) => Math.min(1, Math.max(0, v));
-const defaultOf = (p) => clamp(positionOf(p, p.init));
 
 // ---------------------------------------------------------------- the menus
 
@@ -305,11 +291,6 @@ function drawButtons() {
   updateButtons();
 }
 
-// what a press of each kind of button does (data: `buttons[].kind`, docs/decisions.md D88)
-const DOES = { trigger: "fires the patch", reset: "restarts the LFO's phase", stop: "ends the burst" };
-// the OwlProgram button numbers: PUSHBUTTON 1, GREEN_BUTTON 2, RED_BUTTON 3, BUTTON_A..H 4..11
-const BITS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
-
 // a press on the page, from the drawing or the buttons table: the build gets it, and the drawing and the table
 // show it at once, also before the audio runs (the build's own button state follows with the meter)
 function press(ids, down) {
@@ -320,66 +301,11 @@ function press(ids, down) {
   updateButtons();
 }
 
-// a button's State cell: a button held while pressed, by the pointer or Space / Enter, that presses the model's
-// button in the patch whether or not this device has it (issue 2470592c). The first button presses PUSHBUTTON
-// with BUTTON_A, as the first button of every device does (web/devices.js), the others their own.
-function holdButton(td, b) {
-  const ids = b.button === 4 ? [1, 4] : [b.button];
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "hold";
-  btn.setAttribute("aria-pressed", "false");
-  btn.setAttribute("aria-label", `${b.name}: hold to press`);
-  btn.title = `Hold to press ${b.name} (${idName(b.id)}): it ${DOES[b.kind] || "acts"}. Pointer, Space or Enter.`;
-  let held = false;
-  const down = (e) => { e.preventDefault(); btn.focus(); if (held) return; held = true; press(ids, true); };
-  const up = () => { if (!held) return; held = false; press(ids, false); };
-  btn.addEventListener("pointerdown", (e) => { try { btn.setPointerCapture(e.pointerId); } catch (err) { /* synthetic */ } down(e); });
-  btn.addEventListener("pointerup", up);
-  btn.addEventListener("pointercancel", up);
-  btn.addEventListener("lostpointercapture", up);
-  btn.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") down(e); });
-  btn.addEventListener("keyup", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); up(); } });
-  btn.addEventListener("blur", up);
-  btn.addEventListener("click", (e) => e.preventDefault());
-  td.textContent = "";
-  td.appendChild(btn);
-}
+// a button's State cell (patching.js): a held button pressing the model's button in the patch
+function holdButton(td, b) { holdCell(td, b, press); }
 
-// a Value cell: an up-down control as the panel's knobs are (issue 2470592c), for every parameter, mapped or
-// not: drag up and down, the mouse wheel or the arrow keys (shift: fine) move its position 0..1, which the
-// parameter's range and taper map (valueOf); double-click restores the default. The drawing follows (update).
-function valueControl(td, p) {
-  td.classList.add("ctl");
-  td.tabIndex = 0;
-  td.setAttribute("role", "slider");
-  td.setAttribute("aria-label", `${p.name} (${paramName(p.id)})`);
-  td.setAttribute("aria-valuemin", "0");
-  td.setAttribute("aria-valuemax", "1");
-  td.title = `${p.name}: drag up and down, scroll or the arrow keys (shift: fine); double-click: default ${format(p, defaultOf(p))}`;
-  const get = () => state.values[p.pid] ?? 0;
-  const set = (v) => { const c = clamp(v); if (c !== get()) setParam(p, c); };
-  let startY = 0, startV = 0, dragging = false;
-  td.addEventListener("pointerdown", (e) => {
-    dragging = true; startY = e.clientY; startV = get();
-    try { td.setPointerCapture(e.pointerId); } catch (err) { /* a synthetic event has no pointer to capture */ }
-    td.classList.add("drag"); td.focus(); e.preventDefault();
-  });
-  td.addEventListener("pointermove", (e) => { if (dragging) set(startV + (startY - e.clientY) / (e.shiftKey ? 600 : 150)); });
-  const end = () => { dragging = false; td.classList.remove("drag"); };
-  td.addEventListener("pointerup", end);
-  td.addEventListener("pointercancel", end);
-  td.addEventListener("wheel", (e) => { e.preventDefault(); set(get() - Math.sign(e.deltaY) * (e.shiftKey ? 0.002 : 0.01)); }, { passive: false });
-  td.addEventListener("keydown", (e) => {
-    const step = e.shiftKey ? 0.002 : 0.01;
-    const to = { ArrowUp: get() + step, ArrowRight: get() + step, ArrowDown: get() - step, ArrowLeft: get() - step,
-      PageUp: get() + 0.1, PageDown: get() - 0.1, Home: 0, End: 1 }[keyOf(e)];
-    if (to === undefined) return;
-    e.preventDefault();
-    set(to);
-  });
-  td.addEventListener("dblclick", (e) => { e.preventDefault(); set(defaultOf(p)); });
-}
+// a Value cell (patching.js): an up-down control as the panel's knobs are, for every parameter, mapped or not
+function valueControl(td, p) { valueCell(td, p, () => state.values[p.pid] ?? 0, setParam); }
 
 function updateButtons() {
   const bs = state.model.buttons || [];
@@ -464,15 +390,8 @@ function post(m) { if (state.node) state.node.port.postMessage(m); }
 // build, this device playing this model): the device's jacks and volts (web/devices.js), the model's mapping on
 // it, its parameters and its outputs' jacks
 function sendCables() {
-  const d = DEVICES[state.device], m = state.model;
-  if (!d || !m) return;
-  const keys = ["id", "signal", "dir", "via", "presses", "atten", "outs"];
-  const jacks = d.controls.filter((c) => c.id && c.signal)
-    .map((c) => Object.fromEntries(keys.filter((k) => c[k] !== undefined).map((k) => [k, c[k]])));
-  const build = { device: state.device, volts: d.volts, jacks, map: m.devices[state.device],
-    params: m.parameters.map((p) => ({ name: p.name, pid: p.pid })),
-    outputs: (m.outputs || []).map((o) => ({ pid: o.pid, button: o.button, at: o.devices[state.device] })) };
-  post({ type: "cables", builds: [build], cables: state.cables, gains: state.gains });
+  if (!DEVICES[state.device] || !state.model) return;
+  post({ type: "cables", builds: [buildSpec(state.device, state.model)], cables: state.cables, gains: state.gains });
 }
 
 // for tests and the console: replace the cables (a cable without a colour gets the next one), e.g.
@@ -490,10 +409,6 @@ state.setCables = (cables, gains = state.gains) => {
 // an input of the same signal (CV or gate, D106), whichever end it starts at; an output feeds any number of inputs
 // and an input sums its cables (D105). Every change sends the whole list to the worklet (the `cables` message).
 
-// the cables' colours, chosen in turn (D118): the Okabe-Ito palette without its black, readable for colour-blind
-// users, each wire with a dark edge so that the light ones read on the light panels too
-const PALETTE = [["#E69F00", "orange"], ["#56B4E9", "sky blue"], ["#009E73", "green"], ["#F0E442", "yellow"],
-  ["#0072B2", "blue"], ["#D55E00", "vermilion"], ["#CC79A7", "pink"]];
 // the signals phase 1 patches (D106: like to like; audio is phase 3, MIDI not planned)
 const PATCHABLE = ["cv", "gate"];
 const cab = {
@@ -501,35 +416,8 @@ const cab = {
   drag: null, pick: null, // a cable being dragged ({index, fixed, origin, at, target, moved}); a jack picked up (Enter)
   hoverCable: -1, hoverJack: null, opacity: 0.85, hidden: false, nextColor: 0,
 };
-const SVGNS = "http://www.w3.org/2000/svg";
-function svgEl(name, attrs, parent) {
-  const e = document.createElementNS(SVGNS, name);
-  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
-  if (parent) parent.appendChild(e);
-  return e;
-}
-
-/** A jack's name in the table and the announcements: "CV out 1", "CV A in", "Port 6" (devices.js `short`). */
-function jackName(c) {
-  if (c.short) return c.short;
-  if (c.kind === "port") return `Port ${c.port}`;
-  return (c.name || c.label || c.id).replace(/ \(.*\)$/, "");
-}
-
-/**
- * The jacks of this device for this model, by id: their signal, and their direction (a Magus port's from the
- * model's outputs, as the worklet resolves it, D114).
- */
-function jackRoles() {
-  const d = DEVICES[state.device], m = state.model, roles = {};
-  const routed = new Set((m.outputs || []).map((o) => o.devices[state.device]));
-  for (const c of d.controls) {
-    if (!c.id || !c.signal) continue;
-    const dir = c.dir === "io" && c.signal === "cv" ? ((c.outs || []).some((n) => routed.has(n)) ? "out" : "in") : c.dir;
-    roles[c.id] = { c, id: c.id, signal: c.signal, dir, name: jackName(c), g: null };
-  }
-  return roles;
-}
+/** The jacks of this device for this model, by id (patching.js; a Magus port's direction from the model's outputs). */
+function jackRoles() { return rolesOf(state.device, state.model); }
 
 const patchable = (r) => !!r && PATCHABLE.includes(r.signal) && (r.dir === "in" || r.dir === "out");
 
@@ -656,14 +544,6 @@ function attachPots(svg, d) {
     g.addEventListener("dblclick", (e) => { e.preventDefault(); set(1); });
     show();
   });
-}
-
-/** An arc over a control's 270 degrees, from its minimum to the position v (0..1). */
-function arcPath(x, y, R, v) {
-  const a0 = -135 * Math.PI / 180, a1 = a0 + v * 270 * Math.PI / 180;
-  const pt = (an) => [x + R * Math.sin(an), y - R * Math.cos(an)];
-  const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
-  return `M${x0.toFixed(3)},${y0.toFixed(3)} A${R},${R} 0 ${v > 2 / 3 ? 1 : 0} 1 ${x1.toFixed(3)},${y1.toFixed(3)}`;
 }
 
 /**
@@ -893,15 +773,6 @@ function cablesChanged(text) {
   if (text) announce(text);
 }
 
-/** A cable's curve from (x0, y0) to (x1, y1): a cubic Bezier sagging with its length, kept above the panel's
- * bottom edge `h` (D118). */
-function cablePath(x0, y0, x1, y1, h) {
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  const sag = Math.max(0, Math.min(3 + 0.35 * len, (h - 1.5 - Math.max(y0, y1)) / 0.75));
-  const f = (v) => v.toFixed(2);
-  return `M${f(x0)},${f(y0)} C${f(x0)},${f(y0 + sag)} ${f(x1)},${f(y1 + sag)} ${f(x1)},${f(y1)}`;
-}
-
 /** The cable layer: every cable (the one being dragged follows the pointer), a plug on each patched jack (a ring
  * for CV, a dot for a gate), on top of the panel. */
 function renderCables() {
@@ -951,17 +822,6 @@ function renderCables() {
     const kind = r.signal === "cv" ? "CV" : r.signal === "gate" ? "gate" : r.signal === "midi" ? "MIDI" : "audio";
     r.g.setAttribute("aria-label", `${r.name}, ${kind} ${r.dir === "io" ? "in/out" : r.dir}` + (at.length
       ? `, patched: ${at.map((i) => cableText(state.cables[i]).replace(/ on the .*$/, "")).join(", ")}` : patchable(r) ? "" : ", not patchable"));
-  }
-}
-
-/** A plug on a jack: a ring for CV, a dot for a gate (the kind not by colour alone). */
-function plug(g, x, y, signal, col) {
-  if (signal === "gate") {
-    svgEl("circle", { cx: x, cy: y, r: 1.9, class: "plug-edge" }, g);
-    svgEl("circle", { cx: x, cy: y, r: 1.5, class: "plug-dot", fill: col }, g);
-  } else {
-    svgEl("circle", { cx: x, cy: y, r: 2.35, class: "plug-edge ring" }, g);
-    svgEl("circle", { cx: x, cy: y, r: 2.35, class: "plug-ring", stroke: col }, g);
   }
 }
 
