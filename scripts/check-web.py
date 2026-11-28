@@ -29,7 +29,7 @@ import importlib.util, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
-FILES = ["index.html", "patch.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js",
+FILES = ["index.html", "patch.html", "owl-midi.js", "style.css", "tables.css", "app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js",
          "owl-worklet.js", "data/models.json"]
 
 spec = importlib.util.spec_from_file_location("web_data", os.path.join(ROOT, "scripts", "web-data.py"))
@@ -100,7 +100,7 @@ def main():
         if ref not in read("devices.js"):
             errs.append(f"web/devices.js does not use {ref}")
     for f in ("app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js", "owl-worklet.js", "style.css",
-              "tables.css", "index.html", "patch.html"):
+              "tables.css", "index.html", "patch.html", "owl-midi.js"):
         if "GPLv3" not in read(f)[:400]:
             errs.append(f"web/{f}: no license line in its header")
     errs += check_generated(read)
