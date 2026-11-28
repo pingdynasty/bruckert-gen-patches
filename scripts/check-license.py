@@ -70,6 +70,7 @@ RULES = [
     ("ATTRIBUTIONS.md", "GPLv3", "this list"),
     ("Makefile", "GPLv3", "the project's Makefile"),
     (".gitignore", "GPLv3", "the project's ignore list"),
+    (".github/workflows/*", "GPLv3", "the GitHub workflow that runs the tests (`make check`)"),
 ]
 
 MIT_SOURCE = re.compile(r'declare license "MIT"|MIT License')
