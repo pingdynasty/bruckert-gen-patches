@@ -14,7 +14,7 @@ For each model this repository has:
 - native and on-device measurements ([results/](results/));
 - a web page that plays it on a drawing of each device ([web/](web/)).
 
-Built by a [10km](https://github.com/pingdynasty/10km) agent loop; work in progress where the tables below say
+Built by a [10km](https://tenkm.org/) agent loop; work in progress where the tables below say
 so.
 
 ## Models

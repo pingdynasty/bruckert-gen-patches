@@ -15,10 +15,9 @@ and the OwlProgram pull request is merged (below). The checklist stays for the n
    says every committed file is under a license rule, with its notice: [ATTRIBUTIONS.md](../ATTRIBUTIONS.md).
 2. Check the external links the repository makes, which nothing here can verify:
    - README.md's introduction links the agent loop that built the repository,
-     `https://github.com/pingdynasty/10km`: keep it if that repository is public, or drop the link and keep the
-     sentence.
+     `https://tenkm.org/`.
    - `web/patch.html`'s, `web/rack.html`'s and `web/benchmarks.html`'s footers link this repository as
-     `https://github.com/pingdynasty/bruckert-gen-patches` and the loop as `https://github.com/pingdynasty/10km`.
+     `https://github.com/pingdynasty/bruckert-gen-patches` and the loop as `https://tenkm.org/`.
    - `web/patch.html`'s footer links the models as `https://github.com/mxbrckrt/GEN-patches`; faust-gen-patches
      links them only relatively (`../GEN-patches`). Check the address, or link
      [faust-gen-patches](https://github.com/sletz/faust-gen-patches) instead.
