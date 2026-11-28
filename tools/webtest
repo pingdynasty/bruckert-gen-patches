@@ -1867,6 +1867,14 @@ const PAGE_RACK_START = `(async () => {
   while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack: the page did not start: " + document.getElementById("status").textContent] }; await new Promise((r) => setTimeout(r, 50)); }
   ${PAGE_RACK_LIB}
   const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
+  // no link: the default example (D173), shown in the Examples menu; then the new rack of no hash (D141)
+  const ex = document.getElementById("examples"), first = (R.examples || []).findIndex((e) => e.file === "spline-lfo-ladder.json");
+  if (first >= 0) {
+    if (kinds().join() !== "player,Lich,Genius,speaker") bad("no link: the page opens " + kinds() + ", not the spline LFO example");
+    if (ex.value !== String(first)) bad("no link: the Examples menu shows '" + ex.value + "', not the default example");
+  }
+  R.api.openLink("");
+  if (ex.value !== "") bad("a new rack: the Examples menu still shows '" + ex.value + "'");
   if (kinds().join() !== "player,Witch,speaker") bad("a new rack is " + kinds() + ", not the player, the Witch and the speaker");
   const def = "Witch.out/0>speaker.inL, Witch.out/1>speaker.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
   if (pairs(R.cables) !== def) bad("a new rack's cables are " + pairs(R.cables) + ", not " + def);
@@ -2289,6 +2297,16 @@ async function rackHashCheck(drv, webPort) {
       await until(() => R.playing && shows() === "Stop/Stop", 5000, () => "player symbol: after a click it shows " + shows());
       sym.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
       await until(() => !R.playing && shows() === "Play/Play", 5000, () => "player symbol: after Enter it shows " + shows());
+    }
+    // the speaker's symbol mutes and unmutes the master (D173), the volume kept
+    const mute = document.querySelector('svg[data-module="speaker"] .mod-mute'), mval = () => document.getElementById("masterVal").textContent;
+    if (!mute) bad("speaker symbol: none");
+    else {
+      const vol = R.gain;
+      mute.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      if (!R.muted || mute.getAttribute("aria-pressed") !== "true" || mval() !== "muted") bad("speaker symbol: a click did not mute (" + R.muted + ", " + mval() + ")");
+      mute.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      if (R.muted || mute.getAttribute("aria-pressed") !== "false" || R.gain !== vol || mval() !== vol.toFixed(1) + " dB") bad("speaker symbol: Enter did not unmute (" + R.muted + ", " + mval() + ")");
     }`));
   notes.push("phase 1 on load unchanged; the player symbol plays and stops");
   // an unknown device
@@ -2387,9 +2405,11 @@ async function rackFileCheck(drv, webPort) {
       if (!R.importing) { bad("file: example " + e.file + " was not opened"); continue; }
       const r = await R.importing;
       if (r.error || r.notes.length) bad("file: example " + e.file + ": " + (r.error || r.notes.join("; ")));
-      if (!R.row.some((s) => s.kind === "device")) bad("file: example " + e.file + " has no device");
+      if (e.file === "blank.json") {
+        if (kinds().join() !== "player,speaker" || pairs(R.cables) !== "player.outL>speaker.inL, player.outR>speaker.inR") bad("file: the blank example is " + kinds() + ", " + pairs(R.cables));
+      } else if (!R.row.some((s) => s.kind === "device")) bad("file: example " + e.file + " has no device");
       if (/Opened|Could not/.test(note())) bad("file: example " + e.file + "'s notice says '" + note() + "'");
-      if (sel.value !== "") bad("file: the Examples menu keeps " + sel.value);
+      if (sel.value !== String(i)) bad("file: the Examples menu shows '" + sel.value + "' after opening " + e.file);
       done.push(e.file);
     }
     out.note = list.length ? "examples " + done.join(", ") + " with no notice" : "no examples listed: the menu is hidden";

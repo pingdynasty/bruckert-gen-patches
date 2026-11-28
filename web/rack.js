@@ -48,7 +48,7 @@ const rack = {
   cables: [], uid: 0, nextColor: 0,
   // the worklet's answers (for the page and the tests): the last `order`, the last `cables`, the last meter
   order: null, cablesAnswer: null, meter: null, msgId: 0,
-  ctx: null, node: null, playing: false, source: "bass", gain: -6,
+  ctx: null, node: null, playing: false, source: "bass", gain: -6, muted: false,
   inputNode: null, mic: null, fileEl: null, fileNode: null,
   // the row's drawing: its SVG (the panels as nested SVGs at their x, y in row mm, the cable layer last), the scale
   // (CSS px per mm), the zoom ("fit", "1", "2"), the narrow layout, the row's size and its lowest panel bottom (mm)
@@ -536,8 +536,8 @@ function header(s) {
     inp.setAttribute("aria-label", "Master volume");
     inp.title = "the master volume (double-click: -6 dB)";
     val.id = "masterVal";
-    const show = () => { val.textContent = `${(+inp.value).toFixed(1)} dB`; };
-    inp.oninput = () => { rack.gain = +inp.value; show(); post({ type: "gain", db: rack.gain }); };
+    const show = () => { val.textContent = rack.muted ? "muted" : `${(+inp.value).toFixed(1)} dB`; };
+    inp.oninput = () => { rack.gain = +inp.value; show(); postGain(); };
     inp.ondblclick = () => { inp.value = -6; inp.oninput(); };
     show();
     lab.append("Volume ", inp, val);
@@ -622,7 +622,17 @@ function drawModule(s, host) {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.dispatchEvent(new Event("click")); } });
     s.playSym = g;
     showPlaySym(s);
-  } else for (const r of [2, 4.5, 7]) svgEl("circle", { cx: 15, cy: 34, r, class: "mod-sym" }, svg);
+  } else {
+    // the speaker's symbol mutes and unmutes the master (D173): crossed out while muted
+    const g = svgEl("g", { class: "mod-mute", role: "button", tabindex: 0 }, svg);
+    svgEl("rect", { x: 7, y: 26, width: 16, height: 16, class: "mod-hit" }, g);
+    for (const r of [2, 4.5, 7]) svgEl("circle", { cx: 15, cy: 34, r, class: "mod-sym" }, g);
+    svgEl("path", { d: "M9,40 L21,28", class: "mod-x" }, g);
+    g.addEventListener("click", () => setMuted(!rack.muted));
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMuted(!rack.muted); } });
+    s.muteSym = g;
+    showMuted(s);
+  }
   // the meters, -60..0 dBFS, bottom up
   s.bars = [6, 17].map((x) => {
     svgEl("rect", { x: x + 1, y: 50, width: 5, height: 40, class: "mod-meter-bg" }, svg);
@@ -1445,7 +1455,7 @@ async function start() {
       rack.node.port.onmessage = (e) => message(e.data);
       rack.fileEl = rack.fileEl || new Audio();
       rack.fileEl.loop = true;
-      post({ type: "gain", db: rack.gain });
+      postGain();
       // the modules first (at once), then the builds, in the row's order
       for (const s of rack.row) if (s.kind !== "device") load(s);
       post({ type: "order", id: ++rack.msgId, slots: rack.row.map((s) => s.slot) });
@@ -1469,6 +1479,25 @@ function showPlaying() {
   $("play").textContent = on ? "Stop" : "Play";
   $("play").classList.toggle("on", on);
   for (const s of rack.row) if (s.playSym) showPlaySym(s);
+}
+
+/** The master volume to the worklet: none while muted. */
+function postGain() { post({ type: "gain", db: rack.muted ? -Infinity : rack.gain }); }
+
+/** Mute or unmute the master (the speaker's symbol, D173); the volume is kept. */
+function setMuted(on) {
+  rack.muted = !!on;
+  postGain();
+  for (const s of rack.row) if (s.muteSym) showMuted(s);
+  const val = $("masterVal"), inp = $("master");
+  if (val && inp) val.textContent = rack.muted ? "muted" : `${(+inp.value).toFixed(1)} dB`;
+}
+
+/** The speaker's symbol: its circles, crossed out while muted. */
+function showMuted(s) {
+  s.muteSym.setAttribute("aria-label", rack.muted ? "Unmute" : "Mute");
+  s.muteSym.setAttribute("aria-pressed", String(rack.muted));
+  s.muteSym.classList.toggle("on", rack.muted);
 }
 
 /** The player's symbol: a triangle (Play) when stopped, a square (Stop) when playing. */
@@ -1642,6 +1671,8 @@ function buildRow(st, notes) {
   const d0 = devicesIn()[0];
   rack.focus = d0 ? d0.slot : null;
   rack.linked = true;
+  // the Examples menu shows the example this row was opened from, else "Choose..." (D173)
+  if ($("examples")) $("examples").value = rack.opening ?? "";
   rowChanged();
   if (rack.node) for (const s of rack.row) load(s);
   return notes;
@@ -1732,6 +1763,8 @@ async function importFile(f) {
 
 /** The examples' list (examples/index.json, [{file, title, description}]); the menu stays hidden without one. */
 const EXAMPLE_FILE = /^[A-Za-z0-9_-]+\.json$/;
+// the example a rack page opens with no link (D173)
+const DEFAULT_EXAMPLE = "spline-lfo-ladder.json";
 async function fetchExamples() {
   let list = [];
   try {
@@ -1761,7 +1794,10 @@ async function openExample(i) {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     text = await r.text();
   } catch (err) { announce(`Could not fetch ${what} (${err.message || err}). The row is kept.`); return { error: String(err), notes: [] }; }
-  return importText(text, what, `${e.title}${e.description ? `: ${e.description}` : ""}${/[.!?]$/.test(e.description || e.title) ? "" : "."}`);
+  rack.opening = String(i);
+  try {
+    return importText(text, what, `${e.title}${e.description ? `: ${e.description}` : ""}${/[.!?]$/.test(e.description || e.title) ? "" : "."}`);
+  } finally { rack.opening = null; }
 }
 
 // ---------------------------------------------------------------- start
@@ -1776,9 +1812,17 @@ async function main() {
   rack.cpu = cpu;
   await fetchCosts();
   if (cpu.problem) status(cpu.problem, true);
-  // the row: the link's (D161), else a new rack (D141), which is the link of no hash: the player, one device (the
-  // patch page's first, the Witch, on the first model) and the speaker, patched player -> device -> speaker
-  openLink(location.hash);
+  // the row: the link's (D161); with no link, the default example (D173); else (no examples, or it fails) a new
+  // rack (D141), which is the link of no hash: the player, one device (the patch page's first, the Witch, on the
+  // first model) and the speaker, patched player -> device -> speaker
+  rack.examplesReady = fetchExamples();
+  let opened = null;
+  if (!location.hash.slice(1)) {
+    await rack.examplesReady;
+    const i = rack.examples.findIndex((e) => e.file === DEFAULT_EXAMPLE);
+    if (i >= 0) opened = await openExample(i);
+  }
+  if (!opened || opened.error) openLink(location.hash);
   $("play").onclick = () => (rack.playing ? stop() : start());
   $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);
   $("cableHide").onclick = () => setCableView(cab.opacity, !cab.hidden);
@@ -1817,10 +1861,9 @@ async function main() {
   });
   $("examples").onchange = () => {
     const i = $("examples").value;
-    $("examples").value = "";
     if (i !== "") rack.importing = openExample(+i);
   };
-  rack.examplesReady = fetchExamples();
+
   // for tests and the console
   rack.api = { addDevice, addModule, setZoom, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
     setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,

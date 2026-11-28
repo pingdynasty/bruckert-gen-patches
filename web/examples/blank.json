@@ -1,0 +1,5 @@
+{"format": "owl-gen-patches-rack", "version": 1,
+ "devices": [],
+ "player": true, "speaker": true,
+ "cables": [{"from": {"dev": "player", "jack": "outL"}, "to": {"dev": "speaker", "jack": "inL"}, "color": 0},
+            {"from": {"dev": "player", "jack": "outR"}, "to": {"dev": "speaker", "jack": "inR"}, "color": 1}]}

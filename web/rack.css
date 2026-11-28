@@ -49,10 +49,15 @@
 .mod-label { font: 2.6px var(--font); fill: #cbd5e1; }
 .mod-sym { fill: none; stroke: #94a3b8; stroke-width: .6; }
 /* the player's symbol is its Play/Stop button */
-.mod-play { cursor: pointer; outline: none; }
+.mod-play, .mod-mute { cursor: pointer; outline: none; }
 .mod-hit { fill: transparent; stroke: none; }
-.mod-play:hover .mod-sym, .mod-play:focus-visible .mod-sym { stroke: var(--accent); stroke-width: .8; }
+.mod-play:hover .mod-sym, .mod-play:focus-visible .mod-sym,
+.mod-mute:hover .mod-sym, .mod-mute:focus-visible .mod-sym { stroke: var(--accent); stroke-width: .8; }
 .mod-play.on .mod-sym { fill: var(--accent); stroke: var(--accent); }
+/* the speaker's symbol is its mute button: crossed out while muted */
+.mod-x { fill: none; stroke: #ef4444; stroke-width: 1; stroke-linecap: round; display: none; }
+.mod-mute.on .mod-x { display: inline; }
+.mod-mute.on .mod-sym { stroke: #64748b; }
 .mod-meter-bg { fill: #10141a; stroke: #3a414d; stroke-width: .3; }
 .mod-meter { fill: #22c55e; }
 svg.module .jack-nut { fill: #b9bec6; }

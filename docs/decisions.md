@@ -1940,3 +1940,17 @@ Play/Stop button, in step with the bar's Play button: a triangle (Play) when sto
 playing; a click, Enter or Space toggles it (`showPlaying` in web/rack.js). The one-device page (`index.html`) is
 called the patch page in the pages, the docs and the code comments; older decisions keep the name they were
 written with.
+
+## D173. The speaker's symbol mutes; the rack opens the spline LFO example; the Examples menu shows the example; a Blank example (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- The speaker's symbol is a mute button (click, Enter or Space): the master gain to nothing while muted, the volume
+  kept and given back on unmute; the symbol crossed out and the volume reading "muted". Not part of the link.
+- With no link, the rack page opens the *Spline LFO into a ladder filter* example (`DEFAULT_EXAMPLE` in
+  web/rack.js) instead of D141's new rack; without the examples list, or if the example cannot be opened, D141's
+  rack as before. D141's rack stays the link of no hash (a hash cleared by hand, `openLink("")`).
+- That example's resonance (zdf-diode-ladder on the Genius, B) is 0.6: position 0.5 of 0..1.2 (it was 0.833, 1.0).
+- The Examples menu shows the example the row was opened from (it went back to "Choose..."); a link, an import
+  or a new rack shows "Choose...". Choosing the shown example again does not reopen it (use Blank, or another).
+- `blank.json`, *Blank*, first in the menu: the player patched straight into the speaker, no devices, to clear the
+  rack. scripts/test-examples.mjs allows no device for it alone; its render checks the speaker is heard.

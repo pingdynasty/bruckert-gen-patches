@@ -1,4 +1,6 @@
 [
+  {"file": "blank.json", "title": "Blank",
+   "description": "An empty rack: the player patched straight into the speaker, no devices. Add devices with + Add device."},
   {"file": "spline-lfo-ladder.json", "title": "Spline LFO into a ladder filter",
    "description": "offset-spline-random on the Lich sweeps the cutoff of zdf-diode-ladder on the Genius (CV out 1 into CV B in) as the bass plays through it."},
   {"file": "random-gates.json", "title": "Random gates",

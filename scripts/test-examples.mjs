@@ -80,7 +80,9 @@ for (const e of index) {
   const want = { devices: file.devices.map((d) => (d.route ? { device: d.device, patch: d.patch, route: d.route, vals: d.vals || {} } : { device: d.device, patch: d.patch, vals: d.vals || {} })),
     player: file.player !== false, speaker: file.speaker !== false, cables: file.cables };
   expect(json(v.state) === json(want), `${what}: validate changed it to ${json(v.state)}`);
-  expect(v.state.devices.length >= 1 && v.state.devices.length <= MAX_DEVICES, `${what}: ${v.state.devices.length} devices`);
+  // blank.json alone has no device (D173: the empty rack, the player straight into the speaker)
+  const fewest = e.file === "blank.json" ? 0 : 1;
+  expect(v.state.devices.length >= fewest && v.state.devices.length <= MAX_DEVICES, `${what}: ${v.state.devices.length} devices`);
   expect(v.state.speaker && v.state.cables.some((k) => k.to.dev === "speaker"), `${what}: no audio cable into the speaker (it would open silent, D160)`);
   // the CPU budget: each device as the page adds it (young, at its estimate), then the rack's estimate
   const running = [];

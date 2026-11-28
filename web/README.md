@@ -71,9 +71,11 @@ hand instead:
 left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; its Play
 symbol plays and stops the rack, as the Play button does, and shows a square while playing, D172; audio
 outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
-panel; audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. A new rack
-is the player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's
-stereo jacks take a cable per channel).
+panel; its symbol mutes and unmutes the master, crossed out and the volume reading "muted" while muted, D173;
+audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. With no link the
+page opens the *Spline LFO into a ladder filter* example (D173). A new rack (the link of no hash, D141) is the
+player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's stereo
+jacks take a cable per channel).
 
 - **Each panel's header strip**: its name ("Lich 2" when the row has two Lichs; a press focuses it), the patch menu
   and the route switch (a change loads the other build into the same slot and keeps the cables it can), move left
@@ -122,11 +124,13 @@ stereo jacks take a cable per channel).
   left out and named in the notice ("Opened the file x.json: ..."); a file over 64 KiB, not JSON, of another format
   or a later version is refused with the row kept ("Could not open ...: ... The row is kept."). The **Examples**
   menu lists `examples/index.json`'s patches (each one's description as its tooltip and, once opened, as the
-  notice); it is hidden while there are none.
+  notice) and shows the one the row was opened from ("Choose..." after a link, an import or a new rack; D173); it
+  is hidden while there are none.
 - **Examples** (task R6, [examples/](examples/), D169-D171): rack files in the export format, listed in
   `examples/index.json` ({file, title, description}) for the Examples menu, each with its audio chain and values
   set so it is heard at once; `scripts/test-examples.mjs` (make check) checks and renders them in node:
-  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`): offset-spline-random on the Lich sweeps
+  - *Blank* (`blank.json`, D173): the player patched straight into the speaker, no devices; it clears the rack.
+  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`, the page's default, resonance 0.6): offset-spline-random on the Lich sweeps
     zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
   - *Random gates* (`random-gates.json`): offset-spline-random's gate out on the Lich clocks bernoulli-gate on the
     Genius (trigger in A, external mode); each step clicks left or right at the toss of a coin.
