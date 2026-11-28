@@ -856,22 +856,15 @@ function knob(ctx, c, p) {
 }
 
 /**
- * An encoder's body (issue 382ec991): an endless knurled knob in the panel's flat style, as on the Genius and
- * Magus photos: a knurled skirt (fine teeth all round, no scale and no end stops), a smooth top, and the dot that
- * turns with it; returns the dot.
+ * An encoder's body (D176, the operator's answer to ESC11, issue 382ec991): the encoders are Davies 1900H knobs,
+ * drawn in the knobs' own stylised look (knobShape: the skirt and the cap, in the device's knob colours) with a dot
+ * in place of the knob's line, and no scale, track or value arc: an encoder is endless. Returns the dot, which
+ * turns with the encoder (how far it has turned, not the value).
  */
 function encoderShape(g, c) {
-  // flat-topped teeth (a quarter of the pitch up, a fifth down), about 1.1 mm apart, shallow
-  const n = Math.max(24, Math.round(2 * Math.PI * c.r / 1.1)), depth = Math.min(0.4, c.r * 0.06), pts = [];
-  for (let i = 0; i < n; i++) {
-    for (const [f, up] of [[0, false], [0.2, true], [0.6, true], [0.8, false]]) {
-      const a = ((i + f) / n) * 2 * Math.PI, r = up ? c.r : c.r - depth;
-      pts.push(`${(c.x + r * Math.sin(a)).toFixed(3)},${(c.y - r * Math.cos(a)).toFixed(3)}`);
-    }
-  }
-  el("polygon", { points: pts.join(" "), class: "enc-body" }, g);
-  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.78, class: "enc-cap" }, g);
-  return el("circle", { cx: c.x, cy: c.y - c.r * 0.52, r: Math.max(0.6, c.r * 0.1), class: "enc-dot" }, g);
+  el("circle", { cx: c.x, cy: c.y, r: c.r, class: "knob-body enc-body" }, g);
+  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.72, class: "knob-cap enc-cap" }, g);
+  return el("circle", { cx: c.x, cy: c.y - c.r * 0.5, r: Math.max(0.55, c.r * 0.11), class: "enc-dot" }, g);
 }
 
 function encoder(ctx, c, e) {

@@ -69,7 +69,8 @@ hand instead:
 `rack.html` (`rack.js`, `rack.css`; linked from the page's intro), docs/patching-multi.md section 1, task R3
 (D141-D147): several devices patched together, on the rack worklet (below, The rack worklet: slots). One row,
 left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; its Play
-symbol plays and stops the rack, as the Play button does, and shows a square while playing, D172; audio
+symbol plays and stops the player's own output, a square while it is heard, the rest of the rack playing on, and
+on a stopped rack starts the rack, D175; audio
 outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
 panel; its symbol mutes and unmutes the master, crossed out and the volume reading "muted" while muted, D173;
 audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. With no link the
@@ -218,8 +219,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
   time and a short click (a push: no drag, released within 300 ms, `SHORT_CLICK_MS`) chooses the next one
   they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. They
-  are drawn as the devices' endless knurled knobs (D132, issue 382ec991): a knurled skirt with no scale, a smooth
-  top and a dot that turns with them (how far, not the value). A press on a knob, encoder or button focuses it, so
+  are Davies 1900H knobs, drawn in the knobs' own look with a dot in place of the line and no scale, track or
+  value arc, since they are endless (D176, issue 382ec991); the dot turns with them (how far, not the value). A press on a knob, encoder or button focuses it, so
   the arrow keys then turn it (D130, issue 53c0e3b1; Tab reaches them too, and the accent stroke shows the focus).
   The Magus OLED's standard page shows, as the firmware's does (OpenWare `Source/MagusParameterController.hpp`,
   `drawParameter`), the patch and the last edited parameter: its name, its value and a bar across the screen
@@ -538,8 +539,8 @@ device open it; issue bde5fcd9); Stop (offset-spline-random on the Witch: the me
 outputs table lit while playing go to zero, off and dark on Stop and stay so, and Play brings the meter back; issue
 5e61da43); the keys (ufo on every device: a real click, held past a push, on the first knob or encoder focuses it
 without scrolling, five real arrow keys move its parameter by 0.05 and Shift and an arrow by 0.002, the page does
-not scroll and the control matches `:focus-visible`; on the Genius and Magus every encoder is drawn knurled, with
-no tick ring, and the turned one's dot has turned; issues 53c0e3b1, 382ec991). On every Magus view the OLED's
+not scroll and the control matches `:focus-visible`; on the Genius and Magus every encoder is drawn as a knob with a
+dot, no line, scale or arc, and the turned one's dot has turned (D176); issues 53c0e3b1, 382ec991). On every Magus view the OLED's
 standard page shows the last edited parameter (the table's), unnumbered, with its value and a bar as long as its
 position, the list stays while encoder R steps within `OLED_LIST_MS` and goes after it (back to L's parameter), and
 another control moving brings the standard page back at once (issue e783071a). The rack's scaling table, for every pair of jacks, and its slots (several builds with

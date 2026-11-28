@@ -145,6 +145,7 @@ async function instantiate(code, sr) {
 //   load {id, slot, module}         a module, "player" or "speaker", into the slot (at once, no fade); answers ready
 //   unload {id, slot}               drop the slot and its cables; answers cables (them dropped, "no such build")
 //   param {slot, pid, value}        a control's value; button {slot, ids, value}: a press on the page
+//   play {slot, on}                 a player's own output on or off (silent while off; the rack runs on, D175)
 //   order {id, slots}               the processing order; answers order (the order kept)
 //   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
 //   budget {id, limit, grace, hold}  the CPU watchdog's limit (a share of the quantum), grace and hold (seconds)
@@ -367,6 +368,11 @@ class OwlProcessor extends AudioWorkletProcessor {
       if (!b || b.kind !== "build") return undefined;
       b.control[m.pid] = m.value;
       b.p.Module._WEB_setParameter(m.pid, m.pid in b.cv ? clamp01(m.value + b.cv[m.pid]) : m.value);
+    } else if (m.type === "play") {
+      // a player's output on or off (D175): off, its outs are silent and the rest of the rack plays on
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "player") return undefined;
+      b.off = !m.on;
     } else if (m.type === "button") {
       // a press on the page; a button a gate cable holds stays pressed when the page lets go (ORed, as a gate in
       // with its button on the device)
@@ -569,7 +575,7 @@ class OwlProcessor extends AudioWorkletProcessor {
       const feeds = plan.feeds.get(s);
       let o;
       if (b.kind === "player") {
-        b.out[0].set(sl); b.out[1].set(sr);
+        if (b.off) { b.out[0].fill(0); b.out[1].fill(0); } else { b.out[0].set(sl); b.out[1].set(sr); }
         o = b.out;
       } else if (b.kind === "speaker") {
         for (let c = 0; c < 2; c++) this.gather(b.buf[c], feeds ? feeds[c] : [], false);

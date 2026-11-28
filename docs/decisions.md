@@ -1395,7 +1395,7 @@ parameters as the firmware's selection list (backlog dea4433a), until 1.5 s afte
 
 ## D132. The encoders are drawn as endless knurled knobs (2026-11-23)
 
-Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
+Superseded by D176 (the operator's answer to ESC11). Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
 screenshots in the task's report). The Genius and Magus encoders (and the Lich's PATCH encoder) were a dark or white
 disc with 18 radial ticks, which read as a scale with end stops. They are now drawn as the devices' knurled knobs
 (rebeltech.org photos), flat as the page's knobs: a knurled skirt (flat-topped teeth about 1.1 mm apart, all round,
@@ -1935,7 +1935,8 @@ page itself is unchanged by this task.
 
 ## D172. The player's symbol plays and stops the rack; index.html is the patch page (2026-11-28)
 
-Operator, 2026-11-28 (operator session operator-martin-jrty5awr). On the rack page the player's Play symbol is a
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). The first part is replaced by D175 (the
+symbol plays and stops the player alone). On the rack page the player's Play symbol is a
 Play/Stop button, in step with the bar's Play button: a triangle (Play) when stopped, a filled square (Stop) when
 playing; a click, Enter or Space toggles it (`showPlaying` in web/rack.js). The one-device page (`index.html`) is
 called the patch page in the pages, the docs and the code comments; older decisions keep the name they were
@@ -1954,3 +1955,31 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
   or a new rack shows "Choose...". Choosing the shown example again does not reopen it (use Blank, or another).
 - `blank.json`, *Blank*, first in the menu: the player patched straight into the speaker, no devices, to clear the
   rack. scripts/test-examples.mjs allows no device for it alone; its render checks the speaker is heard.
+
+## D174. The parameter tables keep their column widths; a click on a rack panel focuses no panel (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). The tables (`table.mapping`: parameters, buttons,
+outputs, cables, on both pages) have fixed layout: the id column 9 em and the value column 10.5 em (the cables'
+level 9 em, colour 7.5 em, remove 6 em), the rest shared; values in tabular figures; so a turning value never
+moves the columns (it did: the cutoff's "524 Hz" to "20000 Hz" moved them by up to 20 px). `tools/webtest` sets
+every parameter of each view to its minimum and maximum and checks the column widths stay and the value is not
+cut off. On the rack page the panels' `focusin` listener moves from each panel's SVG to the document: Chrome made
+an SVG with a focus listener focusable, so a click on a panel (the player, the speaker, a device) drew Chrome's
+blue-and-white focus ring round it, as issue 657db4c3 did for the jacks. The rack webtest clicks each panel with
+real mouse input and checks no panel takes the focus.
+
+## D175. The player's symbol plays and stops the player's own output (2026-11-28)
+
+Operator, 2026-11-28; replaces D172's first part. The player's symbol plays and stops the player alone: stopped,
+its outs are silent (the worklet's `play {slot, on}` message) and the rest of the rack plays on (a build's tail,
+an oscillator patch). It shows a square (Stop the player) while the player is heard, a triangle (Play the player)
+when it is stopped or the rack is; Play on a stopped rack also starts the rack. The bar's Play button still starts
+and stops the whole rack. Not part of the link.
+
+## D176. The encoders are drawn as the knobs, with a dot (2026-11-28)
+
+Operator, 2026-11-28, the answer to ESC11 (388e2f2e): the encoders are Davies 1900H knobs; D132's knurled look did
+not look good. They are drawn in the knobs' stylised look (the skirt and the cap in the device's knob colours,
+`.knob-body` and `.knob-cap`) with a dot in the pointer's colour in place of the knob's line, and no turnable-range
+indication (no scale, track or value arc), since an encoder is endless. The dot turns with the encoder as before
+(how far it turned, not the value). Same size, position, halo, focus stroke and behaviour.

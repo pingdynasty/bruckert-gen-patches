@@ -451,10 +451,11 @@ function drawRow() {
     svg.appendChild(s.svg);
     ph.remove();
     attachJacks(s);
-    for (const el of [c, s.svg]) {
-      el.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
-      el.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
-    }
+    // focusin on the header only: Chrome makes an SVG element with a focus listener focusable, so a click on a
+    // panel focused it and drew its focus ring round the panel (issue 657db4c3); the panels' focus is the
+    // document's focusin below
+    c.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
+    for (const el of [c, s.svg]) el.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
   }
   rack.layer = svgEl("g", { class: `cable-layer${cab.hidden ? " hidden" : ""}`, "aria-hidden": "true" }, svg);
   host.appendChild(addColumn());
@@ -614,11 +615,12 @@ function drawModule(s, host) {
   const t = svgEl("text", { x: M.w / 2, y: 14, "text-anchor": "middle", class: "mod-title" }, svg);
   t.textContent = M.title.toUpperCase();
   if (s.kind === "player") {
-    // the symbol is a Play/Stop button, as the page's Play button: a triangle when stopped, a square when playing
+    // the symbol plays and stops the player's own output (D175): a square while it plays, a triangle when it is
+    // stopped or the rack is; the rest of the rack plays on. Play on a stopped rack starts the rack too.
     const g = svgEl("g", { class: "mod-play", role: "button", tabindex: 0 }, svg);
     svgEl("rect", { x: 7, y: 26, width: 16, height: 16, class: "mod-hit" }, g);
     svgEl("path", { d: "", class: "mod-sym" }, g);
-    g.addEventListener("click", () => (rack.playing ? stop() : start()));
+    g.addEventListener("click", () => playPlayer(s, !(rack.playing && !s.off)));
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.dispatchEvent(new Event("click")); } });
     s.playSym = g;
     showPlaySym(s);
@@ -1332,6 +1334,13 @@ function updateCableLevels() {
   }
 }
 
+// a control of a panel focused (the keyboard): its device is focused, as a click on it does
+document.addEventListener("focusin", (e) => {
+  const p = e.target && e.target.closest && e.target.closest("svg.rack-panel");
+  const s = p && slotOf(+p.dataset.slot);
+  if (s && s.kind === "device" && rack.focus !== s.slot) setFocus(s);
+});
+
 // the keys over the whole page: Escape puts a picked-up jack back; Delete or Backspace removes the pointed-at cable
 // (or the pointed-at jack's cables); C changes the pointed-at cable's colour; H hides or shows the cables
 document.addEventListener("keydown", (e) => {
@@ -1370,6 +1379,7 @@ async function load(s) {
   s.loaded = null;
   if (s.kind !== "device") {
     post({ type: "load", id, slot: s.slot, module: s.kind });
+    if (s.kind === "player") post({ type: "play", slot: s.slot, on: !s.off });
     post({ type: "order", id: ++rack.msgId, slots: rack.row.map((x) => x.slot) });
     return;
   }
@@ -1473,7 +1483,7 @@ async function start() {
   }
 }
 
-/** The Play button and the player's symbol show whether the audio runs: Play and a triangle, or Stop and a square. */
+/** The Play button shows whether the rack runs (Play or Stop); the player's symbol whether the player is heard. */
 function showPlaying() {
   const on = !!rack.playing;
   $("play").textContent = on ? "Stop" : "Play";
@@ -1500,10 +1510,17 @@ function showMuted(s) {
   s.muteSym.classList.toggle("on", rack.muted);
 }
 
-/** The player's symbol: a triangle (Play) when stopped, a square (Stop) when playing. */
+/** The player's own output on or off (D175); turned on while the rack is stopped, the rack starts. */
+function playPlayer(s, on) {
+  s.off = !on;
+  post({ type: "play", slot: s.slot, on });
+  if (on && !rack.playing) start(); else showPlaySym(s);
+}
+
+/** The player's symbol: a square (Stop) while the player is heard, else a triangle (Play). */
 function showPlaySym(s) {
-  const on = !!rack.playing;
-  s.playSym.setAttribute("aria-label", on ? "Stop" : "Play");
+  const on = !!rack.playing && !s.off;
+  s.playSym.setAttribute("aria-label", on ? "Stop the player" : "Play the player");
   s.playSym.classList.toggle("on", on);
   s.playSym.querySelector(".mod-sym").setAttribute("d", on ? "M10,29 L20,29 L20,39 L10,39 Z" : "M11,28 L21,34 L11,40 Z");
 }
