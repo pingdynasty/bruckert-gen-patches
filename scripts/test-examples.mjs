@@ -86,12 +86,13 @@ for (const e of index) {
   let file;
   try { file = JSON.parse(fs.readFileSync(path.join(DIR, e.file), "utf8")); } catch (err) { fails.push(`${what}: ${err.message}`); continue; }
   expect(file && file.format === FORMAT && file.version === VERSION, `${what}: format ${json(file && file.format)} version ${json(file && file.version)}`);
-  expect(Object.keys(file).every((k) => ["format", "version", "devices", "player", "speaker", "cables"].includes(k)), `${what}: fields ${Object.keys(file)}`);
+  expect(Object.keys(file).every((k) => ["format", "version", "devices", "player", "speaker", "lfo", "playerDb", "cables"].includes(k)), `${what}: fields ${Object.keys(file)}`);
   const v = validate(file, DEVICES, models, { colors: COLORS });
   expect(v.notes.length === 0, `${what}: notes ${json(v.notes)}`);
   // nothing dropped or changed: the clean state is the file's (a value as written, a stereo end's channel named)
   const want = { devices: file.devices.map((d) => (d.route ? { device: d.device, patch: d.patch, route: d.route, vals: d.vals || {} } : { device: d.device, patch: d.patch, vals: d.vals || {} })),
-    player: file.player !== false, speaker: file.speaker !== false, cables: file.cables };
+    player: file.player !== false, speaker: file.speaker !== false, cables: file.cables,
+    ...(file.lfo ? { lfo: file.lfo } : {}), ...(file.playerDb ? { playerDb: file.playerDb } : {}) };
   expect(json(v.state) === json(want), `${what}: validate changed it to ${json(v.state)}`);
   // blank.json alone has no device (D173: the empty rack, the player straight into the speaker)
   const fewest = e.file === "blank.json" ? 0 : 1;
@@ -146,6 +147,7 @@ if (render) {
     // the row as the page builds it (web/rack.js readLink): the player, the devices, the speaker, a slot each
     const row = [];
     if (st.player) row.push({ kind: "player" });
+    if (st.lfo) row.push({ kind: "lfo" });
     st.devices.forEach((d, n) => row.push({ kind: "device", n, d }));
     if (st.speaker) row.push({ kind: "speaker" });
     row.forEach((s, i) => { s.slot = i; });
@@ -153,7 +155,12 @@ if (render) {
     const builds = {}, gains = {};
     let ok = true;
     for (const s of row) {
-      if (s.kind !== "device") { P.message({ type: "load", id: s.slot + 1, slot: s.slot, module: s.kind }); continue; }
+      if (s.kind !== "device") {
+        P.message({ type: "load", id: s.slot + 1, slot: s.slot, module: s.kind });
+        if (s.kind === "lfo") P.message({ type: "lfo", slot: s.slot, hz: st.lfo.hz, shape: st.lfo.shape });
+        if (s.kind === "player" && st.playerDb) P.message({ type: "level", slot: s.slot, db: st.playerDb });
+        continue;
+      }
       const m = routeView(modelOf(s.d.patch), routeOf(s.d));
       s.model = m;
       const values = defaults(m);

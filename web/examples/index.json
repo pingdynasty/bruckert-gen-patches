@@ -1,8 +1,8 @@
 [
   {"file": "blank.json", "title": "Blank", "description": "An empty rack: the player patched straight into the speaker, no devices. Add devices with + Add device."},
   {"file": "spline-lfo-ladder.json", "title": "Spline LFO into a ladder filter", "description": "offset-spline-random on the Lich sweeps the cutoff of zdf-diode-ladder on the Genius (CV out 1 into CV B in) as the bass plays through it."},
-  {"file": "sympathetic-strings.json", "title": "Sympathetic strings", "description": "The bass plucks waveguide-string's four strings on the Lich, tuned to its key (A, 110 Hz), ringing on in householder-fdn-16's hall on the Genius."},
-  {"file": "tape-echo.json", "title": "Tape echo", "description": "The bass warmed by tape-hysteresis on the Lich, into sature-delay's dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on the Genius."},
+  {"file": "sympathetic-strings.json", "title": "Sympathetic strings", "description": "The bass plucks waveguide-string's four strings on the Lich, tuned to its key (A, 110 Hz), a slow sine LFO on their damping (CV D in), ringing on in householder-fdn-16's hall on the OWL Modular."},
+  {"file": "tape-echo.json", "title": "Tape echo", "description": "The bass warmed by tape-hysteresis on a Witch, into sature-delay's dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on a second Witch."},
   {"file": "pulsar-cloud.json", "title": "Pulsar cloud", "description": "pulsar-synth on the Lich sings at A2, its formant wandered by offset-spline-random on the Genius (CV A out into CV B in), into aether-drift's echo and reverb on a Magus."},
   {"file": "chaos-magus.json", "title": "Chaos on a Magus", "description": "lorenz-rossler-chaos's z (port 6) on one Magus drives the rate of cswitch-tremolo (port 1) on a second Magus, chopping the bass at a chaotic speed."}
 ]

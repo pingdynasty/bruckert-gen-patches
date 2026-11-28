@@ -68,10 +68,13 @@ hand instead:
 
 `rack.html` (`rack.js`, `rack.css`; linked from the page's intro), docs/patching-multi.md section 1, task R3
 (D141-D147): several devices patched together, on the rack worklet (below, The rack worklet: slots). One row,
-left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; its Play
+left to right: the **player** (its header has the source menu: the test signals, the microphone, a file, and its
+Level, -40 to +6 dB, D178; its Play
 symbol plays and stops the player's own output, a square while it is heard, the rest of the rack playing on, and
 on a stopped rack starts the rack, D175; audio
-outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
+outs L and R), the **LFO** when the row has one (+ Add device, "an LFO"; D178: a 0 to 10 V CV out, its header
+the shape, sine, triangle, saw, square or random, and the speed, 0.01 to 20 Hz; its panel draws the shape and
+its meters the value), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
 panel; its symbol mutes and unmutes the master, crossed out and the volume reading "muted" while muted, D173;
 audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. With no link the
 page opens the *Spline LFO into a ladder filter* example (D173). A new rack (the link of no hash, D141) is the
@@ -133,10 +136,11 @@ jacks take a cable per channel).
   - *Blank* (`blank.json`, D173): the player patched straight into the speaker, no devices; it clears the rack.
   - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`, the page's default, resonance 0.6): offset-spline-random on the Lich sweeps
     zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
-  - *Sympathetic strings* (`sympathetic-strings.json`, D177): the bass plucks waveguide-string on the Lich, tuned to
-    its key (A, 110 Hz), into householder-fdn-16's hall on the Genius.
-  - *Tape echo* (`tape-echo.json`, D177): the bass through tape-hysteresis on the Lich into sature-delay's
-    dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on the Genius.
+  - *Sympathetic strings* (`sympathetic-strings.json`, D177, D178): the bass plucks waveguide-string on the Lich,
+    tuned to its key (A, 110 Hz), a slow sine LFO (0.1 Hz) on its damping (CV D in), into householder-fdn-16's
+    hall on the OWL Modular.
+  - *Tape echo* (`tape-echo.json`, D177, D178): the bass through tape-hysteresis on a Witch into sature-delay's
+    dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on a second Witch.
   - *Pulsar cloud* (`pulsar-cloud.json`, D177): pulsar-synth on the Lich at A2, its formant wandered by
     offset-spline-random on the Genius (CV A out into CV B in), into aether-drift on a Magus.
   - *Chaos on a Magus* (`chaos-magus.json`): lorenz-rossler-chaos's z (port 6) drives cswitch-tremolo's rate (port

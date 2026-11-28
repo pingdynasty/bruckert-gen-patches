@@ -2478,7 +2478,7 @@ async function rackExamplesCheck(drv, webPort) {
   for (const [i, e] of index.entries()) {
     const st = validate(JSON.parse(fs.readFileSync(path.join(WEB, "examples", e.file), "utf8")), DEVICES, models).state;
     const link = formatRack(st, DEVICES);
-    const row = [...(st.player ? ["player"] : []), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
+    const row = [...(st.player ? ["player"] : []), ...(st.lfo ? ["lfo"] : []), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
     await drv.navigate(`${base}?ex=${i}#${link}`);
     const r = take(await drv.evaluate(`(async () => { const t0 = Date.now();
       while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack examples: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }
@@ -2496,6 +2496,38 @@ async function rackExamplesCheck(drv, webPort) {
       while (Date.now() - t1 < 6000 && !(top > 1e-3)) { top = Math.max(top, peak()); await sleep(50); }
       if (!(top > 1e-3)) bad("the speaker's peak is " + top + ", not over -60 dBFS");
       out.note = ${JSON.stringify(e.file)} + " " + (top > 0 ? (20 * Math.log10(top)).toFixed(1) : "-inf") + " dBFS";
+      // the LFO (D178): its cable's volts move between 0 and 10 V; its header's speed and shape reach the link
+      const L = mod("lfo");
+      if (L) {
+        const k = R.meter && R.meter.cables.find((c) => c.from.startsWith(L.slot + ":"));
+        const vs = [];
+        const t2 = Date.now();
+        while (Date.now() - t2 < 3000) { const c = R.meter.cables.find((x) => x.from.startsWith(L.slot + ":")); if (c) vs.push(c.volts); await sleep(50); }
+        if (!k || !vs.length || !(Math.max(...vs) <= 10 && Math.min(...vs) >= 0 && Math.max(...vs) - Math.min(...vs) > 0.05)) bad("the LFO's cable carries " + JSON.stringify(vs.slice(0, 5)) + "...");
+        const shape = act(L, "shape"), speed = act(L, "speed");
+        shape.value = "square"; shape.dispatchEvent(new Event("change"));
+        speed.value = "800"; speed.dispatchEvent(new Event("input"));
+        await sleep(500);
+        if (L.shape !== "square" || !(L.hz > 4 && L.hz < 5)) bad("the LFO's header set " + L.shape + " at " + L.hz + " Hz");
+        if (!location.hash.includes("lfo=square:" + L.hz)) bad("the LFO is not in the link: " + location.hash);
+        const vs2 = [], t3 = Date.now();
+        while (Date.now() - t3 < 1500) { const c = R.meter.cables.find((x) => x.from.startsWith(L.slot + ":")); if (c) vs2.push(c.volts); await sleep(20); }
+        if (!(vs2.some((v) => v > 9.99) && vs2.some((v) => v < 0.01))) bad("the square LFO's cable carries " + Math.min(...vs2) + " to " + Math.max(...vs2) + " V");
+        out.note += ", the LFO " + Math.min(...vs).toFixed(2) + " to " + Math.max(...vs).toFixed(2) + " V, square " + L.hz + " Hz";
+      }
+      // the player's level (D178), on the blank rack (the player straight into the speaker): -12 dB in its header
+      // takes the speaker's peak to a quarter, and reaches the link
+      if (${JSON.stringify(e.file)} === "blank.json") {
+        const P = mod("player"), lv = act(P, "level");
+        const peakOver = async (ms) => { let x = 0; const t4 = Date.now(); while (Date.now() - t4 < ms) { x = Math.max(x, peak()); await sleep(40); } return x; };
+        const before = await peakOver(2500);
+        lv.value = "-12"; lv.dispatchEvent(new Event("input"));
+        await sleep(300);
+        const after = await peakOver(2500), ratio = after / before;
+        if (!(ratio > 0.2 && ratio < 0.3)) bad("the player's level at -12 dB: the speaker's peak " + before.toFixed(3) + " to " + after.toFixed(3));
+        if (!location.hash.includes("pdb=-12")) bad("the player's level is not in the link: " + location.hash);
+        out.note += ", player -12 dB: peak x" + ratio.toFixed(2);
+      }
       document.getElementById("play").click();
       return out; })()`));
     if (r.note) notes.push(r.note);

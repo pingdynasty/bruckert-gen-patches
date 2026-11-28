@@ -51,6 +51,8 @@ const racks = [
   // four devices: the Witch's stereo channels, a Magus port, a backward cable, no modules
   "v=2&rack=Witch:ufo,Magus:lorenz-rossler-chaos,Modular:aether-drift:faust,Lich:frost-machine&modules=none"
     + "&cables=0.out/L-1.inL.0,0.out/R-1.inR.1,1.outL-2.inL.2,2.outR-0.in/R.3,3.cv1o-0.cvAi.4,3.go-2.pushi.5,0.g5o-3.g1i.6&vals=2.cvBi:0.25,3.B:0",
+  // one device with the LFO into its CV D and the player at -6 dB (D178): not phase 1's form
+  "v=2&rack=Lich:waveguide-string&lfo=triangle:2.5&pdb=-6&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-s.inL.2,0.outR-s.inR.3,l.out-0.cvDi.4",
 ];
 for (const text of racks) {
   const r = load(text);
@@ -60,6 +62,16 @@ for (const text of racks) {
   expect(load("#" + text).text === text, `${text}: with "#" not the same`);
 }
 expect(load(racks[2]).state.devices.length === 4 && load(racks[2]).state.cables.length === 7, "the four-device rack lost a device or a cable");
+{
+  const s = load(racks[3]).state;
+  expect(s.lfo && s.lfo.shape === "triangle" && s.lfo.hz === 2.5 && s.playerDb === -6, `the LFO rack read as ${JSON.stringify(s)}`);
+  const back = fromFile(fileText(s), DEVICES, models);
+  expect(!back.error && !back.notes.length && JSON.stringify(back.state) === JSON.stringify(s), `the LFO rack's file reads as ${JSON.stringify(back)}`);
+  // a bad shape, speed or level: the defaults, with a note each
+  const bad = validate({ ...s, lfo: { shape: "wobble", hz: 99 }, playerDb: 40 }, DEVICES, models);
+  expect(bad.state.lfo.shape === "sine" && bad.state.lfo.hz === 0.5 && bad.state.playerDb === undefined && bad.notes.length === 3,
+    `a bad LFO and level: ${JSON.stringify(bad)}`);
+}
 
 // ---------------------------------------------------------------- phase 1's links, both ways
 

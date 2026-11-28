@@ -146,6 +146,8 @@ async function instantiate(code, sr) {
 //   unload {id, slot}               drop the slot and its cables; answers cables (them dropped, "no such build")
 //   param {slot, pid, value}        a control's value; button {slot, ids, value}: a press on the page
 //   play {slot, on}                 a player's own output on or off (silent while off; the rack runs on, D175)
+//   level {slot, db}                a player's output level (D178)
+//   lfo {slot, hz, shape}           an LFO module's speed and shape (sine, triangle, saw, square, random; D178)
 //   order {id, slots}               the processing order; answers order (the order kept)
 //   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
 //   budget {id, limit, grace, hold}  the CPU watchdog's limit (a share of the quantum), grace and hold (seconds)
@@ -236,11 +238,26 @@ function audioChannel(j) {
   return /L$/.test(j.id) ? 0 : /R$/.test(j.id) ? 1 : "LR";
 }
 
-// the modules' jacks (D135): the player's outs carry the source, the speaker's ins are the master
+// the modules' jacks (D135): the player's outs carry the source, the speaker's ins are the master; the LFO's out
+// is a CV of 0 to 10 V (D178)
+const LFO_VOLTS = 10;
 const MODULE_JACKS = {
   player: { outL: { signal: "audio", dir: "out", ch: 0 }, outR: { signal: "audio", dir: "out", ch: 1 } },
   speaker: { inL: { signal: "audio", dir: "in", ch: 0 }, inR: { signal: "audio", dir: "in", ch: 1 } },
+  lfo: { out: { signal: "cv", dir: "out", pid: null, bit: null, vmax: LFO_VOLTS } },
 };
+const LFO_SHAPES = ["sine", "triangle", "saw", "square", "random"];
+
+/** An LFO's value, 0..1, at phase `ph` (0..1) for `shape`; `held` is the random shape's current step. */
+function lfoValue(shape, ph, held) {
+  switch (shape) {
+    case "triangle": return ph < 0.5 ? 2 * ph : 2 - 2 * ph;
+    case "saw": return ph;
+    case "square": return ph < 0.5 ? 1 : 0;
+    case "random": return held;
+    default: return 0.5 - 0.5 * M.cos(2 * M.PI * ph);
+  }
+}
 
 /**
  * The processing order (D134): the slots of `order` that `has`, in a topological order of the audio `edges`
@@ -373,6 +390,17 @@ class OwlProcessor extends AudioWorkletProcessor {
       const b = this.slots.get(slot);
       if (!b || b.kind !== "player") return undefined;
       b.off = !m.on;
+    } else if (m.type === "level") {
+      // a player's output level, in dB (D178)
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "player" || !isFin(m.db)) return undefined;
+      b.gain = M.pow(10, m.db / 20);
+    } else if (m.type === "lfo") {
+      // an LFO's speed (Hz, 0.01..20) and shape (D178)
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "lfo") return undefined;
+      if (isFin(m.hz)) b.hz = M.min(20, M.max(0.01, m.hz));
+      if (LFO_SHAPES.includes(m.shape)) b.shape = m.shape;
     } else if (m.type === "button") {
       // a press on the page; a button a gate cable holds stays pressed when the page lets go (ORed, as a gate in
       // with its button on the device)
@@ -427,7 +455,9 @@ class OwlProcessor extends AudioWorkletProcessor {
     if (!this.order.includes(slot)) this.order.push(slot);
     this.drop(slot);
     const two = () => [new Float32Array(BLOCK), new Float32Array(BLOCK)];
-    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0] } : { kind: "speaker", buf: two(), peak: [0, 0] });
+    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0], gain: 1 }
+      : m.module === "lfo" ? { kind: "lfo", hz: 0.5, shape: "sine", ph: 0, held: 0.5, value: 0, peak: [0, 0] }
+      : { kind: "speaker", buf: two(), peak: [0, 0] });
     this.port.postMessage({ type: "ready", id: m.id, slot, module: m.module, name: m.module, names: {}, values: {}, ms: 0 });
   }
 
@@ -575,8 +605,19 @@ class OwlProcessor extends AudioWorkletProcessor {
       const feeds = plan.feeds.get(s);
       let o;
       if (b.kind === "player") {
-        if (b.off) { b.out[0].fill(0); b.out[1].fill(0); } else { b.out[0].set(sl); b.out[1].set(sr); }
+        if (b.off) { b.out[0].fill(0); b.out[1].fill(0); }
+        else {
+          const g = b.gain ?? 1;
+          for (let i = 0; i < n; i++) { b.out[0][i] = sl[i] * g; b.out[1][i] = sr[i] * g; }
+        }
         o = b.out;
+      } else if (b.kind === "lfo") {
+        // a control-rate LFO (D178): its value once a quantum; a new random step at each wrap
+        b.ph += b.hz * n / sampleRate;
+        if (b.ph >= 1) { b.ph -= M.floor(b.ph); b.held = M.random(); }
+        b.value = lfoValue(b.shape, b.ph, b.held);
+        b.peak = [M.max(b.peak[0], b.value), M.max(b.peak[1], b.value)];
+        continue;
       } else if (b.kind === "speaker") {
         for (let c = 0; c < 2; c++) this.gather(b.buf[c], feeds ? feeds[c] : [], false);
         o = b.buf;
@@ -818,10 +859,11 @@ class OwlProcessor extends AudioWorkletProcessor {
     const ins = new Map();
     for (const k of this.cables) {
       if (k.audio) continue;
-      const src = this.slots.get(k.from.b).p.Module, r = k.from.role;
+      const rec = this.slots.get(k.from.b), r = k.from.role;
       let volts = 0;
-      if (r.signal === "gate") volts = r.bit !== null && (src._WEB_getButtons() & (1 << r.bit)) ? r.vmax || 0 : 0;
-      else if (r.pid !== null) volts = outVolts(src._WEB_getParameter(r.pid), r.vmax);
+      if (rec.kind === "lfo") volts = outVolts(rec.value, r.vmax);
+      else if (r.signal === "gate") volts = r.bit !== null && (rec.p.Module._WEB_getButtons() & (1 << r.bit)) ? r.vmax || 0 : 0;
+      else if (r.pid !== null) volts = outVolts(rec.p.Module._WEB_getParameter(r.pid), r.vmax);
       const high = volts > 0;
       if (high && !k.high) k.edges++;
       k.high = high;

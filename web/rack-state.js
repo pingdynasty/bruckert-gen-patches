@@ -14,17 +14,20 @@
 //   controls that differ from their defaults, keyed as phase 1's link (a parameter by its OwlProgram id, an
 //   attenuator by its jack's id);
 // - player, speaker: whether the row has that module (at its end: the player first, the speaker last);
+// - lfo: the LFO module, {shape, hz}, only when the row has one (after the player; D178); playerDb: the player's
+//   level in dB, only when it is not 0 (D178);
 // - cables: output to input; an end's `dev` is a device's number or "player" / "speaker"; `ch` (0 left, 1 right)
 //   only on a stereo jack's end (the Witch's In and Out, D133, D145); `color` an index into the palette.
 //
 // The link (D160-D162):
 //
 //   #v=2&rack=Lich:offset-spline-random:gen,Genius:zdf-diode-ladder&cables=p.outL-0.inL.0,0.cv1o-1.cvAi.4,...
-//       &vals=0.A:0.42,1.A:0.3[&modules=speaker]
+//       &vals=0.A:0.42,1.A:0.3[&modules=speaker][&lfo=sine:0.5][&pdb=-6]
 //
 // - rack: each device `device:patch[:route]`; cables: `n.jack[/L|R]` ends (n a device's number, `p` the player, `s`
 //   the speaker; /L or /R a stereo end's channel) and the colour; vals: `n.key:value`; modules: written only when
-//   one is missing (`player`, `speaker` or `none`).
+//   one is missing (`player`, `speaker` or `none`); lfo: `shape:hz` when the row has the LFO (`l` in a cable end);
+//   pdb: the player's level in dB when it is not 0.
 // - A rack of one device, both modules and the default audio chain (player -> device -> speaker, D141) is written
 //   in phase 1's form (web/hash.js: device, patch, route, cables and vals unprefixed), the chain left implied; and a
 //   hash without `rack` (phase 1's, or a v1 link) is read as that rack. So every one-device link reads on both pages.
@@ -38,15 +41,22 @@ export const MAX_DEVICES = 4;
 export const MODULE_JACKS = {
   player: { outL: { dir: "out", ch: 0, name: "Out L" }, outR: { dir: "out", ch: 1, name: "Out R" } },
   speaker: { inL: { dir: "in", ch: 0, name: "In L" }, inR: { dir: "in", ch: 1, name: "In R" } },
+  lfo: { out: { dir: "out", name: "Out", signal: "cv" } },
 };
-const LETTER = { player: "p", speaker: "s" }, KIND = { p: "player", s: "speaker" };
+/** The LFO module's shapes, its speed range (Hz) and default (D178); the player's level range (dB). */
+export const LFO_SHAPES = ["sine", "triangle", "saw", "square", "random"];
+export const LFO_HZ = { min: 0.01, max: 20, init: 0.5 };
+export const PLAYER_DB = { min: -40, max: 6 };
+const LETTER = { player: "p", speaker: "s", lfo: "l" }, KIND = { p: "player", s: "speaker", l: "lfo" };
 const PATCHABLE = ["cv", "gate", "audio"];
-const END = new RegExp(`^(\\d+|p|s)\\.(${ID})(?:/([LR]))?$`);
-const RACK_CABLE = new RegExp(`^(\\d+\\.${ID}(?:/[LR])?|[ps]\\.${ID}(?:/[LR])?)-(\\d+\\.${ID}(?:/[LR])?|[ps]\\.${ID}(?:/[LR])?)(?:\\.([0-9]+))?$`);
-const RACK_KEYS = ["v", "rack", "modules", "cables", "vals"];
+const END = new RegExp(`^(\\d+|p|s|l)\\.(${ID})(?:/([LR]))?$`);
+const RACK_CABLE = new RegExp(`^(\\d+\\.${ID}(?:/[LR])?|[psl]\\.${ID}(?:/[LR])?)-(\\d+\\.${ID}(?:/[LR])?|[psl]\\.${ID}(?:/[LR])?)(?:\\.([0-9]+))?$`);
+const RACK_KEYS = ["v", "rack", "modules", "cables", "vals", "lfo", "pdb"];
 
 const isDev = (d) => Number.isInteger(d) && d >= 0;
-const isModule = (d) => d === "player" || d === "speaker";
+const isModule = (d) => d === "player" || d === "speaker" || d === "lfo";
+/** An LFO's speed as written: three significant figures. */
+const hzText = (hz) => String(Number(hz.toPrecision(3)));
 const stereoCh = (r) => r && r.signal === "audio" && r.ch === "LR";
 
 // ---------------------------------------------------------------- the jacks
@@ -55,7 +65,7 @@ const stereoCh = (r) => r && r.signal === "audio" && r.ch === "LR";
 function rolesOf(kind, model, devices) {
   if (isModule(kind)) {
     const out = {};
-    for (const [id, j] of Object.entries(MODULE_JACKS[kind])) out[id] = { id, signal: "audio", dir: j.dir, ch: j.ch, name: j.name };
+    for (const [id, j] of Object.entries(MODULE_JACKS[kind])) out[id] = { id, signal: j.signal || "audio", dir: j.dir, ch: j.ch, name: j.name };
     return out;
   }
   return jackRoles(kind, model || { outputs: [] }, devices);
@@ -105,6 +115,20 @@ export function validate(state, devices, models, { max = MAX_DEVICES, colors = 7
   const src = state && typeof state === "object" ? state : {};
   const list = Array.isArray(src.devices) ? src.devices : [];
   const out = { devices: [], player: src.player !== false, speaker: src.speaker !== false, cables: [] };
+  // the LFO (D178): {shape, hz}, a bad shape or speed replaced by the default with a note
+  if (src.lfo !== undefined && src.lfo !== null && src.lfo !== false) {
+    const l = typeof src.lfo === "object" ? src.lfo : {};
+    const shape = LFO_SHAPES.includes(l.shape) ? l.shape : "sine";
+    if (l.shape !== undefined && shape !== l.shape) note(`the LFO has no shape ${JSON.stringify(l.shape)}: it is a sine`);
+    const ok = typeof l.hz === "number" && Number.isFinite(l.hz) && l.hz >= LFO_HZ.min && l.hz <= LFO_HZ.max;
+    if (l.hz !== undefined && !ok) note(`the LFO's speed ${JSON.stringify(l.hz)} is not ${LFO_HZ.min} to ${LFO_HZ.max} Hz: it is ${LFO_HZ.init} Hz`);
+    out.lfo = { shape, hz: ok ? +hzText(l.hz) : LFO_HZ.init };
+  }
+  if (src.playerDb !== undefined && src.playerDb !== 0) {
+    const d = src.playerDb;
+    if (typeof d === "number" && Number.isFinite(d) && d >= PLAYER_DB.min && d <= PLAYER_DB.max) { if (out.player) out.playerDb = Math.round(d * 2) / 2; }
+    else note(`the player's level ${JSON.stringify(d)} is not ${PLAYER_DB.min} to ${PLAYER_DB.max} dB: it is 0 dB`);
+  }
   const map = new Map(), models_ = new Map();
   const known = (d) => typeof d === "string" && Object.prototype.hasOwnProperty.call(devices, d) && (!offered || offered.includes(d));
   list.forEach((e0, i) => {
@@ -224,10 +248,15 @@ export function parseRack(text, { colors = 7 } = {}) {
   }
   if (fields.has("modules")) {
     const ms = fields.get("modules") === "none" ? [] : listed(fields, "modules");
-    for (const m of ms) if (!isModule(m)) notes.push(`modules: "${m}" is not the player or the speaker`);
+    for (const m of ms) if (m !== "player" && m !== "speaker") notes.push(`modules: "${m}" is not the player or the speaker`);
     state.player = ms.includes("player");
     state.speaker = ms.includes("speaker");
   }
+  if (fields.has("lfo")) {
+    const [shape, hz] = fields.get("lfo").split(":");
+    state.lfo = { shape, hz: hz === undefined || hz === "" ? undefined : Number(hz) };
+  }
+  if (fields.has("pdb")) state.playerDb = Number(fields.get("pdb"));
   const end = (s) => {
     const m = END.exec(s);
     const dev = KIND[m[1]] || +m[1];
@@ -257,7 +286,7 @@ function endText(e) {
  */
 export function formatRack(state, devices) {
   const ds = state.devices, cables = state.cables;
-  if (ds.length === 1 && state.player && state.speaker) {
+  if (ds.length === 1 && state.player && state.speaker && !state.lfo && !state.playerDb) {
     const chain = defaultChain(ds[0].device, devices);
     const rest = cables.filter((k) => !chain.some((c) => sameCable(c, k)));
     const roles = rolesOf(ds[0].device, null, devices);
@@ -270,6 +299,8 @@ export function formatRack(state, devices) {
   }
   const parts = [`v=${VERSION}`, `rack=${ds.map((d) => [d.device, d.patch, ...(d.route ? [d.route] : [])].map(encodeURIComponent).join(":")).join(",")}`];
   if (!state.player || !state.speaker) parts.push(`modules=${state.player ? "player" : state.speaker ? "speaker" : "none"}`);
+  if (state.lfo) parts.push(`lfo=${state.lfo.shape}:${hzText(state.lfo.hz)}`);
+  if (state.playerDb) parts.push(`pdb=${state.playerDb}`);
   if (cables.length) parts.push(`cables=${cables.map((k) => `${endText(k.from)}-${endText(k.to)}.${k.color}`).join(",")}`);
   const vals = ds.flatMap((d, n) => Object.entries(d.vals || {}).map(([k, v]) => `${n}.${k}:${formatValue(v)}`));
   if (vals.length) parts.push(`vals=${vals.join(",")}`);
@@ -280,7 +311,7 @@ export function formatRack(state, devices) {
 
 /** The JSON file's `format` and `version` (docs/patching-multi.md, JSON export and import; D166), and its size limit. */
 export const FILE_FORMAT = "owl-gen-patches-rack", FILE_VERSION = 1, FILE_MAX = 64 * 1024;
-const FILE_KEYS = ["format", "version", "devices", "player", "speaker", "cables"];
+const FILE_KEYS = ["format", "version", "devices", "player", "speaker", "lfo", "playerDb", "cables"];
 const DEVICE_KEYS = ["device", "patch", "route", "vals"];
 const CABLE_KEYS = ["from", "to", "color"], END_KEYS = ["dev", "jack", "ch"];
 
@@ -295,6 +326,8 @@ export function toFile(state) {
     format: FILE_FORMAT, version: FILE_VERSION,
     devices: state.devices.map((d) => ({ device: d.device, patch: d.patch, ...(d.route ? { route: d.route } : {}), vals: { ...(d.vals || {}) } })),
     player: !!state.player, speaker: !!state.speaker,
+    ...(state.lfo ? { lfo: { shape: state.lfo.shape, hz: state.lfo.hz } } : {}),
+    ...(state.playerDb ? { playerDb: state.playerDb } : {}),
     cables: state.cables.map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })),
   };
 }
@@ -345,7 +378,8 @@ export function fromFile(text, devices, models, opts = {}) {
     const k = pick(c, CABLE_KEYS, `cable ${i}`);
     return k && typeof k === "object" ? { ...k, ...(k.from ? { from: pick(k.from, END_KEYS, `cable ${i}'s from`) } : {}), ...(k.to ? { to: pick(k.to, END_KEYS, `cable ${i}'s to`) } : {}) } : k;
   }) : [];
-  const state = { devices: devs, player: obj.player !== false, speaker: obj.speaker !== false, cables };
+  const state = { devices: devs, player: obj.player !== false, speaker: obj.speaker !== false, cables,
+    ...(obj.lfo !== undefined ? { lfo: obj.lfo } : {}), ...(obj.playerDb !== undefined ? { playerDb: obj.playerDb } : {}) };
   const v = validate(state, devices, models, { ...opts, fallback: {} });
   return { state: v.state, notes: [...notes, ...v.notes], error: null };
 }

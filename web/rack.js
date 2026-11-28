@@ -7,7 +7,7 @@ import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
 import { cpu, fetchCosts, setBudget, refusal, cpuBadge, showCpu } from "./rack-cpu.js";
-import { MAX_DEVICES, parseRack, validate, formatRack, fileText, fromFile, FILE_MAX } from "./rack-state.js";
+import { MAX_DEVICES, parseRack, validate, formatRack, fileText, fromFile, FILE_MAX, LFO_SHAPES, LFO_HZ, PLAYER_DB } from "./rack-state.js";
 import { formatValue } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
@@ -38,7 +38,14 @@ const MODULES = {
     jacks: [{ id: "outL", name: "Out L", ch: 0, x: 8.5, y: 111 }, { id: "outR", name: "Out R", ch: 1, x: 21.5, y: 111 }] },
   speaker: { title: "Speaker", w: 30, h: EURO_H, dir: "in",
     jacks: [{ id: "inL", name: "In L", ch: 0, x: 8.5, y: 111 }, { id: "inR", name: "In R", ch: 1, x: 21.5, y: 111 }] },
+  // the LFO (D178): a CV out of 0 to 10 V, its speed and shape in its header
+  lfo: { title: "LFO", w: 30, h: EURO_H, dir: "out", jacks: [{ id: "out", name: "Out", signal: "cv", x: 15, y: 111 }] },
 };
+const LFO_NAMES = { sine: "Sine", triangle: "Triangle", saw: "Saw", square: "Square", random: "Random" };
+/** An LFO speed's slider position (0..1000, log) and back. */
+const hzToPos = (hz) => Math.round(1000 * Math.log(hz / LFO_HZ.min) / Math.log(LFO_HZ.max / LFO_HZ.min));
+const posToHz = (x) => Number((LFO_HZ.min * Math.pow(LFO_HZ.max / LFO_HZ.min, x / 1000)).toPrecision(3));
+const hzLabel = (hz) => (hz < 1 ? `${hz.toFixed(2)} Hz` : `${Number(hz.toPrecision(3))} Hz`);
 
 const rack = {
   data: null,
@@ -69,7 +76,7 @@ function slotName(s) {
   const same = devicesIn().filter((x) => x.device === s.device);
   return same.length > 1 ? `${DEVICES[s.device].title} ${same.indexOf(s) + 1}` : DEVICES[s.device].title;
 }
-const theName = (s) => (s && s.kind === "device" ? `the ${slotName(s)}` : s ? `the ${slotName(s).toLowerCase()}` : "a removed device");
+const theName = (s) => (s && s.kind === "device" ? `the ${slotName(s)}` : s ? `the ${s.kind === "lfo" ? "LFO" : slotName(s).toLowerCase()}` : "a removed device");
 
 // ---------------------------------------------------------------- the slots
 
@@ -93,8 +100,11 @@ function setModel(s, id, route) {
 
 function newModule(kind) {
   const M = MODULES[kind], roles = {};
-  for (const j of M.jacks) roles[j.id] = { c: { ...j, kind: "jack", short: j.name }, id: j.id, signal: "audio", dir: M.dir, ch: j.ch, name: j.name, g: null };
-  return { slot: rack.nextSlot++, kind, peak: [0, 0], roles, loaded: null, loadId: 0 };
+  for (const j of M.jacks) roles[j.id] = { c: { ...j, kind: "jack", short: j.name }, id: j.id, signal: j.signal || "audio", dir: M.dir, ch: j.ch, name: j.name, g: null };
+  const s = { slot: rack.nextSlot++, kind, peak: [0, 0], roles, loaded: null, loadId: 0 };
+  if (kind === "lfo") { s.shape = "sine"; s.hz = LFO_HZ.init; }
+  if (kind === "player") s.db = 0;
+  return s;
 }
 
 const roleOf = (end) => { const s = slotOf(end.build); return s ? s.roles[end.jack] : undefined; };
@@ -257,12 +267,15 @@ function addDevice(device) {
   return s;
 }
 
-/** Add the player (at the left end) or the speaker (at the right end) back, patched to the nearest device. */
+/** Add the player (at the left end) or the speaker (at the right end) back, patched to the nearest device; or the
+ * LFO (after the player), unpatched (D178). */
 function addModule(kind) {
   if (rack.row.some((x) => x.kind === kind)) return null;
   const s = newModule(kind);
-  if (kind === "player") rack.row.unshift(s); else rack.row.push(s);
-  const devs = devicesIn(), near = kind === "player" ? devs[0] : devs[devs.length - 1];
+  if (kind === "player") rack.row.unshift(s);
+  else if (kind === "lfo") rack.row.splice(rack.row[0] && rack.row[0].kind === "player" ? 1 : 0, 0, s);
+  else rack.row.push(s);
+  const devs = devicesIn(), near = kind === "lfo" ? null : kind === "player" ? devs[0] : devs[devs.length - 1];
   const notes = [];
   if (near) {
     const pairs = kind === "player" ? [audioEnds(s, "out"), audioEnds(near, "in")] : [audioEnds(near, "out"), audioEnds(s, "in")];
@@ -270,7 +283,7 @@ function addModule(kind) {
   }
   rowChanged();
   load(s);
-  announce(`Added the ${kind}${notes.length ? `; cables: ${notes.join("; ")}` : ""}.`);
+  announce(`Added ${theName(s)}${notes.length ? `; cables: ${notes.join("; ")}` : ""}.`);
   return s;
 }
 
@@ -531,6 +544,38 @@ function header(s) {
     sel.value = rack.source;
     sel.onchange = () => setSource(sel.value);
     h.appendChild(sel);
+    // the player's own level (D178), as the speaker's volume
+    const lab = document.createElement("label"), inp = document.createElement("input"), val = document.createElement("span");
+    inp.type = "range"; inp.min = PLAYER_DB.min; inp.max = PLAYER_DB.max; inp.step = 0.5; inp.value = s.db; inp.dataset.act = "level";
+    inp.setAttribute("aria-label", "The player's level");
+    inp.title = "the player's level (double-click: 0 dB)";
+    val.className = "head-val";
+    const show = () => { val.textContent = `${(+inp.value).toFixed(1)} dB`; };
+    inp.oninput = () => { s.db = +inp.value; show(); post({ type: "level", slot: s.slot, db: s.db }); hash(false); };
+    inp.ondblclick = () => { inp.value = 0; inp.oninput(); };
+    show();
+    lab.append("Level ", inp, val);
+    h.appendChild(lab);
+  } else if (s.kind === "lfo") {
+    // the LFO's shape and speed (D178)
+    const sel = document.createElement("select");
+    sel.dataset.act = "shape";
+    sel.setAttribute("aria-label", "The LFO's shape");
+    for (const k of LFO_SHAPES) sel.add(new Option(LFO_NAMES[k], k));
+    sel.value = s.shape;
+    sel.onchange = () => { s.shape = sel.value; sendLfo(s); drawLfoSym(s); hash(false); };
+    h.appendChild(sel);
+    const lab = document.createElement("label"), inp = document.createElement("input"), val = document.createElement("span");
+    inp.type = "range"; inp.min = 0; inp.max = 1000; inp.step = 1; inp.value = hzToPos(s.hz); inp.dataset.act = "speed";
+    inp.setAttribute("aria-label", "The LFO's speed");
+    inp.title = `the LFO's speed, ${LFO_HZ.min} to ${LFO_HZ.max} Hz (double-click: ${LFO_HZ.init} Hz)`;
+    val.className = "head-val";
+    const show = () => { val.textContent = hzLabel(s.hz); inp.setAttribute("aria-valuetext", hzLabel(s.hz)); };
+    inp.oninput = () => { s.hz = posToHz(+inp.value); show(); sendLfo(s); hash(false); };
+    inp.ondblclick = () => { inp.value = hzToPos(LFO_HZ.init); inp.oninput(); };
+    show();
+    lab.append("Speed ", inp, val);
+    h.appendChild(lab);
   } else {
     const lab = document.createElement("label"), inp = document.createElement("input"), val = document.createElement("span");
     inp.type = "range"; inp.id = "master"; inp.min = -40; inp.max = 6; inp.step = 0.5; inp.value = rack.gain; inp.dataset.act = "master";
@@ -547,7 +592,7 @@ function header(s) {
   // the slot's peaks (a build's outs, the player's outs, the speaker's ins), from the meter
   const m = document.createElement("span");
   m.className = "head-meter";
-  m.title = "peak, -60..0 dBFS";
+  m.title = s.kind === "lfo" ? "the LFO's value, 0 to 10 V" : "peak, -60..0 dBFS";
   s.meters = [0, 1].map(() => { const o = document.createElement("span"), i = document.createElement("span"); o.className = "meter"; o.appendChild(i); m.appendChild(o); return i; });
   h.appendChild(m);
   // a device's CPU share (D157)
@@ -575,9 +620,10 @@ function addColumn() {
   for (const d of order) {
     menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { menu.hidden = true; addDevice(d); }));
   }
-  for (const kind of ["player", "speaker"]) {
+  for (const kind of ["player", "lfo", "speaker"]) {
     if (rack.row.some((x) => x.kind === kind)) continue;
-    menu.appendChild(button(`the ${kind}`, `Add the ${kind}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
+    const t = kind === "lfo" ? "an LFO" : `the ${kind}`;
+    menu.appendChild(button(t, `Add ${t}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
   }
   c.append(open, menu);
   // on a narrow screen the Add button says why it adds no more (D154)
@@ -624,6 +670,10 @@ function drawModule(s, host) {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.dispatchEvent(new Event("click")); } });
     s.playSym = g;
     showPlaySym(s);
+  } else if (s.kind === "lfo") {
+    // the LFO's symbol: its shape, drawn (D178)
+    s.lfoSym = svgEl("path", { d: "", class: "mod-sym mod-wave" }, svg);
+    drawLfoSym(s);
   } else {
     // the speaker's symbol mutes and unmutes the master (D173): crossed out while muted
     const g = svgEl("g", { class: "mod-mute", role: "button", tabindex: 0 }, svg);
@@ -641,7 +691,7 @@ function drawModule(s, host) {
     return svgEl("rect", { x: x + 1, y: 90, width: 5, height: 0, class: "mod-meter" }, svg);
   });
   const ml = svgEl("text", { x: M.w / 2, y: 95, "text-anchor": "middle", class: "mod-label" }, svg);
-  ml.textContent = s.kind === "speaker" ? "MASTER" : "SOURCE";
+  ml.textContent = s.kind === "speaker" ? "MASTER" : s.kind === "lfo" ? "CV" : "SOURCE";
   for (const j of M.jacks) {
     const g = svgEl("g", { class: "jack" + (M.dir === "out" ? " out" : "") }, svg);
     svgEl("circle", { cx: j.x, cy: j.y, r: 3.1, class: "jack-nut" }, g);
@@ -652,6 +702,22 @@ function drawModule(s, host) {
   }
   s.svg = svg;
 }
+
+/** The LFO's symbol: a cycle and a half of its shape, between x 7 and 23, y 28 (top) and 40. */
+function drawLfoSym(s) {
+  if (!s.lfoSym) return;
+  const pts = [], steps = [0.15, 0.85, 0.4, 0.7, 0.25, 0.95];
+  for (let i = 0; i <= 48; i++) {
+    const ph = (i / 48) * 1.5 % 1, x = 7 + 16 * i / 48;
+    const v = s.shape === "triangle" ? (ph < 0.5 ? 2 * ph : 2 - 2 * ph) : s.shape === "saw" ? ph : s.shape === "square" ? (ph < 0.5 ? 1 : 0)
+      : s.shape === "random" ? steps[Math.floor(i / 48 * 6 - 1e-9)] : 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);
+    pts.push(`${i ? "L" : "M"}${x.toFixed(2)},${(40 - 12 * v).toFixed(2)}`);
+  }
+  s.lfoSym.setAttribute("d", pts.join(" "));
+}
+
+/** The LFO's speed and shape to the worklet. */
+function sendLfo(s) { post({ type: "lfo", slot: s.slot, hz: s.hz, shape: s.shape }); }
 
 /** Focus device `s`: its header is highlighted, its legend and tables are shown (the others folded). */
 function setFocus(s) {
@@ -1379,7 +1445,8 @@ async function load(s) {
   s.loaded = null;
   if (s.kind !== "device") {
     post({ type: "load", id, slot: s.slot, module: s.kind });
-    if (s.kind === "player") post({ type: "play", slot: s.slot, on: !s.off });
+    if (s.kind === "player") { post({ type: "play", slot: s.slot, on: !s.off }); post({ type: "level", slot: s.slot, db: s.db || 0 }); }
+    if (s.kind === "lfo") sendLfo(s);
     post({ type: "order", id: ++rack.msgId, slots: rack.row.map((x) => x.slot) });
     return;
   }
@@ -1447,10 +1514,12 @@ function message(m) {
 function showMeters(master) {
   const w = (x) => Math.max(0, Math.min(100, (dbfs(x) + 60) / 60 * 100)) || 0;
   for (const s of rack.row) {
-    (s.meters || []).forEach((el, c) => { el.style.width = `${w(s.peak[c] || 0).toFixed(1)}%`; });
+    // the LFO's meters show its value, 0..1 (D178); the others peaks in dBFS
+    const lw = (x) => (s.kind === "lfo" ? Math.max(0, Math.min(100, 100 * x)) : w(x));
+    (s.meters || []).forEach((el, c) => { el.style.width = `${lw(s.peak[c] || 0).toFixed(1)}%`; });
     if (s.bars) {
       const pk = s.kind === "speaker" ? master : s.peak;
-      s.bars.forEach((b, c) => { const hh = 40 * w(pk[c] || 0) / 100; b.setAttribute("y", (90 - hh).toFixed(2)); b.setAttribute("height", hh.toFixed(2)); });
+      s.bars.forEach((b, c) => { const hh = 40 * lw(pk[c] || 0) / 100; b.setAttribute("y", (90 - hh).toFixed(2)); b.setAttribute("height", hh.toFixed(2)); });
     }
   }
 }
@@ -1605,7 +1674,9 @@ function rowState() {
     const s = slotOf(e.build), dev = s.kind === "device" ? num.get(s.slot) : s.kind;
     return stereo(roleOf(e)) ? { dev, jack: e.jack, ch: e.ch } : { dev, jack: e.jack };
   };
-  return { devices, player: rack.row.some((s) => s.kind === "player"), speaker: rack.row.some((s) => s.kind === "speaker"),
+  const lfo = rack.row.find((s) => s.kind === "lfo"), player = rack.row.find((s) => s.kind === "player");
+  return { devices, player: !!player, speaker: rack.row.some((s) => s.kind === "speaker"),
+    ...(lfo ? { lfo: { shape: lfo.shape, hz: lfo.hz } } : {}), ...(player && player.db ? { playerDb: player.db } : {}),
     cables: rack.cables.filter((k) => slotOf(k.from.build) && slotOf(k.to.build)).map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })) };
 }
 
@@ -1658,7 +1729,8 @@ function buildRow(st, notes) {
   rack.row = [];
   rack.cables = [];
   const slots = [];
-  if (st.player) rack.row.push(newModule("player"));
+  if (st.player) { const p = newModule("player"); p.db = st.playerDb || 0; rack.row.push(p); }
+  if (st.lfo) { const l = newModule("lfo"); l.shape = st.lfo.shape; l.hz = st.lfo.hz; rack.row.push(l); }
   for (const d of st.devices) {
     const m = modelOf(d.patch), route = d.route || m.route;
     const no = refusal(rack.row, null, { model: m.model, route });

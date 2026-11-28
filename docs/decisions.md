@@ -2000,3 +2000,25 @@ about 180, 210 and 540 Hz, no clipping.
   formant wanders about 220 to 700 Hz without the harsh top the full sweep gave), into aether-drift on a Magus
   (mix 45, delay 45, feedback 55, reverb size 85). The player stays in the row, unpatched (D170).
 scripts/test-examples.mjs gains `--wav DIR` and `--seconds S` (renders to listen to; not used by the gate).
+
+## D178. An LFO module and a level on the player; the examples' devices varied (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- **The LFO** is a module as the player and the speaker are (30 x 128.5 mm, the same style): one CV out, `out`,
+  of 0 to 10 V (the devices' CV inputs are 0 to 10 V, the Witch's 0 to 5 V, clamped as for any cable); its header
+  has the shape (sine, triangle, saw, square, random: a new random step each cycle) and the speed (a log slider,
+  0.01 to 20 Hz, default 0.5; double-click for the default); its panel draws the shape, its meters show the value.
+  At most one, after the player; "+ Add device" offers "an LFO", unpatched. The worklet computes it once a
+  quantum (control rate) and reads it as a cable's source (`lfo {slot, hz, shape}`). In the state, the link and
+  the file: `lfo: {shape, hz}` when the row has one (the link's `lfo=shape:hz`, hz to three significant figures;
+  a cable end's `l`); a bad shape or speed reads as the default with a note.
+- **The player's level** (its header's Level, -40 to +6 dB in 0.5 dB steps, default 0): `level {slot, db}` in the
+  worklet, `playerDb` in the state and the file and `pdb` in the link, only when it is not 0. A link with the LFO
+  or a level is never written in phase 1's form.
+- **The examples**: *Sympathetic strings* is the Lich into the OWL Modular (householder-fdn-16 there), the LFO
+  (sine, 0.1 Hz) into the Lich's CV D in, the strings' damping (knob 0.1, attenuator 0.5: about 0.1 to 0.6);
+  *Tape echo* is two Witches (the stereo In and Out a cable per channel).
+- Tests: test-rack-state round-trips a link and a file with the LFO and a level, and three bad values;
+  test-examples renders the LFO; the rack webtest checks the LFO's cable moves within 0 to 10 V, its header's
+  shape and speed reach the worklet and the link, and on the blank rack the player at -12 dB takes the speaker's
+  peak to about a quarter.
