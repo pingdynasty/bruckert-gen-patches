@@ -11,10 +11,10 @@ import { MAX_DEVICES, parseRack, validate, formatRack, fileText, fromFile, FILE_
 import { formatValue } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
-// the device menu's order (issue bde5fcd9), as on the one-device page; a new rack's device is the first
+// the device menu's order (issue bde5fcd9), as on the patch page; a new rack's device is the first
 const DEVICE_ORDER = ["Witch", "Modular", "Lich", "Genius", "Magus"];
 // at most four devices in the row (ESC10, question 5)
-// the gap between two panels, mm; the largest scale (CSS px per mm, about the one-device page's panel)
+// the gap between two panels, mm; the largest scale (CSS px per mm, about the patch page's panel)
 const GAP = 4, MAX_MM = 5.6, MIN_MM = 1.6;
 // zoom (docs/patching-multi.md, Scrolling and zoom): 100% is CSS millimetres (96 px per 25.4 mm), 200% twice that
 const MM100 = 96 / 25.4;
@@ -521,7 +521,7 @@ function header(s) {
     }
     h.appendChild(routes);
   } else if (s.kind === "player") {
-    // the page's input loops (the one-device page's source menu, on the player)
+    // the page's input loops (the patch page's source menu, on the player)
     const sel = document.createElement("select");
     sel.id = "source"; sel.dataset.act = "source";
     sel.setAttribute("aria-label", "The player's source");
@@ -613,8 +613,16 @@ function drawModule(s, host) {
   for (const [hx, hy] of [[7.5, 3], [7.5, M.h - 3]]) svgEl("circle", { cx: hx, cy: hy, r: 1.6, class: "hole" }, svg);
   const t = svgEl("text", { x: M.w / 2, y: 14, "text-anchor": "middle", class: "mod-title" }, svg);
   t.textContent = M.title.toUpperCase();
-  if (s.kind === "player") svgEl("path", { d: "M11,28 L21,34 L11,40 Z", class: "mod-sym" }, svg);
-  else for (const r of [2, 4.5, 7]) svgEl("circle", { cx: 15, cy: 34, r, class: "mod-sym" }, svg);
+  if (s.kind === "player") {
+    // the symbol is a Play/Stop button, as the page's Play button: a triangle when stopped, a square when playing
+    const g = svgEl("g", { class: "mod-play", role: "button", tabindex: 0 }, svg);
+    svgEl("rect", { x: 7, y: 26, width: 16, height: 16, class: "mod-hit" }, g);
+    svgEl("path", { d: "", class: "mod-sym" }, g);
+    g.addEventListener("click", () => (rack.playing ? stop() : start()));
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.dispatchEvent(new Event("click")); } });
+    s.playSym = g;
+    showPlaySym(s);
+  } else for (const r of [2, 4.5, 7]) svgEl("circle", { cx: 15, cy: 34, r, class: "mod-sym" }, svg);
   // the meters, -60..0 dBFS, bottom up
   s.bars = [6, 17].map((x) => {
     svgEl("rect", { x: x + 1, y: 50, width: 5, height: 40, class: "mod-meter-bg" }, svg);
@@ -1449,19 +1457,33 @@ async function start() {
     await rack.ctx.resume();
     rack.playing = true;
     if (rack.source === "file" && rack.fileEl.src) rack.fileEl.play();
-    $("play").textContent = "Stop";
-    $("play").classList.add("on");
+    showPlaying();
   } catch (err) {
     status(`audio could not start: ${err.message || err}`, true);
   }
+}
+
+/** The Play button and the player's symbol show whether the audio runs: Play and a triangle, or Stop and a square. */
+function showPlaying() {
+  const on = !!rack.playing;
+  $("play").textContent = on ? "Stop" : "Play";
+  $("play").classList.toggle("on", on);
+  for (const s of rack.row) if (s.playSym) showPlaySym(s);
+}
+
+/** The player's symbol: a triangle (Play) when stopped, a square (Stop) when playing. */
+function showPlaySym(s) {
+  const on = !!rack.playing;
+  s.playSym.setAttribute("aria-label", on ? "Stop" : "Play");
+  s.playSym.classList.toggle("on", on);
+  s.playSym.querySelector(".mod-sym").setAttribute("d", on ? "M10,29 L20,29 L20,39 L10,39 Z" : "M11,28 L21,34 L11,40 Z");
 }
 
 async function stop() {
   if (rack.ctx) await rack.ctx.suspend();
   if (rack.fileEl) rack.fileEl.pause();
   rack.playing = false;
-  $("play").textContent = "Play";
-  $("play").classList.remove("on");
+  showPlaying();
   // stopped (issue 5e61da43): the meters at zero, the outputs at 0 or off, the cables' Level "-"
   for (const s of rack.row) {
     s.peak = [0, 0];
@@ -1755,7 +1777,7 @@ async function main() {
   await fetchCosts();
   if (cpu.problem) status(cpu.problem, true);
   // the row: the link's (D161), else a new rack (D141), which is the link of no hash: the player, one device (the
-  // one-device page's first, the Witch, on the first model) and the speaker, patched player -> device -> speaker
+  // patch page's first, the Witch, on the first model) and the speaker, patched player -> device -> speaker
   openLink(location.hash);
   $("play").onclick = () => (rack.playing ? stop() : start());
   $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);

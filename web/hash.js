@@ -15,7 +15,7 @@
 // a jack, a parameter) is checked by the page (app.js), which drops what it cannot use with a notice. Several
 // devices (the rack page, rack.html) add `rack=Genius:ufo,Lich:offset-spline-random:gen` in place of device and
 // patch, with each cable end and value prefixed by its device's number (`1.cv1o-0.cvAi.3`, `vals=0.A:0.42`): that
-// form is web/rack-state.js's, built on the readers here; the one-device page refuses it with a notice.
+// form is web/rack-state.js's, built on the readers here; the patch page refuses it with a notice.
 
 export const VERSION = 2;
 /** A jack's or a control's id (web/devices.js, the models' OwlProgram ids): letters, digits, "_". */

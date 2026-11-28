@@ -10,8 +10,8 @@
 // out) -> the master: DC blocker (5 Hz) -> master gain (and the fade around a load) -> soft clip above -2 dBFS.
 // The DC blocker and the clip are for listening only: they are not part of the patch. On the rack page (task R2,
 // D133-D137) a player module carries the source and a speaker module is the master, joined to the builds by
-// audio cables; without them (the one-device page) every build hears the source and the master is the sum of
-// every build (D127), number for number the one-device page's path.
+// audio cables; without them (the patch page) every build hears the source and the master is the sum of
+// every build (D127), number for number the patch page's path.
 
 const BLOCK = 128;
 // Math and Number.isFinite as bindings of this script, looked up once: the per-sample loops then reach no global
@@ -140,7 +140,7 @@ async function instantiate(code, sr) {
 // a cable is silent), or a speaker, whose ins L and R, summed over every speaker, are the master (once a rack has
 // one, a build is heard only through it).
 //
-// Messages (the page to the worklet; `slot` absent means slot 0, the one-device page's messages):
+// Messages (the page to the worklet; `slot` absent means slot 0, the patch page's messages):
 //   load {id, slot, code, values}   instantiate a build into the slot (replacing its build); answers ready or error
 //   load {id, slot, module}         a module, "player" or "speaker", into the slot (at once, no fade); answers ready
 //   unload {id, slot}               drop the slot and its cables; answers cables (them dropped, "no such build")
@@ -161,7 +161,7 @@ async function instantiate(code, sr) {
 // builds' shares (the worklet's own work is not counted, as in web/data/rack-cost.json). The watchdog: when the sum
 // stays over the limit (70%, ESC10) for `hold` seconds (2) of whole windows, counted only once the newest build is
 // `grace` seconds old (5: V8's transient after a load, D139), the newest build is unloaded and the page told why,
-// as tools/owl-bench unloads a patch over 85%. The only build of a rack is never unloaded (the one-device page).
+// as tools/owl-bench unloads a patch over 85%. The only build of a rack is never unloaded (the patch page).
 //
 // The page sends a `cables` message: {builds: one spec per slot (an array indexed by slot id, an entry's `slot`
 // overriding its index, or an object keyed by slot id), cables: [{from: {build: slot, jack}, to: {build: slot,
@@ -270,7 +270,7 @@ function cableProblem(a, b) {
   return null;
 }
 
-/** A slot id: a message's `slot` or a cable end's `build`, absent meaning 0 (the one-device page); else -1. */
+/** A slot id: a message's `slot` or a cable end's `build`, absent meaning 0 (the patch page); else -1. */
 function slotId(x) {
   if (x === undefined || x === null) return 0;
   const n = typeof x === "string" && /^\d+$/.test(x) ? +x : x;
@@ -325,7 +325,7 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.port.onmessage = (e) => this.message(e.data);
   }
 
-  /** Slot 0's build (the one-device page's), or null. */
+  /** Slot 0's build (the patch page's), or null. */
   get patch() {
     const b = this.slots.get(0);
     return b && b.kind === "build" ? b.p : null;
@@ -394,7 +394,7 @@ class OwlProcessor extends AudioWorkletProcessor {
 
   /**
    * A `load`: while another slot plays, the master fades out over the next quantum and the build is
-   * instantiated after it (D128); else at once, as the one-device page did. Loading into a slot that has a build
+   * instantiated after it (D128); else at once, as the patch page did. Loading into a slot that has a build
    * replaces it: the old build plays until its replacement starts instantiating, and its cables go with it
    * (silently: the page sends the list again after `ready`, D114). The slot keeps its place in the order; a new
    * slot joins at the end. A module (`m.module`) needs no code and does not stall: it is put in at once (D135).
@@ -629,7 +629,7 @@ class OwlProcessor extends AudioWorkletProcessor {
   }
 
   /** The meter message: the master's peaks, every slot's state, and slot 0's (else the first build's) at the
-   * top level, as the one-device page reads it. */
+   * top level, as the patch page reads it. */
   meter(run) {
     const slots = {};
     let cpuSum = 0;

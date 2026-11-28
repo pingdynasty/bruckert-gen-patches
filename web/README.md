@@ -68,7 +68,8 @@ hand instead:
 
 `rack.html` (`rack.js`, `rack.css`; linked from the page's intro), docs/patching-multi.md section 1, task R3
 (D141-D147): several devices patched together, on the rack worklet (below, The rack worklet: slots). One row,
-left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; audio
+left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; its Play
+symbol plays and stops the rack, as the Play button does, and shows a square while playing, D172; audio
 outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
 panel; audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. A new rack
 is the player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's
@@ -113,7 +114,7 @@ stereo jacks take a cable per channel).
 - **The link** (task R6, [rack-state.js](rack-state.js), D159-D163; below, How it works): the address's hash keeps
   the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
-  written as the device page's link, and every device-page link opens here as that rack.
+  written as the patch page's link, and every patch-page link opens here as that rack.
 - **Export, Import and Examples** (task R6, [rack-state.js](rack-state.js) `toFile`/`fromFile`, D166-D168; below,
   How it works): **Export** in the bar saves the row as a JSON file, `<first model>-rack.json` (a download made in
   the page; nothing is sent anywhere); **Import** opens one (a file picker, `.json`), and so does a file dropped on
@@ -320,7 +321,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
 
   About 20 times a second the worklet posts `meter {peak, slot, buttons, values, effective, presses, cables,
   cpu, slots}`: the master's peaks, slot 0's (else the first slot's, named by `slot`) state at the top level as the
-  one-device page reads it, every cable's volts and edges, the rack's CPU share `cpu` (the sum of its builds'),
+  patch page reads it, every cable's volts and edges, the rack's CPU share `cpu` (the sum of its builds'),
   and `slots: {<slot>: {peak, buttons, values, effective, presses, cpu, age}}`, each with its `kind` (a module's
   entry has only `kind` and `peak`: the player's outs, the speaker's ins; D137). The CPU fields:
 
@@ -330,7 +331,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   | `slots[s].cpu` | the build's `WEB_processBlock` time over the quantum (128 / sampleRate, 2.67 ms at 48 kHz), averaged over the last whole window of about a second (375 quanta); before its first, the share so far (D148) |
   | `slots[s].age` | the build's seconds since it joined the rack (for the estimate's young builds, D150) |
 
-  A message without `slot` means slot 0, so the one-device page (`app.js`) runs unchanged on the same worklet
+  A message without `slot` means slot 0, so the patch page (`app.js`) runs unchanged on the same worklet
   (its output and its meters but for the new fields bit for bit the previous worklet's: 200 renders, D148).
 
   **A load stalls the rack**: `instantiate` evaluates the build's code on the one audio thread, so every slot
@@ -357,7 +358,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   silent; the **speaker**'s audio ins `inL` and `inR` are the master (summed over every speaker, not clamped, then
   the DC blocker, the volume, the fade and the soft clip), and once a rack has a speaker a build is heard only
   through it. Without modules the rack is R1's: every build hears the source and the master is the sum of every
-  build (D127), so the one-device page sounds as before, sample for sample. A rack page (task R3) loads
+  build (D127), so the patch page sounds as before, sample for sample. A rack page (task R3) loads
   `{slot: 0, module: "player"}`, the devices and a speaker, and patches player -> first device -> speaker:
 
       {type: "cables", builds: {1: spec}, cables: [
@@ -413,7 +414,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     with a message ("ufo was unloaded: the rack took 85% of the audio thread for 2 s, over its limit of 70%"),
     then the unload's `cables` answer. The grace lets V8's transient after a load pass (D139: delays-delays Faust
     takes about 25% for its first 5 s), so a build that really overloads the rack goes 7 to 8 s after its load.
-    The only build of a rack is never unloaded (the one-device page). `budget {limit, grace, hold}` changes them.
+    The only build of a rack is never unloaded (the patch page). `budget {limit, grace, hold}` changes them.
   - **The estimate, on the page** ([rack-budget.js](rack-budget.js), D150; no DOM, node tests it): before a load
     or a model change, `checkLoad(table, {model, route, name}, running, {limit, replaces})` with `table` the
     parsed `data/rack-cost.json` and `running` the rack's builds from the meter (`[{slot, model, route, cpu,
@@ -459,7 +460,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   is listed, the audio chain too; `vals`: `n.key:value`, phase 1's keys; `modules=player`, `speaker` or `none` only
   when the row lacks one. A rack of one device with both modules and the default chain (player -> device ->
   speaker, coloured from 0) is written in phase 1's form, the chain left implied, and a hash without `rack` (phase
-  1's, a v1 link, none) is read as that rack, so device-page links open here and come back unchanged. The page
+  1's, a v1 link, none) is read as that rack, so patch-page links open here and come back unchanged. The page
   checks a link as it checks an Add: unknown devices, models and routes drop their device (its cables with it, the
   others renumbered), a device past four (two on a narrow screen) and one the CPU estimate refuses likewise, an
   unknown jack or control, a cable it cannot make or a value outside 0..1 drop that item; each is named in the

@@ -1932,3 +1932,11 @@ finite and over -50 dBFS RMS after the first second, each CV cable's destination
 `tools/webtest --rack` adds `rackExamplesCheck`: each example's link on a fresh rack page, no notice, the row and
 cables the file's, the hash written back the same, and the speaker's peak over -60 dBFS once playing. The rack
 page itself is unchanged by this task.
+
+## D172. The player's symbol plays and stops the rack; index.html is the patch page (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). On the rack page the player's Play symbol is a
+Play/Stop button, in step with the bar's Play button: a triangle (Play) when stopped, a filled square (Stop) when
+playing; a click, Enter or Space toggles it (`showPlaying` in web/rack.js). The one-device page (`index.html`) is
+called the patch page in the pages, the docs and the code comments; older decisions keep the name they were
+written with.

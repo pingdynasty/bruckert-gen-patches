@@ -2025,7 +2025,7 @@ async function rackShot(drv, dir, name) {
 async function rackCheck(drv, webPort, shots = null) {
   const problems = [], notes = [], base = `http://${HOST}:${webPort}/`;
   const take = (r, what) => { problems.push(...(r.problems || [])); if (what) notes.push(what); return r; };
-  // the one-device page links to the rack page
+  // the patch page links to the rack page
   await drv.navigate(base);
   const lk = await drv.evaluate(`(async () => { const t0 = Date.now(); while (!document.querySelector("a[href='rack.html']") && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)); return !!document.querySelector("a[href='rack.html']"); })()`);
   if (!lk) problems.push("rack: index.html has no link to rack.html");
@@ -2279,8 +2279,18 @@ async function rackHashCheck(drv, webPort) {
     if (location.hash.slice(1) !== want) bad("hash: the phase-1 link is written back as " + location.hash.slice(1));
     if (note()) bad("hash: the phase-1 link's notice says '" + note() + "'");
     const L = dev("Lich");
-    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.5) bad("hash: the phase-1 link's values are not its own");`));
-  notes.push("phase 1 on load unchanged");
+    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.5) bad("hash: the phase-1 link's values are not its own");
+    // the player's symbol is a Play/Stop button, in step with the page's Play button
+    const sym = document.querySelector('svg[data-module="player"] .mod-play'), play = document.getElementById("play");
+    const shows = () => (sym && sym.getAttribute("aria-label")) + "/" + play.textContent;
+    if (shows() !== "Play/Play") bad("player symbol: stopped, it shows " + shows());
+    if (sym) {
+      sym.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await until(() => R.playing && shows() === "Stop/Stop", 5000, () => "player symbol: after a click it shows " + shows());
+      sym.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await until(() => !R.playing && shows() === "Play/Play", 5000, () => "player symbol: after Enter it shows " + shows());
+    }`));
+  notes.push("phase 1 on load unchanged; the player symbol plays and stops");
   // an unknown device
   take(await open("h=3", RACK_UNKNOWN));
   const ru = take(await rackEv(drv, `if (kinds().join() !== "player,Lich,Genius,speaker") bad("hash: the link with an unknown device has the row " + kinds());
