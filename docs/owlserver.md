@@ -3,7 +3,9 @@
 How the models build on the live OWL server (Rebel Technology's patch library, [OwlServer]), and what each
 model's server patch record must contain. Checked on 2026-11-18
 against OwlServer `master` read on that day and OwlProgram `feature/bruckert` (this project's changes on upstream
-`develop`), natively and for OWL2 and the web; no device runs. GPLv3, as the other docs.
+`develop`), natively and for OWL2 and the web; no device runs. GPLv3, as the other docs. Since 2026-11-21
+`feature/bruckert` is merged into upstream `develop` (`c10975fe`, RebelTechnology/OwlProgram#131), so the
+commits named below are in `develop`; the server's open items (ESC4) are unchanged.
 
 [OwlServer]: https://github.com/RebelTechnology/OwlServer
 

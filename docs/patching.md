@@ -147,7 +147,10 @@ headless Chrome 157, the committed builds in `web/patches/`.
    per-call overhead grows (median 3.7%, delays-delays 41.8%, all 50 together 308%), and every build runs. So
    two to four typical devices fit easily; two heavy ones (delays-delays with aether-particle) take about 75% of
    one core on this machine, which a slower laptop or a phone would not have. Browsers differ from node; the
-   page should measure (below).
+   page should measure (below). *Later (task rack-cost, 2026-11-23, D138-D139):* these are mostly the first
+   seconds' costs, while V8 is still optimising a build's code; after a 10 s warm-up the median build takes 0.6%,
+   delays-delays Faust 1.8%, aether-particle Faust 3.2%, all 50 together 64% (`web/data/rack-cost.json`,
+   `scripts/rack-cost.mjs`; web/README.md, The CPU cost table).
 3. **Two AudioWorkletNodes in one context** (headless Chrome, OfflineAudioContext, 48 kHz; a node A emits an
    impulse at frame 1000 plus half its input, a node B passes its input on):
    - A to B: the impulse leaves B at frame 1000: a connection without a cycle adds no latency.
@@ -341,6 +344,10 @@ Three phases, each usable on its own, for the Planner to schedule after the rele
 as the loop sizes them (one deliverable step each): S one task, M two or three, L four or more. Every phase keeps
 `make check` free of browsers, and extends `tools/webtest` (headless Chrome and Firefox), where the page's
 behaviour is tested.
+
+Phases 2 and 3 are refined into a specification for the operator's review in
+[patching-multi.md](patching-multi.md) (2026-11-21): the rack row, the worklet with several builds, the hash's
+`rack` form, JSON files, audio cables, tests, a task breakdown and the open questions.
 
 ### Phase 1: CV and gate self-patching on one device (M, 3 tasks)
 

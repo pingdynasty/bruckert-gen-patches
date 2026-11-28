@@ -1176,3 +1176,759 @@ Proposed by task web-panels (cycle 20, backlog 755bfbf7 part 2), numbered by the
 (2026-11-20, ESC7, 7cc0814a, option (a)). Green while a patch runs and the button is up; red while the button is
 pressed, the push gate in is high, or the patch sets the Pushbutton, Button A (512 or more) or RED_BUTTON
 (`OwlPedal/Src/OwlPedal.cpp:201-215`, `241-264`, `346-348`). `web/devices.js`, `docs/devices.md`.
+
+## D114. The rack worklet resolves jacks by stable ids from the page's `cables` message (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, PH9 phase 1, backlog 6672c95a); provisional. Every jack and Magus port has
+a stable `id` in `web/devices.js`, unique on its device ("cvAi", "cv1o", "g1i", "go", "p6"), with its signal
+(audio, cv, gate, midi) and direction (in, out, or io for a Magus port); a cable names its ends as {build, jack id}.
+The page sends the whole list in one `cables` message, with what the worklet needs to resolve each build's jacks
+(the device's jack data and volts, the model's mapping on it, its parameters and its outputs' jacks), so the
+worklet keeps no device knowledge of its own and the node test (`scripts/test-rack.mjs`) runs the same code. A CV
+input finds its parameter by the jack's `via` in the model's mapping (Lich, Modular: `knob`; Witch, Genius: `cv`;
+Magus: `port`); a source is the model output routed to that jack (`outs`), and an output jack with none carries
+0 V. A Magus port is an output when the model routes an output to it, else an input. The worklet answers with the
+cables it kept and those it dropped, with a reason (unknown jack, direction, unlike signals, audio). A new build
+starts without cables; the page sends the list again after every load and every draw (a device or model change).
+Cables are applied after every build of a quantum has run, for the next block (patching.md section 2, CV).
+
+## D115. The Lich's and Modular's CV attenuators are fully open until the page makes them live (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional, until patching phase 1 task 2 draws the
+pots as controls. Each CV input of the Lich and the Modular has a hardware attenuator (docs/devices.md), whose
+position no source gives; the worklet scales the jack's CV by the `gains` of the `cables` message
+({"<build>:<jack>": 0..1}), x1 when absent. The Witch's attenuation is the patch's parameter BA..BD of that input,
+else the firmware's power-on 2186 / 4096 (D67). The Genius and Magus have none.
+
+## D116. On the page, a CV input adds its volts over its range, limited to 0..range; GENIUS_ADC_OFFSET is the ADC's zero (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional. The volts of an input's cables are summed
+(D105), limited to the input's unipolar range (0 to 10 V; the Witch 0 to 5 V), divided by the range, times the
+attenuation (D115), and added to the control's value, clamped 0..1; a value read from a build that is not finite
+counts as 0. The Genius firmware's `GENIUS_ADC_OFFSET` (-120 of 4096, docs/devices.md, Genius) is taken to cancel
+the ADC's reading at 0 V, so 0 V adds 0 there as on every device: an unpatched jack, or an empty list, leaves the
+page as it was. The Lich's CV out ("approximately 10 V positive") is taken as 10 V full scale; the Modular has the
+Genius's ranges by the operator's assumption (docs/devices.md, Voltages). Not stated there, and open: the audio
+levels of the Witch, Magus and Lich (unused until phase 3).
+
+## D117. A gate cable reads the patch's routed gate, and presses its input's buttons ORed with the page's (2026-11-21)
+
+Proposed by task rack-worklet (cycle 22, backlog 6672c95a); provisional. A gate output is high while the patch sets
+the button of the model output routed to that jack (data: `outputs[].button`), at its device's gate level (5 V),
+not by the jack's firmware bits: the web build keeps one button state for presses and the patch's gates, so a
+gate in on the Pushbutton read back through a gate out on the Pushbutton would latch. A gate input is high while
+any of its cables carries at least its threshold (2 V, D105 OR); going high it presses the input's buttons
+(`presses`: the Lich's gate in 1 and the Genius's trigger in A press the Pushbutton and Button A, the Modular's push
+gate in too; gate in 2, trigger in B Button B), going low it lets go of those the page does not hold, and a button
+the page lets go stays pressed while a cable holds it (the device ORs a gate in with its button). The Witch's
+trigger jacks 1-4, which its firmware does not read, take a cable and do nothing; the Magus has no gates.
+
+## D118. Cables are drawn in the panel's SVG, Okabe-Ito colours in turn, with a dark edge and kind-shaped plugs (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, PH9 phase 1, backlog 6672c95a); provisional. The cable layer is the last
+group of the panel's own SVG (web/app.js), so it is in millimetres and scales with the drawing; the SVG draws
+outside its box (`overflow: visible`) and a cable's sag is cut so that it stays above the panel's bottom edge. A
+cable is a cubic Bezier whose two control points hang straight below its ends by 3 mm + 0.35 x its length. The
+palette is Okabe-Ito's seven colours without black (orange, sky blue, green, yellow, blue, vermilion, pink: told
+apart by the common colour-blindnesses), chosen in turn and changed by the table's Colour button or C on the
+pointed-at cable; every wire and plug has a dark edge, so the yellow and sky blue read on the light Modular, Genius
+and Magus panels as the blue does on the dark Witch and Lich. A CV plug is a ring (the socket shows through it), a
+gate plug a dot. The cables are drawn at an opacity of 0.85 (a slider, 0.15 to 1); the pointed-at and the dragged
+cable are opaque and on top; H (or the Hide button) hides them all. The opacity and the hiding are not saved.
+
+## D119. The pointer and the keyboard patch the same way: pick up, put down; a plain click on a jack does nothing (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. Pointer: a drag from an unpatched CV or gate
+jack makes a cable to the jack it is dropped on, if compatible (D106; not the same pair twice); dropped on nothing,
+no cable. A drag from a patched jack takes the plug of its last cable off: dropped on a compatible jack it moves
+there (keeping its colour), on its own jack nothing changes, on nothing the cable goes; with Ctrl or Cmd held it
+starts a new cable instead. A drop counts on the nearest compatible jack within its hit radius, at least 12 CSS px
+(24 across, WCAG 2.2 2.5.8) and at least the socket, at most 6 mm; a move under 4 px is a click. A click on a jack
+does nothing (it must not focus the jack either, issue 657db4c3) unless a jack is picked up; a tap on a touch screen
+picks the jack up (tap-tap). Keyboard: every jack is focusable (Tab, in the panel's order; the arrow keys go to the
+nearest jack that way), Enter or Space picks it up and lights the compatible jacks, Enter on one of them patches,
+Enter on the same jack or Escape puts it back, Delete or Backspace removes all the focused jack's cables; the same
+keys remove the pointed-at cable or the pointed-at jack's cables. Audio and MIDI jacks are focusable but say they
+are not patchable. Announcements go to a status line (`aria-live`) under the cable table.
+
+## D120. A device or model change keeps the cables it can still make and drops the others with a notice (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. The page resolves the jacks as the worklet
+does (D114: a Magus port is an output when the model routes an output to it) and, at every draw, keeps each cable
+whose two jack ids exist on the new device with a compatible signal and direction, and drops the others with a
+notice naming them and why ("Port 7 to Port 1 on the Magus (both are inputs in this patch)"). Ids are shared where
+the jacks mean the same (`cvAi` on the Lich, Modular, Witch and Genius), so a cable can survive a device change;
+phase 2 will give each device its own slot instead.
+
+## D121. The attenuators start fully open, and a second arc shows a modulated parameter's effective value (2026-11-21)
+
+Proposed by task rack-cables (cycle 23, backlog 6672c95a); provisional. The Lich's and Modular's CV attenuator pots
+are controls of their jack's gain (D115's `gains`, keyed "0:<jack>"), as the knobs are (drag, wheel, arrow keys,
+Home 0, End 1); they start at 1, fully open, as the worklet assumed before, and a double-click opens one fully. Their
+positions are not saved until the hash (patching phase 1 task 3). On a knob or encoder whose parameter a cable
+modulates (its current one, for an encoder), a thin orange arc just outside the control shows the effective value
+the worklet reports with the meter (about 20 Hz); the control's own arc keeps the control's value, so the two
+differ by the cables' CV. The Magus port LEDs keep showing the control's value.
+
+## D122. The link is one device's form of v=2, written in readable characters; several devices extend it with `rack` (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, PH9 phase 1, backlog 6672c95a); provisional; settles D107's form for one
+device. `#v=2&device=Lich&patch=offset-spline-random&route=gen&cables=cv1o-cvAi.2,go-g1i.0&vals=A:0.42,cvAi:0.5`:
+the keys in this order, `route` only when it is not the model's chosen one (as before), `cables` as output-input.colour
+by the jacks' stable ids (D114) and the palette index (D118), `vals` as control:position. The page writes it itself
+(`web/hash.js`), not with URLSearchParams, which would escape `:` and `,`; every part is letters, digits, `-`, `_`,
+`.`, `:` and `,`, so the link reads as written. A hash without `v` is version 1 (device, patch, route) and loads as
+before; the page then writes it as v=2. Several devices (phase 2) replace `device` and `patch` with
+`rack=Genius:ufo,Lich:offset-spline-random:gen` and prefix each cable end and value with its slot (`1.cv1o-0.cvAi.3`,
+`vals=0.A:0.42`), as docs/patching.md section 3 has it; the dots tell the two forms apart, and this version leaves the
+slot forms out with a notice rather than guessing a slot.
+
+## D123. The link saves the controls' positions that differ from their defaults, at three decimals (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. A value is the control's position 0..1 (what the
+knobs, encoders and table Values set, and what the build receives), not the parameter's value in its unit: the same
+on both routes, whatever their ranges (D30), and short. Three decimals (the fine step is 0.002), trailing zeros
+dropped; a parameter is named by its OwlProgram id ("A", "AA"; unique in a model, stable across devices), an
+attenuator (D121) by its jack's id ("cvAi"), parameters first in OwlProgram order, then the device's attenuators. Only
+positions that differ from the route's default (as rounded) and attenuators not fully open are written, so a link with
+nothing turned is the device, the patch and the cables; reading a link starts from the route's defaults, as choosing
+the patch does. Not saved: which parameter an encoder is on, the buttons, the input, the master gain, the cables'
+opacity and hiding.
+
+## D124. The link is written with replaceState at most every 350 ms, and read on load and on hashchange (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. Every change (a control, an attenuator, a cable,
+its colour, the device, the patch, the route) writes the hash with `history.replaceState`, so turning a knob adds no
+history entry; a control being turned writes at most every 350 ms and its last position always (browsers throttle
+replaceState: Safari refuses more than 100 calls in 30 s). A change of the hash by hand or by a script (hashchange)
+reads it as a new link: the page shows it, loading the build only when the patch or the route changed, else setting
+the build's parameters.
+
+## D125. What a link cannot use is left out with one visible notice, and Copy link says what it copied (2026-11-21)
+
+Proposed by task rack-hash (cycle 24, backlog 6672c95a); provisional. An unknown device, patch or route, a malformed
+part, an unknown key, version or control, a value outside 0..1 or not a number, a key given twice (the first counts),
+and a cable the device and model cannot make (D120: an unknown jack, unlike signals, both ends inputs, a duplicate)
+are left out; the rest loads, and one notice under the bar (`#linkNote`, `role="status"`, in the warning colour) names
+each part and why. Never an exception: the page always shows a device and a patch (the first, or the one shown). A
+cable given input first is turned round, and one with no colour or one outside the palette gets the next in turn. The
+Copy link button (in the bar, a native button, so Tab and Enter or Space reach it) writes the hash first and copies
+the address with `navigator.clipboard`; the same note says what it copied ("the Lich playing offset-spline-random, 2
+cables and 4 values set") or, where the clipboard is refused (a page not on https or localhost), to copy the address
+bar instead.
+
+## D126. The rack worklet's slots: ids the page assigns, slotless messages are slot 0, answers name the slot (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional; the message set of
+docs/patching-multi.md section 2, approved in ESC10, made precise. A slot id is an integer 0..65535 (a number or
+its digits as a string); a message without `slot` means slot 0, so the one-device page runs unchanged; a `load`,
+`unload`, `param` or `button` with any other slot value is answered `error` ("bad slot"). A `load` into a new slot
+appends it to the order at once (it plays nothing until `ready`); a `load` into a slot that has a build replaces
+it in place, keeping its position, and its cables go silently as D114 says for a new build (the page sends the list
+again after `ready`), while an `unload` answers `cables` with the kept list and the slot's cables dropped, reason
+"no such build"; a cable to a slot whose build is still loading is dropped as "its build is loading". `order
+{slots}` takes the slots named that are in the rack, in that order, first occurrence counting, then every slot the
+list leaves out in its previous order (so an omission never stops a build), and is answered `order` with the
+result. `ready` carries `ms`, the build's instantiate time (performance.now, else Date.now). The `cables` message's
+`builds` is an array indexed by slot id (an entry's `slot` overriding its index: the one-device page's `[spec]` is
+slot 0) or an object keyed by slot id. The `meter` keeps the one-device fields at its top level (the master's
+peaks; buttons, values, effective and presses of slot 0, else the first slot in the order, named by `slot`) and
+adds `slots`, each slot's own peaks (its outputs before the master), buttons, values, effective values and
+presses. A slot's record has a `kind` ("build"), so task R2's virtual modules (the player and the speaker) can be
+slots of their own kinds without a second map (web/README.md, The rack worklet).
+
+## D127. Until audio cables, every slot hears the source and the master hears the sum of every slot (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional, until task R2 adds audio cables
+and the player and speaker modules. Task R1 patches CV and gates only, so a build's audio inputs and outputs need a
+rule: the source (the test signal, the microphone or the file) is generated once per quantum and copied into every
+slot's inputs, and the master is the sum of every slot's outputs (each sample not finite counting as 0), then the DC
+blocker, the master gain, the fade (D128) and the soft clip as before. With one slot this is the one-device page's
+path, number for number. Several loud slots can drive the master into its soft clip; R2 replaces the rule (the
+speaker module).
+
+## D128. The fade around a load: out over one quantum, held while instantiating, in over four quanta (2026-11-23)
+
+Proposed by task rack-slots (cycle 25, PH9 task R1, backlog 6672c95a); provisional; the mechanics of ESC10's
+approved "fade the master out over one quantum before a load and in over a few after it". A `load` while another
+slot has a build waits: the next quantum plays with the master ramped linearly from its fade to 0, then every
+waiting load instantiates (the stall falls between that quantum and the next); the master stays at 0 while any
+build instantiates, then ramps back linearly over 4 quanta (10.7 ms at 48 kHz; FADE_IN in owl-worklet.js). A load
+into an empty rack, or replacing the only build, loads at once without a fade, as the one-device page did; a load
+arriving while the master is already faded out (another load instantiating) starts at once. A load waits for a
+quantum, so it waits while the AudioContext is suspended (the page's Stop) and runs on resume, when nothing is
+heard. An `unload` is not faded: it does not stall, and the master loses that slot's audio at once (R2, with the
+speaker, may fade a slot). Instantiate times measured in node 24 on an M1 Pro (`scripts/test-rack.mjs`, every build,
+one after the other): median 6.6 ms, the longest aether-particle Faust 27 ms, householder-fdn-16 Faust 17 ms, all
+others under 13 ms, so a stall is 2 to 10 quanta: the fade turns it into a dropout of a few ms, not a click.
+
+## D129. The device menu shows the names only, in the order Witch, OWL Modular, Lich, Genius, Magus; the Witch by default (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue bde5fcd9, the operator's order); provisional. The one-device page's device menu lists the device names
+without the platform (the platform stays in the note under the drawing, "Witch, OWL2: ..."), in the operator's order
+(web/app.js `DEVICE_ORDER`), and a page whose link names no device shows the first, the Witch (it was the Magus). A
+link naming a device, v1 or v2, opens that device as before. The data (web/data/models.json `devices`) keeps its
+order; the README (scripts/readme.py) and the device lists of the docs follow the menu's order; docs/mappings.md and
+the DESIGN.md files keep their per-device sections in the order they were written (docs/design-template.md).
+
+## D130. A press on a knob, encoder or button of the drawing focuses it, so the arrow keys then turn it (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 53c0e3b1); provisional. The controls had a tabindex and a key handler,
+but their pointerdown calls preventDefault (no text selection, no scroll on a touch drag), which also stops the
+browser's focus on press: a click left the focus where it was, and the arrow keys then scrolled the page. Only Tab
+reached them. Every press on a knob, encoder (also the Magus encoder R), button or live attenuator now focuses it
+(`focusOn` in web/devices.js, without scrolling). After a press the browsers do not draw the focus until a key is
+used; then, and on Tab, `:focus-visible` strokes the control's body in the accent colour (style.css). Jacks and
+ports still take no focus from a click (issue 657db4c3). The page's instructions say "click it (or Tab to it)".
+The key handlers read an arrow key's `code` when its `key` is a control character (`keyOf`: Safari's WebDriver sends
+Shift and Arrow Up as "\u001e"); a real keyboard's keys are read as before.
+
+## D131. The Magus OLED shows the last edited parameter, and encoder L's list only while encoder R turns (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue e783071a); provisional. As the firmware's standard page
+(OpenWare `Source/MagusParameterController.hpp`, `drawParameter`: the last changed parameter's name and a 64 x 6
+pixel bar), the page's Magus OLED shows the patch as its title and one parameter, the last edited one (on the
+drawing or in the table; encoder L's before any): its name without a number, its value, and a bar across the screen
+in an outline (larger than the firmware's, as the operator asked). Turning or pushing encoder R shows encoder L's
+parameters as the firmware's selection list (backlog dea4433a), until 1.5 s after R's last step
+(`OLED_LIST_MS` in web/devices.js) or until another control moves; the standard page then shows L's parameter.
+
+## D132. The encoders are drawn as endless knurled knobs (2026-11-23)
+
+Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
+screenshots in the task's report). The Genius and Magus encoders (and the Lich's PATCH encoder) were a dark or white
+disc with 18 radial ticks, which read as a scale with end stops. They are now drawn as the devices' knurled knobs
+(rebeltech.org photos), flat as the page's knobs: a knurled skirt (flat-topped teeth about 1.1 mm apart, all round,
+`encoderShape` in web/devices.js), a smooth top and the accent dot, which turns with the encoder (how far it has
+turned, not the value, since it is endless). Same size, position, halo, focus stroke, legend, value display and
+behaviour as before.
+
+## D133. An audio cable carries one channel; the Witch's stereo jacks take a cable per channel, named or the first free (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, PH9 task R2, backlog 6672c95a); provisional; ESC10's "the Witch's audio in
+and out are stereo jacks where two cables take one channel each" made precise. Every audio jack is one channel of
+its build (`ch` in web/devices.js: 0 for In L / Out L, 1 for In R / Out R; the player's outs and the speaker's ins
+likewise), except the Witch's In L/R and Out L/R (`ch: "LR"`). An end of a cable on a stereo jack takes the channel
+it names (`{build, jack, ch}`, `ch` 0 left or 1 right), else the first channel of that jack still free, the named
+ends first, then the others in the `cables` list's order: so the first cable into the Witch's In feeds its left
+channel (its right stays at 0, as a mono plug in a stereo jack) and the second its right, and the first cable from
+its Out carries the left channel, the second the right. A third cable on a stereo jack, or a second naming the
+same channel, is dropped ("its stereo jack has a cable on each channel"). The `cables` answer gives each kept
+cable's stereo ends their channel (`ch`), so the page can keep a cable's channel when another is removed (it sends
+`ch` back); without it, removing the left cable moves the right one to the left. A stereo out into a mono in, or a
+mono out into the stereo in, is one channel like any other cable.
+
+## D134. Audio runs in a topological order of the audio cables, ties by the row; a loop is cut at its first slot in the row (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; docs/patching-multi.md section 2, approved
+in ESC10. Each quantum the slots (builds and modules) run in a topological order of the audio cables between
+slots (a self-patch is no edge), ties broken by the row's `order`; when every slot left has a source still to run
+(a loop), the first of them in the row runs next. A build reads its audio inputs just before it runs, from its
+sources' last block: a source that ran earlier in the quantum gives this block (a forward chain, player to
+speaker, adds no latency), one that runs later, or the build itself, gives the previous block (2.67 ms at 48 kHz),
+so in a loop the cables into its first slot in the row (right to left, or a self-patch) are the late ones. The
+order is made again after every load, unload, `cables` and `order` message (not per quantum), and answered as
+`run` in the `cables` and `order` answers. CV and gate cables are unchanged: all of them one block late, applied
+after every slot has run (D114, D126).
+
+## D135. The player and the speaker are slots of their own kinds, with fixed jacks; they decide what a build hears and what the master is (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; ESC10's virtual audio player and speaker.
+`load {id, slot, module: "player"}` and `load {id, slot, module: "speaker"}` (no code) put a record of that kind
+in the slot at once, without the fade of D128 (nothing is instantiated, so nothing stalls), replacing whatever
+the slot held (its cables go, as for a build), and are answered `ready {id, slot, module, name, names: {},
+values: {}, ms: 0}`; another `module` is answered `error`. Their jacks are the worklet's own, not the page's:
+the player's audio outs `outL` and `outR`, the speaker's audio ins `inL` and `inR` (the page's `builds` entry for
+a module slot is ignored). The player's outs carry the source (the test signal, the file or the microphone; one
+source for every player). Once a rack has a player, a build's input channel without an audio cable is silent;
+without a player it hears the source as before (D127). Once a rack has a speaker, the master is the sum of every
+speaker's ins (then the DC blocker, the master gain, the fade and the soft clip as before), and a build is heard
+only through cables into a speaker; without a speaker the master is the sum of every build's outs (D127). So a
+rack without modules, the one-device page, is R1's number for number (checked against the previous worklet over
+100 renders: 25 models, four test signals). `param` and `button` to a module slot are ignored.
+
+## D136. A build's audio input sums its cables, sanitised and clamped to -1..1; the speaker's are summed, not clamped (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; ESC10 (summed, full scale to full
+scale). Each sample of a build's input channel is the sum of its cables' samples (a value that is not finite
+counting as 0), copied unscaled between every pair of devices, then clamped to -1..1, a codec's full scale: this
+bounds a feedback loop at full scale (scripts/test-rack.mjs runs one for 60 s of audio). The player's test signals
+reach a build through the same clamp, so on a rack with a player the drums signal's rare peaks above 1 are
+clipped, as a device's codec would. The speaker's ins are summed and sanitised but not clamped, as the master was
+(D127): the master's soft clip limits what is heard.
+
+## D137. The meter names each slot's kind; modules report their peaks; the top level is slot 0's build, else the first build's (2026-11-23)
+
+Proposed by task rack-audio (cycle 26, R2, backlog 6672c95a); provisional; extends D126's meter. Each entry of
+`meter.slots` has `kind` ("build", "player" or "speaker") and `peak` (a build's outs before the master, the
+player's outs, the speaker's ins, each since the last meter message); a build's entry keeps buttons, values,
+effective and presses. The top-level fields are those of slot 0 when it holds a build, else of the first build in
+the processing order (`slot` names it), and `slot: null` with empty fields when the rack has no build. The
+`cables` list of the meter has the audio cables too, with `volts` and `edges` at 0.
+## D138. A build's cost for the rack's estimate is its steady-state median in node, after a 10 s warm-up (2026-11-23)
+
+Proposed by task rack-cost (cycle 26, the data part of task R5, backlog 6672c95a); provisional. The rack page
+(docs/patching-multi.md section 2, The CPU budget) estimates a build's cost before loading it from
+`web/data/rack-cost.json`, written by `scripts/rack-cost.mjs --write`: each build of the page alone in
+web/owl-worklet.js (its text, unchanged), 48 kHz, 128-frame quanta, the page's default source (the bass line) and
+the model's defaults on that route. The figure, `share`, is the median over 3 s of audio after 10 s of warm-up of
+the build's `WEB_processBlock` time, over the quantum's 2.67 ms; the 90th percentile is kept beside it (`p90`).
+
+- **The build's call, not the whole quantum**: the rack's sum is the sum of its builds' calls, which is what the
+  worklet will time per slot (R5); the worklet's own work (the source, the mix, the DC blocker, the clip) is one
+  figure at the top (`overhead`, 0.2% on an M1 Pro), the same whatever the builds.
+- **The median, not a mean or a high percentile**: a quantum's time in node has rare spikes (garbage collection,
+  the OS) that a mean follows and that are not the build's. The p90 is within 20% of the median for 40 of the 50
+  builds; the others are mostly light ones (under 1%, where a microsecond is a large part of the figure), with
+  aether-drift Gen (2.5%, p90 3.7%) and frost-machine Gen (1.0%, p90 4.3%, its cost alternating) the widest. Two runs back to back agree to under 1% for the median build and to 0.4 percentage points for every
+  build.
+- **10 s of warm-up**: V8 optimises a build's code in steps, so its cost falls over its first seconds (delays-delays
+  Faust: about 25% of the quantum for 5 s, then under 2%; aether-drift and frost-machine Gen settle only after
+  about 11 s); measured earlier, the figure would be the transient's (D139). docs/patching.md's experiment 2
+  (2000 quanta after 200) measured mostly the transient: median 1.6% and delays-delays Faust 48.1% there, 0.6%
+  and 1.8% here.
+- **In this realm, not in a vm context**: the script evaluates the worklet's text with `new Function` and the
+  scope's names as arguments, not with `vm.runInContext` as scripts/test-rack.mjs does: a vm context's global
+  object makes the worklet's every global lookup (Math, Number) slow, which put its own work at 4.9% of the
+  quantum instead of 0.2%. The builds' own times are the same either way.
+
+## D139. The table also keeps each build's cost in its first second after the load (2026-11-23)
+
+Proposed by task rack-cost (cycle 26); provisional. `start` in `web/data/rack-cost.json` is the median over the
+first second after the load: median 3.0%, aether-particle Faust 59.5%, delays-delays Faust 25.9%,
+householder-fdn-16 Faust 14.0%, all 50 together 269% (the steady state: 64%). Task R5 refuses on the steady
+state (`share`, D138), but its watchdog ("the measured sum over the limit for two seconds after a load unloads the
+newest build", docs/patching-multi.md section 2) would see the transient: aether-particle Faust loaded into a
+rack at 20% passes the estimate and then runs at about 80% for its first second. So R5 should either start the
+watchdog's two seconds after the newest build's transient (about 5 s, the slowest settling heavy build), or
+compare against the sum of the running builds' `start` while they are young. R5 decides; the table carries both.
+
+## D140. R5 scales the node figures by the machine's measured ratio over the running builds (2026-11-23)
+
+Proposed by task rack-cost (cycle 26); provisional, for task R5 to confirm. The estimate of a new build on this
+machine and browser is its `share` times the ratio, over the builds already running and past their transient
+(D139), of their measured cost in the worklet (summed) to their `share` (summed); 1 when none runs. A sum of ratios
+weights the heavy builds, whose times are the least noisy. The table is regenerated (`scripts/rack-cost.mjs
+--write`, about 20 s) after a model or a build changes; `make check` runs `--check` (no timing), which fails when
+a build of the page is missing from it or one it has is not on the page. The machine, node version and date are
+at the top of the file; the ratio makes the machine that wrote it unimportant, so the table is not rewritten per
+machine.
+
+## D141. The rack page is a page of its own; a new rack is the player, the Witch and the speaker, patched in a chain (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3, backlog 6672c95a); provisional; ESC10 and docs/patching-multi.md
+section 1. `web/rack.html` with its own script `web/rack.js` and style `web/rack.css`, linked from `index.html`
+(its intro) and linking back; `index.html` and its links are unchanged. What both pages need is in
+`web/patching.js`, factored out of `app.js` unchanged (a model as a route plays it, the defaults, a device's jacks
+and their channels, the `cables` message's build entry, the cable palette, curve and plugs, the tables' Value and
+State cells): all 250 one-device views pass after it. A new rack is the player, the one-device page's first device
+(the Witch, D129) on the first model of the menu on its chosen route, and the speaker, patched player -> device ->
+speaker, a cable per channel (on the Witch's stereo jacks, two). The page assigns slot ids from 0 in the order it
+creates slots and never reuses one while it is open; the player and the speaker stay at the row's ends (their
+"move" buttons are left out, a device moves only among the devices). The row is drawn at one scale, Fit (the row,
+the gaps and the Add column fit the page's width, the panels 80% of the window's height, at most 5.6 CSS px per
+mm), bottom-aligned with 4 mm gaps; zoom is task R4's. Nothing is loaded into the worklet until Play; the page
+then loads the modules, the builds and sends the row's order and the cables, and sends the order again after each
+load (a new slot joins the end of the worklet's order, D126).
+
+## D142. Adding a device moves the speaker's cables to it; the row holds four devices; the modules can be added back (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; ESC10. "+ Add device" opens a menu of the devices in the
+one-device page's order (Witch, OWL Modular, Lich, Genius, Magus; issue bde5fcd9); the new device goes after the
+last device (before the speaker), on the last model chosen in any patch menu (else the first) on its chosen
+route, and becomes the focused device. The audio cables into the speaker from the previous device (the last one,
+else the player) move to the new device's ins, each to the input of its speaker channel (In L to In L, the
+Witch's In on that channel), keeping their source's channel; the new device's outs feed the speaker. A fifth
+device is refused with a message naming the limit ("The row is full: at most 4 devices"), the row unchanged. The
+player and the speaker are removed like a device; while one is missing the Add menu offers it back, the player at
+the left end feeding the first device, the speaker at the right end fed by the last.
+
+## D143. Removing a device joins its audio neighbours again (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; the spec's open choice (docs/patching-multi.md, Default
+cables). Removing a device unloads its build (the others keep playing) and removes every cable at it, with a
+notice naming each (as D120's); then every audio cable that came into it is joined to every audio cable that left
+it on the same channel (the input's channel, the output's), as one cable from the first's source to the second's
+destination, where that cable can be made (D145). So removing an effect from a chain keeps the chain playing, as
+pulling a module out of a patched chain and bridging it would; the notice names the joined cables ("Joined in its
+place: ..."). CV and gate cables are not joined: a modulation through a device does not mean the same without it.
+
+## D144. A device's name is its device's, numbered by its kind when the row has several; cables are named per device (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional. The header, the labels ("Move Lich 2 left", "Remove Lich
+2", "Patch on Lich 2"), the cable table and the notices name a device by its device's title, followed by its
+number among the row's devices of that kind (from 1, left to right) only when the row has more than one ("Lich 1",
+"Lich 2"); the numbers follow a reorder. A cable is "jack on the device to jack on the device" ("Out L on the
+Lich to In L on the Genius"), a stereo end with its channel ("Out L/R (R) on the Witch"); an audio cable's Level
+in the table is its source channel's peak (dBFS) from the meter, a CV or gate cable's its volts.
+
+## D145. Every stereo end carries its channel; the page refuses what the worklet would drop (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; D133 and the Curator's cycle 26 note. A cable's end on a
+stereo jack (the Witch's In and Out) is given a channel when the page makes it: the one asked for (a moved cable
+keeps its own, a joined one its old ends'), else the first channel free at that jack; the page sends it with every
+`cables` message and takes back the channel of each kept cable from the worklet's answer (matched by a page id,
+`uid`, which the worklet returns untouched), so removing the left cable never moves the right one to the left
+(checked in webtest). The page refuses, with the reason, a cable the worklet would drop: a stereo end whose
+channel already has a cable, or a third cable at a stereo jack. So the Witch's Out feeds at most one input per
+channel (two in all); an output into several inputs needs a mono out.
+
+## D146. Cables between panels are plugs and table rows until R4; drags stay within a panel, pick-up crosses panels (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; the task's choice (docs/patching-multi.md, Cables across
+panels, is R4's). Each panel keeps D118's cable layer in its own SVG: a cable with both ends on the panel is drawn
+as a wire, a cable to another panel as its plug on the jack (with the cable's colour) and its row in the cable
+table, which lists every cable of the row. A drag (D119) connects, moves and removes cables within one panel; its
+fixed end may be on another panel (a plug pulled off a jack of a cable between panels), then the dragged wire is
+drawn from the jack it left. Pick-up and put-down (Enter, a tap) work across panels already: the compatible jacks
+light on every panel, Tab goes across, and Enter on a jack of another panel patches the cable.
+
+## D147. The focused device shows its legend and tables; the others stay live (2026-11-23)
+
+Proposed by task rack-page (cycle 27, R3); provisional; docs/patching-multi.md, The focused device. One device
+is focused: a new rack's, the one just added, else the one whose name button was pressed or any of whose
+controls took a press or the focus (the next one in the row when it is removed). Its header is highlighted
+(`aria-pressed` on its name button), and the info section under the cable table shows its legend (the one
+`devices.js` draws under a panel, moved there), its description, its parameter, button and output tables and its
+notes. The other panels stay live (knobs, encoders, buttons, cables, LEDs); only their tables are folded. Each
+header shows its slot's peaks (a build's outs, the player's outs, the speaker's ins) and the speaker's panel the
+master's, from the meter.
+
+## D148. Each build's CPU share is its WEB_processBlock time over the quantum, averaged over one-second windows (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, the worklet half of R5, backlog 6672c95a); provisional. web/owl-worklet.js
+times each build's `WEB_processBlock` call (performance.now where the AudioWorkletGlobalScope has it, else
+Date.now: millisecond steps, which average out over a window's 375 calls) and divides the sum over a window of
+`WINDOW` quanta (round(sampleRate / 128): 375, 1.0 s at 48 kHz) by the build's quanta in it times the quantum
+(2.67 ms). The meter's `slots[s].cpu` is the last whole window's share (before the first, the share so far, so the
+page has a figure within 50 ms), `slots[s].age` the build's seconds since it joined, and the top-level `cpu` the
+sum over the rack's builds. Only the builds' calls are timed, as `web/data/rack-cost.json`'s `share` is (D138), so
+the measured and node figures compare one to one; the worklet's own work (the source, the mix, the DC blocker,
+the clip, about 0.2%) and the modules are not counted. The one-device page's output, meters (but for the new
+fields) and `ready` answers are bit for bit the previous worklet's: 200 renders compared (50 builds x the bass,
+drums, ramp and clock signals, 400 quanta with a parameter change).
+
+## D149. The watchdog unloads the newest build after 2 s of whole windows over the limit, once it is 5 s old; never the only build (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, R5); provisional; docs/patching-multi.md section 2's "if the measured sum
+stays over the limit for two seconds after a load, the worklet unloads the newest build", with D139's transient.
+At the end of each window the worklet counts it when the rack's sum is over the limit (70%, ESC10), the rack has
+two builds or more, no load is waiting or instantiating, and the newest build (the latest to join) was at least
+`grace` seconds old when the window began; any other window sets the count back to 0. When the count makes
+`hold` seconds (2 windows), the newest build is unloaded: the worklet posts `overload {slot, name, cpu, limit,
+slots, message}` ("delays-delays was unloaded: the rack took 85% of the audio thread for 2 s, over its limit of
+70%"), then the unload's `cables` answer (its cables dropped as "no such build", `run` without it); the slot leaves
+the order, so the page removes its device from the row. `grace` is 5 s, D139's first option: delays-delays Faust
+takes about 25% for its first 5 s, aether-particle Faust about 60% in its first second, so a rack that fits in
+the steady state is not cut by a transient; a build that really overloads the rack is unloaded 7 to 8 s after its
+load (the window under way when its grace ends is not whole). The second option of D139 (comparing with the
+young builds' `start`) needs the table in the worklet and was not taken. A rack of one build is never unloaded:
+nothing would be left to play, the estimate (D150) has already let it in, and the one-device page keeps its
+behaviour. Any time, not only after a load: a rack that becomes too heavy later (a slower machine, a parameter)
+loses its newest build the same way, as tools/owl-bench unloads a patch over 85%. `budget {id, limit, grace,
+hold}` sets them (a field left out keeps its value; `limit: null` turns the watchdog off) and is answered
+`budget` with the settings; the tests set a low limit.
+
+## D150. The estimate: the node share times the machine's ratio over builds past 5 s; a young build counts at its estimate (2026-11-23)
+
+Proposed by task rack-budget (cycle 27, R5); confirms D140 and makes it precise, in web/rack-budget.js (no DOM; the
+page and node use it). The ratio is the sum of the measured shares (the meter's `slots[s].cpu`) of the running
+builds at least `YOUNG_S` (5 s, D149's grace) old and in the table, over the sum of their `share`s; 1 when there
+are none or their shares sum to under 1% (`MIN_BASIS`: below that a browser's Date.now timing is mostly noise).
+A build's estimate is its `share` times the ratio; a build the table lacks takes the table's median share (the gate
+keeps the table complete, D140, so this is a fallback). The rack's share is the sum of each running build's
+measured share, or its estimate while it is younger than 5 s or unmeasured, so a build in its transient neither
+inflates the rack nor the ratio. `checkLoad(table, build, running, {limit, replaces})` refuses when the rack's share
+plus the estimate exceeds the limit (70%), with the message "delays-delays would take about 48% of the audio thread;
+the rack is at 40% of 70%" (a share under 10% with a decimal: "1.8%"); a model change passes `replaces: slot`, so
+the slot's own share is not counted in the rack (its build still counts in the ratio, being this machine's). The
+worklet's own work (`overhead`) is in neither side. The rack page (R3) wires it in: the refusal's notice and the
+header's CPU share are a later task's.
+
+## D151. The row is one SVG: the panels nested at their places, one cable layer last; a cable between panels is a wire (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4, backlog 6672c95a); provisional; docs/patching-multi.md section 1
+(Cables across panels); replaces D146. `web/rack.js` draws the row as one SVG in row millimetres: each panel is
+drawn as on the one-device page (`renderDevice`, the player's and speaker's own) and moved into it as a nested SVG
+at its place (x, y, its width and height in mm), so its controls, ids and events are unchanged; the cable layer
+is the row SVG's last group. Every cable is D118's Bezier between its jacks' places in the row, its sag cut above
+its panel's bottom for a cable within a panel and above the row's lowest panel bottom for one between two panels
+(side by side the panels are bottom-aligned, so that is the common bottom). The header strips stay HTML (buttons
+and selects), each as wide as its panel and placed just above it over the SVG; the Add column sits at the row's
+end. A reorder, a zoom or a resize lays the row out again and redraws every cable at its jacks' new places.
+
+## D152. Drag and arrow keys cross panels; a press takes the nearest jack; the headers come first in the tab order (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; D119 across the row. A drag from a jack of any panel
+connects to, moves to or drops on a compatible jack of any panel (the compatible jacks lit on every panel); the
+press and the drop take the nearest jack within the hit radius (hit areas overlap at a small zoom), not the one
+whose area took the event. The arrow keys go to the nearest jack that way among every panel's jacks (the distance
+along the direction plus twice the distance across), so they cross a panel's edge; Tab goes through the panels'
+controls in the row's order. A focused jack is scrolled into the row's view and the page's. As the row is one SVG
+after the header strips, the tab order is every header (left to right), then every panel's controls: one stop
+before the panels rather than a header before each.
+
+## D153. Zoom Fit, 100%, 200%; the row scrolls sideways; hit areas 12 CSS px at every zoom; autoscroll while dragging (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; docs/patching-multi.md, Scrolling and zoom. A Zoom menu
+in the bar: Fit (the default: the row and the Add column fit the page's width, the panels at most 80% of the
+window's height, 1.6 to 5.6 CSS px per mm, as D141), 100% (CSS millimetres, 96 / 25.4 = 3.78 px per mm) and 200%
+(7.56 px per mm). It is not saved. The row (the header strips with it) is in a sideways scroll container. A jack's
+hit radius is max(3.4 mm, 12.5 CSS px) at every zoom: D119's 6 mm cap gives way where it would leave less than
+12 px (at Fit with four devices, about 4 px per mm, it is 3.4 mm = 14.7 px). While a cable is dragged within
+40 px of the row view's left or right edge, the view scrolls that way (up to 18 px a frame, faster nearer the
+edge) and the drag follows the pointer, so a cable reaches a panel off screen.
+
+## D154. Narrow screens: the panels stacked at the page's width, wires down a side lane, two devices (2026-11-23)
+
+Proposed by task rack-cables (cycle 28, R4); provisional; docs/patching-multi.md, Narrow screens, and ESC10
+question 4. Below the page's breakpoint (max-width 860 px, `style.css`), the row is laid out stacked: each panel
+under its header, left-aligned, 4 mm apart, at one scale (Fit: the widest panel and the lane fill the page's
+width). A cable within a panel is D118's; one between two panels leaves its upper jack for a lane 3 mm right of
+the widest panel (a wire per cable, 1.6 mm apart, four in turn), runs down it and comes into its lower jack from
+below. At most two devices: with two the Add column says why ("2 devices fit a narrow screen: widen the window to
+add more") and a third is refused with a message naming the limit, the row unchanged. A row of more devices made
+wide stays whole when the window narrows (stacked, nothing removed; only adding is refused); a link or file with
+more devices is R6's. A change of the breakpoint redraws the row; any other resize lays it out again.
+
+## D155. The worklet's overload removes its device from the row as a removal does, its reason first in the notice (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, the page half of R5, backlog 6672c95a); provisional. Numbered D155-D158 by
+the Curator (cycle 28) after rack-cables' D151-D154. When the worklet's watchdog (D149) unloads a build it posts
+`overload {slot, name, cpu, limit, slots, message}`; the rack page (`web/rack.js` `overloaded`) removes that slot's
+device through the same path as its remove button (D143: its cables dropped and named, its audio neighbours joined
+again, the focus moved), so the row and the worklet's build list agree again, and puts the worklet's message first
+in the aria-live notice: "aether_drift was unloaded: the rack took 85% of the audio thread for 2 s, over its limit
+of 70%. Removed the Lich and its 4 cables: ...; Joined in its place: ...". The worklet names the build by its
+patch name (`aether_drift`), not the menu's model id; the notice keeps it as sent. The page's own `unload` for the
+slot is then a no-op in the worklet. An overload naming a slot the row no longer has only shows the message.
+
+## D156. The estimate runs before Add device and a patch or route change, with the worklet's limit; nothing known never blocks (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 2, Refusing. The page fetches
+`data/rack-cost.json` once at start (`web/rack-cpu.js` `fetchCosts`, not awaited) and calls rack-budget.js's
+`checkLoad` (D150) before Add device (with the model and route the new device would get: the last model chosen,
+on its chosen route) and before a patch or route change (`replaces` the slot). The running builds are the row's
+devices with the worklet's last meter: a device whose loaded build is the row's model and route and is in the
+meter counts at its measured share and age, any other (loading, not measured, or before Play, with no meter)
+at its estimate. A refusal sends the worklet nothing and leaves the row, the cables and the menus as they were
+(the patch menu and route switch are set back), and says the message in the aria-live notice: "delays-delays would
+take about 48% of the audio thread; the rack is at 40% of 70%: the Genius was not added." or "...: the Lich keeps
+ufo.". The limit is the worklet's: the page keeps the `budget` answer's `limit` (70% until one comes), so a test
+limit set by the `budget` message applies to both; `limit: null` (the watchdog off) turns the estimate off too.
+Nothing known never blocks a load: while the table is being fetched, when it cannot be fetched or read (the
+status line says "no CPU estimate before a load (...); the worklet's watchdog still applies"), and for a build
+the table lacks (rack-budget.js would take the median; the page lets it in instead, since the gate keeps the table
+complete, D140), the load goes ahead and the watchdog is the only guard. Adding the player or the speaker is not
+checked (the modules cost no build). The builds of a rack loaded at Play are not checked: they are already in the
+row.
+
+## D157. Each header shows its device's CPU share and the bar the rack's sum, as plain text about once a second (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 2, Measured in the worklet.
+A device's header strip ends with "CPU 12%" (a share under 10% with a decimal, "CPU 1.8%"; rack-budget.js
+`formatShare`), its meter's `slots[s].cpu`; the bar, by the Play button, shows the rack's "CPU 14% of 70%" (the
+sum of the shares the headers show, so the figures add up within rounding even while the meter still counts a
+build just removed, and the limit), in the warning colour when the sum is over the limit. They change at most once
+a second (the worklet's window, D148), from the meter, and show "-" before a figure and when stopped. They are
+plain text in the header group and the bar, not a live region: a screen reader reads them where they are, and the
+aria-live notice is not flooded every second.
+
+## D158. The webtest's rack CPU check sets the worklet's budget: a low limit with a long grace to refuse, no grace to overload (2026-11-23)
+
+Proposed by task rack-cpu (cycle 28, R5); provisional; docs/patching-multi.md section 5, R5. `tools/webtest`'s
+`rackCpuCheck` runs after the rack check on a fresh rack page: the Lich added, its and the Witch's headers show a
+share and the bar their sum within rounding (half a point per figure); then `budget {limit: 0.001, grace: 100000}`
+(the watchdog waits, the estimate refuses) and an Add of the Genius and a patch change of the Lich are refused with
+the message, the row, the cables, the menu and the worklet's answers unchanged; then `budget {limit: 0.001, grace: 0,
+hold: 0}`, and within a window or two the watchdog unloads the Lich (the newest build) and the page removes it from
+the row, the Witch joined to the speaker, the notice starting with the worklet's reason; then the defaults (0.7, 5,
+2) again. A real heavy build is not used: the node shares are now all under 5% (D138), so a refusal at 70% needs
+the low test limit, as the worklet's node test does (scripts/test-rack-budget.mjs).
+
+## D159. The rack's state is plain data in the JSON file's shape; one check for the link and the file, drops never errors (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6's first half, backlog 6672c95a); provisional; docs/patching-multi.md
+section 3. `web/rack-state.js` (no DOM, node tests it: `scripts/test-rack-state.mjs`, in `make check`) holds the
+rack as the JSON file's object: `devices` left to right (`device`, `patch`, `route` only when not the chosen one,
+`vals` keyed as phase 1's link), `player` and `speaker` (whether the row has them) and `cables` (`from` and `to`
+as `{dev, jack, ch?}`, `dev` a device's number or "player" / "speaker", `ch` only on a stereo end; `color`).
+`validate(state, devices, models, {max, colors, fallback, offered})` returns the cleaned state and notes, never an
+exception: an unknown device, model or route drops that device and its cables (the others renumbered), a device
+past `max` likewise; an unknown jack or control, a cable between unlike jacks or two outputs, a taken stereo
+channel, a duplicate and a value outside 0..1 drop that item; a cable given input first is turned round, a missing
+colour is the one after the cable before it (D123). The export and import (R6's second half) are to read and
+write the same state through the same `validate`, so one set of drop tests covers both. web/hash.js exports its
+readers (`readFields`, `readVersion`, `readColor`, `readVals`) for this module; its own behaviour is unchanged.
+
+## D160. The player and the speaker in the link: `p.` and `s.` ends, `modules` only when one is missing; a rack link lists every cable (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; the spec's form (section 3) has no place for the modules
+(D135, D141), which can be removed and patched. A cable end on the player is `p.outL`, on the speaker `s.inR`
+(letters, so never a device's number); `modules=player`, `modules=speaker` or `modules=none` is written only when
+the row lacks one (no `modules`: both). A `rack` link lists all its cables, the audio chain included:
+`#v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder&cables=p.outL-0.inL.0,...,1.outR-s.inR.5,0.cv1o-1.cvAi.6`.
+So the spec's example, which lists only its CV and gate cables, opens silent (its devices unpatched to the
+modules); the explicit form keeps a round trip exact (a removed or repatched chain cable stays so) at about 12
+characters per audio cable (a chain of four devices: 10 cables, about 120 characters).
+
+## D161. A rack of one device with the default chain is written in phase 1's form; a hash without `rack` is that rack (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; section 3's compatibility rule made precise. A hash
+without `rack` (v=2 or v1, as web/hash.js reads it) is a rack of the player, its one device and the speaker with
+the default chain of D141 (player -> device -> speaker, a cable per channel, coloured 0, 1, ... in that order, as a
+new rack patches it) followed by its own cables and values, unprefixed, on device 0. The page writes phase 1's form
+(device, patch, route, cables, vals) exactly when the row is one device, both modules, every default chain cable
+with its colour and channels, and only other cables on that device that are not audio; anything else (a module
+removed, a chain cable recoloured, removed or added to, an audio self-patch) is written as a `rack` link. So
+every one-device link reads on both pages and comes back unchanged; a v1 link comes back as v=2 (as on the
+one-device page), and no hash at all is the new rack (the Witch on the first model), written as its phase 1 link.
+A hash with `rack` and `device`, `patch` or `route` reads `rack` and names the others in the notice; `rack`
+without v=2 is read as phase 1's form with a notice.
+
+## D162. Stereo ends carry `/L` or `/R` in the link; a bad entry keeps its number; the characters are checked (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; D133, D145. The Witch's stereo jacks are `in` and `out`, so
+a cable end there carries its channel after a slash, `2.out/R-s.inL.3`, written for every stereo end (the page
+always knows it, D145); read without one, it takes the first channel free. A device's number is its place in
+`rack`: an entry that cannot be read (`Lich:a:b:c`) or names an unknown device keeps its place until `validate`
+drops it, so the cables after it still find their devices, then are renumbered. A cable end without its number in
+a `rack` link is left out with a notice (only phase 1's form has unprefixed ends). `scripts/test-rack-state.mjs`
+asserts the characters the form relies on: no `.`, `,`, `:`, `&`, `/` or `-` in any jack or control id
+(web/devices.js, the modules) and no `.`, `,`, `:`, `&` or `/` in any device, model or route name or `-` in a
+parameter id (web/data/models.json).
+
+## D163. The rack page reads the link at load and on hashchange, each device through the CPU estimate, and writes it on every change (2026-11-23)
+
+Proposed by task rack-hash (cycle 29, R6); provisional; section 3, D156. `web/rack.js` waits for
+`data/rack-cost.json` (a small local file; a missing one still never blocks), then builds the row from the hash:
+`validate` with the row's limit (4, or 2 on a narrow screen, D154, with a notice saying why), then each device in
+order through `refusal` as an Add is (a refused one is left out with its cables and the estimate's message), then
+each cable through the page's own rules (D145). What was left out is the notice under the bar ("This link: ...").
+A hashchange replaces the row: every slot is unloaded, the new ones are loaded at once while playing. The hash is
+written with replaceState (no history entry) on every change of the row (add, remove, move, a patch or route), a
+cable (made, moved, removed, recoloured) or a value (a knob, encoder or table control, an attenuator), at most
+every 350 ms (LINK_MS, as app.js: Safari refuses more than 100 replaceState calls in 30 s); Copy link in the bar
+copies the address and says so in the notice. The webtest's `rackHashCheck` checks a three-device link, a phase-1
+link on load and by hashchange, and a link with an unknown device.
+
+## D164. A model offered on one firmware only of a device says so on its view, from its DESIGN.md (2026-11-23)
+
+Proposed by task web-notes (cycle 29; numbered D159 in the task, renumbered D164 by the Curator after task
+rack-hash's D159-D163); provisional; follows D111.
+`scripts/web-data.py` (`firmware_only`) reads the model's DESIGN.md: each "On the <device>'s OWL<n> firmware only"
+names a device and its firmware, and its one "not offered on OWL<n> firmware (D<n>)" the firmware left out and the
+decision. The model's entry in `web/data/models.json` gets `firmware`: per device, `platform`, `not`, `decision`
+and the `note` the page shows (delays-delays: the Witch, Magus and Lich, OWL3, not OWL2, D111). Nothing is written
+by hand, as for the rest of the data, and `scripts/check-web.py` checks the entry against the DESIGN.md. The page
+shows the note under the device note (`#firmwareNote`) on those views only; the rack page appends it to the
+focused device's note, its only change to `web/rack.js` (one line). `tools/webtest` checks it on every view: shown
+with the data's text where the data has it, hidden elsewhere. The device note itself still names the device's
+default platform (the Witch, Magus and Lich OWL2, `web/devices.js`).
+
+## D165. tools/webtest sends Option-Tab for Tab in Safari; the page's Tab order is left as it is (2026-11-23)
+
+Proposed by task web-notes (cycle 29; numbered D160 in the task, renumbered as D164 is); provisional. Safari's
+Tab alone moves between form fields only, skipping buttons and links (its default; Settings > Advanced > *Press
+Tab to highlight each item*), and Option-Tab moves through every focusable element, as Tab does in Chrome and
+Firefox. The rack check's keyboard add (Enter on Add device, three Tabs to the Genius in the menu) reached nothing
+in Safari, and the rest of the check failed after it. The page is not changed: a Safari user who browses by the
+keyboard has the setting on or uses Option-Tab, and the page's buttons and jacks are in its Tab order for them.
+The test's Safari driver sends Tab with Option held (`keyActions`, the W3C Alt key); the one-device page's
+keyboard patching (Tab to an SVG jack) passes with it too.
+
+## D166. The rack file is the link's state as JSON, read through the link's checks; a file the page cannot read is refused whole (2026-11-23)
+
+Proposed by task rack-io (cycle 30, R6's second half); provisional; docs/patching-multi.md section 3 (JSON export
+and import), D159-D163. `web/rack-state.js` `toFile(state)` writes `{"format": "owl-gen-patches-rack", "version":
+1, "devices", "player", "speaker", "cables"}` from a clean state: each device's `device`, `patch`, `route` (only off
+the model's chosen one) and `vals` (phase 1's keys); both module flags always; every cable, the audio chain
+included, for one device too (the file implies nothing, unlike phase 1's form of the link, D161); `ch` on a stereo
+end. `fromFile(text, devices, models, opts)` returns `{state, notes, error}`. It refuses, with `error` and no state
+(the page keeps its row and its hash), a text over 64 KiB (UTF-8 bytes, measured before parsing), one `JSON.parse`
+rejects (the only parser: the file is never evaluated), a value that is not an object, a `format` other than the
+rack's, and a `version` other than the integer 1 (a later one says a later page wrote it). Anything else is read:
+a key the form does not have, at any level, is left out with a note (so a link's own `chain` and `invalid` never
+reach the checks), and the rest goes through the link's `validate` with no fallback device or patch (a file names
+its own). So a file and its link give the same state, the same drops and the same notes; `scripts/test-rack-state.mjs`
+checks that for the link drop cases, round trips of one, two and four devices, fourteen refusals and sixteen file
+drops. Refusing a wrong format or version whole, rather than reading what it can, keeps a file of another program
+or a later layout from being half-read into a row that looks right.
+
+## D167. Export downloads the row's file; Import, a dropped file and the examples rebuild the row by the link's builder (2026-11-23)
+
+Proposed by task rack-io (cycle 30); provisional; D163, D166. `web/rack.js`'s `readLink` is split: the parse and
+`validate` stay, and `buildRow(state, notes)` (the slots unloaded, each device through the CPU estimate, D156, the
+cables through the page's rules, D145, the narrow screen's note) is shared by the link, Import and the Examples
+menu. **Export** (the bar) writes `fileText(rowState())` as a Blob download named `<first device's model>-rack.json`
+(`empty-rack.json` for a row without devices), with "Exported <name>: n devices, m cables." as the notice; a test
+may set `rack.exportSink` to take the file instead of a download. **Import** opens a file picker (`accept=".json,
+application/json"`), and a file dragged from the desktop and dropped on the row (its view, outlined while one is
+over it; the cables' pointer drags are not HTML drag and drop, so they do not meet) is read the same way: a File
+over 64 KiB is refused unread, else its text goes through `fromFile`. An imported file replaces the row, the
+playing builds included, and writes the hash with the next change (replaceState, D163: no history entry); the
+notice says "Opened the file <name>." or, with what was left out, "Opened the file <name>: ...", and a refusal
+"Could not open the file <name>: <why>. The row is kept." The webtest's `rackFileCheck` exports the three-device
+link's row, drops the file on a page showing another row (the same hash comes back, the worklet agreeing at Play),
+imports a file with an unknown device by the input and refuses one of another format.
+
+## D168. The Examples menu lists web/examples/index.json and hides itself without it (2026-11-23)
+
+Proposed by task rack-io (cycle 30); provisional; D167. The bar's Examples menu fetches `examples/index.json`
+(relative, so it works on GitHub Pages), a JSON array of `{"file": "<name>.json", "title", "description"}`; an entry
+whose file is not `[A-Za-z0-9_-]+.json` (no path, no other directory) or has no title is not offered, and the menu
+stays hidden while the index is missing, empty or not a list (so the page works before task rack-examples' files
+exist). Each entry's description is its option's tooltip; choosing one fetches the file and opens it as Import
+does (D167), the menu returns to "Choose...", and the notice is "<title>: <description>." alone when nothing was
+left out. `scripts/test-rack-state.mjs` reads every listed example through `fromFile` and fails on any note, and
+`tools/webtest`'s rack file check opens each from the menu and fails on any notice; while `web/examples/index.json`
+does not exist, the page's 404 for it is not counted as a page error (`QUIET` in the webtest, as the favicon's).
+
+## D169. The four rack examples as built, and where they differ from the proposal (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6; numbered D166 in the task, renumbered after rack-io's); provisional; section 3 of docs/patching-multi.md, Example patches.
+`web/examples/` holds the four proposed examples as rack files (the export format, `web/rack-state.js`'s state)
+and `index.json`, a JSON array of {file, title, description}, which the rack page's Examples menu reads. Each has
+its audio chain to the speaker (D160) and values chosen so that its idea is heard at once:
+
+- *spline-lfo-ladder*: offset-spline-random on the Lich (frequency 2 Hz, range 100) into zdf-diode-ladder on the
+  Genius, the bass through it. Not CV A in, as proposed: on the Genius zdf-diode-ladder's cutoff is encoder 1 and
+  CV B in (CV A in is accent, the D11 order). The spline (sent as (x + 1) / 2, D65) sits around 5 V, about half
+  the cutoff's travel, so the cutoff's own value is 0 and the cable sweeps it over about 340 Hz to 2.2 kHz
+  (effective 0.41 to 0.68), resonance 1.0.
+- *random-gates*: offset-spline-random's gate out on the Lich (6 Hz) into trigger in A of bernoulli-gate on the
+  Genius (trigmode external, its default), whose pulses A and B (one sample each, D50) go to the speaker's left and
+  right: each step clicks on one side at the toss of the coin. The clicks are full scale by the model's design.
+- *chaos-magus*: lorenz-rossler-chaos's z (port 6) on one Magus into port 1 of cswitch-tremolo on a second Magus,
+  which reads it as rate (the proposal left the second model open): rate's own value 0 and the band-pass off
+  (filter_depth 0), so z (about 0 to 6 V) moves the chop between still and about 6 Hz, chaotically.
+- *ufo-frost*: ufo on the Genius into frost-machine on the Lich, audio. ufo is an LFO and its outputs at 1 Hz
+  are not heard, so it runs at 55 Hz (saw) as an oscillator, at gain 0.5; frost-machine's fuzz at 18 dB instead of
+  35 keeps its first second under 0 dBFS (35 dB peaked at +0.7 dBFS while the reverb filled).
+
+patching.md's Witch gate clocking a Magus still cannot be made (D117). All four fit the CPU budget by far (the
+estimate 0.3% to 2.7% of the audio thread, D156).
+
+## D170. Every example keeps the player, patched or not; values as positions to three decimals (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6; numbered D167 in the task, renumbered after rack-io's); provisional; D135, D160. random-gates and ufo-frost patch nothing
+from the player, but keep it in the row: a rack without a player feeds the source to every unpatched input (D135),
+and the bass on the Genius's In L would trigger bernoulli-gate too (external mode ORs a rising edge of audio in 1
+with Button A); with the player there an input without a cable is silent. The files write `player` and `speaker`
+explicitly, no `route` (each model's chosen one), and each value as a control's position (0..1, the link's
+`vals`) with at most three decimals, so the link carries it exactly and the file and its link are the same state.
+
+## D171. scripts/test-examples.mjs in make check, with a render of each example; the webtest opens each by its link (2026-11-23)
+
+Proposed by task rack-examples (cycle 30, R6; numbered D168 in the task, renumbered after rack-io's); provisional; section 5 of docs/patching-multi.md. In the gate
+(about 1 s, the renders included): the index (every entry's file there, every file of `web/examples/` listed but
+`index.json` and `test-io.json`, the export and import task's), each file's `format` and `version`, `validate`
+with no note and the state unchanged (nothing dropped), an audio cable into the speaker, each device through
+`checkLoad` with `web/data/rack-cost.json` as the page adds it and the rack's estimate under 70%, and the link
+(formatRack, parseRack, validate) giving the same state and the same link. The render runs each rack 4 s through
+the worklet as `scripts/test-rack.mjs` drives it (the player on the bass, the page's default source): the speaker
+finite and over -50 dBFS RMS after the first second, each CV cable's destination moving (its effective value's
+5th to 95th percentile over 0.05), each gate cable pressing; the levels are printed (`--no-render` skips it).
+`tools/webtest --rack` adds `rackExamplesCheck`: each example's link on a fresh rack page, no notice, the row and
+cables the file's, the hash written back the same, and the speaker's peak over -60 dBFS once playing. The rack
+page itself is unchanged by this task.

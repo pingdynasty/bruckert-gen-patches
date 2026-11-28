@@ -1,6 +1,6 @@
 # OWL devices
 
-DEL1 (device inventory): the controls of the five target devices (OWL Modular, Genius, Witch, Magus, Lich),
+DEL1 (device inventory): the controls of the five target devices (Witch, OWL Modular, Lich, Genius, Magus),
 and which OwlProgram parameter or button id each one drives. Every fact is read from the sources, never from a
 device:
 
@@ -19,11 +19,11 @@ read from.
 
 | Device  | OpenWare project | Platform | MCU                | Audio in/out | Knobs | Encoders | CV in | CV out | Buttons | Gate in | Gate out | LEDs        | Screen          | Default block / rate |
 |---------|------------------|----------|--------------------|--------------|-------|----------|-------|--------|---------|---------|----------|-------------|-----------------|----------------------|
-| Modular | OwlPedal (PLATFORM=Modular) | OWL1 | STM32F405, 168 MHz | 2 / 2 | 4 | 0 | 4 (summed with knobs, uncertain) | 0 | 1 | 1 | 1 | 1 red/green | none | 32 / 48000 |
-| Genius  | Genius           | OWL3     | STM32H743, 480 MHz | 2 / 2        | 0     | 2 (push) | 2     | 2      | 2       | 2       | 2        | none        | OLED 128x64     | 128 / 48000          |
 | Witch   | Witch            | OWL2     | STM32F427, 168 MHz | 2 / 2        | 5     | 0        | 4 (attenuverted) | 2 | 4 + mode | 0     | 2        | 4 button + 6 level | none     | 128 / 48000          |
-| Magus   | Magus            | OWL2     | STM32F427, 168 MHz | 2 / 2        | 0     | 6 (push) | 20 ports, each in or out | (same 20 ports) | 0 | 0 | 0 | 16 RGB | OLED 128x64 | 32 / 48000 |
+| Modular | OwlPedal (PLATFORM=Modular) | OWL1 | STM32F405, 168 MHz | 2 / 2 | 4 | 0 | 4 (summed with knobs, uncertain) | 0 | 1 | 1 | 1 | 1 red/green | none | 32 / 48000 |
 | Lich    | Lich             | OWL2     | STM32F427, 168 MHz | 2 / 2        | 4     | 1 (push, patch select) | 4 (summed with knobs, 0-10 V, attenuated) | 2 (about 0-10 V) | 2 | 2 | 1 | 2 button + gate out | 7-segment digit | 32 / 48000 |
+| Genius  | Genius           | OWL3     | STM32H743, 480 MHz | 2 / 2        | 0     | 2 (push) | 2     | 2      | 2       | 2       | 2        | none        | OLED 128x64     | 128 / 48000          |
+| Magus   | Magus            | OWL2     | STM32F427, 168 MHz | 2 / 2        | 0     | 6 (push) | 20 ports, each in or out | (same 20 ports) | 0 | 0 | 0 | 16 RGB | OLED 128x64 | 32 / 48000 |
 
 OWL3 variants exist in OpenWare for three of these: `Witch3`, `Magus3` and `Lich3` (STM32H743, 480 MHz). See
 [Platform](#platform-owl1-owl2-owl3): the tree does not say which firmware a given unit runs.
@@ -32,11 +32,11 @@ The same table by OwlProgram id, for mappings:
 
 | Device  | Parameters a patch reads                                   | Parameters a patch writes (CV out)        | Buttons a patch reads                          | Buttons a patch writes (gate out, LED)          |
 |---------|------------------------------------------------------------|-------------------------------------------|------------------------------------------------|-------------------------------------------------|
-| Modular | A, B, C, D (knob + CV); E (uncertain, see Modular)         | none                                      | PUSHBUTTON = BUTTON_A (button or push gate in) | PUSHBUTTON / BUTTON_A: push gate out + LED; GREEN_BUTTON, RED_BUTTON: LED |
-| Genius  | any 2 input parameters: by encoder; the first two registered inputs also get CV A/B in | the first two registered outputs (name ending `>`) on CV A/B out | PUSHBUTTON = BUTTON_A (SW A or trigger in A); BUTTON_B (SW B or trigger in B) | PUSHBUTTON / BUTTON_A: trigger out A; BUTTON_B: trigger out B |
 | Witch   | A, B, C, D (knob + attenuverted CV); E (knob 5)            | F: CV out 1; G: CV out 2; BA..BD: CV in 1-4 attenuation | PUSHBUTTON = BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_D | BUTTON_A..D: button LEDs; PUSHBUTTON / BUTTON_E: gate out 1; BUTTON_F: gate out 2 |
-| Magus   | A..H, AA..AH, BA..BD (20 ports; knob value by encoder + 0-10 V CV on the port) | any of the same 20, if its name ends with `>` (port becomes a 0-10 V output) | none | none |
+| Modular | A, B, C, D (knob + CV); E (uncertain, see Modular)         | none                                      | PUSHBUTTON = BUTTON_A (button or push gate in) | PUSHBUTTON / BUTTON_A: push gate out + LED; GREEN_BUTTON, RED_BUTTON: LED |
 | Lich    | A, B, C, D                                                 | F: CV out 1; G: CV out 2                  | PUSHBUTTON = BUTTON_A (button 1 or gate in 1); BUTTON_B (button 2 or gate in 2) | BUTTON_A, BUTTON_B: button LEDs; PUSHBUTTON / BUTTON_C: gate out |
+| Genius  | any 2 input parameters: by encoder; the first two registered inputs also get CV A/B in | the first two registered outputs (name ending `>`) on CV A/B out | PUSHBUTTON = BUTTON_A (SW A or trigger in A); BUTTON_B (SW B or trigger in B) | PUSHBUTTON / BUTTON_A: trigger out A; BUTTON_B: trigger out B |
+| Magus   | A..H, AA..AH, BA..BD (20 ports; knob value by encoder + 0-10 V CV on the port) | any of the same 20, if its name ends with `>` (port becomes a 0-10 V output) | none | none |
 
 ## OwlProgram ids
 
@@ -364,11 +364,11 @@ for the Witch also its manual ([witch.rebeltech.org](https://witch.rebeltech.org
 
 | Device | CV in | CV out | Gate / trigger in | Gate / trigger out | Audio in, out | Source |
 |---|---|---|---|---|---|---|
-| Genius | 2, 0 to 10 V, unipolar | 2, 0 to 10 V, unipolar | 2, Schmitt trigger at 2 V | 2, 5 V | DC coupled, 10 V peak to peak; inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 |
-| OWL Modular | 4 (with the knobs), 0 to 10 V, unipolar | none | 1 (push gate in), Schmitt trigger at 2 V | 1 (push gate out), 5 V | as the Genius: DC coupled, 10 V peak to peak, inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 (the Modular taken to be the same as the Genius) |
 | Witch | 4, 0 to 5 V | 2, 0 to 5 V | none (the CV in 1-4 take triggers, 0 to 5 V) | 2, 5 V | line in 100 kOhm; headphone or line out 22 Ohm; coupling not stated | operator, 2026-11-20; Witch manual |
-| Magus | 20 ports, each input or output, each bipolar or unipolar (the firmware sets every port 0 to +10 V, see Magus) | (the same ports) | none (a port as a CV input) | none (a port as a CV output) | not stated | operator, 2026-11-20 |
+| OWL Modular | 4 (with the knobs), 0 to 10 V, unipolar | none | 1 (push gate in), Schmitt trigger at 2 V | 1 (push gate out), 5 V | as the Genius: DC coupled, 10 V peak to peak, inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 (the Modular taken to be the same as the Genius) |
 | Lich | 4 (summed with the knobs), 0 to 10 V | 2, about 0 to 10 V | 2, Schmitt trigger at 2 V | 1, 5 V | not stated | Befaco's Lich manual; gates: operator, 2026-11-20 |
+| Genius | 2, 0 to 10 V, unipolar | 2, 0 to 10 V, unipolar | 2, Schmitt trigger at 2 V | 2, 5 V | DC coupled, 10 V peak to peak; inputs 100 kOhm or more, outputs 1 kOhm or less | operator, 2026-11-20 |
+| Magus | 20 ports, each input or output, each bipolar or unipolar (the firmware sets every port 0 to +10 V, see Magus) | (the same ports) | none (a port as a CV input) | none (a port as a CV output) | not stated | operator, 2026-11-20 |
 
 - **Gates, every device** (operator, 2026-11-20): gate and trigger outputs give 5 V; gate and trigger inputs are
   Schmitt triggers switching at 2 V. A 5 V gate into a 0 to 10 V CV input therefore reads about half scale

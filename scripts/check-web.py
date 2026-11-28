@@ -143,6 +143,13 @@ def main():
             want_btns = m.get("buttons")
         if m.get("buttons") != want_btns:
             errs.append(f"{where}: buttons {m.get('buttons')}, params.json and docs/mappings.md give {want_btns}")
+        try:
+            want_fw = wd.firmware_only(name) or None
+        except SystemExit as e:
+            errs.append(f"{where}: {e}")
+            want_fw = m.get("firmware")
+        if m.get("firmware") != want_fw:
+            errs.append(f"{where}: firmware {m.get('firmware')}, patches/{name}/DESIGN.md gives {want_fw}")
         if pjall.get("outputs"):
             audio = {side: [o["output"] for o in pjall["outputs"] if o["to"] == side] for side in ("left", "right")}
             if m.get("audio") != audio:

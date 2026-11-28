@@ -248,6 +248,35 @@ def design_info(model):
     return desc, does, (m.group(1).lower() if m else None)
 
 
+def firmware_only(model):
+    """{device: {platform, not, decision, note}}: the devices on which patches/<model>/DESIGN.md offers the model on
+    one firmware only (delays-delays: "On the Witch's OWL3 firmware only", D111), with the firmware it is not
+    offered on and the decision ("not offered on OWL2 firmware (D111)"); {} for a model offered on every firmware.
+    The page shows the note on the device's view (web/app.js, web/rack.js)."""
+    path = os.path.join(ROOT, "patches", model, "DESIGN.md")
+    if not os.path.exists(path):
+        return {}
+    text = open(path, encoding="utf-8").read()
+    only = {}
+    for m in re.finditer(r"On\s+the\s+(\w+)'s\s+(OWL\d)\s+firmware\s+only", text):
+        if m.group(1) not in DEVICES:
+            raise SystemExit(f"web-data: {model}: DESIGN.md names no device in {m.group(0)!r}")
+        if only.get(m.group(1), m.group(2)) != m.group(2):
+            raise SystemExit(f"web-data: {model}: DESIGN.md gives the {m.group(1)} two firmwares")
+        only[m.group(1)] = m.group(2)
+    if not only:
+        return {}
+    nots = set(re.findall(r"not\s+offered\s+on\s+(OWL\d)\s+firmware\s+\((D\d+)\)", text))
+    if len(nots) != 1:
+        raise SystemExit(f"web-data: {model}: DESIGN.md has a firmware-only device but {len(nots)} "
+                         "\"not offered on OWL<n> firmware (D<n>)\" sentences (want one)")
+    (no, dec), = nots
+    return {d: {"platform": p, "not": no, "decision": dec,
+                "note": f"On the {d}, {model} runs on the {p} firmware only: its {no} build is not offered "
+                        f"(docs/decisions.md {dec}; patches/{model}/DESIGN.md)."}
+            for d, p in sorted(only.items(), key=lambda x: DEVICES.index(x[0]))}
+
+
 def model_outputs(model, pj, jacks):
     """The routed outputs of a model for the page: name, params.json "to", the port's output number, the
     OwlProgram id, the parameter (pid) or button number the page reads, and the jack on each device."""
@@ -412,6 +441,9 @@ def main():
         btns = model_buttons(m, pj, btn_rows)
         if btns:
             entry["buttons"] = btns
+        fw = firmware_only(m)
+        if fw:
+            entry["firmware"] = fw
         out_models.append(entry)
 
     keep = {os.path.basename(f) for mm in out_models for f in mm["files"].values()}

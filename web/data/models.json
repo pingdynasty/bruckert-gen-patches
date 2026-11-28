@@ -3799,7 +3799,27 @@
       "Lich": "CV out 1"
      }
     }
-   ]
+   ],
+   "firmware": {
+    "Witch": {
+     "platform": "OWL3",
+     "not": "OWL2",
+     "decision": "D111",
+     "note": "On the Witch, delays-delays runs on the OWL3 firmware only: its OWL2 build is not offered (docs/decisions.md D111; patches/delays-delays/DESIGN.md)."
+    },
+    "Magus": {
+     "platform": "OWL3",
+     "not": "OWL2",
+     "decision": "D111",
+     "note": "On the Magus, delays-delays runs on the OWL3 firmware only: its OWL2 build is not offered (docs/decisions.md D111; patches/delays-delays/DESIGN.md)."
+    },
+    "Lich": {
+     "platform": "OWL3",
+     "not": "OWL2",
+     "decision": "D111",
+     "note": "On the Lich, delays-delays runs on the OWL3 firmware only: its OWL2 build is not offered (docs/decisions.md D111; patches/delays-delays/DESIGN.md)."
+    }
+   }
   },
   {
    "model": "erbeverb-clone",

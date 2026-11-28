@@ -4,6 +4,11 @@ How to publish this repository on GitHub as it is (DEL7, the release), and what 
 2026-11-19 against the repository's own checks (`make check`: licenses, READMEs, designs, patches, web data).
 GPLv3, as the other docs.
 
+Published (2026-11-21): v1 (this repository's `main`) is
+[github.com/pingdynasty/bruckert-gen-patches](https://github.com/pingdynasty/bruckert-gen-patches), with its page
+live at [pingdynasty.github.io/bruckert-gen-patches/web/](https://pingdynasty.github.io/bruckert-gen-patches/web/),
+and the OwlProgram pull request is merged (below). The checklist stays for the next release (v2).
+
 ## Before pushing
 
 1. `make check` passes (`scripts/check.sh`; no hardware, a few minutes). `scripts/check-license.py` (part of it)
@@ -37,22 +42,25 @@ GPLv3, as the other docs.
 
 - It must be served over http(s), not opened as a file (it fetches its data and runs an AudioWorklet), and from a
   secure context (https, or `localhost` / `127.0.0.1`) for the AudioWorklet and the microphone input.
-- GitHub Pages from the repository's root on `main` serves it at `https://<owner>.github.io/<repository>/web/`.
+- GitHub Pages from the repository's root on `main` serves it at `https://<owner>.github.io/<repository>/web/`:
+  v1's is https://pingdynasty.github.io/bruckert-gen-patches/web/.
   Serving `web/` as the site's root would need it moved or a Pages workflow; neither is set up.
 - Locally: `cd web && python3 -m http.server --bind 127.0.0.1 8770`, then http://127.0.0.1:8770/.
 - Tested in headless Chrome and Firefox (`tools/webtest`, all 250 views); not tested in Safari, whose
   automation needs an administrator's password: [web/README.md](../web/README.md) has a checklist to test it by
   hand.
 
-## OwlProgram: the upstream pull request (ESC1)
+## OwlProgram: the upstream pull request (ESC1, done)
 
-The OWL and web builds need OwlProgram's `feature/bruckert` branch: 11 commits on upstream `develop`
-(`e8fcb701`), listed by `git log --no-merges develop..feature/bruckert` in OwlProgram (the Gen parameter map,
-stepped and logarithmic parameters, up to 48 Faust controls, output parameters, 40 parameters in the patch
-metadata, the web build's lookup tables, genlib's `spline6_interp`). Decided (ESC1): an upstream pull request
-from `feature/bruckert` to RebelTechnology/OwlProgram `develop`, opened by the publisher; not pushed, forked or
-vendored here. Until it is merged, README.md (Building) and every `patches/<model>/README.md` say the builds
-need `feature/bruckert`, "pending an upstream pull request". Once it is merged, those statements are stale.
+Merged (2026-11-21): this project's OwlProgram changes (the Gen parameter map, stepped and logarithmic
+parameters, up to 48 Faust controls, output parameters, 40 parameters in the patch metadata, the web build's
+lookup tables, genlib's `spline6_interp`), decided as an upstream pull request in ESC1, are
+RebelTechnology/OwlProgram#131, merged from `feature/bruckert` into upstream `develop` at `c10975fe`. v1 (`main`)
+and v2 (`bruckert-patching`, graphical patching, ESC9) both build with upstream `develop` from that commit, as
+README.md (Building) and every `patches/<model>/README.md` say. OwlProgram's `bruckert-patching` branch was
+fast-forwarded to `c10975fe`; changes v2 needs, if any, go there as separate commits until they are merged
+upstream (none so far). Done: the "pending an upstream pull request" statements and the `feature/bruckert`
+build instructions.
 
 ## The OWL server (ESC4)
 
@@ -61,7 +69,7 @@ record must list. Three changes are on the server's side, not this repository's,
 page's device control sends the wrong control change for parameter ids past `H`; the server passes no
 per-model Faust options (`faustflags`, a longer faust timeout) and no `PLATFORM=OWL3`; the record has no place
 for the push button, ranges or defaults. The recommendation there: report the first two to Rebel Technology
-with the OwlProgram pull request, and meanwhile publish only the Gen route of aether-particle and ufo on the
+(the OwlProgram pull request, now merged, did not carry them; still with the operator, issue 9b1f72b8), and meanwhile publish only the Gen route of aether-particle and ufo on the
 server. Nothing in this repository waits on it.
 
 ## Device results still missing
@@ -86,8 +94,6 @@ README.md says so in its Results section ("No device results yet for: Modular, W
 ## For the publisher to decide
 
 - The two links in "Before pushing" (step 2).
-- Whether to open the OwlProgram pull request (ESC1) before or after publishing: the README already points to
-  `feature/bruckert`, which only exists in a local OwlProgram checkout until that branch is public. Until then a
-  reader cannot build the patches with the documented changes; publishing the branch (the pull request) at the
-  same time as this repository avoids that (ESC5, issue 0182261b).
+- Done (ESC5, issue 0182261b, 2026-11-21): the order of publishing and the OwlProgram pull request. v1 and
+  OwlProgram#131 are both public; v1's README (on `main`) still names `feature/bruckert`, which is merged.
 - ESC4: whether to report the server changes to Rebel Technology.

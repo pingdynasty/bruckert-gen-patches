@@ -24,7 +24,8 @@ Standard library only.
 import argparse, glob, importlib.util, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEVICES = ["Modular", "Genius", "Witch", "Magus", "Lich"]
+# the page's order (web/app.js DEVICE_ORDER, issue bde5fcd9)
+DEVICES = ["Witch", "Modular", "Lich", "Genius", "Magus"]
 PLATFORM_OF = {"Modular": "OWL1"}  # D1; the others are OWL2 or OWL3, all offered when the model fits OWL2/OWL3
 # the devices with both an OWL2 and an OWL3 firmware (docs/devices.md); the Genius runs OWL3 only
 DUAL_FIRMWARE = ["Witch", "Magus", "Lich"]

@@ -1,0 +1,317 @@
+{
+ "schema": 1,
+ "generated_by": "scripts/rack-cost.mjs --write",
+ "notice": "Each web build's CPU cost in node, for the rack page's estimate before loading (web/README.md, The CPU cost table). Regenerate after a model or a build changes.",
+ "machine": "Apple M1 Pro, darwin arm64",
+ "node": "v24.9.0",
+ "date": "2026-11-23",
+ "rate": 48000,
+ "block": 128,
+ "source": "bass",
+ "warmup_s": 10,
+ "measured_s": 3,
+ "figure": "share: the median over the measured quanta (after the warm-up) of the build's WEB_processBlock time, over the quantum's 2.667 ms (D138); p90: their 90th percentile; start: the median over the first second after the load (D139); overhead: the worklet's own work per quantum",
+ "overhead": 0.0017,
+ "costs": {
+  "aether-drift": {
+   "faust": {
+    "share": 0.016,
+    "p90": 0.0189,
+    "start": 0.0912
+   },
+   "gen": {
+    "share": 0.0243,
+    "p90": 0.0357,
+    "start": 0.0855
+   }
+  },
+  "aether-particle": {
+   "faust": {
+    "share": 0.0331,
+    "p90": 0.0346,
+    "start": 0.6092
+   },
+   "gen": {
+    "share": 0.0284,
+    "p90": 0.0294,
+    "start": 0.0816
+   }
+  },
+  "bernoulli-gate": {
+   "faust": {
+    "share": 0.0006,
+    "p90": 0.0006,
+    "start": 0.0054
+   },
+   "gen": {
+    "share": 0.0009,
+    "p90": 0.0009,
+    "start": 0.0061
+   }
+  },
+  "cswitch-tremolo": {
+   "faust": {
+    "share": 0.0049,
+    "p90": 0.0051,
+    "start": 0.0318
+   },
+   "gen": {
+    "share": 0.0045,
+    "p90": 0.0047,
+    "start": 0.0297
+   }
+  },
+  "curvature-shaper": {
+   "faust": {
+    "share": 0.0013,
+    "p90": 0.0016,
+    "start": 0.0056
+   },
+   "gen": {
+    "share": 0.0011,
+    "p90": 0.0015,
+    "start": 0.005
+   }
+  },
+  "delays-delays": {
+   "faust": {
+    "share": 0.0178,
+    "p90": 0.0179,
+    "start": 0.2598
+   },
+   "gen": {
+    "share": 0.03,
+    "p90": 0.0302,
+    "start": 0.0317
+   }
+  },
+  "erbeverb-clone": {
+   "faust": {
+    "share": 0.0152,
+    "p90": 0.0163,
+    "start": 0.0793
+   },
+   "gen": {
+    "share": 0.0189,
+    "p90": 0.0201,
+    "start": 0.0595
+   }
+  },
+  "frost-machine": {
+   "faust": {
+    "share": 0.0056,
+    "p90": 0.0059,
+    "start": 0.0483
+   },
+   "gen": {
+    "share": 0.0104,
+    "p90": 0.0416,
+    "start": 0.0432
+   }
+  },
+  "householder-fdn-16": {
+   "faust": {
+    "share": 0.0358,
+    "p90": 0.0368,
+    "start": 0.1409
+   },
+   "gen": {
+    "share": 0.0423,
+    "p90": 0.0434,
+    "start": 0.1053
+   }
+  },
+  "hp_butterworth": {
+   "faust": {
+    "share": 0.0016,
+    "p90": 0.0016,
+    "start": 0.0026
+   },
+   "gen": {
+    "share": 0.0015,
+    "p90": 0.0015,
+    "start": 0.0147
+   }
+  },
+  "lorenz-rossler-chaos": {
+   "faust": {
+    "share": 0.0031,
+    "p90": 0.0032,
+    "start": 0.0044
+   },
+   "gen": {
+    "share": 0.0033,
+    "p90": 0.0033,
+    "start": 0.0309
+   }
+  },
+  "lp_butterworth": {
+   "faust": {
+    "share": 0.0016,
+    "p90": 0.0016,
+    "start": 0.0029
+   },
+   "gen": {
+    "share": 0.0015,
+    "p90": 0.0016,
+    "start": 0.0146
+   }
+  },
+  "offset-spline-random": {
+   "faust": {
+    "share": 0.0025,
+    "p90": 0.0026,
+    "start": 0.03
+   },
+   "gen": {
+    "share": 0.0041,
+    "p90": 0.0042,
+    "start": 0.0206
+   }
+  },
+  "poisson-cloud": {
+   "faust": {
+    "share": 0.0008,
+    "p90": 0.0012,
+    "start": 0.0064
+   },
+   "gen": {
+    "share": 0.0009,
+    "p90": 0.0014,
+    "start": 0.0052
+   }
+  },
+  "precision-svf-48db": {
+   "faust": {
+    "share": 0.0362,
+    "p90": 0.0395,
+    "start": 0.0393
+   },
+   "gen": {
+    "share": 0.0294,
+    "p90": 0.032,
+    "start": 0.0309
+   }
+  },
+  "pulsar-synth": {
+   "faust": {
+    "share": 0.0032,
+    "p90": 0.004,
+    "start": 0.0125
+   },
+   "gen": {
+    "share": 0.0015,
+    "p90": 0.004,
+    "start": 0.0117
+   }
+  },
+  "sature-delay": {
+   "faust": {
+    "share": 0.0127,
+    "p90": 0.0135,
+    "start": 0.0863
+   },
+   "gen": {
+    "share": 0.0223,
+    "p90": 0.0231,
+    "start": 0.0515
+   }
+  },
+  "tape-hysteresis": {
+   "faust": {
+    "share": 0.0067,
+    "p90": 0.0083,
+    "start": 0.027
+   },
+   "gen": {
+    "share": 0.0079,
+    "p90": 0.0096,
+    "start": 0.0193
+   }
+  },
+  "ufo": {
+   "faust": {
+    "share": 0.0041,
+    "p90": 0.0042,
+    "start": 0.0147
+   },
+   "gen": {
+    "share": 0.0055,
+    "p90": 0.0057,
+    "start": 0.0158
+   }
+  },
+  "ufo-core": {
+   "faust": {
+    "share": 0.0041,
+    "p90": 0.0042,
+    "start": 0.0146
+   },
+   "gen": {
+    "share": 0.0053,
+    "p90": 0.0059,
+    "start": 0.0234
+   }
+  },
+  "ufo-core-simple": {
+   "faust": {
+    "share": 0.0014,
+    "p90": 0.0014,
+    "start": 0.0073
+   },
+   "gen": {
+    "share": 0.0011,
+    "p90": 0.0011,
+    "start": 0.0105
+   }
+  },
+  "volt-drama": {
+   "faust": {
+    "share": 0.0246,
+    "p90": 0.026,
+    "start": 0.097
+   },
+   "gen": {
+    "share": 0.0209,
+    "p90": 0.0218,
+    "start": 0.0718
+   }
+  },
+  "volt-syphon": {
+   "faust": {
+    "share": 0.0221,
+    "p90": 0.0248,
+    "start": 0.0562
+   },
+   "gen": {
+    "share": 0.0179,
+    "p90": 0.0203,
+    "start": 0.0587
+   }
+  },
+  "waveguide-string": {
+   "faust": {
+    "share": 0.0298,
+    "p90": 0.0329,
+    "start": 0.0396
+   },
+   "gen": {
+    "share": 0.0272,
+    "p90": 0.0297,
+    "start": 0.0794
+   }
+  },
+  "zdf-diode-ladder": {
+   "faust": {
+    "share": 0.0195,
+    "p90": 0.0231,
+    "start": 0.0233
+   },
+   "gen": {
+    "share": 0.0246,
+    "p90": 0.0284,
+    "start": 0.045
+   }
+  }
+ }
+}
