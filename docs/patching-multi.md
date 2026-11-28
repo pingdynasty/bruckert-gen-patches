@@ -2,7 +2,7 @@
 
 **Operator's answer (ESC10, dd2421c9, 2026-11-23).** The recommendations of section 8 are approved, with these
 changes, which this document now follows: several audio cables into one input are summed (question 1, (a));
-multi-device patching is on a separate rack page (`index.html` stays the one-device page); a virtual audio player
+multi-device patching is on a separate rack page (`index.html` stays the patch page); a virtual audio player
 (the page's input loops: the test signals, the file, the microphone) and a speaker (the system's audio output) are
 rack modules, patched in by default; a new device takes the previous device's outputs and feeds the speaker; the
 Witch's audio in and out are stereo jacks where two cables take one channel each (not summed). The speaker is the
@@ -34,7 +34,7 @@ landing in parallel in task rack-hash, the hash `v=2` with `device`, `patch`, `r
 
 ### The rack page
 
-- **A page of its own** (ESC10): the rack is a separate page of the site, linked from the one-device page;
+- **A page of its own** (ESC10): the rack is a separate page of the site, linked from the patch page;
   `index.html` keeps one device as now (phase 1), and its links keep working. Everything below is the rack page.
 - **The player and the speaker** are two modules of the row, drawn as small panels of their own: the **player**
   (left end) has the page's input loops (the test signals, the file, the microphone: today's source menu, moved
@@ -59,7 +59,7 @@ landing in parallel in task rack-hash, the hash `v=2` with `device`, `patch`, `r
   "move right" button, and a remove button (x). All are buttons or selects in the tab order, with labels
   ("Move Lich 2 left"). No drag to reorder in phase 2 (the buttons do it; a drag can come later).
 - **Adding**: a "+ Add device" button at the row's right end opens a device menu (Witch, OWL Modular,
-  Lich, Genius, Magus: the one-device page's order, issue bde5fcd9); the new panel loads the first model of the menu (or the last one used) on its chosen route, with no
+  Lich, Genius, Magus: the patch page's order, issue bde5fcd9); the new panel loads the first model of the menu (or the last one used) on its chosen route, with no
   cables. It is refused with a message if the row is full (question 5) or the CPU budget would be exceeded
   (section 2, CPU). The same device may appear more than once.
 - **Removing** a device removes its cables (with a notice naming them, as D120's) and unloads its build; the
@@ -153,7 +153,7 @@ scrolling page.
   source; once a rack has a player, a build hears only its audio cables (an input without a cable is silent);
   the speaker's ins, summed over every speaker, are the master (DC blocker, volume, the fade around a load, soft
   clip). Without them the rack is phase 1's and R1's (D127): every build hears the source and the master is the
-  sum of every build, so the one-device page runs unchanged.
+  sum of every build, so the patch page runs unchanged.
 - **Block size**: 128 frames for every device, as now (D108); a device's own block (32 on the Lich, Magus and
   Modular) multiplies the per-call cost (patching.md, experiment 2: median build 1.6% at 128, 3.7% at 32) and is
   not proposed for phase 2.
@@ -285,11 +285,12 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   1. `spline-lfo-ladder.json`: offset-spline-random on the Lich (2 Hz, range 100), CV out 1 into CV B in on the
      Genius, which is zdf-diode-ladder's cutoff there (CV A in is accent); cutoff at 0 and resonance 1.0, so the
      spline sweeps it over about 340 Hz to 2.2 kHz; the bass through the filter.
-  2. `random-gates.json`: offset-spline-random's gate out on the Lich (6 Hz) into trigger in A of bernoulli-gate
-     on the Genius (external mode, its default); pulses A and B to the speaker's left and right.
+  2. `random-gates.json` (replaced by D177's three racks, 2026-11-28): offset-spline-random's gate out on the Lich
+     (6 Hz) into trigger in A of bernoulli-gate on the Genius (external mode, its default); pulses A and B to the
+     speaker's left and right.
   3. `chaos-magus.json`: lorenz-rossler-chaos's z (port 6) into port 1 of cswitch-tremolo (rate) on a second
      Magus, rate's own value 0 and the band-pass off; the bass chopped at a chaotic speed.
-  4. `ufo-frost.json`: ufo on the Genius at 55 Hz (saw, gain 0.5: an oscillator, not an LFO, so that it is
+  4. `ufo-frost.json` (replaced by D177, 2026-11-28): ufo on the Genius at 55 Hz (saw, gain 0.5: an oscillator, not an LFO, so that it is
      heard) into frost-machine on the Lich (fuzz 18 dB), audio.
 
   The player stays in every row, also where nothing is patched from it: without a player the source would reach
@@ -298,6 +299,13 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   through the worklet in node; `tools/webtest --rack` opens each by its link (D171). Levels at the speaker in
   node, after the first second: spline-lfo-ladder -19.8 dBFS RMS, random-gates -42.0 (single-sample clicks at
   full scale), chaos-magus -24.5, ufo-frost -16.9.
+- **The examples since D177 (operator, 2026-11-28).** Random gates and UFO into the Frost Machine (single clicks,
+  a raw saw) are replaced by three racks chosen to sound good at once: `sympathetic-strings.json`
+  (waveguide-string tuned to the bass's A into householder-fdn-16), `tape-echo.json` (tape-hysteresis into
+  sature-delay's dotted-eighth ping-pong) and `pulsar-cloud.json` (pulsar-synth at A2, its formant wandered by
+  offset-spline-random, into aether-drift on a Magus). The menu: Blank, Spline LFO into a ladder filter,
+  Sympathetic strings, Tape echo, Pulsar cloud, Chaos on a Magus. `scripts/test-examples.mjs --wav DIR
+  [--seconds S]` writes each render as a WAV to listen to.
 
 ## 4. Audio cables (task R2)
 
@@ -316,15 +324,15 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
 - **Limiting.** A device's codec clips its input at full scale; the worklet does the same: after summing, each
   input sample of a build is clamped to -1..1, and a value that is not finite becomes 0. This bounds a feedback
   loop at full scale, as on the hardware. The speaker's ins are summed and sanitised (not finite: 0) but not
-  clamped: the master's DC blocker and soft clip follow, as on the one-device page.
+  clamped: the master's DC blocker and soft clip follow, as on the patch page.
 - **The player** (ESC10) is the source of the rack: its outs L and R carry the test signal, the file or the
-  microphone (the one-device page's source menu, on the player). Once a rack has a player, a build hears only its
+  microphone (the patch page's source menu, on the player). Once a rack has a player, a build hears only its
   audio cables: an input without a cable is silent, so a chain is never fed twice.
 - **The speaker** (ESC10; question 8's master) is the rack's output: the sum of its ins, then the DC blocker, the
   master volume, the fade around a load (D128) and the soft clip. What reaches the speaker is heard, nothing else:
   no "to master" switch (the user patches a second cable into the speaker to hear a device that also feeds
   another). Without a speaker the rack is silent on the rack page; the worklet keeps R1's rule (the master is the
-  sum of every build, D127) only for a rack without a speaker slot, the one-device page.
+  sum of every build, D127) only for a rack without a speaker slot, the patch page.
 - **Order and loops** (section 2): the slots run in a topological order of the audio cables, ties by the row's
   order; a cable whose source runs later in the quantum, or a self-patch, takes its source's previous block.
 - **Meters**: the meter message reports each slot's peaks (a build's outs, the player's outs, the speaker's ins)
@@ -434,7 +442,7 @@ speaker, and the Witch's stereo jacks take one channel per cable.
 3. **The CPU limit** for the rack, as a share of the audio thread: (a) 50%, safe on slow machines; (b) 70%; (c)
    85%, as `owl-bench`. Recommendation: (b): the browser's own audio work shares the thread, and the estimate
    before loading is approximate.
-4. **Phone support**: (a) phones get the one-device page only (phase 1); (b) up to two devices, stacked, with the
+4. **Phone support**: (a) phones get the patch page only (phase 1); (b) up to two devices, stacked, with the
    cable table; (c) as on a desktop. Recommendation: (b), with the CPU refusal deciding what plays.
 5. **The maximum number of devices** on a desktop: (a) 4; (b) 6; (c) no fixed limit, only the CPU budget.
    Recommendation: (a): four panels fit a laptop at Fit zoom (at most about 435 mm with the gaps, the Witch and three

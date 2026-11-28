@@ -51,6 +51,10 @@ const racks = [
   // four devices: the Witch's stereo channels, a Magus port, a backward cable, no modules
   "v=2&rack=Witch:ufo,Magus:lorenz-rossler-chaos,Modular:aether-drift:faust,Lich:frost-machine&modules=none"
     + "&cables=0.out/L-1.inL.0,0.out/R-1.inR.1,1.outL-2.inL.2,2.outR-0.in/R.3,3.cv1o-0.cvAi.4,3.go-2.pushi.5,0.g5o-3.g1i.6&vals=2.cvBi:0.25,3.B:0",
+  // one device with an LFO into its CV D and the player at -6 dB (D178): not phase 1's form
+  "v=2&rack=Lich:waveguide-string&players=bass:-6&lfo=triangle:2.5&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-s.inL.2,0.outR-s.inR.3,l.out-0.cvDi.4",
+  // two players and two LFOs (D181): the second of each by its index
+  "v=2&rack=Lich:waveguide-string&players=bass:0,drums:-3&lfo=sine:0.1,square:4&cables=p.outL-0.inL.0,p1.outR-0.inR.1,0.outL-s.inL.2,l.out-0.cvDi.3,l1.out-0.cvAi.4",
 ];
 for (const text of racks) {
   const r = load(text);
@@ -60,6 +64,28 @@ for (const text of racks) {
   expect(load("#" + text).text === text, `${text}: with "#" not the same`);
 }
 expect(load(racks[2]).state.devices.length === 4 && load(racks[2]).state.cables.length === 7, "the four-device rack lost a device or a cable");
+{
+  const s = load(racks[3]).state;
+  expect(s.lfos.length === 1 && s.lfos[0].shape === "triangle" && s.lfos[0].hz === 2.5 && s.players[0].db === -6, `the LFO rack read as ${JSON.stringify(s)}`);
+  const two = load(racks[4]).state;
+  expect(two.players.length === 2 && two.players[1].source === "drums" && two.lfos.length === 2 && two.cables[1].from.n === 1 && two.cables[4].from.n === 1,
+    `two players and two LFOs read as ${JSON.stringify(two)}`);
+  const back2 = fromFile(fileText(two), DEVICES, models);
+  expect(!back2.error && !back2.notes.length && JSON.stringify(back2.state) === JSON.stringify(two), `two players' file reads as ${JSON.stringify(back2)}`);
+  // an older link's pdb, an older file's player/playerDb/lfo: read as the lists
+  expect(load("v=2&rack=Lich:ufo&lfo=saw:1&pdb=-6").state.players[0].db === -6, "an older link's pdb");
+  const older = fromFile(JSON.stringify({ format: FILE_FORMAT, version: 1, devices: [], player: true, playerDb: -3, speaker: true, lfo: { shape: "saw", hz: 1 }, cables: [] }), DEVICES, models);
+  expect(!older.notes.length && older.state.players[0].db === -3 && older.state.lfos[0].shape === "saw", `an older file: ${JSON.stringify(older)}`);
+  // a fifth player or LFO is left out with a note
+  const many = validate({ ...two, players: Array(5).fill({}), lfos: Array(5).fill({}) }, DEVICES, models);
+  expect(many.state.players.length === 4 && many.state.lfos.length === 4 && many.notes.length === 2, `five players and LFOs: ${JSON.stringify(many.notes)}`);
+  const back = fromFile(fileText(s), DEVICES, models);
+  expect(!back.error && !back.notes.length && JSON.stringify(back.state) === JSON.stringify(s), `the LFO rack's file reads as ${JSON.stringify(back)}`);
+  // a bad shape, speed or level: the defaults, with a note each
+  const bad = validate({ ...s, lfos: [{ shape: "wobble", hz: 99 }], players: [{ db: 40, source: "kazoo" }] }, DEVICES, models);
+  expect(bad.state.lfos[0].shape === "sine" && bad.state.lfos[0].hz === 0.5 && bad.state.players[0].db === 0 && bad.state.players[0].source === "bass" && bad.notes.length === 4,
+    `a bad LFO and level: ${JSON.stringify(bad)}`);
+}
 
 // ---------------------------------------------------------------- phase 1's links, both ways
 
@@ -72,7 +98,7 @@ const phase1 = [
 for (const text of phase1) {
   const r = load(text);
   expect(r.form === "phase1" && r.notes.length === 0, `${text}: read as ${r.form}, notes ${JSON.stringify(r.notes)}`);
-  expect(r.state.devices.length === 1 && r.state.player && r.state.speaker, `${text}: not a rack of one with both modules`);
+  expect(r.state.devices.length === 1 && r.state.players.length === 1 && r.state.speaker, `${text}: not a rack of one with both modules`);
   const chain = defaultChain(r.state.devices[0].device, DEVICES);
   expect(chain.length >= 2 && chain.every((c, i) => JSON.stringify(r.state.cables[i]) === JSON.stringify(c)), `${text}: the default chain is not first`);
   expect(r.text === text, `${text}: written back as ${r.text}`);
@@ -193,10 +219,10 @@ for (const text of [racks[0], phase1[2], racks[1], racks[2]]) {
 {
   // the file lists every cable (no implied chain) and both flags; route only off the chosen one; vals per device
   const o = toFile(load(phase1[2]).state);
-  expect(o.player === true && o.speaker === true && o.cables.length === 6 && o.cables[0].from.dev === "player", `phase 1's file: ${JSON.stringify(o)}`);
+  expect(o.players.length === 1 && o.speaker === true && o.cables.length === 6 && o.cables[0].from.dev === "player", `phase 1's file: ${JSON.stringify(o)}`);
   expect(JSON.stringify(o.devices) === '[{"device":"Lich","patch":"offset-spline-random","vals":{"A":0.25,"B":1,"C":0,"cvAi":0.5}}]', `phase 1's devices: ${JSON.stringify(o.devices)}`);
   const w = toFile(load(racks[2]).state);
-  expect(w.player === false && w.speaker === false && w.devices[2].route === "faust" && w.cables[0].from.ch === 0 && w.cables[0].to.ch === undefined,
+  expect(w.players.length === 0 && w.speaker === false && w.devices[2].route === "faust" && w.cables[0].from.ch === 0 && w.cables[0].to.ch === undefined,
     `the four-device file: ${JSON.stringify(w)}`);
   // the spec's example (docs/patching-multi.md, JSON export and import): read with no note, as its link
   const spec = { format: "owl-gen-patches-rack", version: 1,

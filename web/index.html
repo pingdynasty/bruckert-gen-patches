@@ -1,122 +1,18 @@
 <!DOCTYPE html>
-<!-- owl-gen-patches web page (DEL6). GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md). -->
+<!-- owl-gen-patches web page (DEL6): the entry page goes to the rack (D182), keeping the link's hash, so an older
+     patch-page link (#device=...&patch=...) opens there as a rack of one. GPLv3, owl-gen-patches (see ../LICENSE,
+     ../ATTRIBUTIONS.md). -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GEN-patches on OWL | play them on a device</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="tables.css">
+  <title>GEN-patches on OWL</title>
+  <script>location.replace("rack.html" + location.search + location.hash);</script>
+  <meta http-equiv="refresh" content="0; url=rack.html">
+  <link rel="canonical" href="rack.html">
 </head>
 <body>
-  <header>
-    <div class="header-top">
-      <span class="badge">OWL &bull; OwlProgram web build &bull; 48 kHz, block 128</span>
-      <span class="credit">gen~ originals: Max Bruckert &bull; Faust ports: GRAME</span>
-    </div>
-    <h1>GEN-patches on the OWL devices</h1>
-    <p class="intro">
-      Max Bruckert's gen~ models, ported to the Rebel Technology OWL devices. Choose a device and a patch, press
-      <b>Play</b>, and turn the device's knobs and encoders: they drive the patch's parameters as its mapping
-      does on the hardware. The audio is the patch the device runs, compiled for the browser by OwlProgram. Several devices patched together:
-      <a href="rack.html">the rack</a>.
-    </p>
-  </header>
-
-  <div class="bar">
-    <label>Device <select id="device"></select></label>
-    <label>Patch <select id="patch"></select></label>
-    <span class="routes">Route
-      <label><input type="radio" name="route" value="faust"> Faust<span class="chosen"></span></label>
-      <label><input type="radio" name="route" value="gen"> Gen<span class="chosen"></span></label>
-    </span>
-    <label>Input
-      <select id="source">
-        <option value="bass">Bass loop</option>
-        <option value="drums">Drum loop</option>
-        <option value="ramp">Phase ramp 0..1 (curvature-shaper)</option>
-        <option value="clock">Clock 4 Hz on input 1 (bernoulli-gate, poisson-cloud)</option>
-        <option value="sine">Sine 220 Hz</option>
-        <option value="noise">Noise</option>
-        <option value="mic">Microphone</option>
-        <option value="file">Audio file...</option>
-      </select>
-    </label>
-    <input type="file" id="file" accept="audio/*" hidden>
-    <label class="master">Master <input type="range" id="master" min="-40" max="6" step="0.5" value="-6" title="master gain (double-click: -6 dB)"> <span id="masterVal">-6.0 dB</span></label>
-    <button id="play" type="button">Play</button>
-    <span class="meters" title="output peak, -60..0 dBFS"><span class="meter"><span id="meter0"></span></span><span class="meter"><span id="meter1"></span></span></span>
-    <button id="copyLink" type="button" title="copy this page's link: the device, the patch and route, the cables and the controls' values (the address bar has it too)">Copy link</button>
-  </div>
-  <p id="linkNote" class="note live link-note" role="status" aria-live="polite"></p>
-
-  <main>
-    <section class="device-view">
-      <div id="panel" class="panel-host"></div>
-      <div id="cablesBox" class="cables-box">
-        <div class="cable-tools">
-          <h3>Cables</h3>
-          <label>Opacity <input type="range" id="cableOpacity" min="0.15" max="1" step="0.05" value="0.85" title="the cables' opacity (the pointed-at one is always opaque)"></label>
-          <button id="cableHide" type="button" aria-pressed="false" title="hide or show every cable while turning knobs (key H)">Hide cables (H)</button>
-        </div>
-        <table class="mapping cables">
-          <thead><tr><th>From</th><th>To</th><th>Level</th><th>Colour</th><th><span class="sr">Remove</span></th></tr></thead>
-          <tbody id="cables"></tbody>
-        </table>
-        <p id="cablesEmpty" class="note">No cables.</p>
-        <p id="cableNote" class="note live" role="status" aria-live="polite"></p>
-        <p class="note">Patch the device to itself: drag from a CV or gate jack to a lit jack of the same kind (an
-          output to an input; an output feeds any number of inputs, and an input sums its cables). Drag a patched
-          jack's plug to another jack to move its cable, or onto nothing to remove it; with Ctrl or Cmd held a drag from
-          a patched jack starts another cable. Keyboard: Tab to a jack (the arrow keys move between jacks), Enter picks it
-          up, Enter on a second jack patches them, Escape puts it back, Delete removes the jack's cables. Point at a
-          cable and press Delete to remove it, or C to change its colour; H hides the cables. On a touch screen, tap
-          one jack, then the other. Audio jacks are not patched yet.</p>
-      </div>
-      <p id="deviceNote" class="note"></p>
-      <p id="firmwareNote" class="note" hidden></p>
-    </section>
-    <section class="info">
-      <h2 id="modelName"></h2>
-      <p id="modelDesc" class="desc"></p>
-      <table class="mapping">
-        <thead><tr><th>Parameter</th><th>OwlProgram id</th><th>Control on this device</th><th>Value</th></tr></thead>
-        <tbody id="mapping"></tbody>
-      </table>
-      <p id="offNote" class="note"></p>
-      <div id="buttonsBox" hidden>
-        <table class="mapping outputs">
-          <thead><tr><th>Button input</th><th>OwlProgram id</th><th>Control on this device</th><th>State</th></tr></thead>
-          <tbody id="buttons"></tbody>
-        </table>
-        <p id="buttonsNote" class="note"></p>
-      </div>
-      <div id="outputsBox" hidden>
-        <table class="mapping outputs">
-          <thead><tr><th>Output</th><th>OwlProgram id</th><th>Jack on this device</th><th>Value</th></tr></thead>
-          <tbody id="outputs"></tbody>
-        </table>
-        <p id="audioNote" class="note"></p>
-      </div>
-      <p id="routeNote" class="note warn" hidden></p>
-      <p id="status" class="status">press Play to start the audio</p>
-      <p class="note">Drag a knob or encoder up and down, scroll on it, or click it (or Tab to it) and use the arrow keys
-        (shift: fine); double-click restores the default. A short click on an encoder pushes it: it chooses the next parameter, as
-        on the device (a drag only turns it, a long press does nothing). In the tables, every parameter's Value is such a control too, also for the parameters this
-        device has no control for, and holding a button's State presses that button in the patch. The page adds a 5 Hz DC blocker, the master gain and a soft clip above -2 dBFS after the
-        patch, for listening; the device does not.</p>
-    </section>
-  </main>
-
-  <footer>
-    <div>owl-gen-patches &bull; GPLv3 &bull; the models and the Faust ports MIT (see ATTRIBUTIONS.md)</div>
-    <div>Originals: Max Bruckert, <a href="https://github.com/mxbrckrt/GEN-patches">GEN-patches</a> &bull;
-      Faust ports: <a href="https://github.com/sletz/faust-gen-patches">faust-gen-patches</a> &bull;
-      OWL: <a href="https://github.com/RebelTechnology/OwlProgram">OwlProgram</a>, Rebel Technology</div>
-    <div><a href="https://github.com/pingdynasty/bruckert-gen-patches">Source on GitHub</a> &bull;
-      <a class="quiet" href="benchmarks.html">benchmarks</a></div>
-    <div>Written by <a href="https://github.com/pingdynasty/10km">ten thousand monkeys</a></div>
-  </footer>
-  <script type="module" src="app.js"></script>
+  <p>GEN-patches on OWL: <a href="rack.html">the rack</a> (several devices, patched) &bull;
+    <a href="patch.html">the patch page</a> (one device).</p>
 </body>
 </html>

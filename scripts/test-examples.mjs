@@ -15,7 +15,8 @@
 // - The render (D171): the rack through the worklet (web/owl-worklet.js) as the page drives it (scripts/test-rack.mjs's
 //   harness; the player playing the page's default source, the bass), RENDER_S seconds: the speaker finite and
 //   not silent after the first second; each CV cable's destination moves; each gate cable presses. The levels are
-//   printed. `--no-render` skips it.
+//   printed. `--no-render` skips it. `--wav DIR` also writes each render, at the speaker, as DIR/<example>.wav
+//   (16-bit stereo, 48 kHz) to listen to, and `--seconds S` renders S seconds instead of 4 (neither in the gate).
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -32,8 +33,20 @@ const costs = JSON.parse(fs.readFileSync(path.join(WEB, "data", "rack-cost.json"
 const models = data.models;
 const FORMAT = "owl-gen-patches-rack", VERSION = 1, COLORS = 7;
 const OTHERS = ["index.json", "test-io.json"];
-const RENDER_S = 4;
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
+const RENDER_S = +(arg("--seconds") || 4), WAV_DIR = arg("--wav");
 const render = !process.argv.includes("--no-render");
+
+/** Write a 16-bit stereo WAV of the two channels (Float32Arrays, -1..1, clipped). */
+function writeWav(file, l, r, sr) {
+  const n = l.length, b = Buffer.alloc(44 + n * 4);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 4, 4); b.write("WAVE", 8); b.write("fmt ", 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(sr, 24);
+  b.writeUInt32LE(sr * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 4, 40);
+  const s = (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767);
+  for (let i = 0; i < n; i++) { b.writeInt16LE(s(l[i]), 44 + i * 4); b.writeInt16LE(s(r[i]), 46 + i * 4); }
+  fs.writeFileSync(file, b);
+}
 
 const fails = [];
 const expect = (cond, what) => { if (!cond) fails.push(what); };
@@ -73,14 +86,16 @@ for (const e of index) {
   let file;
   try { file = JSON.parse(fs.readFileSync(path.join(DIR, e.file), "utf8")); } catch (err) { fails.push(`${what}: ${err.message}`); continue; }
   expect(file && file.format === FORMAT && file.version === VERSION, `${what}: format ${json(file && file.format)} version ${json(file && file.version)}`);
-  expect(Object.keys(file).every((k) => ["format", "version", "devices", "player", "speaker", "cables"].includes(k)), `${what}: fields ${Object.keys(file)}`);
+  expect(Object.keys(file).every((k) => ["format", "version", "devices", "players", "speaker", "lfos", "cables"].includes(k)), `${what}: fields ${Object.keys(file)} (the current form: players, lfos)`);
   const v = validate(file, DEVICES, models, { colors: COLORS });
   expect(v.notes.length === 0, `${what}: notes ${json(v.notes)}`);
   // nothing dropped or changed: the clean state is the file's (a value as written, a stereo end's channel named)
   const want = { devices: file.devices.map((d) => (d.route ? { device: d.device, patch: d.patch, route: d.route, vals: d.vals || {} } : { device: d.device, patch: d.patch, vals: d.vals || {} })),
-    player: file.player !== false, speaker: file.speaker !== false, cables: file.cables };
+    players: file.players, speaker: file.speaker !== false, lfos: file.lfos, cables: file.cables };
   expect(json(v.state) === json(want), `${what}: validate changed it to ${json(v.state)}`);
-  expect(v.state.devices.length >= 1 && v.state.devices.length <= MAX_DEVICES, `${what}: ${v.state.devices.length} devices`);
+  // blank.json alone has no device (D173: the empty rack, the player straight into the speaker)
+  const fewest = e.file === "blank.json" ? 0 : 1;
+  expect(v.state.devices.length >= fewest && v.state.devices.length <= MAX_DEVICES, `${what}: ${v.state.devices.length} devices`);
   expect(v.state.speaker && v.state.cables.some((k) => k.to.dev === "speaker"), `${what}: no audio cable into the speaker (it would open silent, D160)`);
   // the CPU budget: each device as the page adds it (young, at its estimate), then the rack's estimate
   const running = [];
@@ -130,15 +145,21 @@ if (render) {
     P.message({ type: "source", kind: "bass" });
     // the row as the page builds it (web/rack.js readLink): the player, the devices, the speaker, a slot each
     const row = [];
-    if (st.player) row.push({ kind: "player" });
+    st.players.forEach((p, n) => row.push({ kind: "player", n, p }));
+    st.lfos.forEach((l, n) => row.push({ kind: "lfo", n, l }));
     st.devices.forEach((d, n) => row.push({ kind: "device", n, d }));
     if (st.speaker) row.push({ kind: "speaker" });
     row.forEach((s, i) => { s.slot = i; });
-    const slotOf = (dev) => row.find((s) => (typeof dev === "number" ? s.n === dev : s.kind === dev)).slot;
+    const slotOf = (e) => row.find((s) => (typeof e.dev === "number" ? s.kind === "device" && s.n === e.dev : s.kind === e.dev && (s.n || 0) === (e.n || 0))).slot;
     const builds = {}, gains = {};
     let ok = true;
     for (const s of row) {
-      if (s.kind !== "device") { P.message({ type: "load", id: s.slot + 1, slot: s.slot, module: s.kind }); continue; }
+      if (s.kind !== "device") {
+        P.message({ type: "load", id: s.slot + 1, slot: s.slot, module: s.kind });
+        if (s.kind === "lfo") P.message({ type: "lfo", slot: s.slot, hz: s.l.hz, shape: s.l.shape });
+        if (s.kind === "player") { P.message({ type: "level", slot: s.slot, db: s.p.db }); P.message({ type: "source", slot: s.slot, kind: s.p.source }); }
+        continue;
+      }
       const m = routeView(modelOf(s.d.patch), routeOf(s.d));
       s.model = m;
       const values = defaults(m);
@@ -156,7 +177,7 @@ if (render) {
     }
     if (!ok) continue;
     P.message({ type: "order", slots: row.map((s) => s.slot) });
-    const end = (e) => ({ build: slotOf(e.dev), jack: e.jack, ...(e.ch !== undefined ? { ch: e.ch } : {}) });
+    const end = (e) => ({ build: slotOf(e), jack: e.jack, ...(e.ch !== undefined ? { ch: e.ch } : {}) });
     P.message({ type: "cables", id: 99, builds, gains, cables: st.cables.map((k, i) => ({ from: end(k.from), to: end(k.to), uid: i })) });
     const ans = P.posts.filter((x) => x.type === "cables").pop();
     expect(ans && ans.cables.length === st.cables.length && !ans.dropped.length, `${ex.file}: the worklet kept ${json(ans && ans.cables)} and dropped ${json(ans && ans.dropped)}`);
@@ -167,17 +188,20 @@ if (render) {
     const out = [new Float32Array(128), new Float32Array(128)];
     const spk = row.find((s) => s.kind === "speaker");
     let sum = 0, peak = 0, peak0 = 0, bad = 0, n = 0;
+    const wav = WAV_DIR ? [new Float32Array(QUANTA * 128), new Float32Array(QUANTA * 128)] : null;
     for (let q = 0; q < QUANTA; q++) {
       P.process([[]], [out]);
       const b = spk ? P.slots.get(spk.slot).buf : out;
+      if (wav) { wav[0].set(out[0], q * 128); wav[1].set(out[1], q * 128); }
       if (q >= SKIP) {
         for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else { sum += x * x; peak = Math.max(peak, Math.abs(x)); n++; } }
       } else for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else peak0 = Math.max(peak0, Math.abs(x)); }
       cvs.forEach((k, i) => {
-        const r = P.slots.get(slotOf(k.to.dev));
+        const r = P.slots.get(slotOf(k.to));
         for (const pid of Object.keys(r.cv)) seen[i].push(Math.min(1, Math.max(0, r.control[pid] + r.cv[pid])));
       });
     }
+    if (wav) { fs.mkdirSync(WAV_DIR, { recursive: true }); writeWav(path.join(WAV_DIR, ex.file.replace(/\.json$/, ".wav")), wav[0], wav[1], 48000); }
     const meter = P.posts.filter((x) => x.type === "meter").pop();
     const rms = Math.sqrt(sum / Math.max(1, n)), db = (x) => (x > 0 ? (20 * Math.log10(x)).toFixed(1) : "-inf");
     expect(bad === 0, `${ex.file}: ${bad} samples at the speaker not finite`);
@@ -190,7 +214,7 @@ if (render) {
       return `${k.to.jack} ${at(0.05).toFixed(2)}/${at(0.5).toFixed(2)}/${at(0.95).toFixed(2)}`;
     });
     const gateText = st.cables.filter((k) => signalAt(st, k.to) === "gate").map((k) => {
-      const slot = slotOf(k.to.dev), pr = ((meter && meter.slots[slot].presses) || {})[`${slot}:${k.to.jack}`] || 0;
+      const slot = slotOf(k.to), pr = ((meter && meter.slots[slot].presses) || {})[`${slot}:${k.to.jack}`] || 0;
       expect(pr >= 2, `${ex.file}: the gate cable into ${k.to.jack} pressed ${pr} times`);
       return `${k.to.jack} ${pr} presses`;
     });

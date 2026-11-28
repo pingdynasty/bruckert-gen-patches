@@ -40,11 +40,17 @@ svg.panel { width: 100%; height: auto; max-width: calc(min(78vh, 720px) * var(--
 .mapping tr.unquantized td:first-child::after { content: " *"; color: var(--warn); }
 .info h2 { margin: 0 0 4px; font-family: var(--mono); font-size: 20px; color: var(--accent); }
 .desc { margin-top: 0; }
-table.mapping { border-collapse: collapse; width: 100%; font-size: 13px; }
-.mapping th, .mapping td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+/* fixed column widths (D174): a value changing as a control turns never moves the columns */
+table.mapping { border-collapse: collapse; width: 100%; font-size: 13px; table-layout: fixed; }
+.mapping th, .mapping td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
 .mapping th { color: var(--muted); font-weight: 500; }
 .mapping td:nth-child(2), .mapping td.val { font-family: var(--mono); }
-.mapping td.val { text-align: right; white-space: nowrap; }
+.mapping td.val { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+table.mapping:not(.cables) th:nth-child(2) { width: 9em; }
+table.mapping:not(.cables) th:nth-child(4) { width: 10.5em; }
+table.mapping.cables th:nth-child(3) { width: 9em; }
+table.mapping.cables th:nth-child(4) { width: 7.5em; }
+table.mapping.cables th:nth-child(5) { width: 6em; }
 .mapping tr.none td { color: var(--muted); }
 .mapping tr.hl td { background: rgba(56,189,248,.14); }
 table.outputs { margin-top: 12px; }
@@ -141,9 +147,6 @@ svg[data-device="Witch"] .button.down .btn-cap { fill: rgba(200,200,196,.9); }
 .grey .knob-track { stroke: rgba(0,0,0,.18); }
 svg[data-device="Lich"] .btn-ring { fill: #2a2b30; stroke: #f2f2ef; stroke-width: .35; }
 svg[data-device="Lich"] .button.down .btn-cap { fill: #c8c8c4; }
-.encoder.white .enc-body { fill: #dcdcd8; stroke: #7d8086; stroke-width: .25; stroke-linejoin: round; }
-.encoder.white .enc-cap { fill: #f7f7f5; stroke: #c4c6ca; stroke-width: .25; }
-.encoder.white .enc-dot { fill: var(--hl, var(--accent)); }
 /* the mapping highlight (devices.js, issue 818e719a): a halo round a mapped control, shown while pointing at it,
    its legend row or its row in the mapping table */
 .halo { fill: none; stroke: var(--hl, var(--accent)); stroke-width: .8; opacity: 0; pointer-events: none; }
@@ -158,11 +161,12 @@ ul.legend li.hl { background: rgba(56,189,248,.16); }
 ul.legend li.empty { color: var(--muted); white-space: normal; }
 .unmapped { opacity: .35; cursor: default; }
 .unmapped .knob-arc { display: none; }
-.knob:focus-visible .knob-body, .encoder:focus-visible .enc-body, .button:focus-visible .btn-ring { stroke: var(--accent); stroke-width: .8; }
-/* an endless knurled encoder (devices.js encoderShape): the knurled skirt, the smooth top, the dot */
-.enc-body { fill: #24272c; stroke: #000; stroke-width: .3; stroke-linejoin: round; }
-.enc-cap { fill: #3a3e46; stroke: #1a1c20; stroke-width: .25; }
-.enc-dot { fill: var(--hl, var(--accent)); }
+.knob:focus-visible .knob-body, .encoder:focus-visible .knob-body, .button:focus-visible .btn-ring { stroke: var(--accent); stroke-width: .8; }
+/* an encoder (devices.js encoderShape, D176): a knob's skirt and cap (.knob-body, .knob-cap), a dot in the
+   pointer's colour in place of its line */
+.enc-dot { fill: #15171b; }
+.black .enc-dot { fill: #f4f4f2; }
+.grey .enc-dot { fill: #1b1c1f; }
 .btn-ring { fill: #0b0c0e; stroke: #555; stroke-width: .3; }
 .btn-cap { fill: #d8dbe0; transition: fill .05s; }
 .button.down .btn-cap { fill: #9aa3ad; }

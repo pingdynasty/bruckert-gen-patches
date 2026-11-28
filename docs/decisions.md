@@ -1395,7 +1395,7 @@ parameters as the firmware's selection list (backlog dea4433a), until 1.5 s afte
 
 ## D132. The encoders are drawn as endless knurled knobs (2026-11-23)
 
-Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
+Superseded by D176 (the operator's answer to ESC11). Proposed by task web-minor (cycle 25, issue 382ec991); provisional until the operator approves the look (the
 screenshots in the task's report). The Genius and Magus encoders (and the Lich's PATCH encoder) were a dark or white
 disc with 18 radial ticks, which read as a scale with end stops. They are now drawn as the devices' knurled knobs
 (rebeltech.org photos), flat as the page's knobs: a knurled skirt (flat-topped teeth about 1.1 mm apart, all round,
@@ -1932,3 +1932,155 @@ finite and over -50 dBFS RMS after the first second, each CV cable's destination
 `tools/webtest --rack` adds `rackExamplesCheck`: each example's link on a fresh rack page, no notice, the row and
 cables the file's, the hash written back the same, and the speaker's peak over -60 dBFS once playing. The rack
 page itself is unchanged by this task.
+
+## D172. The player's symbol plays and stops the rack; index.html is the patch page (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). The first part is replaced by D175 (the
+symbol plays and stops the player alone). On the rack page the player's Play symbol is a
+Play/Stop button, in step with the bar's Play button: a triangle (Play) when stopped, a filled square (Stop) when
+playing; a click, Enter or Space toggles it (`showPlaying` in web/rack.js). The one-device page (`index.html`) is
+called the patch page in the pages, the docs and the code comments; older decisions keep the name they were
+written with.
+
+## D173. The speaker's symbol mutes; the rack opens the spline LFO example; the Examples menu shows the example; a Blank example (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- The speaker's symbol is a mute button (click, Enter or Space): the master gain to nothing while muted, the volume
+  kept and given back on unmute; the symbol crossed out and the volume reading "muted". Not part of the link.
+- With no link, the rack page opens the *Spline LFO into a ladder filter* example (`DEFAULT_EXAMPLE` in
+  web/rack.js) instead of D141's new rack; without the examples list, or if the example cannot be opened, D141's
+  rack as before. D141's rack stays the link of no hash (a hash cleared by hand, `openLink("")`).
+- That example's resonance (zdf-diode-ladder on the Genius, B) is 0.6: position 0.5 of 0..1.2 (it was 0.833, 1.0).
+- The Examples menu shows the example the row was opened from (it went back to "Choose..."); a link, an import
+  or a new rack shows "Choose...". Choosing the shown example again does not reopen it (use Blank, or another).
+- `blank.json`, *Blank*, first in the menu: the player patched straight into the speaker, no devices, to clear the
+  rack. scripts/test-examples.mjs allows no device for it alone; its render checks the speaker is heard.
+
+## D174. The parameter tables keep their column widths; a click on a rack panel focuses no panel (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). The tables (`table.mapping`: parameters, buttons,
+outputs, cables, on both pages) have fixed layout: the id column 9 em and the value column 10.5 em (the cables'
+level 9 em, colour 7.5 em, remove 6 em), the rest shared; values in tabular figures; so a turning value never
+moves the columns (it did: the cutoff's "524 Hz" to "20000 Hz" moved them by up to 20 px). `tools/webtest` sets
+every parameter of each view to its minimum and maximum and checks the column widths stay and the value is not
+cut off. On the rack page the panels' `focusin` listener moves from each panel's SVG to the document: Chrome made
+an SVG with a focus listener focusable, so a click on a panel (the player, the speaker, a device) drew Chrome's
+blue-and-white focus ring round it, as issue 657db4c3 did for the jacks. The rack webtest clicks each panel with
+real mouse input and checks no panel takes the focus.
+
+## D175. The player's symbol plays and stops the player's own output (2026-11-28)
+
+Operator, 2026-11-28; replaces D172's first part. The player's symbol plays and stops the player alone: stopped,
+its outs are silent (the worklet's `play {slot, on}` message) and the rest of the rack plays on (a build's tail,
+an oscillator patch). It shows a square (Stop the player) while the player is heard, a triangle (Play the player)
+when it is stopped or the rack is; Play on a stopped rack also starts the rack. The bar's Play button still starts
+and stops the whole rack. Not part of the link.
+
+## D176. The encoders are drawn as the knobs, with a dot (2026-11-28)
+
+Operator, 2026-11-28, the answer to ESC11 (388e2f2e): the encoders are Davies 1900H knobs; D132's knurled look did
+not look good. They are drawn in the knobs' stylised look (the skirt and the cap in the device's knob colours,
+`.knob-body` and `.knob-cap`) with a dot in the pointer's colour in place of the knob's line, and no turnable-range
+indication (no scale, track or value arc), since an encoder is endless. The dot turns with the encoder as before
+(how far it turned, not the value). Same size, position, halo, focus stroke and behaviour.
+
+## D177. Three new example racks replace Random gates and UFO into the Frost Machine (2026-11-28)
+
+Operator, 2026-11-28: nicer sounding examples in place of random-gates (single-sample clicks, -42 dBFS RMS) and
+ufo-frost (a raw saw into the reverb). All three are in the bass loop's key or tempo (A, 124 BPM) and checked by
+scripts/test-examples.mjs as before; rendered in node (after the first second, at the master): spectral centroid
+about 180, 210 and 540 Hz, no clipping.
+- *Sympathetic strings*: the player's bass into waveguide-string on the Lich (freq 110 Hz, detune 3, decay 6 s,
+  damping 0.3), whose exciter is audio in 1, into householder-fdn-16 on the Genius (size 1.4, decay 7 s, damping
+  0.5, mix 35).
+- *Tape echo*: the bass into tape-hysteresis on the Lich (drive 55, gain -6 dB) into sature-delay on the Genius
+  (363 ms, a dotted eighth at 124 BPM; feedback 0.45, tilt -0.2, filter 2.5 kHz, ping-pong, balance 0.35).
+- *Pulsar cloud*: offset-spline-random on the Genius (2 Hz, range 100), CV A out into CV B in (formant) of
+  pulsar-synth on the Lich (f0 110 Hz, formant 220 Hz, duty 0.4, masking 0.1; the CV B attenuator at 0.3, so the
+  formant wanders about 220 to 700 Hz without the harsh top the full sweep gave), into aether-drift on a Magus
+  (mix 45, delay 45, feedback 55, reverb size 85). The player stays in the row, unpatched (D170).
+scripts/test-examples.mjs gains `--wav DIR` and `--seconds S` (renders to listen to; not used by the gate).
+
+## D178. An LFO module and a level on the player; the examples' devices varied (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- **The LFO** is a module as the player and the speaker are (30 x 128.5 mm, the same style): one CV out, `out`,
+  of 0 to 10 V (the devices' CV inputs are 0 to 10 V, the Witch's 0 to 5 V, clamped as for any cable); its header
+  has the shape (sine, triangle, saw, square, random: a new random step each cycle) and the speed (a log slider,
+  0.01 to 20 Hz, default 0.5; double-click for the default); its panel draws the shape, its meters show the value.
+  At most one, after the player; "+ Add device" offers "an LFO", unpatched. The worklet computes it once a
+  quantum (control rate) and reads it as a cable's source (`lfo {slot, hz, shape}`). In the state, the link and
+  the file: `lfo: {shape, hz}` when the row has one (the link's `lfo=shape:hz`, hz to three significant figures;
+  a cable end's `l`); a bad shape or speed reads as the default with a note.
+- **The player's level** (its header's Level, -40 to +6 dB in 0.5 dB steps, default 0): `level {slot, db}` in the
+  worklet, `playerDb` in the state and the file and `pdb` in the link, only when it is not 0. A link with the LFO
+  or a level is never written in phase 1's form.
+- **The examples**: *Sympathetic strings* is the Lich into the OWL Modular (householder-fdn-16 there), the LFO
+  (sine, 0.1 Hz) into the Lich's CV D in, the strings' damping (knob 0.1, attenuator 0.5: about 0.1 to 0.6);
+  *Tape echo* is two Witches (the stereo In and Out a cable per channel).
+- Tests: test-rack-state round-trips a link and a file with the LFO and a level, and three bad values;
+  test-examples renders the LFO; the rack webtest checks the LFO's cable moves within 0 to 10 V, its header's
+  shape and speed reach the worklet and the link, and on the blank rack the player at -12 dB takes the speaker's
+  peak to about a quarter.
+
+## D179. The CV attenuators start closed; the Add menu's modules; the examples' devices fixed (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- The Lich's and Modular's CV attenuator pots (the Modular's second row, the Lich's row over its CV jacks) start
+  closed, 0 (`POT_DEFAULT` in web/devices.js; D115's fully open before): a cable into a CV in moves nothing until
+  its attenuator is turned up. A double-click closes it again. A link or file gives a pot's value only when it is
+  not 0, so an older link's attenuator left out now reads as closed. The node scaling tests open the pots
+  themselves (they are D104's table, fully open); the webtest checks the default, End (fully open) and the
+  double-click.
+- On the rack page every device's controls are drawn at their values when the row is drawn (a device other than
+  the focused one showed its knobs with no value arc and no tooltip, as if inactive, until touched).
+- "+ Add device" lists the modules the row lacks at its bottom, by their names: Player, Speaker, LFO.
+- *Sympathetic strings*: householder-fdn-16 is not built for the Modular (D45: over its 1 MB of RAM), so no control
+  of the Modular drove it; the Modular runs erbeverb-clone (size 70, decay 80, absorb 50, mix 35) instead. The
+  Lich's CV D attenuator is fully open and damping's knob at 0, so the LFO sweeps damping over 0 to 1; the other
+  attenuators, and the Modular's, are closed. *Pulsar cloud* has no player (pulsar-synth reads no input).
+
+## D180. The rack page's bar: Add device in it, no zoom and no Hide cables (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). On the rack page:
+- "+ Add device" is in the bar, its menu dropping down over the page, so the row has no Add column (it took a
+  column of the rack's width, and its menu, longer than the row was tall, was cut off at the bottom: Player,
+  Speaker and LFO could not be seen). The menu lists the devices, then Player, Speaker and LFO, each disabled
+  while the row has one; a press outside it or Escape closes it. On a narrow screen the bar says why it adds no
+  more (D154).
+- No zoom menu (D153's 100% and 200% are gone): the row always fits the page's width; a pinch or the browser's
+  zoom scales the page. The autoscroll of a drag near the row's edge stays for a row wider than the view.
+- No Hide cables button and no H key; the opacity slider stays. The patch page keeps its Hide cables.
+
+## D181. Several players and LFOs; no cable opacity on the rack page (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- A rack holds up to four players (`MAX_MODULES`) and four LFOs, and one speaker. The players sit at the row's
+  start, the LFOs after them; the Add menu adds one after the last of its kind (the first player patched to the
+  first device, as before; the others and every LFO unpatched) and disables it at four. More than one of a kind
+  are named "Player 1", "Player 2", "LFO 1", ...
+- Each player has its own source (its header's menu: the test signals, the microphone, a file) and level: the
+  worklet's `source {slot, kind}` gives a player its own `Source`; a `source` without a slot is the rack's (the
+  patch page's, and a rack without a player, D127), and a new player starts on it. The page has one input, so
+  the microphone and a file are shared: the latest choice of either is the input of every player on mic or file.
+- The state, file and link: `players: [{source, db}]` and `lfos: [{shape, hz}]` (lists) replace `player`,
+  `playerDb` and `lfo` (an older file's keys and a link's `pdb` still read); a cable end's `n` is the module's
+  index among its kind when it is not the first (the link's `p1`, `l2`). The link writes `players=source:db,...`
+  when the row has more than one player or one off its default (bass, 0 dB), and `lfo=shape:hz,...`. The
+  examples are in the new form.
+- The rack page's cables' opacity slider is gone (D180 took Hide); the cables are drawn at the one opacity, the
+  pointed-at one opaque. The patch page keeps its opacity slider and Hide.
+
+## D182. The rack is the entry page; the patch page is patch.html, without cables (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- `web/index.html` goes to `rack.html` at once (`location.replace`, with the link's query and hash; a meta refresh
+  and two links without script), so the site opens on the rack, and an older patch-page link
+  (`#device=...&patch=...`, v1 or v2) opens there as a rack of one with its cables (D161).
+- The patch page moves to `web/patch.html` and has no cables and no patching: no cable layer, jacks, cable table,
+  opacity or Hide, attenuator controls (the pots are drawn inert) or modulation arcs (app.js loses its cable
+  section). Its link keeps the device, patch, route and values; a link's cables and attenuator values are left out
+  with a notice saying the same link opens with them on rack.html. The webtest's patch-page cable checks are gone
+  (the rack's cover patching); its link check covers the notice and the entry page's redirect.
+- The links to the patch page (the rack page's intro and footer) go to patch.html; benchmarks.html's back link
+  goes to rack.html.

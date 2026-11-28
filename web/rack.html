@@ -14,23 +14,22 @@
   <header>
     <div class="header-top">
       <span class="badge">OWL &bull; OwlProgram web build &bull; 48 kHz, block 128</span>
-      <span class="credit">gen~ originals: Max Bruckert &bull; Faust ports: GRAME</span>
+      <span class="credit">gen~ originals: Max Bruckert &bull; Faust ports: St&eacute;phane Letz</span>
     </div>
     <h1>The rack: several OWL devices, patched</h1>
     <p class="intro">
       A row of up to four OWL devices between a player (the test signals, a file or the microphone) and a speaker.
       Each device plays its own patch; patch them with cables (audio, CV and gates), press <b>Play</b> and turn their
-      knobs. One device on its own: <a href="index.html">the device page</a>.
+      knobs. One device on its own: <a href="patch.html">the patch page</a>.
     </p>
   </header>
 
   <div class="bar">
     <button id="play" type="button">Play</button>
-    <label class="zoom">Zoom <select id="zoom" title="the row's scale: Fit fits the page's width; 100% is millimetres as CSS has them">
-      <option value="fit">Fit</option><option value="1">100%</option><option value="2">200%</option></select></label>
-    <span class="cable-tools">
-      <label>Cables' opacity <input type="range" id="cableOpacity" min="0.15" max="1" step="0.05" value="0.85" title="the cables' opacity (the pointed-at one is always opaque)"></label>
-      <button id="cableHide" type="button" aria-pressed="false" title="hide or show every cable while turning knobs (key H)">Hide cables (H)</button>
+    <span class="add-box">
+      <button id="addDevice" type="button" data-act="add" aria-label="Add a device to the row" aria-expanded="false" aria-controls="addMenu">+ Add device</button>
+      <span id="addMenu" class="add-menu" role="group" aria-label="Add to the row" hidden></span>
+      <span id="addWhy" class="add-why" hidden></span>
     </span>
     <button id="copyLink" type="button" title="copy this page's link: the row (its devices, their patches and routes), the cables and the controls' values (the address bar has it too)">Copy link</button>
     <span class="file-tools">
@@ -60,7 +59,7 @@
         to move it or onto nothing to remove it. With the keyboard: Tab or the arrow keys to a jack (the arrows cross
         to the next panel), Enter picks it up, Enter on a lit jack patches them, Escape puts it back, Delete removes the
         jack's cables; on a touch screen tap one jack, then the other. Point at a cable and press Delete to remove it,
-        or C to change its colour; H hides the cables. On a narrow screen the panels stack (two devices at most) and
+        or C to change its colour. On a narrow screen the panels stack (two devices at most) and
         a cable between them runs down the right side.</p>
     </section>
     <section class="info rack-info" id="info">
@@ -100,7 +99,7 @@
       Faust ports: <a href="https://github.com/sletz/faust-gen-patches">faust-gen-patches</a> &bull;
       OWL: <a href="https://github.com/RebelTechnology/OwlProgram">OwlProgram</a>, Rebel Technology</div>
     <div><a href="https://github.com/pingdynasty/bruckert-gen-patches">Source on GitHub</a> &bull;
-      <a class="quiet" href="index.html">one device</a> &bull; <a class="quiet" href="benchmarks.html">benchmarks</a></div>
+      <a class="quiet" href="patch.html">one device</a> &bull; <a class="quiet" href="benchmarks.html">benchmarks</a></div>
     <div>Written by <a href="https://github.com/pingdynasty/10km">ten thousand monkeys</a></div>
   </footer>
   <input type="file" id="file" accept="audio/*" hidden>

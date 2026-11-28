@@ -1,4 +1,4 @@
-// owl-gen-patches web page (DEL6): what the one-device page (app.js) and the rack page (rack.js) share: a model
+// owl-gen-patches web page (DEL6): what the patch page (app.js) and the rack page (rack.js) share: a model
 // as one route plays it, the controls' defaults, the jacks a device has for a model, the cables' drawing (the
 // palette, the curve, the plugs, D118) and the tables' Value and State controls.
 // GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).

@@ -10,8 +10,8 @@
 // out) -> the master: DC blocker (5 Hz) -> master gain (and the fade around a load) -> soft clip above -2 dBFS.
 // The DC blocker and the clip are for listening only: they are not part of the patch. On the rack page (task R2,
 // D133-D137) a player module carries the source and a speaker module is the master, joined to the builds by
-// audio cables; without them (the one-device page) every build hears the source and the master is the sum of
-// every build (D127), number for number the one-device page's path.
+// audio cables; without them (the patch page) every build hears the source and the master is the sum of
+// every build (D127), number for number the patch page's path.
 
 const BLOCK = 128;
 // Math and Number.isFinite as bindings of this script, looked up once: the per-sample loops then reach no global
@@ -140,13 +140,16 @@ async function instantiate(code, sr) {
 // a cable is silent), or a speaker, whose ins L and R, summed over every speaker, are the master (once a rack has
 // one, a build is heard only through it).
 //
-// Messages (the page to the worklet; `slot` absent means slot 0, the one-device page's messages):
+// Messages (the page to the worklet; `slot` absent means slot 0, the patch page's messages):
 //   load {id, slot, code, values}   instantiate a build into the slot (replacing its build); answers ready or error
 //   load {id, slot, module}         a module, "player" or "speaker", into the slot (at once, no fade); answers ready
 //   unload {id, slot}               drop the slot and its cables; answers cables (them dropped, "no such build")
 //   param {slot, pid, value}        a control's value; button {slot, ids, value}: a press on the page
+//   play {slot, on}                 a player's own output on or off (silent while off; the rack runs on, D175)
+//   level {slot, db}                a player's output level (D178)
+//   lfo {slot, hz, shape}           an LFO module's speed and shape (sine, triangle, saw, square, random; D178)
 //   order {id, slots}               the processing order; answers order (the order kept)
-//   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
+//   cables {id, builds, cables, gains}, source {kind[, slot]}, gain {db}   the cables, the test signal (a player's own with `slot`, D181), the master volume
 //   budget {id, limit, grace, hold}  the CPU watchdog's limit (a share of the quantum), grace and hold (seconds)
 // Answers: ready {id, slot, name, names, values, ms, module}, error {id, slot, message}, cables {id, cables,
 // dropped, run}, order {id, slots, run} (`run`: the processing order, D134), budget {id, limit, grace, hold}, and
@@ -161,7 +164,7 @@ async function instantiate(code, sr) {
 // builds' shares (the worklet's own work is not counted, as in web/data/rack-cost.json). The watchdog: when the sum
 // stays over the limit (70%, ESC10) for `hold` seconds (2) of whole windows, counted only once the newest build is
 // `grace` seconds old (5: V8's transient after a load, D139), the newest build is unloaded and the page told why,
-// as tools/owl-bench unloads a patch over 85%. The only build of a rack is never unloaded (the one-device page).
+// as tools/owl-bench unloads a patch over 85%. The only build of a rack is never unloaded (the patch page).
 //
 // The page sends a `cables` message: {builds: one spec per slot (an array indexed by slot id, an entry's `slot`
 // overriding its index, or an object keyed by slot id), cables: [{from: {build: slot, jack}, to: {build: slot,
@@ -235,11 +238,26 @@ function audioChannel(j) {
   return /L$/.test(j.id) ? 0 : /R$/.test(j.id) ? 1 : "LR";
 }
 
-// the modules' jacks (D135): the player's outs carry the source, the speaker's ins are the master
+// the modules' jacks (D135): the player's outs carry the source, the speaker's ins are the master; the LFO's out
+// is a CV of 0 to 10 V (D178)
+const LFO_VOLTS = 10;
 const MODULE_JACKS = {
   player: { outL: { signal: "audio", dir: "out", ch: 0 }, outR: { signal: "audio", dir: "out", ch: 1 } },
   speaker: { inL: { signal: "audio", dir: "in", ch: 0 }, inR: { signal: "audio", dir: "in", ch: 1 } },
+  lfo: { out: { signal: "cv", dir: "out", pid: null, bit: null, vmax: LFO_VOLTS } },
 };
+const LFO_SHAPES = ["sine", "triangle", "saw", "square", "random"];
+
+/** An LFO's value, 0..1, at phase `ph` (0..1) for `shape`; `held` is the random shape's current step. */
+function lfoValue(shape, ph, held) {
+  switch (shape) {
+    case "triangle": return ph < 0.5 ? 2 * ph : 2 - 2 * ph;
+    case "saw": return ph;
+    case "square": return ph < 0.5 ? 1 : 0;
+    case "random": return held;
+    default: return 0.5 - 0.5 * M.cos(2 * M.PI * ph);
+  }
+}
 
 /**
  * The processing order (D134): the slots of `order` that `has`, in a topological order of the audio `edges`
@@ -270,7 +288,7 @@ function cableProblem(a, b) {
   return null;
 }
 
-/** A slot id: a message's `slot` or a cable end's `build`, absent meaning 0 (the one-device page); else -1. */
+/** A slot id: a message's `slot` or a cable end's `build`, absent meaning 0 (the patch page); else -1. */
 function slotId(x) {
   if (x === undefined || x === null) return 0;
   const n = typeof x === "string" && /^\d+$/.test(x) ? +x : x;
@@ -325,7 +343,7 @@ class OwlProcessor extends AudioWorkletProcessor {
     this.port.onmessage = (e) => this.message(e.data);
   }
 
-  /** Slot 0's build (the one-device page's), or null. */
+  /** Slot 0's build (the patch page's), or null. */
   get patch() {
     const b = this.slots.get(0);
     return b && b.kind === "build" ? b.p : null;
@@ -367,6 +385,22 @@ class OwlProcessor extends AudioWorkletProcessor {
       if (!b || b.kind !== "build") return undefined;
       b.control[m.pid] = m.value;
       b.p.Module._WEB_setParameter(m.pid, m.pid in b.cv ? clamp01(m.value + b.cv[m.pid]) : m.value);
+    } else if (m.type === "play") {
+      // a player's output on or off (D175): off, its outs are silent and the rest of the rack plays on
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "player") return undefined;
+      b.off = !m.on;
+    } else if (m.type === "level") {
+      // a player's output level, in dB (D178)
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "player" || !isFin(m.db)) return undefined;
+      b.gain = M.pow(10, m.db / 20);
+    } else if (m.type === "lfo") {
+      // an LFO's speed (Hz, 0.01..20) and shape (D178)
+      const b = this.slots.get(slot);
+      if (!b || b.kind !== "lfo") return undefined;
+      if (isFin(m.hz)) b.hz = M.min(20, M.max(0.01, m.hz));
+      if (LFO_SHAPES.includes(m.shape)) b.shape = m.shape;
     } else if (m.type === "button") {
       // a press on the page; a button a gate cable holds stays pressed when the page lets go (ORed, as a gate in
       // with its button on the device)
@@ -382,8 +416,14 @@ class OwlProcessor extends AudioWorkletProcessor {
     } else if (m.type === "cables") {
       this.setCables(m);
     } else if (m.type === "source") {
-      this.useInput = m.kind === "input";
-      this.source.kind = m.kind;
+      // a player's own source when the message names its slot (D181: each player has one), else the rack's (the
+      // patch page's, and a rack without a player, D127) and every player's
+      const b = m.slot !== undefined ? this.slots.get(slot) : null;
+      for (const r of b ? [b] : [this, ...[...this.slots.values()].filter((x) => x.kind === "player")]) {
+        if (r !== this && r.kind !== "player") continue;
+        r.useInput = m.kind === "input";
+        r.source.kind = m.kind;
+      }
     } else if (m.type === "gain") {
       this.gain = M.pow(10, m.db / 20);
     } else if (m.type === "budget") {
@@ -394,7 +434,7 @@ class OwlProcessor extends AudioWorkletProcessor {
 
   /**
    * A `load`: while another slot plays, the master fades out over the next quantum and the build is
-   * instantiated after it (D128); else at once, as the one-device page did. Loading into a slot that has a build
+   * instantiated after it (D128); else at once, as the patch page did. Loading into a slot that has a build
    * replaces it: the old build plays until its replacement starts instantiating, and its cables go with it
    * (silently: the page sends the list again after `ready`, D114). The slot keeps its place in the order; a new
    * slot joins at the end. A module (`m.module`) needs no code and does not stall: it is put in at once (D135).
@@ -421,7 +461,12 @@ class OwlProcessor extends AudioWorkletProcessor {
     if (!this.order.includes(slot)) this.order.push(slot);
     this.drop(slot);
     const two = () => [new Float32Array(BLOCK), new Float32Array(BLOCK)];
-    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0] } : { kind: "speaker", buf: two(), peak: [0, 0] });
+    // a new player starts on the rack's source (the last `source` without a slot), until the page gives it its own
+    const own = new Source(sampleRate);
+    own.kind = this.source.kind;
+    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0], gain: 1, source: own, useInput: this.useInput }
+      : m.module === "lfo" ? { kind: "lfo", hz: 0.5, shape: "sine", ph: 0, held: 0.5, value: 0, peak: [0, 0] }
+      : { kind: "speaker", buf: two(), peak: [0, 0] });
     this.port.postMessage({ type: "ready", id: m.id, slot, module: m.module, name: m.module, names: {}, values: {}, ms: 0 });
   }
 
@@ -569,8 +614,24 @@ class OwlProcessor extends AudioWorkletProcessor {
       const feeds = plan.feeds.get(s);
       let o;
       if (b.kind === "player") {
-        b.out[0].set(sl); b.out[1].set(sr);
+        if (b.off) { b.out[0].fill(0); b.out[1].fill(0); }
+        else {
+          // its own source (D181): a test signal, or the node's input (the microphone or a file)
+          const [l, r] = b.out;
+          if (b.useInput) {
+            if (input && input.length) { l.set(input[0]); r.set(input[1] || input[0]); } else { l.fill(0); r.fill(0); }
+          } else b.source.fill(l, r, n);
+          const g = b.gain ?? 1;
+          if (g !== 1) for (let i = 0; i < n; i++) { l[i] *= g; r[i] *= g; }
+        }
         o = b.out;
+      } else if (b.kind === "lfo") {
+        // a control-rate LFO (D178): its value once a quantum; a new random step at each wrap
+        b.ph += b.hz * n / sampleRate;
+        if (b.ph >= 1) { b.ph -= M.floor(b.ph); b.held = M.random(); }
+        b.value = lfoValue(b.shape, b.ph, b.held);
+        b.peak = [M.max(b.peak[0], b.value), M.max(b.peak[1], b.value)];
+        continue;
       } else if (b.kind === "speaker") {
         for (let c = 0; c < 2; c++) this.gather(b.buf[c], feeds ? feeds[c] : [], false);
         o = b.buf;
@@ -629,7 +690,7 @@ class OwlProcessor extends AudioWorkletProcessor {
   }
 
   /** The meter message: the master's peaks, every slot's state, and slot 0's (else the first build's) at the
-   * top level, as the one-device page reads it. */
+   * top level, as the patch page reads it. */
   meter(run) {
     const slots = {};
     let cpuSum = 0;
@@ -812,10 +873,11 @@ class OwlProcessor extends AudioWorkletProcessor {
     const ins = new Map();
     for (const k of this.cables) {
       if (k.audio) continue;
-      const src = this.slots.get(k.from.b).p.Module, r = k.from.role;
+      const rec = this.slots.get(k.from.b), r = k.from.role;
       let volts = 0;
-      if (r.signal === "gate") volts = r.bit !== null && (src._WEB_getButtons() & (1 << r.bit)) ? r.vmax || 0 : 0;
-      else if (r.pid !== null) volts = outVolts(src._WEB_getParameter(r.pid), r.vmax);
+      if (rec.kind === "lfo") volts = outVolts(rec.value, r.vmax);
+      else if (r.signal === "gate") volts = r.bit !== null && (rec.p.Module._WEB_getButtons() & (1 << r.bit)) ? r.vmax || 0 : 0;
+      else if (r.pid !== null) volts = outVolts(rec.p.Module._WEB_getParameter(r.pid), r.vmax);
       const high = volts > 0;
       if (high && !k.high) k.edges++;
       k.high = high;

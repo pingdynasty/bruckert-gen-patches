@@ -3,7 +3,7 @@
 
     scripts/check-web.py [--strict]
 
-- the page's files exist (index.html, style.css, tables.css, app.js, devices.js, names.js, panel-art.js,
+- the page's files exist (index.html, the entry page's redirect to rack.html; patch.html, style.css, tables.css, app.js, devices.js, names.js, panel-art.js,
   magus-leds.js, owl-worklet.js, data/models.json) and reference each other;
 - the generated panel-art.js (scripts/panel-art.py: the logo and the print of the Modular, Genius, Witch and
   Magus) and magus-leds.js (scripts/magus-leds.py: the Magus firmware's LED tables, 65 entries of 30 bits each)
@@ -29,7 +29,7 @@ import importlib.util, json, os, re, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WEB = os.path.join(ROOT, "web")
-FILES = ["index.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js",
+FILES = ["index.html", "patch.html", "style.css", "tables.css", "app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js",
          "owl-worklet.js", "data/models.json"]
 
 spec = importlib.util.spec_from_file_location("web_data", os.path.join(ROOT, "scripts", "web-data.py"))
@@ -86,10 +86,13 @@ def main():
     if errs:
         return report(errs, notes)
     read = lambda f: open(os.path.join(WEB, f), encoding="utf-8").read()
-    html, app = read("index.html"), read("app.js")
+    html, app = read("patch.html"), read("app.js")
     for ref in ("style.css", "tables.css", "app.js"):
         if ref not in html:
-            errs.append(f"web/index.html does not load {ref}")
+            errs.append(f"web/patch.html does not load {ref}")
+    # the entry page goes to the rack, keeping the link's hash (D182)
+    if 'location.replace("rack.html" + location.search + location.hash)' not in read("index.html"):
+        errs.append("web/index.html does not redirect to rack.html with the link's hash")
     for ref in ("./devices.js", "./names.js", "owl-worklet.js", "data/models.json"):
         if ref not in app:
             errs.append(f"web/app.js does not use {ref}")
@@ -97,7 +100,7 @@ def main():
         if ref not in read("devices.js"):
             errs.append(f"web/devices.js does not use {ref}")
     for f in ("app.js", "devices.js", "names.js", "panel-art.js", "magus-leds.js", "owl-worklet.js", "style.css",
-              "tables.css", "index.html"):
+              "tables.css", "index.html", "patch.html"):
         if "GPLv3" not in read(f)[:400]:
             errs.append(f"web/{f}: no license line in its header")
     errs += check_generated(read)

@@ -22,7 +22,7 @@
 //   gates from every device's gate out into every device's gate in, the edges out counted as presses.
 // - Audio cables, the player and the speaker (task R2, D133-D137): the processing order (topological, ties by the
 //   row, loops cut at their first slot); player -> device -> speaker matches an offline render of the build fed
-//   the source, bit for bit, and its master the one-device page's; two devices in a chain give the same output in
+//   the source, bit for bit, and its master the patch page's; two devices in a chain give the same output in
 //   both row orders, the second hearing the first's same block; cables into one mono input are summed and
 //   clamped to -1..1, an input without a cable is silent once the rack has a player; the Witch's stereo In and Out
 //   (one cable L, two L and R, a named channel, a third refused); a feedback loop of two builds stays finite and
@@ -114,7 +114,11 @@ function roles(device) {
   const outs = W.resolveJacks({ ...s, outputs: s.jacks.filter((j) => j.dir === "io" && j.outs).map((j, i) => ({ pid: i, at: j.outs[0] })) });
   return { ins: Object.entries(ins).filter(([, r]) => r.dir === "in"), outs: Object.entries({ ...ins, ...outs }).filter(([, r]) => r.dir === "out") };
 }
-const attenuation = (r) => (!r.atten ? 1 : r.atten.pid !== undefined ? r.atten.init : r.atten.pot ?? 1);
+// the table is D104's with the hardware pots fully open; their default, closed (D179), is checked apart
+const attenuation = (r) => (!r.atten ? 1 : r.atten.pid !== undefined ? r.atten.init : 1);
+for (const d of ["Lich", "Modular"]) for (const [id, r] of Object.entries(W.resolveJacks(spec(d)))) {
+  if (r.atten && r.atten.pid === undefined) expect(r.atten.pot === 0, `${d} ${id}: its attenuator's default is ${r.atten.pot}, not closed (D179)`);
+}
 const table = [];
 let pairs = 0, audioPairs = 0;
 for (const src of Object.keys(DEVICES)) {
@@ -181,8 +185,16 @@ async function processor(m, device, values) {
     }
   };
   P.spec = spec(device, m);
-  P.send = (cables) => { P.message({ type: "cables", id: 2, builds: [P.spec], cables, gains: {} }); return P.posts[P.posts.length - 1]; };
+  P.send = (cables) => { P.message({ type: "cables", id: 2, builds: [P.spec], cables, gains: openPots([P.spec]) }); return P.posts[P.posts.length - 1]; };
   return P;
+}
+
+/** The gains that open every hardware pot of `specs` (by slot) fully: the tests below were written for the pots
+ * fully open, the page's default before D179 (closed now); a test's own gains override them. */
+function openPots(specs) {
+  const g = {};
+  for (const [slot, s] of Object.entries(specs)) { if (s) for (const j of s.jacks || []) if (j.atten && j.atten.pot !== undefined) g[`${slot}:${j.id}`] = 1; }
+  return g;
 }
 
 let gateCounts = "";
@@ -274,7 +286,7 @@ function rack(kind = "clock") {
     return ready;
   };
   P.send = (cables, gains = {}) => {
-    P.message({ type: "cables", id: 7, builds: P.specs, cables, gains });
+    P.message({ type: "cables", id: 7, builds: P.specs, cables, gains: { ...openPots(P.specs), ...gains } });
     return P.posts[P.posts.length - 1];
   };
   P.run = (n, record) => {
@@ -461,7 +473,7 @@ lap("unload");
   for (let i = 0; i < 5; i++) { P.run(1); steps.push(P.fade); }
   expect(same(steps, [0.25, 0.5, 0.75, 1, 1]), `fade-in: ${steps}`);
   expect(first !== 0, "fade-out: the rack was silent before the load");
-  // a load into an empty rack, or replacing the only build, does not wait (the one-device page)
+  // a load into an empty rack, or replacing the only build, does not wait (the patch page)
   const Q = rack();
   const q = Q.message({ type: "load", id: 4, code: codeOf(osr, "faust") });
   expect(Q.queue.length === 0, "a load into an empty rack waited");
@@ -591,7 +603,7 @@ const speakerBuf = (P, s) => P.slots.get(s).buf.map((x) => Float32Array.from(x))
 }
 
 // player -> device -> speaker: the speaker's ins are the build's outs, bit for bit, as an offline render of the
-// build fed the source; the master is the one-device page's (no modules, D127), bit for bit
+// build fed the source; the master is the patch page's (no modules, D127), bit for bit
 {
   const values = defaults(lp);
   const P = rack("sine");
@@ -607,7 +619,7 @@ const speakerBuf = (P, s) => P.slots.get(s).buf.map((x) => Float32Array.from(x))
   const src = new Source(48000);
   src.kind = "sine";
   const l = new Float32Array(128), r = new Float32Array(128);
-  // the slotless rack: the one-device page
+  // the slotless rack: the patch page
   const S = rack("sine");
   await S.put(0, lp, "Genius");
   let diff = 0, mdiff = 0, top = 0;
@@ -627,7 +639,7 @@ const speakerBuf = (P, s) => P.slots.get(s).buf.map((x) => Float32Array.from(x))
     }
   }
   expect(diff === 0 && top > 0.01, `player -> Genius -> speaker: ${diff} blocks differ from the offline render (peak ${top})`);
-  expect(mdiff === 0, `player -> Genius -> speaker: ${mdiff} master blocks differ from the one-device page's`);
+  expect(mdiff === 0, `player -> Genius -> speaker: ${mdiff} master blocks differ from the patch page's`);
   // the meter reports the player's and the speaker's peaks per slot
   P.posts.length = 0; P.run(400);
   const meter = P.posts.filter((x) => x.type === "meter").pop();
