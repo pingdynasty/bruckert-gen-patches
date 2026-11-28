@@ -285,11 +285,12 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   1. `spline-lfo-ladder.json`: offset-spline-random on the Lich (2 Hz, range 100), CV out 1 into CV B in on the
      Genius, which is zdf-diode-ladder's cutoff there (CV A in is accent); cutoff at 0 and resonance 1.0, so the
      spline sweeps it over about 340 Hz to 2.2 kHz; the bass through the filter.
-  2. `random-gates.json`: offset-spline-random's gate out on the Lich (6 Hz) into trigger in A of bernoulli-gate
-     on the Genius (external mode, its default); pulses A and B to the speaker's left and right.
+  2. `random-gates.json` (replaced by D177's three racks, 2026-11-28): offset-spline-random's gate out on the Lich
+     (6 Hz) into trigger in A of bernoulli-gate on the Genius (external mode, its default); pulses A and B to the
+     speaker's left and right.
   3. `chaos-magus.json`: lorenz-rossler-chaos's z (port 6) into port 1 of cswitch-tremolo (rate) on a second
      Magus, rate's own value 0 and the band-pass off; the bass chopped at a chaotic speed.
-  4. `ufo-frost.json`: ufo on the Genius at 55 Hz (saw, gain 0.5: an oscillator, not an LFO, so that it is
+  4. `ufo-frost.json` (replaced by D177, 2026-11-28): ufo on the Genius at 55 Hz (saw, gain 0.5: an oscillator, not an LFO, so that it is
      heard) into frost-machine on the Lich (fuzz 18 dB), audio.
 
   The player stays in every row, also where nothing is patched from it: without a player the source would reach
@@ -298,6 +299,13 @@ and each value in `vals` keyed by a control. Phase 2 extends it without changing
   through the worklet in node; `tools/webtest --rack` opens each by its link (D171). Levels at the speaker in
   node, after the first second: spline-lfo-ladder -19.8 dBFS RMS, random-gates -42.0 (single-sample clicks at
   full scale), chaos-magus -24.5, ufo-frost -16.9.
+- **The examples since D177 (operator, 2026-11-28).** Random gates and UFO into the Frost Machine (single clicks,
+  a raw saw) are replaced by three racks chosen to sound good at once: `sympathetic-strings.json`
+  (waveguide-string tuned to the bass's A into householder-fdn-16), `tape-echo.json` (tape-hysteresis into
+  sature-delay's dotted-eighth ping-pong) and `pulsar-cloud.json` (pulsar-synth at A2, its formant wandered by
+  offset-spline-random, into aether-drift on a Magus). The menu: Blank, Spline LFO into a ladder filter,
+  Sympathetic strings, Tape echo, Pulsar cloud, Chaos on a Magus. `scripts/test-examples.mjs --wav DIR
+  [--seconds S]` writes each render as a WAV to listen to.
 
 ## 4. Audio cables (task R2)
 

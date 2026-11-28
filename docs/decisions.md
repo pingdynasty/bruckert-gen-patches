@@ -1983,3 +1983,20 @@ not look good. They are drawn in the knobs' stylised look (the skirt and the cap
 `.knob-body` and `.knob-cap`) with a dot in the pointer's colour in place of the knob's line, and no turnable-range
 indication (no scale, track or value arc), since an encoder is endless. The dot turns with the encoder as before
 (how far it turned, not the value). Same size, position, halo, focus stroke and behaviour.
+
+## D177. Three new example racks replace Random gates and UFO into the Frost Machine (2026-11-28)
+
+Operator, 2026-11-28: nicer sounding examples in place of random-gates (single-sample clicks, -42 dBFS RMS) and
+ufo-frost (a raw saw into the reverb). All three are in the bass loop's key or tempo (A, 124 BPM) and checked by
+scripts/test-examples.mjs as before; rendered in node (after the first second, at the master): spectral centroid
+about 180, 210 and 540 Hz, no clipping.
+- *Sympathetic strings*: the player's bass into waveguide-string on the Lich (freq 110 Hz, detune 3, decay 6 s,
+  damping 0.3), whose exciter is audio in 1, into householder-fdn-16 on the Genius (size 1.4, decay 7 s, damping
+  0.5, mix 35).
+- *Tape echo*: the bass into tape-hysteresis on the Lich (drive 55, gain -6 dB) into sature-delay on the Genius
+  (363 ms, a dotted eighth at 124 BPM; feedback 0.45, tilt -0.2, filter 2.5 kHz, ping-pong, balance 0.35).
+- *Pulsar cloud*: offset-spline-random on the Genius (2 Hz, range 100), CV A out into CV B in (formant) of
+  pulsar-synth on the Lich (f0 110 Hz, formant 220 Hz, duty 0.4, masking 0.1; the CV B attenuator at 0.3, so the
+  formant wanders about 220 to 700 Hz without the harsh top the full sweep gave), into aether-drift on a Magus
+  (mix 45, delay 45, feedback 55, reverb size 85). The player stays in the row, unpatched (D170).
+scripts/test-examples.mjs gains `--wav DIR` and `--seconds S` (renders to listen to; not used by the gate).

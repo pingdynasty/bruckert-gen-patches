@@ -15,7 +15,8 @@
 // - The render (D171): the rack through the worklet (web/owl-worklet.js) as the page drives it (scripts/test-rack.mjs's
 //   harness; the player playing the page's default source, the bass), RENDER_S seconds: the speaker finite and
 //   not silent after the first second; each CV cable's destination moves; each gate cable presses. The levels are
-//   printed. `--no-render` skips it.
+//   printed. `--no-render` skips it. `--wav DIR` also writes each render, at the speaker, as DIR/<example>.wav
+//   (16-bit stereo, 48 kHz) to listen to, and `--seconds S` renders S seconds instead of 4 (neither in the gate).
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
@@ -32,8 +33,20 @@ const costs = JSON.parse(fs.readFileSync(path.join(WEB, "data", "rack-cost.json"
 const models = data.models;
 const FORMAT = "owl-gen-patches-rack", VERSION = 1, COLORS = 7;
 const OTHERS = ["index.json", "test-io.json"];
-const RENDER_S = 4;
+const arg = (name) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : null; };
+const RENDER_S = +(arg("--seconds") || 4), WAV_DIR = arg("--wav");
 const render = !process.argv.includes("--no-render");
+
+/** Write a 16-bit stereo WAV of the two channels (Float32Arrays, -1..1, clipped). */
+function writeWav(file, l, r, sr) {
+  const n = l.length, b = Buffer.alloc(44 + n * 4);
+  b.write("RIFF", 0); b.writeUInt32LE(36 + n * 4, 4); b.write("WAVE", 8); b.write("fmt ", 12);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(sr, 24);
+  b.writeUInt32LE(sr * 4, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 4, 40);
+  const s = (x) => Math.round(Math.max(-1, Math.min(1, x)) * 32767);
+  for (let i = 0; i < n; i++) { b.writeInt16LE(s(l[i]), 44 + i * 4); b.writeInt16LE(s(r[i]), 46 + i * 4); }
+  fs.writeFileSync(file, b);
+}
 
 const fails = [];
 const expect = (cond, what) => { if (!cond) fails.push(what); };
@@ -169,9 +182,11 @@ if (render) {
     const out = [new Float32Array(128), new Float32Array(128)];
     const spk = row.find((s) => s.kind === "speaker");
     let sum = 0, peak = 0, peak0 = 0, bad = 0, n = 0;
+    const wav = WAV_DIR ? [new Float32Array(QUANTA * 128), new Float32Array(QUANTA * 128)] : null;
     for (let q = 0; q < QUANTA; q++) {
       P.process([[]], [out]);
       const b = spk ? P.slots.get(spk.slot).buf : out;
+      if (wav) { wav[0].set(out[0], q * 128); wav[1].set(out[1], q * 128); }
       if (q >= SKIP) {
         for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else { sum += x * x; peak = Math.max(peak, Math.abs(x)); n++; } }
       } else for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else peak0 = Math.max(peak0, Math.abs(x)); }
@@ -180,6 +195,7 @@ if (render) {
         for (const pid of Object.keys(r.cv)) seen[i].push(Math.min(1, Math.max(0, r.control[pid] + r.cv[pid])));
       });
     }
+    if (wav) { fs.mkdirSync(WAV_DIR, { recursive: true }); writeWav(path.join(WAV_DIR, ex.file.replace(/\.json$/, ".wav")), wav[0], wav[1], 48000); }
     const meter = P.posts.filter((x) => x.type === "meter").pop();
     const rms = Math.sqrt(sum / Math.max(1, n)), db = (x) => (x > 0 ? (20 * Math.log10(x)).toFixed(1) : "-inf");
     expect(bad === 0, `${ex.file}: ${bad} samples at the speaker not finite`);

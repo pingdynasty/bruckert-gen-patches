@@ -133,12 +133,14 @@ jacks take a cable per channel).
   - *Blank* (`blank.json`, D173): the player patched straight into the speaker, no devices; it clears the rack.
   - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`, the page's default, resonance 0.6): offset-spline-random on the Lich sweeps
     zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
-  - *Random gates* (`random-gates.json`): offset-spline-random's gate out on the Lich clocks bernoulli-gate on the
-    Genius (trigger in A, external mode); each step clicks left or right at the toss of a coin.
+  - *Sympathetic strings* (`sympathetic-strings.json`, D177): the bass plucks waveguide-string on the Lich, tuned to
+    its key (A, 110 Hz), into householder-fdn-16's hall on the Genius.
+  - *Tape echo* (`tape-echo.json`, D177): the bass through tape-hysteresis on the Lich into sature-delay's
+    dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on the Genius.
+  - *Pulsar cloud* (`pulsar-cloud.json`, D177): pulsar-synth on the Lich at A2, its formant wandered by
+    offset-spline-random on the Genius (CV A out into CV B in), into aether-drift on a Magus.
   - *Chaos on a Magus* (`chaos-magus.json`): lorenz-rossler-chaos's z (port 6) drives cswitch-tremolo's rate (port
     1) on a second Magus, chopping the bass at a chaotic speed.
-  - *UFO into the Frost Machine* (`ufo-frost.json`): ufo on the Genius at 55 Hz, an oscillator, into frost-machine's
-    reverb on the Lich (audio).
 - Review points (R4-R6): the tab order is every header then every panel (D152); a row of more than two devices
   stays whole when the window narrows (D154); browser CPU shares run about 3x the node table's (D150).
 
