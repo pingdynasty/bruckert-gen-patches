@@ -125,7 +125,7 @@ def page():
   </main>
   <footer>
     <div>owl-gen-patches &bull; GPLv3 &bull; <a href="https://github.com/pingdynasty/bruckert-gen-patches">source on GitHub</a></div>
-    <div>Written by <a href="https://github.com/pingdynasty/10km">ten thousand monkeys</a></div>
+    <div>Written by <a href="https://tenkm.org/">ten thousand monkeys</a></div>
   </footer>
 </body>
 </html>
