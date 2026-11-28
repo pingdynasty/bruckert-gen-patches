@@ -2051,3 +2051,22 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr). On the rack pa
 - No zoom menu (D153's 100% and 200% are gone): the row always fits the page's width; a pinch or the browser's
   zoom scales the page. The autoscroll of a drag near the row's edge stays for a row wider than the view.
 - No Hide cables button and no H key; the opacity slider stays. The patch page keeps its Hide cables.
+
+## D181. Several players and LFOs; no cable opacity on the rack page (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- A rack holds up to four players (`MAX_MODULES`) and four LFOs, and one speaker. The players sit at the row's
+  start, the LFOs after them; the Add menu adds one after the last of its kind (the first player patched to the
+  first device, as before; the others and every LFO unpatched) and disables it at four. More than one of a kind
+  are named "Player 1", "Player 2", "LFO 1", ...
+- Each player has its own source (its header's menu: the test signals, the microphone, a file) and level: the
+  worklet's `source {slot, kind}` gives a player its own `Source`; a `source` without a slot is the rack's (the
+  patch page's, and a rack without a player, D127), and a new player starts on it. The page has one input, so
+  the microphone and a file are shared: the latest choice of either is the input of every player on mic or file.
+- The state, file and link: `players: [{source, db}]` and `lfos: [{shape, hz}]` (lists) replace `player`,
+  `playerDb` and `lfo` (an older file's keys and a link's `pdb` still read); a cable end's `n` is the module's
+  index among its kind when it is not the first (the link's `p1`, `l2`). The link writes `players=source:db,...`
+  when the row has more than one player or one off its default (bass, 0 dB), and `lfo=shape:hz,...`. The
+  examples are in the new form.
+- The rack page's cables' opacity slider is gone (D180 took Hide); the cables are drawn at the one opacity, the
+  pointed-at one opaque. The patch page keeps its opacity slider and Hide.

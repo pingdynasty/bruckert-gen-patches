@@ -86,7 +86,7 @@ jacks take a cable per channel).
   and right (among the devices) and remove (x), all buttons or selects in the tab order with labels ("Move Lich 2
   left"), and the slot's peak meter.
 - **+ Add device** (in the bar, D180) drops down the device menu (Witch, OWL Modular, Lich, Genius, Magus; then
-  Player, Speaker and LFO, disabled while the row has one). The new device goes after the last one and takes the speaker's cables: the
+  Player, Speaker and LFO: up to four players and four LFOs, one speaker; D181). The new device goes after the last one and takes the speaker's cables: the
   previous device's outs now feed its ins and its outs feed the speaker (D142). A fifth device is refused with a
   message. **Removing** a device removes its cables (the notice names them), unloads its build (the others keep
   playing) and joins its audio neighbours again, channel by channel (D143). **Reordering** keeps the build, the
@@ -101,7 +101,7 @@ jacks take a cable per channel).
   an audio source's peak in dBFS), colour and a remove button; the status line under the bar (aria-live) says
   every change.
 - **Scale** (D153, D180): the row always fits the page's width (no zoom menu: a pinch or the browser's zoom scales
-  the page); a jack's hit radius stays 12 CSS px or more; the bar's opacity slider fades the cables (no Hide).
+  the page); a jack's hit radius stays 12 CSS px or more; the cables are drawn at one opacity (no Hide, no slider).
 - **Narrow screens** (below 860 px, D154): the panels stack at the page's width, a cable between two panels runs
   down a lane on the right; two devices at most (the Add column says why, a third is refused with a message).
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header

@@ -86,13 +86,12 @@ for (const e of index) {
   let file;
   try { file = JSON.parse(fs.readFileSync(path.join(DIR, e.file), "utf8")); } catch (err) { fails.push(`${what}: ${err.message}`); continue; }
   expect(file && file.format === FORMAT && file.version === VERSION, `${what}: format ${json(file && file.format)} version ${json(file && file.version)}`);
-  expect(Object.keys(file).every((k) => ["format", "version", "devices", "player", "speaker", "lfo", "playerDb", "cables"].includes(k)), `${what}: fields ${Object.keys(file)}`);
+  expect(Object.keys(file).every((k) => ["format", "version", "devices", "players", "speaker", "lfos", "cables"].includes(k)), `${what}: fields ${Object.keys(file)} (the current form: players, lfos)`);
   const v = validate(file, DEVICES, models, { colors: COLORS });
   expect(v.notes.length === 0, `${what}: notes ${json(v.notes)}`);
   // nothing dropped or changed: the clean state is the file's (a value as written, a stereo end's channel named)
   const want = { devices: file.devices.map((d) => (d.route ? { device: d.device, patch: d.patch, route: d.route, vals: d.vals || {} } : { device: d.device, patch: d.patch, vals: d.vals || {} })),
-    player: file.player !== false, speaker: file.speaker !== false, cables: file.cables,
-    ...(file.lfo ? { lfo: file.lfo } : {}), ...(file.playerDb ? { playerDb: file.playerDb } : {}) };
+    players: file.players, speaker: file.speaker !== false, lfos: file.lfos, cables: file.cables };
   expect(json(v.state) === json(want), `${what}: validate changed it to ${json(v.state)}`);
   // blank.json alone has no device (D173: the empty rack, the player straight into the speaker)
   const fewest = e.file === "blank.json" ? 0 : 1;
@@ -146,19 +145,19 @@ if (render) {
     P.message({ type: "source", kind: "bass" });
     // the row as the page builds it (web/rack.js readLink): the player, the devices, the speaker, a slot each
     const row = [];
-    if (st.player) row.push({ kind: "player" });
-    if (st.lfo) row.push({ kind: "lfo" });
+    st.players.forEach((p, n) => row.push({ kind: "player", n, p }));
+    st.lfos.forEach((l, n) => row.push({ kind: "lfo", n, l }));
     st.devices.forEach((d, n) => row.push({ kind: "device", n, d }));
     if (st.speaker) row.push({ kind: "speaker" });
     row.forEach((s, i) => { s.slot = i; });
-    const slotOf = (dev) => row.find((s) => (typeof dev === "number" ? s.n === dev : s.kind === dev)).slot;
+    const slotOf = (e) => row.find((s) => (typeof e.dev === "number" ? s.kind === "device" && s.n === e.dev : s.kind === e.dev && (s.n || 0) === (e.n || 0))).slot;
     const builds = {}, gains = {};
     let ok = true;
     for (const s of row) {
       if (s.kind !== "device") {
         P.message({ type: "load", id: s.slot + 1, slot: s.slot, module: s.kind });
-        if (s.kind === "lfo") P.message({ type: "lfo", slot: s.slot, hz: st.lfo.hz, shape: st.lfo.shape });
-        if (s.kind === "player" && st.playerDb) P.message({ type: "level", slot: s.slot, db: st.playerDb });
+        if (s.kind === "lfo") P.message({ type: "lfo", slot: s.slot, hz: s.l.hz, shape: s.l.shape });
+        if (s.kind === "player") { P.message({ type: "level", slot: s.slot, db: s.p.db }); P.message({ type: "source", slot: s.slot, kind: s.p.source }); }
         continue;
       }
       const m = routeView(modelOf(s.d.patch), routeOf(s.d));
@@ -178,7 +177,7 @@ if (render) {
     }
     if (!ok) continue;
     P.message({ type: "order", slots: row.map((s) => s.slot) });
-    const end = (e) => ({ build: slotOf(e.dev), jack: e.jack, ...(e.ch !== undefined ? { ch: e.ch } : {}) });
+    const end = (e) => ({ build: slotOf(e), jack: e.jack, ...(e.ch !== undefined ? { ch: e.ch } : {}) });
     P.message({ type: "cables", id: 99, builds, gains, cables: st.cables.map((k, i) => ({ from: end(k.from), to: end(k.to), uid: i })) });
     const ans = P.posts.filter((x) => x.type === "cables").pop();
     expect(ans && ans.cables.length === st.cables.length && !ans.dropped.length, `${ex.file}: the worklet kept ${json(ans && ans.cables)} and dropped ${json(ans && ans.dropped)}`);
@@ -198,7 +197,7 @@ if (render) {
         for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else { sum += x * x; peak = Math.max(peak, Math.abs(x)); n++; } }
       } else for (const ch of b) for (const x of ch) { if (!Number.isFinite(x)) bad++; else peak0 = Math.max(peak0, Math.abs(x)); }
       cvs.forEach((k, i) => {
-        const r = P.slots.get(slotOf(k.to.dev));
+        const r = P.slots.get(slotOf(k.to));
         for (const pid of Object.keys(r.cv)) seen[i].push(Math.min(1, Math.max(0, r.control[pid] + r.cv[pid])));
       });
     }
@@ -215,7 +214,7 @@ if (render) {
       return `${k.to.jack} ${at(0.05).toFixed(2)}/${at(0.5).toFixed(2)}/${at(0.95).toFixed(2)}`;
     });
     const gateText = st.cables.filter((k) => signalAt(st, k.to) === "gate").map((k) => {
-      const slot = slotOf(k.to.dev), pr = ((meter && meter.slots[slot].presses) || {})[`${slot}:${k.to.jack}`] || 0;
+      const slot = slotOf(k.to), pr = ((meter && meter.slots[slot].presses) || {})[`${slot}:${k.to.jack}`] || 0;
       expect(pr >= 2, `${ex.file}: the gate cable into ${k.to.jack} pressed ${pr} times`);
       return `${k.to.jack} ${pr} presses`;
     });

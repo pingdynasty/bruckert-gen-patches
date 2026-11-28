@@ -7,7 +7,7 @@ import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
 import { cpu, fetchCosts, setBudget, refusal, cpuBadge, showCpu } from "./rack-cpu.js";
-import { MAX_DEVICES, parseRack, validate, formatRack, fileText, fromFile, FILE_MAX, LFO_SHAPES, LFO_HZ, PLAYER_DB } from "./rack-state.js";
+import { MAX_DEVICES, MAX_MODULES, parseRack, validate, formatRack, fileText, fromFile, FILE_MAX, LFO_SHAPES, LFO_HZ, PLAYER_DB } from "./rack-state.js";
 import { formatValue } from "./hash.js";
 
 const $ = (id) => document.getElementById(id);
@@ -68,15 +68,18 @@ const modelOf = (id) => rack.data.models.find((m) => m.model === id) || rack.dat
 const slotOf = (id) => rack.row.find((s) => s.slot === id) || null;
 const devicesIn = () => rack.row.filter((s) => s.kind === "device");
 
+/** The modules of `kind` in the row, left to right. */
+const modulesOf = (kind) => rack.row.filter((s) => s.kind === kind);
+
 /** A slot's name: the device's, with its number among the row's devices of its kind when there are several
- * ("Lich 2"); a module's title. */
+ * ("Lich 2"); a module's title, numbered too when the row has several ("Player 2", D181). */
 function slotName(s) {
   if (!s) return "a removed device";
-  if (s.kind !== "device") return MODULES[s.kind].title;
+  if (s.kind !== "device") { const same = modulesOf(s.kind); return same.length > 1 ? `${MODULES[s.kind].title} ${same.indexOf(s) + 1}` : MODULES[s.kind].title; }
   const same = devicesIn().filter((x) => x.device === s.device);
   return same.length > 1 ? `${DEVICES[s.device].title} ${same.indexOf(s) + 1}` : DEVICES[s.device].title;
 }
-const theName = (s) => (s && s.kind === "device" ? `the ${slotName(s)}` : s ? `the ${s.kind === "lfo" ? "LFO" : slotName(s).toLowerCase()}` : "a removed device");
+const theName = (s) => (s && s.kind === "device" ? `the ${slotName(s)}` : s ? `the ${s.kind === "lfo" ? slotName(s) : slotName(s).toLowerCase()}` : "a removed device");
 
 // ---------------------------------------------------------------- the slots
 
@@ -103,7 +106,7 @@ function newModule(kind) {
   for (const j of M.jacks) roles[j.id] = { c: { ...j, kind: "jack", short: j.name }, id: j.id, signal: j.signal || "audio", dir: M.dir, ch: j.ch, name: j.name, g: null };
   const s = { slot: rack.nextSlot++, kind, peak: [0, 0], roles, loaded: null, loadId: 0 };
   if (kind === "lfo") { s.shape = "sine"; s.hz = LFO_HZ.init; }
-  if (kind === "player") s.db = 0;
+  if (kind === "player") { s.db = 0; s.source = "bass"; }
   return s;
 }
 
@@ -267,15 +270,21 @@ function addDevice(device) {
   return s;
 }
 
-/** Add the player (at the left end) or the speaker (at the right end) back, patched to the nearest device; or the
- * LFO (after the player), unpatched (D178). */
+/** Add a player (after the players, at the left end) or the speaker (at the right end), the first of them patched to
+ * the nearest device; or an LFO (after the players and LFOs), unpatched (D178). Up to MAX_MODULES players and LFOs,
+ * one speaker (D181). */
 function addModule(kind) {
-  if (rack.row.some((x) => x.kind === kind)) return null;
+  const same = modulesOf(kind);
+  if (kind === "speaker" ? same.length : same.length >= MAX_MODULES) return null;
   const s = newModule(kind);
-  if (kind === "player") rack.row.unshift(s);
-  else if (kind === "lfo") rack.row.splice(rack.row[0] && rack.row[0].kind === "player" ? 1 : 0, 0, s);
-  else rack.row.push(s);
-  const devs = devicesIn(), near = kind === "lfo" ? null : kind === "player" ? devs[0] : devs[devs.length - 1];
+  if (kind === "speaker") rack.row.push(s);
+  else {
+    // after the last player (a player) or the last player or LFO (an LFO)
+    let at = 0;
+    rack.row.forEach((x, i) => { if (x.kind === "player" || (kind === "lfo" && x.kind === "lfo")) at = i + 1; });
+    rack.row.splice(at, 0, s);
+  }
+  const devs = devicesIn(), near = kind === "lfo" || same.length ? null : kind === "player" ? devs[0] : devs[devs.length - 1];
   const notes = [];
   if (near) {
     const pairs = kind === "player" ? [audioEnds(s, "out"), audioEnds(near, "in")] : [audioEnds(near, "out"), audioEnds(s, "in")];
@@ -535,12 +544,12 @@ function header(s) {
   } else if (s.kind === "player") {
     // the page's input loops (the patch page's source menu, on the player)
     const sel = document.createElement("select");
-    sel.id = "source"; sel.dataset.act = "source";
-    sel.setAttribute("aria-label", "The player's source");
+    sel.dataset.act = "source";
+    sel.setAttribute("aria-label", `The source of ${theName(s)}`);
     for (const [v, t] of [["bass", "Bass loop"], ["drums", "Drum loop"], ["ramp", "Phase ramp 0..1"], ["clock", "Clock 4 Hz on input 1"],
       ["sine", "Sine 220 Hz"], ["noise", "Noise"], ["mic", "Microphone"], ["file", "Audio file..."]]) sel.add(new Option(t, v));
-    sel.value = rack.source;
-    sel.onchange = () => setSource(sel.value);
+    sel.value = s.source;
+    sel.onchange = () => setSource(s, sel.value);
     h.appendChild(sel);
     // the player's own level (D178), as the speaker's volume
     const lab = document.createElement("label"), inp = document.createElement("input"), val = document.createElement("span");
@@ -614,13 +623,14 @@ function fillAddMenu() {
   for (const d of order) {
     menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { openAddMenu(false); addDevice(d); }));
   }
-  // the modules at the bottom (D179, D180): always listed, disabled while the row has one (one of each)
+  // the modules at the bottom (D179-D181): always listed; the speaker disabled while the row has it, a player or an
+  // LFO once the row has MAX_MODULES of them
   const sep = document.createElement("span"); sep.className = "add-sep"; menu.appendChild(sep);
   for (const kind of ["player", "speaker", "lfo"]) {
-    const has = rack.row.some((x) => x.kind === kind), t = MODULES[kind].title;
-    const b = button(t, has ? `${t}: the row has one` : `Add the ${t}`, `add-${kind}`, () => { openAddMenu(false); addModule(kind); });
-    b.disabled = has;
-    if (has) b.title = `the row has the ${t} (one of each)`;
+    const n = modulesOf(kind).length, t = MODULES[kind].title, full = kind === "speaker" ? n > 0 : n >= MAX_MODULES;
+    const b = button(t, full ? `${t}: the row has ${kind === "speaker" ? "one" : `${MAX_MODULES}`}` : `Add a ${t}`, `add-${kind}`, () => { openAddMenu(false); addModule(kind); });
+    b.disabled = full;
+    if (full) b.title = kind === "speaker" ? "the row has the speaker (one)" : `the row has ${MAX_MODULES} ${kind === "lfo" ? "LFOs" : "players"}, the most`;
     menu.appendChild(b);
   }
   // on a narrow screen the Add button says why it adds no more (D154)
@@ -1314,11 +1324,6 @@ function hoverCable(i, on) {
   for (const tr of $("cables").children) tr.classList.toggle("hl", +tr.dataset.index === cab.hoverCable);
 }
 
-/** The cables' opacity (the bar's slider; the pointed-at cable is always opaque). */
-function setCableView(opacity) {
-  cab.opacity = opacity;
-  if (rack.layer) rack.layer.style.setProperty("--cable-opacity", opacity);
-}
 
 /** The cable table: every cable of the row, from and to ("jack on device"), its level, colour and a remove button. */
 function drawCableTable() {
@@ -1428,7 +1433,7 @@ async function load(s) {
   s.loaded = null;
   if (s.kind !== "device") {
     post({ type: "load", id, slot: s.slot, module: s.kind });
-    if (s.kind === "player") { post({ type: "play", slot: s.slot, on: !s.off }); post({ type: "level", slot: s.slot, db: s.db || 0 }); }
+    if (s.kind === "player") { post({ type: "play", slot: s.slot, on: !s.off }); post({ type: "level", slot: s.slot, db: s.db || 0 }); setSource(s, s.source); }
     if (s.kind === "lfo") sendLfo(s);
     post({ type: "order", id: ++rack.msgId, slots: rack.row.map((x) => x.slot) });
     return;
@@ -1524,11 +1529,10 @@ async function start() {
       sendCables();
       await Promise.all(devicesIn().map((s) => load(s)));
       post({ type: "order", id: ++rack.msgId, slots: rack.row.map((s) => s.slot) });
-      setSource(rack.source);
     }
     await rack.ctx.resume();
     rack.playing = true;
-    if (rack.source === "file" && rack.fileEl.src) rack.fileEl.play();
+    if (modulesOf("player").some((s) => s.source === "file") && rack.fileEl.src) rack.fileEl.play();
     showPlaying();
   } catch (err) {
     status(`audio could not start: ${err.message || err}`, true);
@@ -1595,9 +1599,15 @@ async function stop() {
   showCpu(rack.row, null, { force: true });
 }
 
-async function setSource(kind) {
-  rack.source = kind;
+/** Player `s`'s source (D181): a test signal, or the page's one input, the microphone or a file (the latest choice
+ * of mic or file is the input of every player on either). */
+async function setSource(s, kind) {
+  s.source = kind;
+  hash(false);
   if (!rack.ctx) return;
+  const input = kind === "mic" || kind === "file";
+  const others = modulesOf("player").some((x) => x !== s && (x.source === "mic" || x.source === "file"));
+  if (!input && others) { post({ type: "source", slot: s.slot, kind }); return; }
   if (rack.inputNode) { try { rack.inputNode.disconnect(rack.node); } catch (e) { /* not connected */ } rack.inputNode = null; }
   if (rack.fileEl) rack.fileEl.pause();
   if (kind === "mic") {
@@ -1612,13 +1622,13 @@ async function setSource(kind) {
       return;
     }
   } else if (kind === "file") {
-    if (!rack.fileEl.src) { $("file").click(); return; }
+    if (!rack.fileEl.src) { rack.filePlayer = s; $("file").click(); return; }
     rack.fileNode = rack.fileNode || rack.ctx.createMediaElementSource(rack.fileEl);
     rack.inputNode = rack.fileNode;
     if (rack.playing) rack.fileEl.play();
   }
   if (rack.inputNode) rack.inputNode.connect(rack.node);
-  post({ type: "source", kind: rack.inputNode ? "input" : kind });
+  post({ type: "source", slot: s.slot, kind: input && rack.inputNode ? "input" : input ? "none" : kind });
 }
 
 function status(text, bad = false) {
@@ -1654,12 +1664,11 @@ function rowState() {
     return s.route !== modelOf(s.model.model).route ? { device: s.device, patch: s.model.model, route: s.route, vals } : { device: s.device, patch: s.model.model, vals };
   });
   const end = (e) => {
-    const s = slotOf(e.build), dev = s.kind === "device" ? num.get(s.slot) : s.kind;
-    return stereo(roleOf(e)) ? { dev, jack: e.jack, ch: e.ch } : { dev, jack: e.jack };
+    const s = slotOf(e.build), dev = s.kind === "device" ? num.get(s.slot) : s.kind, n = s.kind === "device" ? 0 : modulesOf(s.kind).indexOf(s);
+    return { dev, ...(n > 0 ? { n } : {}), jack: e.jack, ...(stereo(roleOf(e)) ? { ch: e.ch } : {}) };
   };
-  const lfo = rack.row.find((s) => s.kind === "lfo"), player = rack.row.find((s) => s.kind === "player");
-  return { devices, player: !!player, speaker: rack.row.some((s) => s.kind === "speaker"),
-    ...(lfo ? { lfo: { shape: lfo.shape, hz: lfo.hz } } : {}), ...(player && player.db ? { playerDb: player.db } : {}),
+  return { devices, players: modulesOf("player").map((s) => ({ source: s.source, db: s.db || 0 })), speaker: modulesOf("speaker").length > 0,
+    lfos: modulesOf("lfo").map((s) => ({ shape: s.shape, hz: s.hz })),
     cables: rack.cables.filter((k) => slotOf(k.from.build) && slotOf(k.to.build)).map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })) };
 }
 
@@ -1712,8 +1721,8 @@ function buildRow(st, notes) {
   rack.row = [];
   rack.cables = [];
   const slots = [];
-  if (st.player) { const p = newModule("player"); p.db = st.playerDb || 0; rack.row.push(p); }
-  if (st.lfo) { const l = newModule("lfo"); l.shape = st.lfo.shape; l.hz = st.lfo.hz; rack.row.push(l); }
+  for (const x of st.players || []) { const p = newModule("player"); p.db = x.db || 0; p.source = x.source || "bass"; rack.row.push(p); }
+  for (const x of st.lfos || []) { const l = newModule("lfo"); l.shape = x.shape; l.hz = x.hz; rack.row.push(l); }
   for (const d of st.devices) {
     const m = modelOf(d.patch), route = d.route || m.route;
     const no = refusal(rack.row, null, { model: m.model, route });
@@ -1727,10 +1736,10 @@ function buildRow(st, notes) {
     slots.push(s);
   }
   if (st.speaker) rack.row.push(newModule("speaker"));
-  const slotFor = (dev) => (typeof dev === "number" ? slots[dev] : rack.row.find((s) => s.kind === dev)) || null;
+  const slotFor = (e) => (typeof e.dev === "number" ? slots[e.dev] : modulesOf(e.dev)[e.n || 0]) || null;
   let next = 0;
   for (const k of st.cables) {
-    const a = slotFor(k.from.dev), b = slotFor(k.to.dev);
+    const a = slotFor(k.from), b = slotFor(k.to);
     if (!a || !b) continue;
     const from = { build: a.slot, jack: k.from.jack, ...(k.from.ch !== undefined ? { ch: k.from.ch } : {}) };
     const to = { build: b.slot, jack: k.to.jack, ...(k.to.ch !== undefined ? { ch: k.to.ch } : {}) };
@@ -1896,7 +1905,6 @@ async function main() {
   }
   if (!opened || opened.error) openLink(location.hash);
   $("play").onclick = () => (rack.playing ? stop() : start());
-  $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value);
   $("addDevice").onclick = () => openAddMenu($("addMenu").hidden);
   // the Add menu closes on a press outside it
   document.addEventListener("pointerdown", (e) => { if (!$("addMenu").hidden && !e.target.closest(".add-box")) openAddMenu(false); });
@@ -1905,8 +1913,11 @@ async function main() {
     if (!f) return;
     rack.fileEl = rack.fileEl || new Audio();
     rack.fileEl.src = URL.createObjectURL(f);
-    if ($("source")) $("source").value = "file";
-    setSource("file");
+    const s = rack.filePlayer && !rack.filePlayer.removed ? rack.filePlayer : modulesOf("player")[0];
+    if (!s) return;
+    const sel = s.col && s.col.querySelector('[data-act="source"]');
+    if (sel) sel.value = "file";
+    setSource(s, "file");
   };
   let pending = 0;
   window.addEventListener("resize", () => {

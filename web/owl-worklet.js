@@ -149,7 +149,7 @@ async function instantiate(code, sr) {
 //   level {slot, db}                a player's output level (D178)
 //   lfo {slot, hz, shape}           an LFO module's speed and shape (sine, triangle, saw, square, random; D178)
 //   order {id, slots}               the processing order; answers order (the order kept)
-//   cables {id, builds, cables, gains}, source {kind}, gain {db}   the cables, the test signal, the master volume
+//   cables {id, builds, cables, gains}, source {kind[, slot]}, gain {db}   the cables, the test signal (a player's own with `slot`, D181), the master volume
 //   budget {id, limit, grace, hold}  the CPU watchdog's limit (a share of the quantum), grace and hold (seconds)
 // Answers: ready {id, slot, name, names, values, ms, module}, error {id, slot, message}, cables {id, cables,
 // dropped, run}, order {id, slots, run} (`run`: the processing order, D134), budget {id, limit, grace, hold}, and
@@ -416,8 +416,14 @@ class OwlProcessor extends AudioWorkletProcessor {
     } else if (m.type === "cables") {
       this.setCables(m);
     } else if (m.type === "source") {
-      this.useInput = m.kind === "input";
-      this.source.kind = m.kind;
+      // a player's own source when the message names its slot (D181: each player has one), else the rack's (the
+      // patch page's, and a rack without a player, D127) and every player's
+      const b = m.slot !== undefined ? this.slots.get(slot) : null;
+      for (const r of b ? [b] : [this, ...[...this.slots.values()].filter((x) => x.kind === "player")]) {
+        if (r !== this && r.kind !== "player") continue;
+        r.useInput = m.kind === "input";
+        r.source.kind = m.kind;
+      }
     } else if (m.type === "gain") {
       this.gain = M.pow(10, m.db / 20);
     } else if (m.type === "budget") {
@@ -455,7 +461,10 @@ class OwlProcessor extends AudioWorkletProcessor {
     if (!this.order.includes(slot)) this.order.push(slot);
     this.drop(slot);
     const two = () => [new Float32Array(BLOCK), new Float32Array(BLOCK)];
-    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0], gain: 1 }
+    // a new player starts on the rack's source (the last `source` without a slot), until the page gives it its own
+    const own = new Source(sampleRate);
+    own.kind = this.source.kind;
+    this.place(slot, m.module === "player" ? { kind: "player", out: two(), peak: [0, 0], gain: 1, source: own, useInput: this.useInput }
       : m.module === "lfo" ? { kind: "lfo", hz: 0.5, shape: "sine", ph: 0, held: 0.5, value: 0, peak: [0, 0] }
       : { kind: "speaker", buf: two(), peak: [0, 0] });
     this.port.postMessage({ type: "ready", id: m.id, slot, module: m.module, name: m.module, names: {}, values: {}, ms: 0 });
@@ -607,8 +616,13 @@ class OwlProcessor extends AudioWorkletProcessor {
       if (b.kind === "player") {
         if (b.off) { b.out[0].fill(0); b.out[1].fill(0); }
         else {
+          // its own source (D181): a test signal, or the node's input (the microphone or a file)
+          const [l, r] = b.out;
+          if (b.useInput) {
+            if (input && input.length) { l.set(input[0]); r.set(input[1] || input[0]); } else { l.fill(0); r.fill(0); }
+          } else b.source.fill(l, r, n);
           const g = b.gain ?? 1;
-          for (let i = 0; i < n; i++) { b.out[0][i] = sl[i] * g; b.out[1][i] = sr[i] * g; }
+          if (g !== 1) for (let i = 0; i < n; i++) { l[i] *= g; r[i] *= g; }
         }
         o = b.out;
       } else if (b.kind === "lfo") {

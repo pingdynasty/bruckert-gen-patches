@@ -1898,8 +1898,8 @@ const PAGE_RACK_START = `(async () => {
   if (kinds().join() !== "player,Witch,speaker") bad("a new rack is " + kinds() + ", not the player, the Witch and the speaker");
   const def = "Witch.out/0>speaker.inL, Witch.out/1>speaker.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
   if (pairs(R.cables) !== def) bad("a new rack's cables are " + pairs(R.cables) + ", not " + def);
-  document.getElementById("source").value = "bass";
-  document.getElementById("source").dispatchEvent(new Event("change"));
+  act(mod("player"), "source").value = "bass";
+  act(mod("player"), "source").dispatchEvent(new Event("change"));
   fresh();
   document.getElementById("play").click();
   await until(() => R.ctx, 5000, () => "no AudioContext");
@@ -1948,7 +1948,7 @@ async function rackAcross(drv, problems, take, shots) {
   const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom") || document.getElementById("cableHide")) bad("the bar still has the zoom or Hide cables (D180)");
     // the Add menu in the bar lists the modules at its bottom, those the row has disabled (D179, D180)
     const am = (k) => document.querySelector('#addMenu [data-act="add-' + k + '"]');
-    if (!document.querySelector(".bar #addDevice") || !am("lfo") || am("lfo").disabled || !am("player") || !am("player").disabled || !am("speaker") || !am("speaker").disabled)
+    if (!document.querySelector(".bar #addDevice") || !am("lfo") || am("lfo").disabled || !am("player") || am("player").disabled || !am("speaker") || !am("speaker").disabled)
       bad("the Add menu's modules: " + ["player", "speaker", "lfo"].map((k) => k + " " + (am(k) ? (am(k).disabled ? "disabled" : "enabled") : "missing")).join(", "));
     if (kinds().join() !== "player,Witch,Genius,speaker") throw new Error("across: the row is " + kinds());
     const G = dev("Genius"), S = mod("speaker"), want = "Genius.outR>speaker.inL";
@@ -2470,7 +2470,7 @@ async function rackExamplesCheck(drv, webPort) {
   for (const [i, e] of index.entries()) {
     const st = validate(JSON.parse(fs.readFileSync(path.join(WEB, "examples", e.file), "utf8")), DEVICES, models).state;
     const link = formatRack(st, DEVICES);
-    const row = [...(st.player ? ["player"] : []), ...(st.lfo ? ["lfo"] : []), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
+    const row = [...st.players.map(() => "player"), ...st.lfos.map(() => "lfo"), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
     await drv.navigate(`${base}?ex=${i}#${link}`);
     const r = take(await drv.evaluate(`(async () => { const t0 = Date.now();
       while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack examples: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }
@@ -2517,8 +2517,23 @@ async function rackExamplesCheck(drv, webPort) {
         await sleep(300);
         const after = await peakOver(2500), ratio = after / before;
         if (!(ratio > 0.2 && ratio < 0.3)) bad("the player's level at -12 dB: the speaker's peak " + before.toFixed(3) + " to " + after.toFixed(3));
-        if (!location.hash.includes("pdb=-12")) bad("the player's level is not in the link: " + location.hash);
+        if (!location.hash.includes("players=bass:-12")) bad("the player's level is not in the link: " + location.hash);
         out.note += ", player -12 dB: peak x" + ratio.toFixed(2);
+        // a second player and two LFOs by the Add menu (D181): after the players, named "Player 2", "LFO 2", in the link
+        const addK = (k) => { document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-' + k + '"]').click(); };
+        addK("player"); addK("lfo"); addK("lfo");
+        if (kinds().join() !== "player,player,lfo,lfo,speaker") bad("two players and two LFOs: the row is " + kinds());
+        const names = [...document.querySelectorAll("#rack .rack-col .head-name")].map((x) => x.textContent).join(",");
+        if (names !== "Player 1,Player 2,LFO 1,LFO 2,Speaker") bad("two players and two LFOs: the names are " + names);
+        const P2 = R.row[1], src2 = act(P2, "source");
+        src2.value = "sine"; src2.dispatchEvent(new Event("change"));
+        await sleep(500);
+        if (!location.hash.includes("players=bass:-12,sine:0") || !location.hash.includes("lfo=sine:0.5,sine:0.5")) bad("two players and two LFOs: the link is " + location.hash);
+        const p2 = () => (R.meter && R.meter.slots[P2.slot] ? Math.max(...R.meter.slots[P2.slot].peak) : 0);
+        let top2 = 0; const t5 = Date.now();
+        while (Date.now() - t5 < 2000) { top2 = Math.max(top2, p2()); await sleep(40); }
+        if (!(top2 > 0.4 && top2 < 0.6)) bad("the second player's sine peaks at " + top2 + ", not 0.5");
+        out.note += ", two players and two LFOs; Player 2's sine " + top2.toFixed(2);
       }
       document.getElementById("play").click();
       return out; })()`));

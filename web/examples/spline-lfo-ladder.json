@@ -1,9 +1,9 @@
 {"format": "owl-gen-patches-rack", "version": 1,
- "devices": [{"device": "Lich", "patch": "offset-spline-random", "vals": {"A": 0.49, "B": 1}},
-             {"device": "Genius", "patch": "zdf-diode-ladder", "vals": {"A": 0, "B": 0.5}}],
- "player": true, "speaker": true,
- "cables": [{"from": {"dev": "player", "jack": "outL"}, "to": {"dev": 1, "jack": "inL"}, "color": 0},
-            {"from": {"dev": "player", "jack": "outR"}, "to": {"dev": 1, "jack": "inR"}, "color": 1},
-            {"from": {"dev": 1, "jack": "outL"}, "to": {"dev": "speaker", "jack": "inL"}, "color": 2},
-            {"from": {"dev": 1, "jack": "outR"}, "to": {"dev": "speaker", "jack": "inR"}, "color": 3},
-            {"from": {"dev": 0, "jack": "cv1o"}, "to": {"dev": 1, "jack": "cvBi"}, "color": 4}]}
+ "devices": [{"device":"Lich","patch":"offset-spline-random","vals":{"A":0.49,"B":1}},
+             {"device":"Genius","patch":"zdf-diode-ladder","vals":{"A":0,"B":0.5}}],
+ "players": [{"source":"bass","db":0}], "speaker": true, "lfos": [],
+ "cables": [{"from":{"dev":"player","jack":"outL"},"to":{"dev":1,"jack":"inL"},"color":0},
+            {"from":{"dev":"player","jack":"outR"},"to":{"dev":1,"jack":"inR"},"color":1},
+            {"from":{"dev":1,"jack":"outL"},"to":{"dev":"speaker","jack":"inL"},"color":2},
+            {"from":{"dev":1,"jack":"outR"},"to":{"dev":"speaker","jack":"inR"},"color":3},
+            {"from":{"dev":0,"jack":"cv1o"},"to":{"dev":1,"jack":"cvBi"},"color":4}]}
