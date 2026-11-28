@@ -111,7 +111,7 @@ def page():
   <header>
     <div class="header-top">
       <span class="badge">OWL &bull; measured on the hardware</span>
-      <a class="credit" href="index.html">&larr; play the patches</a>
+      <a class="credit" href="rack.html">&larr; play the patches</a>
     </div>
     <h1>Benchmarks: Faust and Gen on the OWL</h1>
     <p class="intro">

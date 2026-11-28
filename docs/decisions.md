@@ -2070,3 +2070,17 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
   examples are in the new form.
 - The rack page's cables' opacity slider is gone (D180 took Hide); the cables are drawn at the one opacity, the
   pointed-at one opaque. The patch page keeps its opacity slider and Hide.
+
+## D182. The rack is the entry page; the patch page is patch.html, without cables (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- `web/index.html` goes to `rack.html` at once (`location.replace`, with the link's query and hash; a meta refresh
+  and two links without script), so the site opens on the rack, and an older patch-page link
+  (`#device=...&patch=...`, v1 or v2) opens there as a rack of one with its cables (D161).
+- The patch page moves to `web/patch.html` and has no cables and no patching: no cable layer, jacks, cable table,
+  opacity or Hide, attenuator controls (the pots are drawn inert) or modulation arcs (app.js loses its cable
+  section). Its link keeps the device, patch, route and values; a link's cables and attenuator values are left out
+  with a notice saying the same link opens with them on rack.html. The webtest's patch-page cable checks are gone
+  (the rack's cover patching); its link check covers the notice and the entry page's redirect.
+- The links to the patch page (the rack page's intro and footer) go to patch.html; benchmarks.html's back link
+  goes to rack.html.

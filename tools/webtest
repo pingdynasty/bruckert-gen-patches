@@ -45,38 +45,21 @@
 //     and -click.png;
 //   - the Witch LEDs (issue 7fbe0a23): A-D as bright as the parameters knobs A-D drive (turning knob A moves LED A),
 //     F and G as the CV outs, 5 and 6 lit with the gates (each lit at some read where the model has the gate);
-//   - the rack's cables (graphical patching, phase 1; web/owl-worklet.js), driven through the page's test hook
-//     (owlPage.setCables, the `cables` message): for every model with a CV output and every
-//     device it reaches a jack on, a cable from that first CV out into a CV in of the same device (the first one
-//     whose parameter's control is at most 0.8) makes the parameter in the build follow its control plus the
-//     cable's CV at every meter read (the device's volts, the input's attenuation; one block late at most), moves
-//     it off the control within a few seconds, and removing the cable restores the control's value; for
-//     bernoulli-gate on the Genius and the Lich, its gate out (trigger out A, gate out) into its own trigger in A
-//     or gate in 1 presses Button A in the build once per gate (the worklet's counts, and the button state);
-//   - the cables on the drawing (D118-D121), on each view with that CV cable: synthetic pointer drags connect the CV
-//     out to a CV in, move the plug to a second input and (Ctrl) make a second cable; Delete on a pointed-at jack,
-//     Backspace on a pointed-at cable and a plug dropped on nothing remove them; the table (readable names, a remove
-//     button), the drawing (ring plugs, patched jacks) and the worklet's kept cables agree at every step; real key
-//     presses only (the driver's): Enter on the CV out, Tab to the CV in, Enter connects, Delete removes, Enter and
-//     Escape (synthetic: a real one hides headless Chrome's page) leave no cable; the second arc follows the
-//     effective value; the Lich's and Modular's attenuator at 0 leaves the parameter at its control, at 0.5 adds
-//     half the CV; once per run (a check of its own, not a view), a
-//     Magus cable from poisson-cloud's output port 7 is dropped with a notice when offset-spline-random makes the
-//     port an input. WEBTEST_TRACE=1 prints each cable step on stderr;
-//   - the link (the URL hash v=2, web/hash.js), once per run (a check of its own, LINK): a link with two cables, three
-//     values and an attenuator opens offset-spline-random on the Lich with them (the page, the table, the drawing and
-//     the worklet's kept cables agree; the build has the values; the pot its gain) and is written back the same; a
-//     table Value's step is written into the hash and back; the Copy link button, focused and pressed with a real
-//     Enter, copies the address (into a stub clipboard) and says so in its aria-live note; a link with an unknown jack,
-//     unlike signals, a duplicate, a cable given input first, a key twice, an unknown control and a value out of
-//     range, set as the hash (hashchange), loads the rest, names each left-out part in a visible notice and is
-//     written back without them; a link of the form before (no v: device, patch, route) loads and is written as v=2;
+//   - the patch page (patch.html, D182) has no cables: patching is the rack page's (checked below, --rack);
+//   - the link (the URL hash v=2, web/hash.js), once per run (a check of its own, LINK): a link with three values
+//     opens offset-spline-random on the Lich with them (the page, the table and the build) and is written back the
+//     same; a table Value's step is written into the hash and back; the Copy link button, focused and pressed with a
+//     real Enter, copies the address (into a stub clipboard) and says so in its aria-live note; a link with cables
+//     and an attenuator (the rack page's), a key twice, an unknown control and a value out of range, set as the hash
+//     (hashchange), loads the rest, names each left-out part in a visible notice and is written back without them;
+//     a link of the form before (no v: device, patch, route) loads and is written as v=2; and the entry page,
+//     index.html, goes to rack.html with the link's hash;
 //   - once per run each (checks of their own): the device menu (issue bde5fcd9: the names only, Witch, OWL Modular,
 //     Lich, Genius, Magus; the Witch on a page without a link; v1 and v2 links naming a device open it); Stop (issue
 //     5e61da43: offset-spline-random on the Witch, the meter, the outputs and LEDs F, G, 5, 6 go to silence and stay
 //     so, Play brings the meter back); the keys (issue 53c0e3b1, ufo on every device: a real click focuses the first
 //     knob or encoder, real arrow keys and Shift turn it, the page does not scroll, :focus-visible after the keys;
-//     issue 382ec991: the Genius and Magus encoders drawn knurled, no tick ring, the turned one's dot turned);
+//     issue 382ec991, D176: the Genius and Magus encoders drawn as knobs with a dot, the turned one's dot turned);
 //   - the Magus OLED's standard page (issue e783071a), on every Magus view: the last edited parameter only, no number,
 //     its value and a bar as long as its position; the list only while encoder R steps (OLED_LIST_MS), and back at
 //     once when another control moves;
@@ -1196,386 +1179,35 @@ async function jackClick(drv, base, problems) {
   return done;
 }
 
-// The cable plans of a model on a device (node side, from web/devices.js and the data): the CV cable from the first
-// CV output the model routes to a jack of this device into each CV input of the device with a parameter of the
-// model (the page picks the first with headroom); the gate cable of bernoulli-gate, gate out into gate in 1.
-function cablePlan(DEVICES, m, dev) {
-  const d = DEVICES[dev], map = m.devices[dev], jacks = d.controls.filter((c) => c.id && c.signal);
-  const o = (m.outputs || []).find((x) => x.button === undefined && !x.devices[dev].startsWith("none"));
-  const src = o && jacks.find((c) => c.signal === "cv" && (c.outs || []).includes(o.devices[dev]));
-  const routed = new Set((m.outputs || []).map((x) => x.devices[dev]));
-  const ins = jacks.filter((c) => c.signal === "cv" && (c.dir === "in" || (c.dir === "io" && !(c.outs || []).some((n) => routed.has(n)))))
-    .map((c) => {
-      const via = Object.entries(c.via || {});
-      const p = via.length && m.parameters.find((q) => map[q.name] && map[q.name].kind !== "none" && via.every(([k, x]) => map[q.name][k] === x));
-      return p ? { jack: c.id, pid: p.pid, name: p.name, atten: c.atten || null } : null;
-    }).filter(Boolean);
-  const plan = { cv: src ? { from: src.id, pid: o.pid, out: o.name, vout: d.volts.cvOut, vin: d.volts.cvIn, ins } : null,
-    why: !o ? "no CV out routed to a jack" : !src ? `no jack for ${o.devices[dev]}` : !ins.length ? "no CV in with a parameter" : null };
-  if (plan.cv && !ins.length) plan.cv = null;
-  if (m.model === "bernoulli-gate" && (dev === "Genius" || dev === "Lich")) plan.gate = { from: dev === "Genius" ? "g1o" : "go", to: "g1i", button: 4 };
-  return plan;
-}
-
-// In the page: patch the plan's cables through owlPage.setCables and check what the build does.
-const PAGE_CABLES = (dev, plan) => `(async () => {
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const s = window.owlPage, plan = ${JSON.stringify(plan)}, out = { problems: [] };
-  const sel = document.getElementById("device");
-  sel.value = ${JSON.stringify(dev)};
-  sel.dispatchEvent(new Event("change"));
-  await sleep(50);
-  const meters = [];
-  const hook = (e) => { if (e.data.type === "meter") meters.push(e.data); };
-  s.node.port.addEventListener("message", hook);
-  const next = async (n = 1) => { const k = meters.length + n; const t0 = Date.now(); while (meters.length < k) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } return meters[meters.length - 1]; };
-  const patch = async (cables) => {
-    s.cablesAnswer = null;
-    s.setCables(cables);
-    const t0 = Date.now();
-    while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) throw new Error("the worklet did not answer the cables"); await sleep(10); }
-    return s.cablesAnswer;
-  };
-  const clamp = (v) => Math.min(1, Math.max(0, v));
-  const q = 2 / 4096;
-  try {
-    if (plan.cv) {
-      const c = plan.cv, dst = c.ins.find((x) => (s.values[x.pid] ?? 0) <= 0.8) || c.ins[0];
-      // no input with headroom: its table Value down to 0.5 first (Home, then PageUp x5), its default again after
-      const cell = document.querySelector("#mapping tr[data-pid='" + dst.pid + "'] td.val");
-      const lowered = s.values[dst.pid] > 0.8;
-      if (lowered) {
-        cell.dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true }));
-        for (let i = 0; i < 5; i++) cell.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
-        await next(2);
-      }
-      const control = s.values[dst.pid];
-      // a hardware attenuator is closed by default (D179): opened fully for the scaling check
-      if (dst.atten && dst.atten.pot !== undefined) s.gains = { ...s.gains, ["0:" + dst.jack]: 1 };
-      const ans = await patch([{ from: { build: 0, jack: c.from }, to: { build: 0, jack: dst.jack } }]);
-      if (ans.cables.length !== 1) out.problems.push("cable " + c.from + " -> " + dst.jack + " dropped: " + JSON.stringify(ans.dropped));
-      const att = !dst.atten ? 1 : dst.atten.pid !== undefined ? (s.values[dst.atten.pid] ?? dst.atten.init) : 1;
-      await next(2);
-      let moved = null, off = 0, reads = 0;
-      const t0 = Date.now();
-      while (Date.now() - t0 < 5000 && (moved === null || reads < 20)) {
-        const m = await next();
-        reads++;
-        const v = m.values[dst.pid], srcv = clamp(m.values[c.pid]);
-        const want = clamp(control + att * Math.min(c.vin, c.vout * srcv) / c.vin);
-        off = Math.max(off, Math.abs(v - want), Math.abs(m.effective[dst.pid] - want));
-        if (moved === null && Math.abs(v - control) > q) moved = Date.now() - t0;
-      }
-      out.cv = { from: c.from, out: c.out, to: dst.jack, param: dst.name, control: +control.toFixed(4), moved_ms: moved, reads, max_off: +off.toFixed(5) };
-      if (moved === null) out.problems.push(c.out + " (" + c.from + ") -> " + dst.jack + ": " + dst.name + " never left its control " + control.toFixed(3) + " in 5 s");
-      if (off > q) out.problems.push(c.from + " -> " + dst.jack + ": " + dst.name + " off its control + CV by " + off.toFixed(4));
-      await patch([]);
-      await next(2);
-      const m = await next();
-      const back = m.values[dst.pid];
-      out.cv.restored = +back.toFixed(4);
-      if (lowered) { out.cv.lowered = true; cell.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); }
-      if (Math.abs(back - control) > 1 / 4096 || m.effective[dst.pid] !== control || m.cables.length) out.problems.push("removing " + c.from + " -> " + dst.jack + " left " + dst.name + " at " + back.toFixed(4) + ", its control " + control.toFixed(4));
-    }
-    if (plan.gate) {
-      const g = plan.gate;
-      const ans = await patch([{ from: { build: 0, jack: g.from }, to: { build: 0, jack: g.to } }]);
-      if (ans.cables.length !== 1) out.problems.push("cable " + g.from + " -> " + g.to + " dropped: " + JSON.stringify(ans.dropped));
-      let seen = 0, last = null;
-      const t0 = Date.now();
-      while (Date.now() - t0 < 3000 || (last && !last.cables[0].edges && Date.now() - t0 < 8000)) {
-        last = await next();
-        if (last.buttons & (1 << g.button)) seen++;
-      }
-      const edges = last.cables[0] ? last.cables[0].edges : 0, presses = last.presses["0:" + g.to] || 0;
-      out.gate = { from: g.from, to: g.to, gates: edges, presses, meters_with_button: seen };
-      if (!edges) out.problems.push(g.from + " -> " + g.to + ": no gate in 3 s");
-      if (edges !== presses) out.problems.push(g.from + " -> " + g.to + ": " + edges + " gates, " + presses + " presses");
-      if (edges && !seen) out.problems.push(g.from + " -> " + g.to + ": the build never showed Button A pressed");
-      await patch([]);
-    }
-  } catch (e) {
-    out.problems.push("cables: " + e.message);
-  }
-  s.node.port.removeEventListener("message", hook);
-  return out;
-})()`;
-
-// The page's helpers for the patching checks (in the page, before PAGE_PATCHING and the keyboard check): the jacks
-// by id, synthetic pointer drags between them, the worklet's answer, and the drawing, table and worklet agreeing.
-const PAGE_PATCH_LIB = `
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const s = window.owlPage, svg = document.querySelector("#panel svg");
-  const J = (id) => svg.querySelector('[data-jack="' + id + '"]:not(.pot)');
-  const centre = (g) => { const r = g.querySelector(".jack-nut").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
-  const pev = (g, type, p, extra) => g.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse",
-    isPrimary: true, button: 0, buttons: type === "pointerup" ? 0 : 1, clientX: p.x, clientY: p.y, ...(extra || {}) }));
-  // a drag from jack g to the point p (the pointer is captured by g, so every event goes to it)
-  const drag = (g, p, extra) => { const a = centre(g); pev(g, "pointerdown", a, extra); pev(g, "pointermove", { x: (a.x + p.x) / 2, y: (a.y + p.y) / 2 }, extra); pev(g, "pointermove", p, extra); pev(g, "pointerup", p, extra); };
-  // the worklet's answer to the change 'act' makes
-  const answer = async (act) => {
-    s.cablesAnswer = null; act();
-    const t0 = Date.now();
-    while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) throw new Error("the worklet did not answer the cables (" + String(act).slice(6, 70) + "; the page has " + JSON.stringify(s.cables.map(pair)) + ", says '" + document.getElementById("cableNote").textContent + "')"); await sleep(10); }
-    return s.cablesAnswer;
-  };
-  const pair = (k) => k.from.jack + ">" + k.to.jack;
-  const step = (x) => { window.__patchStep = x; };
-  // the cables on the page, in the table, on the drawing and in the worklet's kept list are the same
-  const agree = (ans, what) => {
-    const p = [], want = s.cables.map(pair).join(), rows = [...document.getElementById("cables").children];
-    if (ans.cables.map(pair).join() !== want) p.push(what + ": the worklet keeps " + JSON.stringify(ans.cables.map(pair)) + ", the page " + want + (ans.dropped.length ? " (dropped: " + JSON.stringify(ans.dropped) + ")" : ""));
-    if (rows.length !== s.cables.length) p.push(what + ": the table has " + rows.length + " rows for " + s.cables.length + " cables");
-    rows.forEach((tr, i) => {
-      if (!/^[A-Z].* to [A-Z].* on the [A-Za-z]+$/.test(tr.title) || /\\b(cv[A-D1-4]?[io]|g[0-9]?[io]|p[0-9]+)\\b/.test(tr.title)) p.push(what + ": table row '" + tr.title + "' is not a readable name");
-      if (!tr.querySelector("button.remove")) p.push(what + ": table row " + i + " has no remove button");
-    });
-    const drawn = svg.querySelectorAll(".cable-layer .cable[data-index]").length;
-    if (drawn !== s.cables.length) p.push(what + ": " + drawn + " cables drawn for " + s.cables.length);
-    for (const k of s.cables) for (const id of [k.from.jack, k.to.jack]) if (!J(id).classList.contains("patched")) p.push(what + ": jack " + id + " not shown patched");
-    return p;
-  };
-`;
-
-// In the page: the cables made with the pointer and removed (graphical patching, phase 1, task 2): a drag from
-// the plan's CV out to a CV in connects them (the table, the drawing and the worklet agree; a CV cable has ring
-// plugs); dragging the input's plug to a second input moves it; Ctrl-drag from the patched output starts a
-// second cable; Delete on a pointed-at jack removes its cables, Delete on a pointed-at cable that cable; dropping a
-// plug on nothing removes its cable. Then, with one cable: the second arc on the modulated control follows the
-// worklet's effective value, and on the Lich and Modular the input's attenuator scales the CV (at 0 the parameter
-// is its control's value, at 0.5 its control plus half the CV).
-const PAGE_PATCHING = (dev, plan) => `(async () => {
-  ${PAGE_PATCH_LIB}
-  const plan = ${JSON.stringify(plan)}, out = { problems: [] }, bad = (m) => out.problems.push("patching: " + m);
-  const meters = [];
-  const hook = (e) => { if (e.data.type === "meter") meters.push(e.data); };
-  s.node.port.addEventListener("message", hook);
-  const next = async (n = 1) => { const k = meters.length + n; const t0 = Date.now(); while (meters.length < k) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } return meters[meters.length - 1]; };
-  const clamp = (v) => Math.min(1, Math.max(0, v));
-  const q = 2 / 4096;
-  try {
-    const c = plan.cv, src = J(c.from), ins = c.ins.filter((x) => J(x.jack));
-    if (!src || !ins.length) throw new Error("no jack " + c.from + " or no input on the drawing");
-    const a = ins[0], b = ins[1] || null;
-    await answer(() => s.setCables([]));
-    // connect
-step("connect");
-    let ans = await answer(() => drag(src, centre(J(a.jack))));
-    if (s.cables.length !== 1 || pair(s.cables[0]) !== c.from + ">" + a.jack) bad("a drag " + c.from + " -> " + a.jack + " made " + JSON.stringify(s.cables.map(pair)));
-    out.problems.push(...agree(ans, "connect"));
-    if (svg.querySelectorAll(".cable-layer .plug-ring").length !== 2) bad("a CV cable without its two ring plugs");
-    out.connect = (document.getElementById("cables").children[0] || {}).title || null;
-    const color = s.cables[0] ? s.cables[0].color : null;
-    // move its plug to a second input
-    step("move its plug to a second inpu");
-    if (b) {
-      ans = await answer(() => drag(J(a.jack), centre(J(b.jack))));
-      if (s.cables.length !== 1 || pair(s.cables[0]) !== c.from + ">" + b.jack || s.cables[0].color !== color) bad("moving the plug " + a.jack + " -> " + b.jack + " gave " + JSON.stringify(s.cables));
-      out.problems.push(...agree(ans, "move"));
-      // Ctrl-drag from the patched output: a second cable
-      step("Ctrl-drag from the patched out");
-      ans = await answer(() => drag(src, centre(J(a.jack)), { ctrlKey: true }));
-      if (s.cables.length !== 2) bad("a Ctrl-drag from the patched " + c.from + " made " + s.cables.length + " cables, not 2");
-      out.problems.push(...agree(ans, "ctrl-drag"));
-      // Delete on the pointed-at jack b: its cable goes
-      step("Delete on the pointed-at jack ");
-      J(b.jack).dispatchEvent(new PointerEvent("pointerenter", { pointerId: 7 }));
-      ans = await answer(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true, cancelable: true })));
-      J(b.jack).dispatchEvent(new PointerEvent("pointerleave", { pointerId: 7 }));
-      if (s.cables.length !== 1 || pair(s.cables[0]) !== c.from + ">" + a.jack) bad("Delete on the pointed-at " + b.jack + " left " + JSON.stringify(s.cables.map(pair)));
-      out.problems.push(...agree(ans, "delete on a jack"));
-    } else {
-      ans = await answer(() => s.setCables([{ from: { build: 0, jack: c.from }, to: { build: 0, jack: a.jack } }]));
-    }
-    // Delete on the pointed-at cable
-    step("Delete on the pointed-at cable");
-    const g = svg.querySelector(".cable-layer .cable[data-index]");
-    g.dispatchEvent(new PointerEvent("pointerenter", { pointerId: 7 }));
-    ans = await answer(() => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true, cancelable: true })));
-    if (s.cables.length) bad("Backspace on the pointed-at cable left " + JSON.stringify(s.cables.map(pair)));
-    out.problems.push(...agree(ans, "delete on a cable"));
-    // drop a plug on nothing: the cable goes
-    step("drop a plug on nothing");
-    ans = await answer(() => drag(src, centre(J(a.jack))));
-    const r = svg.getBoundingClientRect();
-    ans = await answer(() => drag(J(a.jack), { x: r.x + 2, y: r.y + 2 }));
-    if (s.cables.length) bad("a plug dropped on nothing left " + JSON.stringify(s.cables.map(pair)));
-    out.problems.push(...agree(ans, "drop on nothing"));
-    // a drag dropped on nothing makes no cable
-    drag(src, { x: r.x + 2, y: r.y + 2 });
-    if (s.cables.length) bad("a drag from " + c.from + " dropped on nothing made a cable");
-
-    // the second arc and the attenuator, with one cable into a
-    step("the second arc and the attenua");
-    ans = await answer(() => drag(src, centre(J(a.jack))));
-    out.problems.push(...agree(ans, "reconnect"));
-    await next(3);
-    let arcs = 0, arcOff = 0;
-    for (let i = 0; i < 10; i++) {
-      const m = await next();
-      const mod = [...svg.querySelectorAll(".modulated[data-effective]")];
-      if (mod.length) { arcs++; arcOff = Math.max(arcOff, ...mod.map((x) => Math.abs(+x.dataset.effective - m.effective[a.pid]))); }
-    }
-    const shown = [...svg.querySelectorAll("g.knob.mapped, g.encoder.mapped")].some((x) => x.querySelector(".mod-arc"));
-    out.arc = { reads: arcs, max_off: +arcOff.toFixed(5) };
-    if (shown && ${JSON.stringify(["Lich", "Modular", "Witch"].includes(dev))} && !arcs) bad("no control shows " + a.name + "'s effective value (the second arc)");
-    if (arcOff > 1e-3) bad("the second arc is off the effective value by " + arcOff.toFixed(4));
-    const pot = svg.querySelector('g.pot[data-jack="' + a.jack + '"]');
-    if (a.atten && a.atten.pot !== undefined) {
-      if (!pot) bad("no live attenuator for " + a.jack);
-      else {
-        const key = (k) => pot.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
-        const control = s.values[a.pid];
-        key("Home");
-        step("key(Home);");
-        await next(3);
-        let off0 = 0;
-        for (let i = 0; i < 5; i++) { const m = await next(); off0 = Math.max(off0, Math.abs(m.effective[a.pid] - control)); }
-        if ((s.gains["0:" + a.jack] ?? 0) !== 0 || off0 > 1e-6) bad("the attenuator at 0: " + a.name + " off its control by " + off0.toFixed(5) + " (gain " + s.gains["0:" + a.jack] + ")");
-        for (let i = 0; i < 5; i++) key("PageUp");
-        step("for (let i = 0; i < 5; i++) ke");
-        await next(3);
-        let off = 0, moved = false;
-        const t0 = Date.now();
-        while (Date.now() - t0 < 4000 && (!moved || Date.now() - t0 < 1000)) {
-          const m = await next(), srcv = clamp(m.values[c.pid]);
-          const want = clamp(control + 0.5 * Math.min(c.vin, c.vout * srcv) / c.vin);
-          off = Math.max(off, Math.abs(m.effective[a.pid] - want));
-          if (Math.abs(m.effective[a.pid] - control) > q) moved = true;
-        }
-        out.atten = { jack: a.jack, gain: s.gains["0:" + a.jack], off_at_0: off0, off_at_half: +off.toFixed(5), moved };
-        if (Math.abs(s.gains["0:" + a.jack] - 0.5) > 1e-9) bad("the attenuator's PageUp x5 gave " + s.gains["0:" + a.jack]);
-        if (off > q) bad("the attenuator at 0.5: " + a.name + " off its control + half the CV by " + off.toFixed(4));
-        if (!moved) bad("the attenuator at 0.5: " + a.name + " never left its control");
-        // its answer awaited, so that it cannot be taken for the next step's (Firefox, 2026-11-21: once it was)
-        // fully open (End), then a double-click puts it back to its default, closed (D179)
-        await answer(() => key("End"));
-        if (s.gains["0:" + a.jack] !== 1) bad("End did not open the attenuator fully (" + s.gains["0:" + a.jack] + ")");
-        await answer(() => pot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
-        if (s.gains["0:" + a.jack] !== 0) bad("a double-click on the attenuator did not close it (D179)");
-      }
-    }
-    ans = await answer(() => document.querySelector("#cables button.remove").click());
-    if (s.cables.length) bad("the table's remove button left " + JSON.stringify(s.cables.map(pair)));
-    out.problems.push(...agree(ans, "the remove button"));
-  } catch (e) {
-    bad(e.message);
-  }
-  s.node.port.removeEventListener("message", hook);
-  return out;
-})()`;
-
-// The keyboard only (real key presses, the driver's): focus the plan's CV out, Enter picks it up (the compatible
-// jacks light up), Tab (or Shift-Tab) to its first CV in, Enter patches them (the table and the worklet agree),
-// Delete removes the cable; Enter then Escape puts a jack back without a cable.
-async function keyboardPatch(drv, plan) {
-  const problems = [], bad = (m) => problems.push("keyboard: " + m);
-  const ev = (body) => drv.evaluate(`(async () => { ${PAGE_PATCH_LIB} ${body} })()`);
-  const c = plan.cv, to = c.ins[0].jack;
-  const probe = () => ev(`const t = performance.now(); await sleep(10); return { vis: document.visibilityState, focus: document.hasFocus(), sleep10: Math.round(performance.now() - t) };`);
-  if (process.env.WEBTEST_TRACE) console.error("trace: before keyboard " + JSON.stringify(await probe()));
-  const setup = await ev(`await answer(() => s.setCables([]));
-    document.activeElement && document.activeElement.blur && document.activeElement.blur();
-    J(${JSON.stringify(c.from)}).focus();
-    return { focused: document.activeElement === J(${JSON.stringify(c.from)}),
-      back: !!(J(${JSON.stringify(c.from)}).compareDocumentPosition(J(${JSON.stringify(to)})) & Node.DOCUMENT_POSITION_PRECEDING) };`);
-  if (!setup.focused) { bad("the jack " + c.from + " takes no focus"); return { problems }; }
-  await drv.key("Enter");
-  if (process.env.WEBTEST_TRACE) console.error("trace: after Enter " + JSON.stringify(await probe()));
-  const picked = await ev(`return { patching: svg.classList.contains("patching"), lit: J(${JSON.stringify(to)}).classList.contains("can"), note: document.getElementById("cableNote").textContent };`);
-  if (!picked.patching || !picked.lit) bad("Enter on " + c.from + " did not pick it up (" + picked.note + ")");
-  let tabs = 0, at = false;
-  for (; tabs < 300 && !at; tabs++) {
-    await drv.key("Tab", setup.back);
-    at = await ev(`return document.activeElement === J(${JSON.stringify(to)});`);
-  }
-  if (process.env.WEBTEST_TRACE) console.error("trace: after Tabs " + JSON.stringify(await probe()));
-  if (!at) { bad("Tab never reached " + to); await ev(`s.setCables([]); return 0;`); return { problems }; }
-  await ev(`s.cablesAnswer = null; return 0;`);
-  await drv.key("Enter");
-  let got = await ev(`const t0 = Date.now(); while (!s.cablesAnswer && Date.now() - t0 < 3000) await sleep(10);
-    return { cables: s.cables.map(pair), problems: s.cablesAnswer ? agree(s.cablesAnswer, "keyboard connect") : ["no answer"] };`);
-  if (got.cables.join() !== c.from + ">" + to) bad("Enter on " + to + " made " + JSON.stringify(got.cables));
-  problems.push(...got.problems);
-  await ev(`s.cablesAnswer = null; return 0;`);
-  await drv.key("Delete");
-  if (process.env.WEBTEST_TRACE) console.error("trace: after Delete " + JSON.stringify(await probe()));
-  got = await ev(`const t0 = Date.now(); while (!s.cablesAnswer && Date.now() - t0 < 3000) await sleep(10);
-    return { cables: s.cables.map(pair), problems: s.cablesAnswer ? agree(s.cablesAnswer, "keyboard delete") : ["no answer"] };`);
-  if (got.cables.length) bad("Delete on " + to + " left " + JSON.stringify(got.cables));
-  problems.push(...got.problems);
-  await drv.key("Enter");
-  // Escape as a synthetic key: a real Escape makes headless Chrome hide the page (document.visibilityState
-  // "hidden", its timers held to one a second), which the checks after this one would feel
-  await ev(`document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); return 0;`);
-  const esc = await ev(`return { patching: svg.classList.contains("patching"), cables: s.cables.length };`);
-  if (process.env.WEBTEST_TRACE) console.error("trace: after keyboard " + JSON.stringify(await probe()));
-  if (esc.patching || esc.cables) bad("Enter then Escape on " + to + " left a jack picked up or a cable");
-  return { problems, tabs };
-}
-
-// The Magus ports change direction with the patch (D114): a cable from a port the model routes an output to is
-// dropped, with a notice, when the next model makes that port an input.
-const PAGE_MAGUS_DROP = (from, to, other) => `(async () => {
-  ${PAGE_PATCH_LIB}
-  const out = { problems: [] };
-  await answer(() => s.setCables([{ from: { build: 0, jack: ${JSON.stringify(from)} }, to: { build: 0, jack: ${JSON.stringify(to)} } }]));
-  if (s.cables.length !== 1) out.problems.push("the cable ${from} -> ${to} was not kept");
-  const pat = document.getElementById("patch");
-  pat.value = ${JSON.stringify(other)};
-  pat.dispatchEvent(new Event("change"));
-  await sleep(50);
-  const note = document.getElementById("cableNote").textContent;
-  if (s.cables.length) out.problems.push("switching to ${other} kept " + JSON.stringify(s.cables.map(pair)));
-  if (!/Removed a cable/.test(note) || !/Port/.test(note)) out.problems.push("no notice of the dropped cable: '" + note + "'");
-  if (document.getElementById("cables").children.length) out.problems.push("the table still lists a cable");
-  out.note = note;
-  return out;
-})()`;
-
-// The link (the URL hash v=2, web/hash.js; graphical patching phase 1, task 3): a link with cables and values
-// loads them, one with what the page cannot use loads the rest with a notice, a link of the form before (no v)
+// The link (the URL hash v=2, web/hash.js): a link with values loads them, one with what the patch page cannot use
+// loads the rest with a notice (cables and attenuators are the rack page's, D182), a link of the form before (no v)
 // still loads, and every link is written back in the page's form (`back`).
 const LINK = {
   model: "offset-spline-random", route: "faust", device: "Lich",
-  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.75",
-  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.75 },
-  // an unknown jack, unlike signals, a duplicate, a cable given input first (turned round), a key twice, an unknown
-  // control, a value out of range
-  bad: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv9o-cvBi.1,g1i-cvBi.0,cv1o-cvAi.3,cvBi-cv2o.4&vals=B:0.7,B:0.3,ZZ:0.5,C:7,cvBi:0.25",
-  badBack: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv2o-cvBi.4&vals=B:0.7,cvBi:0.25",
-  badCables: [["cv1o", "cvAi", 2], ["cv2o", "cvBi", 4]],
-  badNotes: ["cv9o", "like to like", "already patched", "B is given twice", "\"ZZ\"", "\"C:7\""],
+  good: "v=2&device=Lich&patch=offset-spline-random&vals=A:0.25,B:0.137,C:0.861",
+  vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]],
+  // cables and an attenuator (the rack page's), a key twice, an unknown control, a value out of range
+  bad: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2&vals=B:0.7,B:0.3,ZZ:0.5,C:7,cvBi:0.25",
+  badBack: "v=2&device=Lich&patch=offset-spline-random&vals=B:0.7",
+  badNotes: ["rack page", "B is given twice", "\"ZZ\"", "\"C:7\""],
   v1: "device=Genius&patch=ufo&route=gen", v1Back: "v=2&device=Genius&patch=ufo&route=gen",
 };
 
-// In the page, after PAGE_LOAD of LINK.good: the cables (the page, the table, the drawing and the worklet's kept
-// list agree, with the link's colours), the values (the page, the table, the build) and the attenuator are the
-// link's, the hash is written back the same, and a change of a table Value is written into it (and back again).
+// In the page, after PAGE_LOAD of LINK.good: the values (the page, the table, the build) are the link's, the hash is
+// written back the same, and a change of a table Value is written into it (and back again).
 const PAGE_LINK = (L) => `(async () => {
-  ${PAGE_PATCH_LIB}
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), s = window.owlPage;
   const L = ${JSON.stringify(L)}, out = { problems: [] }, bad = (m) => out.problems.push("link: " + m);
   const fresh = async (n) => { for (let i = 0; i < n; i++) { const m0 = window.__wt.meter, t0 = Date.now(); while (window.__wt.meter === m0) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } } return window.__wt.meter; };
   const pidOf = (id) => s.model.parameters.find((p) => p.id === id).pid;
   const note = () => document.getElementById("linkNote").textContent;
-  const t0 = Date.now();
-  while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) { bad("the worklet did not answer the link's cables"); return out; } await sleep(10); }
-  const got = JSON.stringify(s.cables.map((k) => [k.from.jack, k.to.jack, k.color]));
-  if (got !== JSON.stringify(L.cables)) bad("cables " + got + ", the link has " + JSON.stringify(L.cables));
-  for (const p of agree(s.cablesAnswer, "the link's cables")) bad(p);
+  if (document.getElementById("cables") || document.querySelector("#panel svg .cable-layer")) bad("the patch page still has cables (D182)");
   const m = await fresh(3), q = 1 / 4096;
   for (const [id, v] of L.vals) {
     const pid = pidOf(id), cell = document.querySelector("#mapping tr[data-pid='" + pid + "'] td.val");
     if (s.values[pid] !== v) bad("Parameter " + id + " is " + s.values[pid] + ", the link has " + v);
     if (!cell || cell.getAttribute("aria-valuenow") !== v.toFixed(4)) bad("the table's Value of " + id + " is " + (cell && cell.getAttribute("aria-valuenow")));
-    // the parameters no cable modulates: the build has the link's value
-    const modulated = s.cablesAnswer.cables.some((k) => k.to.jack === "cv" + id + "i");
-    if (!modulated && !(Math.abs(m.values[pid] - v) <= q)) bad("the build has " + id + " at " + m.values[pid] + ", the link " + v);
-    if (modulated && !(m.effective[pid] >= v - q)) bad("the modulated " + id + " is at " + m.effective[pid] + ", under the link's " + v);
-  }
-  for (const [jack, g] of Object.entries(L.gains)) {
-    const pot = svg.querySelector('g.pot[data-jack="' + jack + '"]');
-    if (s.gains["0:" + jack] !== g || !pot || pot.dataset.gain !== g.toFixed(4)) bad("the attenuator of " + jack + " is " + (pot && pot.dataset.gain) + ", the link has " + g);
+    if (!(Math.abs(m.values[pid] - v) <= q)) bad("the build has " + id + " at " + m.values[pid] + ", the link " + v);
   }
   await sleep(450);
   if (location.hash.slice(1) !== L.good) bad("written back as " + location.hash.slice(1));
@@ -1593,32 +1225,22 @@ const PAGE_LINK = (L) => `(async () => {
   return out;
 })()`;
 
-// In the page: the bad link set as the hash (hashchange, the same build), then (PAGE_LINK_BAD, a new evaluation,
-// on the redrawn panel) the rest loads, the notice names what was left out, the build gets the values, and the
-// hash is written back without it.
-const PAGE_LINK_SET = (L) => `(async () => {
-  const s = window.owlPage;
-  s.cablesAnswer = null;
-  location.hash = ${JSON.stringify(L.bad)};
-  const t0 = Date.now();
-  while (!s.cablesAnswer) { if (Date.now() - t0 > 3000) return { problems: ["bad link: the page did not read the new hash"] }; await new Promise((r) => setTimeout(r, 10)); }
-  return { problems: [] };
-})()`;
+// In the page: the bad link set as the hash (hashchange, the same build): the rest loads, the notice names what was
+// left out (the cables and the attenuator sent to the rack page), the build gets the values, and the hash is
+// written back without it.
 const PAGE_LINK_BAD = (L) => `(async () => {
-  ${PAGE_PATCH_LIB}
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), s = window.owlPage;
   const L = ${JSON.stringify(L)}, out = { problems: [] }, bad = (m) => out.problems.push("bad link: " + m);
-  const fresh = async (n) => { for (let i = 0; i < n; i++) { const m0 = window.__wt.meter, t0 = Date.now(); while (window.__wt.meter === m0) { if (Date.now() - t0 > 3000) throw new Error("no meter"); await sleep(10); } } return window.__wt.meter; };
   const pidOf = (id) => s.model.parameters.find((p) => p.id === id).pid;
+  location.hash = L.bad;
+  const t0 = Date.now();
+  while (s.values[pidOf("B")] !== 0.7) { if (Date.now() - t0 > 3000) { bad("the page did not read the new hash"); return out; } await sleep(10); }
   const n = document.getElementById("linkNote");
-  const got = JSON.stringify(s.cables.map((k) => [k.from.jack, k.to.jack, k.color]));
-  if (got !== JSON.stringify(L.badCables)) bad("cables " + got + ", not " + JSON.stringify(L.badCables));
-  for (const p of agree(s.cablesAnswer, "the bad link's cables")) bad(p);
   for (const w of L.badNotes) if (!n.textContent.includes(w)) bad("the notice does not name " + w + ": '" + n.textContent + "'");
   if (!n.classList.contains("warn") || !n.offsetParent) bad("the notice is not shown as a warning");
-  if (s.values[pidOf("B")] !== 0.7 || s.gains["0:cvBi"] !== 0.25 || s.gains["0:cvAi"] !== undefined) bad("B " + s.values[pidOf("B")] + ", gains " + JSON.stringify(s.gains));
-  // C goes back to its default (the link has no valid value for it): in the page and in the build
-  const c = s.model.parameters.find((p) => p.id === "C"), m = await fresh(3);
-  if (!(Math.abs(m.values[c.pid] - s.values[c.pid]) <= 1 / 4096) || s.values[c.pid] > 0.5) bad("C is " + s.values[c.pid] + " on the page, " + m.values[c.pid] + " in the build");
+  // C goes back to its default (the link has no valid value for it)
+  const c = s.model.parameters.find((p) => p.id === "C");
+  if (s.values[c.pid] > 0.5) bad("C is " + s.values[c.pid]);
   await sleep(450);
   if (location.hash.slice(1) !== L.badBack) bad("written back as " + location.hash.slice(1) + ", not " + L.badBack);
   out.note = n.textContent;
@@ -1627,7 +1249,7 @@ const PAGE_LINK_BAD = (L) => `(async () => {
 
 async function linkCheck(drv, webPort) {
   const problems = [], L = LINK;
-  const base = `http://${HOST}:${webPort}/#`;
+  const base = `http://${HOST}:${webPort}/patch.html#`;
   await drv.navigate(base + L.good);
   const load = await drv.evaluate(PAGE_LOAD(SOURCES[L.model] || "bass", L.route, 60000));
   if (load.error) return { problems: [`link: ${load.error}`] };
@@ -1648,9 +1270,8 @@ async function linkCheck(drv, webPort) {
   await sleep(200);
   const cp = await drv.evaluate(`(() => ({ copied: window.__copied, href: location.href, note: document.getElementById("linkNote").textContent }))()`);
   if (cp.copied !== cp.href || !cp.href.endsWith("#" + L.good)) problems.push(`link: copied ${cp.copied}, the page is at ${cp.href}`);
-  if (!/^Link copied: the Lich playing offset-spline-random, 2 cables and 4 values set\.$/.test(cp.note)) problems.push(`link: the copy's confirmation is '${cp.note}'`);
-  const set = await drv.evaluate(PAGE_LINK_SET(L));
-  const b = set.problems.length ? set : await drv.evaluate(PAGE_LINK_BAD(L));
+  if (!/^Link copied: the Lich playing offset-spline-random, 3 values set\.$/.test(cp.note)) problems.push(`link: the copy's confirmation is '${cp.note}'`);
+  const b = await drv.evaluate(PAGE_LINK_BAD(L));
   problems.push(...b.problems);
   // a link of the form before (no v) still loads, and is written back as v=2
   await drv.navigate(base + L.v1);
@@ -1658,9 +1279,14 @@ async function linkCheck(drv, webPort) {
   if (l1.error) problems.push(`v1 link: ${l1.error}`);
   else {
     const v = await drv.evaluate(`(async () => { await new Promise((r) => setTimeout(r, 450)); const s = window.owlPage;
-      return { hash: location.hash.slice(1), device: s.device, model: s.model.model, route: s.route, cables: s.cables.length, note: document.getElementById("linkNote").textContent }; })()`);
-    if (v.hash !== L.v1Back || v.device !== "Genius" || v.model !== "ufo" || v.route !== "gen" || v.cables || v.note) problems.push(`v1 link: ${JSON.stringify(v)}`);
+      return { hash: location.hash.slice(1), device: s.device, model: s.model.model, route: s.route, note: document.getElementById("linkNote").textContent }; })()`);
+    if (v.hash !== L.v1Back || v.device !== "Genius" || v.model !== "ufo" || v.route !== "gen" || v.note) problems.push(`v1 link: ${JSON.stringify(v)}`);
   }
+  // the entry page (index.html) goes to the rack with the link's hash (D182): an older patch-page link opens there
+  await drv.navigate(`http://${HOST}:${webPort}/#${L.v1Back}`);
+  await sleep(1500);
+  const at = await drv.evaluate(`location.pathname + location.hash`);
+  if (!at.startsWith("/rack.html#")) problems.push(`index.html: an older link went to ${at}, not rack.html with its hash`);
   return { problems, note: b.note || null, copied: cp.note };
 }
 
@@ -1682,7 +1308,7 @@ const PAGE_MENU = `(async () => {
 })()`;
 
 async function menuCheck(drv, webPort) {
-  const problems = [], base = `http://${HOST}:${webPort}/`;
+  const problems = [], base = `http://${HOST}:${webPort}/patch.html`;
   await drv.navigate(base);
   const r = await drv.evaluate(PAGE_MENU);
   if (r.error) return { problems: [`menu: ${r.error}`] };
@@ -1734,7 +1360,7 @@ const PAGE_STOP = `(async () => {
 })()`;
 
 async function stopCheck(drv, webPort) {
-  await drv.navigate(`http://${HOST}:${webPort}/#device=Witch&patch=offset-spline-random&route=faust`);
+  await drv.navigate(`http://${HOST}:${webPort}/patch.html#device=Witch&patch=offset-spline-random&route=faust`);
   const load = await drv.evaluate(PAGE_LOAD("bass", "faust", 60000));
   if (load.error) return { problems: [`stop: ${load.error}`] };
   return drv.evaluate(PAGE_STOP);
@@ -1775,7 +1401,7 @@ const PAGE_KEYS_STATE = `(() => {
 async function keysCheck(drv, webPort, devices) {
   const problems = [], done = [];
   const { SHORT_CLICK_MS } = await import(path.join(WEB, "devices.js"));
-  await drv.navigate(`http://${HOST}:${webPort}/#device=${devices[0]}&patch=ufo&route=faust`);
+  await drv.navigate(`http://${HOST}:${webPort}/patch.html#device=${devices[0]}&patch=ufo&route=faust`);
   for (const dev of devices) {
     const bad = (m) => problems.push(`keys (${dev}): ${m}`);
     const a = await drv.evaluate(PAGE_KEYS_AIM(dev));
@@ -2042,9 +1668,9 @@ async function rackCheck(drv, webPort, shots = null) {
   const problems = [], notes = [], base = `http://${HOST}:${webPort}/`;
   const take = (r, what) => { problems.push(...(r.problems || [])); if (what) notes.push(what); return r; };
   // the patch page links to the rack page
-  await drv.navigate(base);
+  await drv.navigate(base + "patch.html");
   const lk = await drv.evaluate(`(async () => { const t0 = Date.now(); while (!document.querySelector("a[href='rack.html']") && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)); return !!document.querySelector("a[href='rack.html']"); })()`);
-  if (!lk) problems.push("rack: index.html has no link to rack.html");
+  if (!lk) problems.push("rack: patch.html has no link to rack.html");
   await drv.navigate(base + "rack.html");
   const st = take(await drv.evaluate(PAGE_RACK_START));
   if (st.problems.length && !st.default) return { problems, note: "" };
@@ -2625,7 +2251,7 @@ async function main() {
       for (const route of routes) {
         drv.errors.length = 0;
         const source = SOURCES[m.model] || "bass";
-        const url = `http://${HOST}:${webPort}/#device=${encodeURIComponent(devices[0])}&patch=${encodeURIComponent(m.model)}&route=${route}`;
+        const url = `http://${HOST}:${webPort}/patch.html#device=${encodeURIComponent(devices[0])}&patch=${encodeURIComponent(m.model)}&route=${route}`;
         await drv.navigate(url);
         let load;
         try { load = await evaluate(PAGE_LOAD(source, route, 60000)); } catch (e) { load = { ok: false, error: e.message }; }
@@ -2657,71 +2283,9 @@ async function main() {
           const what = row.control === "none" ? "no mapped control" : `${row.control} -> ${row.param}`;
           console.log(`${row.ok ? "ok  " : "FAIL"} ${m.model} ${route} ${dev}: ${what}, peak ${row.peak_dbfs} dBFS${problems.length ? ": " + problems.join("; ") : ""}`);
         }
-        // the rack's cables, for a model with a CV or gate output, after every view of this model and route (a
-        // cable can leave a patch's state changed: a chaotic system off its attractor, as on the device), each
-        // device's in its row
-        for (const row of views) {
-          const dev = row.device, plan = cablePlan(DEVICES, m, dev);
-          if (plan.cv || plan.gate) {
-            let c;
-            if (process.env.WEBTEST_TRACE) console.error("trace: cables " + dev);
-            try { c = await evaluate(PAGE_CABLES(dev, plan)); } catch (e) { c = { problems: [e.message] }; }
-            // the cables on the drawing: the pointer, the keyboard, the table, the second arc, the attenuators
-            let pp = null, kb = null;
-            if (plan.cv) {
-              if (process.env.WEBTEST_TRACE) console.error("trace: patching " + dev);
-              try {
-                const timeout = (ms, what) => new Promise((_, no) => setTimeout(() => no(new Error(what)), ms));
-                pp = await Promise.race([evaluate(PAGE_PATCHING(dev, plan)), timeout(60000, "timed out")]);
-              } catch (e) {
-                let st = "the page does not answer";
-                try { st = JSON.stringify(await Promise.race([evaluate("window.__patchStep"), new Promise((r) => setTimeout(() => r("the page does not answer"), 5000))])); } catch (x) { /* none */ }
-                pp = { problems: [`patching: ${e.message} at ${st}`] };
-              }
-              if (process.env.WEBTEST_TRACE) console.error("trace: keyboard " + dev);
-              try { kb = await keyboardPatch(drv, plan); } catch (e) { kb = { problems: [`keyboard: ${e.message}`] }; }
-              c.problems.push(...pp.problems, ...kb.problems);
-              // --shots: the panel with the plan's CV cable into every CV in it reaches (DIR/<model>.<route>.<device>.cables.png)
-              if (a.shots) {
-                try {
-                  const r = await evaluate(`(() => { owlPage.setCables(${JSON.stringify(plan.cv.ins.map((x) => ({ from: { build: 0, jack: plan.cv.from }, to: { build: 0, jack: x.jack } })))});
-                    scrollTo(0, 0); const b = document.querySelector("#panel svg").getBoundingClientRect(); return { x: b.x + scrollX, y: b.y + scrollY, width: b.width, height: b.height }; })()`);
-                  await sleep(100);
-                  fs.writeFileSync(path.join(a.out, `${m.model}.${route}.${dev}.cables.png`), await drv.screenshot(r));
-                  await evaluate(`owlPage.setCables([])`);
-                } catch (e) { c.problems.push(`cables screenshot: ${e.message}`); }
-              }
-            }
-            const problems = [...c.problems, ...drv.errors];
-            drv.errors.length = 0;
-            row.cables = { cv: c.cv || null, gate: c.gate || null, problems };
-            if (pp) row.patching = { connect: pp.connect || null, arc: pp.arc || null, atten: pp.atten || null, keyboard_tabs: kb.tabs ?? null };
-            row.problems.push(...problems);
-            row.ok = !row.problems.length;
-          } else if ((m.outputs || []).some((o) => o.button === undefined)) { row.cables = { cv: null, why: plan.why, problems: [] }; }
-          else continue;
-          const r = row.cables;
-          const what = [r.cv ? `${r.cv.out} ${r.cv.from} -> ${r.cv.to} (${r.cv.param}${r.cv.lowered ? ", lowered to " + r.cv.control : ""}) moved in ${r.cv.moved_ms} ms, restored` : `no CV cable (${r.why})`,
-            r.gate ? `gate ${r.gate.from} -> ${r.gate.to}: ${r.gate.gates} gates, ${r.gate.presses} presses` : null].filter(Boolean).join("; ");
-          console.log(`${r.problems.length ? "FAIL" : "ok  "} ${m.model} ${route} ${dev} cables: ${what}${r.problems.length ? ": " + r.problems.join("; ") : ""}`);
-        }
       }
     }
     if (!a.rack) {
-      // a Magus port that changes direction with the patch drops its cables (poisson-cloud's port 7 is an output,
-      // offset-spline-random's an input)
-      if (devices.includes("Magus") && data.models.some((m) => m.model === "poisson-cloud") && data.models.some((m) => m.model === "offset-spline-random")) {
-        await drv.navigate(`http://${HOST}:${webPort}/#device=Magus&patch=poisson-cloud&route=faust`);
-        let r;
-        try {
-          const load = await evaluate(PAGE_LOAD("clock", "faust", 60000));
-          r = load.error ? { problems: [load.error] } : await evaluate(PAGE_MAGUS_DROP("p7", "p1", "offset-spline-random"));
-        } catch (e) { r = { problems: [e.message] }; }
-        const problems = [...r.problems, ...drv.errors];
-        drv.errors.length = 0;
-        checks.push({ check: "magus-port-direction", model: "poisson-cloud", route: "faust", device: "Magus", note: r.note || null, ok: !problems.length, problems });
-        console.log(`${problems.length ? "FAIL" : "ok  "} Magus port 7 cable dropped on a model change: ${problems.length ? problems.join("; ") : r.note}`);
-      }
       // the link (the URL hash v=2): once per run, when its model and devices are in it
       if (devices.includes(LINK.device) && devices.includes("Genius") && data.models.some((m) => m.model === LINK.model) && data.models.some((m) => m.model === "ufo")) {
         let r;
@@ -2729,7 +2293,7 @@ async function main() {
         const problems = [...r.problems, ...drv.errors];
         drv.errors.length = 0;
         checks.push({ check: "link", model: LINK.model, route: LINK.route, device: LINK.device, note: r.note || null, copied: r.copied || null, ok: !problems.length, problems });
-        console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with cables and values, a bad one, v1, Copy link): ${problems.length ? problems.join("; ") : r.note}`);
+        console.log(`${problems.length ? "FAIL" : "ok  "} the link (v=2 with values, a bad one with cables, v1, Copy link, index.html to the rack): ${problems.length ? problems.join("; ") : r.note}`);
       }
       // the device menu: once per run
       {

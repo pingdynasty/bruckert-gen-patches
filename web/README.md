@@ -119,7 +119,8 @@ jacks take a cable per channel).
 - **The link** (task R6, [rack-state.js](rack-state.js), D159-D163; below, How it works): the address's hash keeps
   the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
-  written as the patch page's link, and every patch-page link opens here as that rack.
+  written as the patch page's link, and every patch-page link opens here as that rack (index.html, the entry page,
+  goes here with the link's hash, D182; the patch page, patch.html, has no cables).
 - **Export, Import and Examples** (task R6, [rack-state.js](rack-state.js) `toFile`/`fromFile`, D166-D168; below,
   How it works): **Export** in the bar saves the row as a JSON file, `<first model>-rack.json` (a download made in
   the page; nothing is sent anywhere); **Import** opens one (a file picker, `.json`), and so does a file dropped on
