@@ -47,6 +47,11 @@
     <button id="play" type="button">Play</button>
     <span class="meters" title="output peak, -60..0 dBFS"><span class="meter"><span id="meter0"></span></span><span class="meter"><span id="meter1"></span></span></span>
     <button id="copyLink" type="button" title="copy this page's link: the device, the patch and route and the controls' values (the address bar has it too)">Copy link</button>
+    <span class="owl-device">
+      <button id="owlConnect" type="button" title="connect an OWL device by USB over Web MIDI (the browser asks for MIDI access with sysex)">Connect OWL</button>
+      <button id="owlLoad" type="button" hidden title="send this patch (its chosen route, built for OWL2) to the connected OWL and run it from RAM; nothing is stored on the device">Load on device</button>
+      <span id="owlStatus" class="status" role="status" aria-live="polite"></span>
+    </span>
   </div>
   <p id="linkNote" class="note live link-note" role="status" aria-live="polite"></p>
 

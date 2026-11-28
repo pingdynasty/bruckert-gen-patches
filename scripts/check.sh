@@ -66,9 +66,15 @@ if command -v node > /dev/null; then
   node scripts/test-rack-budget.mjs || fail=1
   # the rack page's CPU glue (web/rack-cpu.js): the running builds, the refusal, the shown shares (no browser)
   node scripts/test-rack-cpu.mjs || fail=1
+  # the patch page's Web MIDI loading (web/owl-midi.js, D183): the device builds' uploads, and connect, load and RUN
+  # on a fake device, never a store
+  node scripts/test-owl-midi.mjs || fail=1
 else
   echo "check: no node: scripts/test-rack.mjs, test-hash.mjs, test-rack-state.mjs, test-examples.mjs, rack-cost.mjs, test-rack-cost.mjs, test-rack-budget.mjs and test-rack-cpu.mjs not run"; fail=1
 fi
+# the patch page's device builds (web/syx/, D183): one per model, its chosen route for OWL2, current against its
+# sources (rerun scripts/web-syx.py --build after a model changes; it needs the ARM toolchain and FirmwareSender)
+python3 scripts/web-syx.py --check || fail=1
 # the benchmark page (web/benchmarks.html): current against results/device-*.json (rerun scripts/web-bench.py)
 python3 scripts/web-bench.py --check || fail=1
 # the release (DEL7): README.md's and ATTRIBUTIONS.md's generated tables current against the data (rerun

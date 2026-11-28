@@ -57,6 +57,9 @@ table.outputs { margin-top: 12px; }
 .outputs td.val.lit { color: #ff453a; font-weight: 600; }
 .status { font-family: var(--mono); font-size: 13px; color: var(--accent); }
 .status.bad { color: var(--warn); }
+/* a connected OWL (patch.html, D183): Connect, Load on device and the device's status */
+.owl-device { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.owl-device button { cursor: pointer; }
 footer { color: var(--muted); font-size: 12px; padding-top: 16px; padding-bottom: 30px; border-top: 1px solid var(--line); }
 footer a.quiet { color: var(--muted); }
 

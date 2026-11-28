@@ -2084,3 +2084,22 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
   (the rack's cover patching); its link check covers the notice and the entry page's redirect.
 - The links to the patch page (the rack page's intro and footer) go to patch.html; benchmarks.html's back link
   goes to rack.html.
+
+## D183. The patch page loads its patch into a connected OWL over Web MIDI (load and run, never store) (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr), after patch.rebeltech.org's way.
+- **The builds.** Each model's chosen route is built for OWL2 by OwlProgram (`tools/owl-build ... OWL2 ... sysex`:
+  OwlProgram's `sysex` target, its FirmwareSender writing the upload to a file, never to a device) by
+  `scripts/web-syx.py --build` (FIRMWARESENDER: the tool's path) into `web/syx/<model>.syx` (1.3 MB for the 25),
+  with `web/syx/index.json` (route, platform, the binary's size and CRC-32, a hash of its sources). One OWL2 build
+  is sent to every device; a device it does not fit (the Modular's OWL1) says so itself. `make check` runs
+  `scripts/web-syx.py --check` (every model's build there, for its chosen route, current against its sources, its
+  data and CRC the index's) and `scripts/test-owl-midi.mjs`.
+- **The page** (`web/owl-midi.js`, patch.html's bar): Connect OWL asks for MIDI with sysex and takes the first
+  ports named `OWL-...` (as patch.rebeltech.org), asks for the firmware version; Load on device fetches the model's
+  `.syx`, sends its messages as they are, 3 ms apart, then RUN (`F0 7D 52 12 F7`: the device runs it from RAM),
+  then asks for the program's message and stats (REQUEST_SETTINGS, CC 67) a few times; the device's firmware,
+  program message, stats and errors show beside the buttons. No Store: no SYSEX_FIRMWARE_STORE or any command that
+  writes the device's flash is sent (the node test checks every message on a fake device). Without Web MIDI the
+  Connect button is disabled and says why.
+- The device itself is the operator's to test: the loop's agents reach a device only through `tools/owl-bench`.

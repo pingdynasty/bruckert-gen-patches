@@ -1,0 +1,202 @@
+{
+ "aether-drift": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 26700,
+  "crc": "91167baf",
+  "sources": "a16e20c253f305ee7b7102f3e95386ec169ca0826c18ac4df3bd5a04e990c800",
+  "file": "syx/aether-drift.syx"
+ },
+ "aether-particle": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 42236,
+  "crc": "af29f9e4",
+  "sources": "d193f3644de92315c5600de67f52eb9e2213c89104a2ffa25f63b8def17e601e",
+  "file": "syx/aether-particle.syx"
+ },
+ "bernoulli-gate": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 54036,
+  "crc": "4607b104",
+  "sources": "7b1ffd8c1a43b3c5be480a4b4704e52b9f1c8bc0d1f8777dce5a6ddcff462ec1",
+  "file": "syx/bernoulli-gate.syx"
+ },
+ "cswitch-tremolo": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 57652,
+  "crc": "c198444d",
+  "sources": "6d198bf78cd816d96afa3d3bc840909b1dd13af19e7daf22328f45c40448e23b",
+  "file": "syx/cswitch-tremolo.syx"
+ },
+ "curvature-shaper": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 37436,
+  "crc": "d0d7457c",
+  "sources": "57ae9888cf235f57649c1bf20a6118897c688c081866e44ffee0b3686e5ad6df",
+  "file": "syx/curvature-shaper.syx"
+ },
+ "delays-delays": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 65252,
+  "crc": "78cf50e8",
+  "sources": "d95fe3419421bb4e872a7e7903e0ed8941185b25bf7ce13a923d10969f19522b",
+  "file": "syx/delays-delays.syx"
+ },
+ "erbeverb-clone": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 27452,
+  "crc": "999d098f",
+  "sources": "38825f4e10073b1fac5d31118e2a8eb69478edfc3674a5f37dc074b53215c388",
+  "file": "syx/erbeverb-clone.syx"
+ },
+ "frost-machine": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 57484,
+  "crc": "af3fd552",
+  "sources": "736c225d93b28d38b9ee14591326414d46cdbe0b9fc0a10120ec44155e4653a7",
+  "file": "syx/frost-machine.syx"
+ },
+ "householder-fdn-16": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 28060,
+  "crc": "7b175938",
+  "sources": "e5c7823e318c72d90e503b5bb19643cf534c12073a1daca5f154abceba768bd8",
+  "file": "syx/householder-fdn-16.syx"
+ },
+ "hp_butterworth": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 50004,
+  "crc": "64efa7a9",
+  "sources": "13f45435e21186de43f4307063f4f2023516bceb9a651ea5e59054249c273c47",
+  "file": "syx/hp_butterworth.syx"
+ },
+ "lorenz-rossler-chaos": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 51172,
+  "crc": "e62e9e9b",
+  "sources": "d226c2e00bf8649adffc9b2666b2a9ac76af8df631fe3cc97150464427ed34b6",
+  "file": "syx/lorenz-rossler-chaos.syx"
+ },
+ "lp_butterworth": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 50004,
+  "crc": "7ecf09e7",
+  "sources": "3be312361bb585fb0f70959af09136ee8c701219e4839b31795cebdeb526ffa7",
+  "file": "syx/lp_butterworth.syx"
+ },
+ "offset-spline-random": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 58956,
+  "crc": "389fb774",
+  "sources": "7eb2ac2631f3ce346b362a38e59ef687a2142c98fb09ccf0b54ad01c3533021d",
+  "file": "syx/offset-spline-random.syx"
+ },
+ "poisson-cloud": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 19988,
+  "crc": "ef15080a",
+  "sources": "603078915573b32d1b0038970908be8faf60d1d45430097b00e3fa6bd942756e",
+  "file": "syx/poisson-cloud.syx"
+ },
+ "precision-svf-48db": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 27124,
+  "crc": "96b2215e",
+  "sources": "448af9fb62730123a73b69f208abaa6d1da08955a5906ae95c71229350b0d1da",
+  "file": "syx/precision-svf-48db.syx"
+ },
+ "pulsar-synth": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 54476,
+  "crc": "a793d169",
+  "sources": "aa774b39b93d8cdb23bc12c3aeefbeb38a279e87010c6e427d9cd3cf7cdba064",
+  "file": "syx/pulsar-synth.syx"
+ },
+ "sature-delay": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 30612,
+  "crc": "565122ce",
+  "sources": "005fb5a8c71efaeff9dd845db0b6c6e86246b1ed7673885402308b17134de4c4",
+  "file": "syx/sature-delay.syx"
+ },
+ "tape-hysteresis": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 52380,
+  "crc": "780f1ac2",
+  "sources": "51d256b81042088d1f8cb2d1366f66755b73b97e20dc2eed8531e5b5982474f3",
+  "file": "syx/tape-hysteresis.syx"
+ },
+ "ufo": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 59860,
+  "crc": "6da5c51c",
+  "sources": "ef13bcde490b08a1535268ac75ce97e33acfdbd0c4af9ec11abcfd4814a979a6",
+  "file": "syx/ufo.syx"
+ },
+ "ufo-core": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 59876,
+  "crc": "01f1c4bb",
+  "sources": "c5b62c1105f8af0101a38a0fe43cfbb4e6bb4869b4bebc2e0b06c319b28e62ca",
+  "file": "syx/ufo-core.syx"
+ },
+ "ufo-core-simple": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 50268,
+  "crc": "b13919e7",
+  "sources": "d1e79182d03246d6827be05d1e558160e1dcb183e167490d333ced0c5934df2b",
+  "file": "syx/ufo-core-simple.syx"
+ },
+ "volt-drama": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 30260,
+  "crc": "45f287d1",
+  "sources": "10422a9fe6d9b4e8dc0b05cbac08d6b10fdd96914c8fd0e947c4ab90f80004b7",
+  "file": "syx/volt-drama.syx"
+ },
+ "volt-syphon": {
+  "route": "faust",
+  "platform": "OWL2",
+  "bytes": 55268,
+  "crc": "c6c820fc",
+  "sources": "67623ed224adae859439506110bc115f34b94d97a77429659461459b25ba067d",
+  "file": "syx/volt-syphon.syx"
+ },
+ "waveguide-string": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 30700,
+  "crc": "a478809f",
+  "sources": "09205784e1a8f29253b6143844b4036fe4147abccb6cd8d0b8cb8d0c0856c701",
+  "file": "syx/waveguide-string.syx"
+ },
+ "zdf-diode-ladder": {
+  "route": "gen",
+  "platform": "OWL2",
+  "bytes": 23628,
+  "crc": "476eeb19",
+  "sources": "cdd90f9a996803af8fea154545cf5abd9a66d376dcfcf2058f302412c07beacb",
+  "file": "syx/zdf-diode-ladder.syx"
+ }
+}

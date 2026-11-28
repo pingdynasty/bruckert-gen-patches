@@ -8,6 +8,7 @@ import { DEVICES, renderDevice, format } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { defaultOf, defaults, routeView, PALETTE, DOES, BITS, holdButton as holdCell, valueControl as valueCell } from "./patching.js";
 import { formatHash, formatValue, parseHash } from "./hash.js";
+import { OwlMidi, SYSEX } from "./owl-midi.js";
 
 const $ = (id) => document.getElementById(id);
 // the device menu's order (issue bde5fcd9); the first is the device a page without one in its link shows
@@ -180,6 +181,7 @@ async function copyLink() {
 function draw() {
   const m = state.model, d = DEVICES[state.device];
   hash();
+  owlUpdate();
   $("modelName").textContent = m.model;
   $("modelDesc").textContent = m.description || "";
   for (const r of document.querySelectorAll("input[name=route]")) {
@@ -475,6 +477,74 @@ function status(text, bad = false) {
   $("status").classList.toggle("bad", bad);
 }
 
+// ---------------------------------------------------------------- a connected OWL (Web MIDI, D183)
+//
+// Connect OWL asks for MIDI with sysex and finds the device's ports; Load on device sends the model's prebuilt
+// upload (web/syx/<model>.syx: its chosen route, built for OWL2, scripts/web-syx.py) and runs it from RAM. Nothing
+// is stored on the device. Its replies (firmware, the program's message, stats and errors) show in #owlStatus.
+
+const owl = { midi: new OwlMidi(), builds: null, firmware: "", program: "", stats: "", error: "" };
+
+function owlShow(text, bad = false) {
+  $("owlStatus").textContent = text;
+  $("owlStatus").classList.toggle("bad", bad);
+}
+
+function owlLine() {
+  const parts = [owl.midi.name ? `${owl.midi.name}${owl.firmware ? ` (${owl.firmware})` : ""}` : "", owl.program, owl.stats, owl.error];
+  owlShow(parts.filter(Boolean).join(": "), !!owl.error);
+}
+
+async function owlConnect() {
+  try {
+    owlShow("connecting...");
+    await owl.midi.connect();
+    $("owlConnect").hidden = true;
+    $("owlLoad").hidden = false;
+    owlUpdate();
+    owlLine();
+  } catch (err) {
+    owlShow(`Could not connect: ${err.message || err}`, true);
+  }
+}
+
+/** The Load button for this model: its device build, the route it plays (the chosen one). */
+function owlUpdate() {
+  const b = owl.builds && state.model && owl.builds[state.model.model];
+  $("owlLoad").disabled = !b || owl.midi.busy;
+  $("owlLoad").title = b ? `send ${state.model.model} (the ${b.route === "gen" ? "Gen" : "Faust"} route, built for ${b.platform}) to the connected OWL and run it from RAM; nothing is stored on the device`
+    : "no device build of this patch";
+}
+
+async function owlLoad() {
+  const b = owl.builds && owl.builds[state.model.model];
+  if (!b) return;
+  const model = state.model.model;
+  owl.program = ""; owl.stats = ""; owl.error = "";
+  $("owlLoad").disabled = true;
+  try {
+    await owl.midi.load(b.file, (i, n) => owlShow(`sending ${model} to ${owl.midi.name}: ${Math.round(100 * i / n)}%`));
+    owl.program = `${model} sent (${b.route === "gen" ? "Gen" : "Faust"} route), running from RAM`;
+    owlLine();
+  } catch (err) {
+    owl.error = err.message || String(err);
+    owlLine();
+  } finally {
+    owlUpdate();
+  }
+}
+
+/** A reply from the device: its firmware version, the program's message, stats or error. */
+function owlReply(r) {
+  if (r.cmd === null) { if (r.text === "disconnected") { owl.error = "disconnected"; $("owlConnect").hidden = false; $("owlLoad").hidden = true; } owlLine(); return; }
+  if (r.cmd === SYSEX.FIRMWARE_VERSION) owl.firmware = r.text;
+  else if (r.cmd === SYSEX.PROGRAM_MESSAGE && r.text) owl.program = r.text;
+  else if (r.cmd === SYSEX.PROGRAM_STATS && r.text) owl.stats = r.text;
+  else if (r.cmd === SYSEX.PROGRAM_ERROR && r.text) owl.error = r.text;
+  else return;
+  owlLine();
+}
+
 // ---------------------------------------------------------------- start
 
 async function main() {
@@ -487,8 +557,19 @@ async function main() {
   // the link: the copy button, and a link changed in the address bar
   $("copyLink").onclick = () => copyLink();
   window.addEventListener("hashchange", hashChanged);
+  // a connected OWL (D183): the device builds' index, the buttons, the device's replies
+  if (navigator.requestMIDIAccess) {
+    $("owlConnect").onclick = () => owlConnect();
+    $("owlLoad").onclick = () => owlLoad();
+    owl.midi.onreply = owlReply;
+    fetch("syx/index.json").then((r) => (r.ok ? r.json() : null)).then((x) => { owl.builds = x; owlUpdate(); }).catch(() => {});
+  } else {
+    $("owlConnect").disabled = true;
+    $("owlConnect").title = "this browser has no Web MIDI: use Chrome, Edge or Firefox to load a patch on a connected OWL";
+  }
   draw();
   window.owlPage = state; // for tests and the console
+  window.owlDevice = owl;
 }
 
 main().catch((err) => status(`could not start the page: ${err.message || err}`, true));

@@ -121,6 +121,8 @@ jacks take a cable per channel).
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
   written as the patch page's link, and every patch-page link opens here as that rack (index.html, the entry page,
   goes here with the link's hash, D182; the patch page, patch.html, has no cables).
+- **A connected OWL** (patch.html, D183): Connect OWL (Web MIDI with sysex, the `OWL-...` ports) and Load on device,
+  which sends the patch's OWL2 build (`syx/<model>.syx`, `scripts/web-syx.py`) and runs it from RAM; never stored.
 - **Export, Import and Examples** (task R6, [rack-state.js](rack-state.js) `toFile`/`fromFile`, D166-D168; below,
   How it works): **Export** in the bar saves the row as a JSON file, `<first model>-rack.json` (a download made in
   the page; nothing is sent anywhere); **Import** opens one (a file picker, `.json`), and so does a file dropped on
