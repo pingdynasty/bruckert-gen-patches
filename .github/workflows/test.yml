@@ -1,10 +1,12 @@
-# The repository's tests (make check: scripts/check.sh) on every push and pull request. No hardware and no
+# The repository's tests (make check: scripts/check.sh) on main: its pushes and the pull requests into it. No hardware and no
 # Faust toolchain here: the native harness smoke test skips itself, as it does on a machine without faust.
 name: test
 
 on:
   push:
+    branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
