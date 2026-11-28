@@ -1874,7 +1874,6 @@ const PAGE_RACK_LIB = `
   const centre = (g) => { const r = g.querySelector(".jack-nut").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   const pev = (g, type, p, ctrl = false) => g.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "mouse",
     isPrimary: true, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, clientX: p.x, clientY: p.y, ctrlKey: ctrl }));
-  const zoom = (z) => { const sel = document.getElementById("zoom"); sel.value = z; sel.dispatchEvent(new Event("change")); };
   const view = () => document.querySelector(".rack-view");
   const wireOf = (k) => document.querySelector('#rackSvg > g.cable-layer .cable[data-index="' + R.cables.indexOf(k) + '"] .cable-wire');
   // a wire's two ends (its path's first and last points) at its cable's jacks (row mm)
@@ -1940,20 +1939,22 @@ const rackEv = (drv, body) => drv.evaluate(`(async () => { ${PAGE_RACK_LIB} cons
   try { ${body} } catch (e) { bad(e.message); } return out; })()`);
 
 // Task R4, on the row left by rackCheck (the player, the Witch, the Genius, the speaker): a cable between two panels
-// dragged by the pointer at each zoom (Fit, 100%, 200%), dropped 9 CSS px off the target's centre, reaches the
-// worklet and is drawn as a wire; the hit radius is 12 CSS px or more at each zoom; a drag near the row's right edge
-// scrolls it (200%); the keyboard patches across panels with the arrow keys, the focused jack scrolled into view; a
+// dragged by the pointer at Fit (the page has no zoom of its own, D180), dropped 9 CSS px off the target's centre,
+// reaches the worklet and is drawn as a wire; the hit radius is 12 CSS px or more; the keyboard patches across panels with the arrow keys, the focused jack scrolled into view; a
 // cable between panels survives a reorder, redrawn at its jacks; the narrow layout (a 700 px viewport) stacks the
 // panels, routes the wire down the side lane, says why Add adds no more and refuses a third device.
 async function rackAcross(drv, problems, take, shots) {
   const notes = [];
-  const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom").value !== "fit") bad("zoom: the default is " + document.getElementById("zoom").value + ", not Fit");
+  const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom") || document.getElementById("cableHide")) bad("the bar still has the zoom or Hide cables (D180)");
+    // the Add menu in the bar lists the modules at its bottom, those the row has disabled (D179, D180)
+    const am = (k) => document.querySelector('#addMenu [data-act="add-' + k + '"]');
+    if (!document.querySelector(".bar #addDevice") || !am("lfo") || am("lfo").disabled || !am("player") || !am("player").disabled || !am("speaker") || !am("speaker").disabled)
+      bad("the Add menu's modules: " + ["player", "speaker", "lfo"].map((k) => k + " " + (am(k) ? (am(k).disabled ? "disabled" : "enabled") : "missing")).join(", "));
     if (kinds().join() !== "player,Witch,Genius,speaker") throw new Error("across: the row is " + kinds());
     const G = dev("Genius"), S = mod("speaker"), want = "Genius.outR>speaker.inL";
     if (R.cables.some((k) => pair(k) === want)) throw new Error("across: " + want + " is patched already");
     out.hits = [];
-    for (const z of ["fit", "1", "2"]) {
-      zoom(z);
+    for (const z of ["fit"]) {
       const a = J(G, "outR"), b = J(S, "inL");
       a.scrollIntoView({ block: "center", inline: "center" });
       const px = R.hit * R.mm;
@@ -1971,22 +1972,9 @@ async function rackAcross(drv, problems, take, shots) {
       fresh(); document.getElementById("cables").children[R.cables.indexOf(k)].querySelector("button.remove").click();
       await agree("remove at zoom " + z, out.problems);
     }
-    // autoscroll (200%): a drag held near the right edge scrolls the row
     const v = view();
-    if (v.scrollWidth <= v.clientWidth + 10) bad("zoom 200%: the row (" + v.scrollWidth + " px) does not scroll in " + v.clientWidth + " px");
-    else {
-      v.scrollLeft = 0;
-      await sleep(50);
-      const a = J(mod("player"), "outL"), p0 = centre(a), r = v.getBoundingClientRect(), edge = { x: r.right - 6, y: p0.y };
-      pev(a, "pointerdown", p0, true); pev(a, "pointermove", { x: p0.x + 30, y: p0.y }, true); pev(a, "pointermove", edge, true);
-      await sleep(400);
-      out.scrolled = v.scrollLeft;
-      pev(a, "pointercancel", edge, true);
-      if (!(out.scrolled > 0)) bad("autoscroll: a drag held at the row's right edge did not scroll it");
-      if (R.cables.length !== R.cablesAnswer.cables.length) bad("autoscroll: the cancelled drag changed the cables");
-    }
     v.scrollLeft = 0;`));
-  notes.push(`drags across panels at ${(zoomed.hits || []).join(", ")}; autoscroll ${zoomed.scrolled} px`);
+  notes.push(`drags across panels at ${(zoomed.hits || []).join(", ")}`);
   // the keyboard at 200%: Enter on the Genius's Out R, the arrow keys across to the speaker's In L (scrolled into view)
   await rackEv(drv, `fresh(); view().scrollLeft = 0; document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Genius"), "outR").focus();`);
   await drv.key("Enter");
@@ -2004,8 +1992,7 @@ async function rackAcross(drv, problems, take, shots) {
   }
   notes.push(`arrows across panels (${presses} presses)`);
   // a reorder: the cable between panels survives, redrawn at its jacks' new places
-  take(await rackEv(drv, `zoom("fit");
-    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL"), before = pairs(R.cables);
+  take(await rackEv(drv, `    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL"), before = pairs(R.cables);
     if (!k) throw new Error("reorder: no Genius Out R -> speaker In L cable");
     const x0 = R.api.jackPos(k.from).x;
     fresh(); act(dev("Genius"), "left").click();

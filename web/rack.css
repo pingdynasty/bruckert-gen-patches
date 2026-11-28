@@ -15,7 +15,6 @@
 .rack-svg svg.rack-panel { overflow: visible; }
 .rack-heads .rack-col { position: absolute; }
 .rack-row .panel-host { position: absolute; left: 0; top: 0; visibility: hidden; }
-.bar label.zoom { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 /* the header strip: name, patch menu, route switch, move, remove; as wide as its panel, wrapping */
 .rack-head { width: var(--pw); box-sizing: border-box; padding: 4px 5px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--card); font-size: 12px; display: flex; flex-direction: column; gap: 4px; }
@@ -39,12 +38,18 @@
 .rack-cpu { font: 13px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .rack-cpu.over { color: var(--warn); }
 /* the Add column at the row's right end */
-.rack-add { position: absolute; width: 128px; display: flex; flex-direction: column; gap: 4px; }
-.rack-add button { cursor: pointer; font-size: 13px; }
-.rack-add .add-menu { display: flex; flex-direction: column; gap: 3px; }
-.rack-add .add-menu[hidden] { display: none; }
-.rack-add .add-why { margin: 2px 0 0; font-size: 12px; }
-.rack-row.narrow .rack-add { width: min(260px, 100%); }
+/* + Add device in the bar (D180): its menu drops down over the page */
+.add-box { position: relative; display: inline-block; }
+.add-box button { cursor: pointer; }
+.add-box .add-menu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 150px; display: flex;
+  flex-direction: column; gap: 3px; padding: 6px; background: var(--panel, #161a20); border: 1px solid var(--line);
+  border-radius: 6px; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
+.add-box .add-menu[hidden] { display: none; }
+.add-box .add-menu button { font-size: 13px; text-align: left; }
+.add-box .add-menu button:disabled { opacity: .45; cursor: default; }
+.add-box .add-menu .add-sep { border-top: 1px solid var(--line); margin: 3px 0; }
+.add-box .add-why { margin-left: 8px; font-size: 12px; color: var(--muted); }
+.add-box .add-why[hidden] { display: none; }
 /* the player and the speaker (rack.js): small panels of the page's own */
 .mod-face { fill: #252a32; stroke: #000; stroke-width: .5; }
 .mod-title { font: 650 3.6px var(--font); fill: #e2e8f0; letter-spacing: .12em; }

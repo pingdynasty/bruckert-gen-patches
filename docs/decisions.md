@@ -2039,3 +2039,15 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
   of the Modular drove it; the Modular runs erbeverb-clone (size 70, decay 80, absorb 50, mix 35) instead. The
   Lich's CV D attenuator is fully open and damping's knob at 0, so the LFO sweeps damping over 0 to 1; the other
   attenuators, and the Modular's, are closed. *Pulsar cloud* has no player (pulsar-synth reads no input).
+
+## D180. The rack page's bar: Add device in it, no zoom and no Hide cables (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr). On the rack page:
+- "+ Add device" is in the bar, its menu dropping down over the page, so the row has no Add column (it took a
+  column of the rack's width, and its menu, longer than the row was tall, was cut off at the bottom: Player,
+  Speaker and LFO could not be seen). The menu lists the devices, then Player, Speaker and LFO, each disabled
+  while the row has one; a press outside it or Escape closes it. On a narrow screen the bar says why it adds no
+  more (D154).
+- No zoom menu (D153's 100% and 200% are gone): the row always fits the page's width; a pinch or the browser's
+  zoom scales the page. The autoscroll of a drag near the row's edge stays for a row wider than the view.
+- No Hide cables button and no H key; the opacity slider stays. The patch page keeps its Hide cables.

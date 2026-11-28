@@ -19,7 +19,7 @@ const GAP = 4, MAX_MM = 5.6, MIN_MM = 1.6;
 // zoom (docs/patching-multi.md, Scrolling and zoom): 100% is CSS millimetres (96 px per 25.4 mm), 200% twice that
 const MM100 = 96 / 25.4;
 // a header strip's distance above its panel, CSS px; the Add column's width, CSS px
-const HEAD_GAP = 6, ADD_W = 128;
+const HEAD_GAP = 6;
 // narrow screens (style.css's breakpoint): the panels stacked, at most two devices; the side lane of the cables
 // between two panels, mm right of the widest panel, and the spacing of its wires
 const NARROW = "(max-width: 860px)", NARROW_MAX = 2, LANE = 3, LANE_STEP = 1.6, LANES = 4;
@@ -62,7 +62,7 @@ const rack = {
   svg: null, layer: null, mm: 3, zoom: "fit", narrow: false, size: { w: 0, h: 0 }, bottom: EURO_H, laneX: 0, hit: HIT_MM,
 };
 // the cable layer's state: a cable being dragged, a jack picked up (Enter or a tap), the pointed-at cable and jack
-const cab = { drag: null, pick: null, hoverCable: -1, hoverJack: null, opacity: 0.85, hidden: false, scroll: 0 };
+const cab = { drag: null, pick: null, hoverCable: -1, hoverJack: null, opacity: 0.85, scroll: 0 };
 
 const modelOf = (id) => rack.data.models.find((m) => m.model === id) || rack.data.models[0];
 const slotOf = (id) => rack.row.find((s) => s.slot === id) || null;
@@ -347,12 +347,10 @@ function rowChanged() {
 
 // ---------------------------------------------------------------- drawing the row
 
-/** The scale, CSS px per mm (docs/patching-multi.md, Scrolling and zoom): 100% and 200% are CSS millimetres and
- * twice that; Fit (the default) fits the row to the page's width (side by side: and the panels to 80% of the
- * window's height; stacked: the widest panel and the side lane), at most MAX_MM. */
+/** The scale, CSS px per mm (docs/patching-multi.md, Scrolling and zoom): the row fits the page's width (side by
+ * side: and the panels to 80% of the window's height; stacked: the widest panel and the side lane), at most
+ * MAX_MM. The page has no zoom of its own (D180): a pinch or the browser's zoom scales it. */
 function scaleFor(narrow) {
-  if (rack.zoom === "1") return MM100;
-  if (rack.zoom === "2") return 2 * MM100;
   const view = $("rack").parentElement;
   const avail = Math.max(200, (view.clientWidth || 1000) - 8);
   if (narrow) {
@@ -360,7 +358,7 @@ function scaleFor(narrow) {
     return Math.max(MIN_MM, Math.min(MAX_MM, avail / w));
   }
   const mm = rack.row.reduce((t, s) => t + panelSize(s).w, 0) + GAP * rack.row.length;
-  return Math.max(MIN_MM, Math.min(MAX_MM, (avail - ADD_W) / Math.max(mm, 1), (window.innerHeight * 0.8) / EURO_H));
+  return Math.max(MIN_MM, Math.min(MAX_MM, avail / Math.max(mm, 1), (window.innerHeight * 0.8) / EURO_H));
 }
 
 const panelSize = (s) => (s.kind === "device" ? { w: DEVICES[s.device].w, h: DEVICES[s.device].h } : { w: MODULES[s.kind].w, h: MODULES[s.kind].h });
@@ -381,7 +379,6 @@ function layoutRow() {
   host.style.setProperty("--mm", k.toFixed(3));
   for (const s of rack.row) s.col.style.setProperty("--pw", `${(panelSize(s).w * k).toFixed(1)}px`);
   const hh = rack.row.map((s) => s.col.offsetHeight);
-  const add = host.querySelector(".rack-add");
   let w = 0, h = 0;
   if (!rack.narrow) {
     const top = (Math.max(0, ...hh) + HEAD_GAP) / k, tall = Math.max(0, ...rack.row.map((s) => panelSize(s).h));
@@ -395,8 +392,7 @@ function layoutRow() {
     });
     w = Math.max(0, x - GAP); h = top + tall + 1;
     rack.bottom = top + tall; rack.laneX = w;
-    add.style.left = `${((w + GAP) * k).toFixed(1)}px`; add.style.top = "0px";
-    host.style.width = `${Math.ceil((w + GAP) * k + ADD_W + 4)}px`;
+    host.style.width = `${Math.ceil(w * k + 4)}px`;
     host.style.height = `${Math.ceil(h * k)}px`;
   } else {
     let y = 0;
@@ -411,9 +407,8 @@ function layoutRow() {
     w = rack.laneX + LANE_STEP * LANES;
     h = Math.max(1, y);
     rack.bottom = h;
-    add.style.left = "0px"; add.style.top = `${(y * k).toFixed(1)}px`;
     host.style.width = `${Math.ceil(w * k)}px`;
-    host.style.height = `${Math.ceil(y * k + add.offsetHeight + 4)}px`;
+    host.style.height = `${Math.ceil(y * k + 4)}px`;
   }
   rack.size = { w, h };
   svg.setAttribute("viewBox", `0 0 ${w.toFixed(2)} ${h.toFixed(2)}`);
@@ -473,8 +468,8 @@ function drawRow() {
     c.addEventListener("focusin", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
     for (const el of [c, s.svg]) el.addEventListener("pointerdown", () => { if (s.kind === "device" && rack.focus !== s.slot) setFocus(s); });
   }
-  rack.layer = svgEl("g", { class: `cable-layer${cab.hidden ? " hidden" : ""}`, "aria-hidden": "true" }, svg);
-  host.appendChild(addColumn());
+  rack.layer = svgEl("g", { class: "cable-layer", "aria-hidden": "true" }, svg);
+  fillAddMenu();
   layoutRow();
   if (rack.playing && rack.meter) showMeters(rack.meter.peak);
   drawInfo();
@@ -603,41 +598,36 @@ function header(s) {
   return h;
 }
 
-/** The Add column at the row's right end: "+ Add device" opens the device menu (and the player or the speaker when
- * the row has none). */
-function addColumn() {
-  const c = document.createElement("div");
-  c.className = "rack-add";
-  const menu = document.createElement("div");
-  menu.className = "add-menu"; menu.id = "addMenu"; menu.hidden = true;
-  menu.setAttribute("role", "group"); menu.setAttribute("aria-label", "Add to the row");
-  const open = button("+ Add device", "Add a device to the row", "add", () => {
-    menu.hidden = !menu.hidden;
-    open.setAttribute("aria-expanded", String(!menu.hidden));
-    if (!menu.hidden) menu.querySelector("button").focus();
-  });
-  open.id = "addDevice";
-  open.setAttribute("aria-expanded", "false");
-  open.setAttribute("aria-controls", "addMenu");
+/** "+ Add device" in the bar (D180) opens its menu: the devices, then the modules the row lacks. */
+function openAddMenu(open) {
+  const menu = $("addMenu");
+  menu.hidden = !open;
+  $("addDevice").setAttribute("aria-expanded", String(open));
+  if (open) { const b = menu.querySelector("button:not(:disabled)"); if (b) b.focus(); }
+}
+
+/** The Add menu's entries, made again with the row: every device, then the modules the row has not (D179). */
+function fillAddMenu() {
+  const menu = $("addMenu"), open = $("addDevice");
+  menu.textContent = "";
   const order = [...DEVICE_ORDER, ...rack.data.devices.filter((d) => !DEVICE_ORDER.includes(d))].filter((d) => rack.data.devices.includes(d));
   for (const d of order) {
-    menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { menu.hidden = true; addDevice(d); }));
+    menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { openAddMenu(false); addDevice(d); }));
   }
-  // the modules at the bottom, those the row has not (D179)
+  // the modules at the bottom (D179, D180): always listed, disabled while the row has one (one of each)
+  const sep = document.createElement("span"); sep.className = "add-sep"; menu.appendChild(sep);
   for (const kind of ["player", "speaker", "lfo"]) {
-    if (rack.row.some((x) => x.kind === kind)) continue;
-    menu.appendChild(button(MODULES[kind].title, `Add the ${MODULES[kind].title}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
+    const has = rack.row.some((x) => x.kind === kind), t = MODULES[kind].title;
+    const b = button(t, has ? `${t}: the row has one` : `Add the ${t}`, `add-${kind}`, () => { openAddMenu(false); addModule(kind); });
+    b.disabled = has;
+    if (has) b.title = `the row has the ${t} (one of each)`;
+    menu.appendChild(b);
   }
-  c.append(open, menu);
   // on a narrow screen the Add button says why it adds no more (D154)
-  if (window.matchMedia(NARROW).matches && devicesIn().length >= NARROW_MAX) {
-    const why = document.createElement("p");
-    why.className = "add-why note"; why.id = "addWhy";
-    why.textContent = `${NARROW_MAX} devices fit a narrow screen: widen the window to add more.`;
-    open.setAttribute("aria-describedby", "addWhy");
-    c.appendChild(why);
-  }
-  return c;
+  const why = $("addWhy"), full = window.matchMedia(NARROW).matches && devicesIn().length >= NARROW_MAX;
+  why.hidden = !full;
+  why.textContent = full ? `${NARROW_MAX} devices fit a narrow screen: widen the window to add more.` : "";
+  if (full) open.setAttribute("aria-describedby", "addWhy"); else open.removeAttribute("aria-describedby");
 }
 
 function drawDevice(s, host) {
@@ -1264,7 +1254,6 @@ function renderCables() {
   const layer = rack.layer;
   if (!layer) return;
   layer.textContent = "";
-  layer.classList.toggle("hidden", cab.hidden);
   layer.style.setProperty("--cable-opacity", cab.opacity);
   const dr = cab.drag && cab.drag.moved ? cab.drag : null;
   let lane = 0;
@@ -1325,21 +1314,10 @@ function hoverCable(i, on) {
   for (const tr of $("cables").children) tr.classList.toggle("hl", +tr.dataset.index === cab.hoverCable);
 }
 
-/** The zoom (D153): "fit" (the default), "1" (100%), "2" (200%); the row keeps its middle in view. */
-function setZoom(z) {
-  const view = $("rack").parentElement, mid = view.clientWidth ? (view.scrollLeft + view.clientWidth / 2) / Math.max(1, view.scrollWidth) : 0;
-  rack.zoom = z === "1" || z === "2" ? z : "fit";
-  if ($("zoom").value !== rack.zoom) $("zoom").value = rack.zoom;
-  layoutRow();
-  view.scrollLeft = Math.max(0, mid * view.scrollWidth - view.clientWidth / 2);
-  announce(`Zoom: ${rack.zoom === "fit" ? "Fit, the row fits the page's width" : rack.zoom === "1" ? "100%" : "200%"}.`);
-}
-
-function setCableView(opacity, hidden) {
-  cab.opacity = opacity; cab.hidden = hidden;
-  $("cableHide").setAttribute("aria-pressed", String(hidden));
-  $("cableHide").textContent = hidden ? "Show cables (H)" : "Hide cables (H)";
-  if (rack.layer) { rack.layer.classList.toggle("hidden", hidden); rack.layer.style.setProperty("--cable-opacity", opacity); }
+/** The cables' opacity (the bar's slider; the pointed-at cable is always opaque). */
+function setCableView(opacity) {
+  cab.opacity = opacity;
+  if (rack.layer) rack.layer.style.setProperty("--cable-opacity", opacity);
 }
 
 /** The cable table: every cable of the row, from and to ("jack on device"), its level, colour and a remove button. */
@@ -1414,13 +1392,15 @@ document.addEventListener("focusin", (e) => {
 // (or the pointed-at jack's cables); C changes the pointed-at cable's colour; H hides or shows the cables
 document.addEventListener("keydown", (e) => {
   const t = e.target, typing = t && (t.tagName === "INPUT" || t.tagName === "SELECT" || t.tagName === "TEXTAREA");
-  if (e.key === "Escape") { if (cab.drag) dragCancel(null); cancelPick(); return; }
+  if (e.key === "Escape") {
+    if (!$("addMenu").hidden) { openAddMenu(false); $("addDevice").focus(); return; }
+    if (cab.drag) dragCancel(null); cancelPick(); return;
+  }
   if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === "Delete" || e.key === "Backspace") {
     if (cab.hoverCable >= 0) { e.preventDefault(); removeCables([cab.hoverCable]); }
     else if (cab.hoverJack && cablesAt(cab.hoverJack).length) { e.preventDefault(); removeCables(cablesAt(cab.hoverJack)); }
   } else if ((e.key === "c" || e.key === "C") && cab.hoverCable >= 0) recolor(cab.hoverCable);
-  else if (e.key === "h" || e.key === "H") setCableView(cab.opacity, !cab.hidden);
 });
 
 // ---------------------------------------------------------------- audio
@@ -1916,8 +1896,10 @@ async function main() {
   }
   if (!opened || opened.error) openLink(location.hash);
   $("play").onclick = () => (rack.playing ? stop() : start());
-  $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value, cab.hidden);
-  $("cableHide").onclick = () => setCableView(cab.opacity, !cab.hidden);
+  $("cableOpacity").oninput = () => setCableView(+$("cableOpacity").value);
+  $("addDevice").onclick = () => openAddMenu($("addMenu").hidden);
+  // the Add menu closes on a press outside it
+  document.addEventListener("pointerdown", (e) => { if (!$("addMenu").hidden && !e.target.closest(".add-box")) openAddMenu(false); });
   $("file").onchange = () => {
     const f = $("file").files[0];
     if (!f) return;
@@ -1933,8 +1915,6 @@ async function main() {
     // the row is laid out again at the new width
     pending = requestAnimationFrame(() => { if (window.matchMedia(NARROW).matches !== rack.narrow) drawRow(); else layoutRow(); });
   });
-  $("zoom").value = rack.zoom;
-  $("zoom").onchange = () => setZoom($("zoom").value);
   $("copyLink").onclick = () => copyLink();
   window.addEventListener("hashchange", hashChanged);
   // the file: Export, Import (a picker), a file dropped on the row, the Examples menu (D166-D168)
@@ -1957,7 +1937,7 @@ async function main() {
   };
 
   // for tests and the console
-  rack.api = { addDevice, addModule, setZoom, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
+  rack.api = { addDevice, addModule, layoutRow, jackAt, jackPos, removeSlot: (slot) => removeSlot(slotOf(slot)), moveSlot: (slot, dir) => moveSlot(slotOf(slot), dir),
     setFocus: (slot) => setFocus(slotOf(slot)), slotName: (slot) => slotName(slotOf(slot)), cableText,
     setCables: (list) => { rack.cables = []; for (const c of list) addCable(c, false); cablesChanged(null); },
     openLink, rowState, exportFile, importText, openExample, setParam: (slot, pid, v) => { const s = slotOf(slot); setParam(s, s.model.parameters.find((p) => p.pid === pid), v); } };

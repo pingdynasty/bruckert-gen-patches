@@ -72,7 +72,7 @@ left to right: the **player** (its header has the source menu: the test signals,
 Level, -40 to +6 dB, D178; its Play
 symbol plays and stops the player's own output, a square while it is heard, the rest of the rack playing on, and
 on a stopped rack starts the rack, D175; audio
-outs L and R), the **LFO** when the row has one (+ Add device, "an LFO"; D178: a 0 to 10 V CV out, its header
+outs L and R), the **LFO** when the row has one (+ Add device, LFO; D178: a 0 to 10 V CV out, its header
 the shape, sine, triangle, saw, square or random, and the speed, 0.01 to 20 Hz; its panel draws the shape and
 its meters the value), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
 panel; its symbol mutes and unmutes the master, crossed out and the volume reading "muted" while muted, D173;
@@ -85,8 +85,8 @@ jacks take a cable per channel).
   and the route switch (a change loads the other build into the same slot and keeps the cables it can), move left
   and right (among the devices) and remove (x), all buttons or selects in the tab order with labels ("Move Lich 2
   left"), and the slot's peak meter.
-- **+ Add device** (the row's right end) opens the device menu (Witch, OWL Modular, Lich, Genius, Magus; the player
-  or the speaker when one was removed). The new device goes after the last one and takes the speaker's cables: the
+- **+ Add device** (in the bar, D180) drops down the device menu (Witch, OWL Modular, Lich, Genius, Magus; then
+  Player, Speaker and LFO, disabled while the row has one). The new device goes after the last one and takes the speaker's cables: the
   previous device's outs now feed its ins and its outs feed the speaker (D142). A fifth device is refused with a
   message. **Removing** a device removes its cables (the notice names them), unloads its build (the others keep
   playing) and joins its audio neighbours again, channel by channel (D143). **Reordering** keeps the build, the
@@ -100,9 +100,8 @@ jacks take a cable per channel).
   The cable table lists every cable of the row ("Out L on the Lich to In L on the Genius"), its level (volts, or
   an audio source's peak in dBFS), colour and a remove button; the status line under the bar (aria-live) says
   every change.
-- **Zoom and scrolling** (D153): the bar's Zoom menu, Fit (the default), 100% (CSS millimetres) and 200%; the row
-  scrolls sideways with its header strips; a jack's hit radius stays 12 CSS px or more at every zoom; dragging a
-  cable near the row's left or right edge scrolls it.
+- **Scale** (D153, D180): the row always fits the page's width (no zoom menu: a pinch or the browser's zoom scales
+  the page); a jack's hit radius stays 12 CSS px or more; the bar's opacity slider fades the cables (no Hide).
 - **Narrow screens** (below 860 px, D154): the panels stack at the page's width, a cable between two panels runs
   down a lane on the right; two devices at most (the Add column says why, a third is refused with a message).
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header
