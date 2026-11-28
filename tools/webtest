@@ -1250,9 +1250,11 @@ const PAGE_CABLES = (dev, plan) => `(async () => {
         await next(2);
       }
       const control = s.values[dst.pid];
+      // a hardware attenuator is closed by default (D179): opened fully for the scaling check
+      if (dst.atten && dst.atten.pot !== undefined) s.gains = { ...s.gains, ["0:" + dst.jack]: 1 };
       const ans = await patch([{ from: { build: 0, jack: c.from }, to: { build: 0, jack: dst.jack } }]);
       if (ans.cables.length !== 1) out.problems.push("cable " + c.from + " -> " + dst.jack + " dropped: " + JSON.stringify(ans.dropped));
-      const att = !dst.atten ? 1 : dst.atten.pid !== undefined ? (s.values[dst.atten.pid] ?? dst.atten.init) : (dst.atten.pot ?? 1);
+      const att = !dst.atten ? 1 : dst.atten.pid !== undefined ? (s.values[dst.atten.pid] ?? dst.atten.init) : 1;
       await next(2);
       let moved = null, off = 0, reads = 0;
       const t0 = Date.now();
@@ -1429,7 +1431,7 @@ step("connect");
         await next(3);
         let off0 = 0;
         for (let i = 0; i < 5; i++) { const m = await next(); off0 = Math.max(off0, Math.abs(m.effective[a.pid] - control)); }
-        if (s.gains["0:" + a.jack] !== 0 || off0 > 1e-6) bad("the attenuator at 0: " + a.name + " off its control by " + off0.toFixed(5) + " (gain " + s.gains["0:" + a.jack] + ")");
+        if ((s.gains["0:" + a.jack] ?? 0) !== 0 || off0 > 1e-6) bad("the attenuator at 0: " + a.name + " off its control by " + off0.toFixed(5) + " (gain " + s.gains["0:" + a.jack] + ")");
         for (let i = 0; i < 5; i++) key("PageUp");
         step("for (let i = 0; i < 5; i++) ke");
         await next(3);
@@ -1446,8 +1448,11 @@ step("connect");
         if (off > q) bad("the attenuator at 0.5: " + a.name + " off its control + half the CV by " + off.toFixed(4));
         if (!moved) bad("the attenuator at 0.5: " + a.name + " never left its control");
         // its answer awaited, so that it cannot be taken for the next step's (Firefox, 2026-11-21: once it was)
+        // fully open (End), then a double-click puts it back to its default, closed (D179)
+        await answer(() => key("End"));
+        if (s.gains["0:" + a.jack] !== 1) bad("End did not open the attenuator fully (" + s.gains["0:" + a.jack] + ")");
         await answer(() => pot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
-        if (s.gains["0:" + a.jack] !== 1) bad("a double-click on the attenuator did not open it fully");
+        if (s.gains["0:" + a.jack] !== 0) bad("a double-click on the attenuator did not close it (D179)");
       }
     }
     ans = await answer(() => document.querySelector("#cables button.remove").click());
@@ -1533,8 +1538,8 @@ const PAGE_MAGUS_DROP = (from, to, other) => `(async () => {
 // still loads, and every link is written back in the page's form (`back`).
 const LINK = {
   model: "offset-spline-random", route: "faust", device: "Lich",
-  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.5",
-  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.5 },
+  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.75",
+  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.75 },
   // an unknown jack, unlike signals, a duplicate, a cable given input first (turned round), a key twice, an unknown
   // control, a value out of range
   bad: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv9o-cvBi.1,g1i-cvBi.0,cv1o-cvAi.3,cvBi-cv2o.4&vals=B:0.7,B:0.3,ZZ:0.5,C:7,cvBi:0.25",
@@ -2267,8 +2272,8 @@ async function rackCpuCheck(drv, webPort) {
 // unknown device loads the others, renumbered, with a notice. A query string makes each navigation a new load.
 const RACK_LINK3 = "v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder,Witch:ufo:gen"
   + "&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-1.inL.2,0.outR-1.inR.3,1.outL-2.in/L.4,1.outR-2.in/R.5,2.out/L-s.inL.6,2.out/R-s.inR.0,"
-  + "0.cv1o-1.cvAi.1,0.go-1.g1i.2&vals=0.A:0.42,0.cvAi:0.5,1.A:0.3";
-const RACK_PHASE1 = "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.4,go-g1i.5&vals=A:0.25,cvBi:0.5";
+  + "0.cv1o-1.cvAi.1,0.go-1.g1i.2&vals=0.A:0.42,0.cvAi:0.75,1.A:0.3";
+const RACK_PHASE1 = "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.4,go-g1i.5&vals=A:0.25,cvBi:0.75";
 const RACK_UNKNOWN = "v=2&rack=Lich:offset-spline-random,Nonesuch:ufo,Genius:ufo&cables=0.cv1o-2.cvAi.1,1.cv1o-2.cvBi.2&vals=1.A:0.5,2.A:0.3";
 const RACK_UNKNOWN_BACK = "v=2&rack=Lich:offset-spline-random,Genius:ufo&cables=0.cv1o-1.cvAi.1&vals=1.A:0.3";
 
@@ -2286,7 +2291,7 @@ async function rackHashCheck(drv, webPort) {
     if (location.hash.slice(1) !== want) bad("hash: the three-device link is written back as " + location.hash.slice(1));
     if (note()) bad("hash: the three-device link's notice says '" + note() + "'");
     const L = dev("Lich"), G = dev("Genius"), W = dev("Witch");
-    if (Math.abs(${val('L', 'A')} - 0.42) > 1e-9 || Math.abs(${val('G', 'A')} - 0.3) > 1e-9 || L.gains.cvAi !== 0.5) bad("hash: the values are not the link's");
+    if (Math.abs(${val('L', 'A')} - 0.42) > 1e-9 || Math.abs(${val('G', 'A')} - 0.3) > 1e-9 || L.gains.cvAi !== 0.75) bad("hash: the values are not the link's");
     if (W.route !== "gen" || L.route !== R.data.models.find((m) => m.model === "offset-spline-random").route) bad("hash: the routes are " + L.route + ", " + W.route);
     if (!document.getElementById("copyLink")) bad("hash: no Copy link button");
     out.note = "three devices: " + R.cables.length + " cables and 3 values, written back the same; a knob in the link";
@@ -2316,7 +2321,7 @@ async function rackHashCheck(drv, webPort) {
     if (location.hash.slice(1) !== want) bad("hash: the phase-1 link is written back as " + location.hash.slice(1));
     if (note()) bad("hash: the phase-1 link's notice says '" + note() + "'");
     const L = dev("Lich");
-    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.5) bad("hash: the phase-1 link's values are not its own");
+    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.75) bad("hash: the phase-1 link's values are not its own");
     // the player's symbol plays and stops the player's own output (D175): on a stopped rack it starts the rack;
     // stopping it silences the player and the rack plays on
     const sym = document.querySelector('svg[data-module="player"] .mod-play'), play = document.getElementById("play");

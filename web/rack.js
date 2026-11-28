@@ -2,7 +2,7 @@
 // between a player and a speaker, each device playing its own build in one rack worklet (owl-worklet.js: slots,
 // audio, CV and gate cables, D126-D137), patched with cables.
 // GPLv3, owl-gen-patches (see ../LICENSE, ../ATTRIBUTIONS.md).
-import { DEVICES, renderDevice, format, focusOn, keyOf } from "./devices.js";
+import { DEVICES, renderDevice, format, focusOn, keyOf, POT_DEFAULT } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles, jackName, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, holdButton, valueControl } from "./patching.js";
@@ -464,6 +464,9 @@ function drawRow() {
     svg.appendChild(s.svg);
     ph.remove();
     attachJacks(s);
+    // every device's controls drawn at their values now, not only the focused one's (the knobs of the others had
+    // no value arc and no tooltip until they were touched)
+    if (s.kind === "device" && s.panel) s.panel.update(s.values, s.buttons | s.held);
     // focusin on the header only: Chrome makes an SVG element with a focus listener focusable, so a click on a
     // panel focused it and drew its focus ring round the panel (issue 657db4c3); the panels' focus is the
     // document's focusin below
@@ -620,10 +623,10 @@ function addColumn() {
   for (const d of order) {
     menu.appendChild(button(DEVICES[d].title, `Add the ${DEVICES[d].title}`, `add-${d}`, () => { menu.hidden = true; addDevice(d); }));
   }
-  for (const kind of ["player", "lfo", "speaker"]) {
+  // the modules at the bottom, those the row has not (D179)
+  for (const kind of ["player", "speaker", "lfo"]) {
     if (rack.row.some((x) => x.kind === kind)) continue;
-    const t = kind === "lfo" ? "an LFO" : `the ${kind}`;
-    menu.appendChild(button(t, `Add ${t}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
+    menu.appendChild(button(MODULES[kind].title, `Add the ${MODULES[kind].title}`, `add-${kind}`, () => { menu.hidden = true; addModule(kind); }));
   }
   c.append(open, menu);
   // on a narrow screen the Add button says why it adds no more (D154)
@@ -945,7 +948,7 @@ function attachPots(s) {
     g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 1), class: "knob-track", "stroke-width": c.r * 0.2 }), cap);
     const arc = g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 0), class: "knob-arc", "stroke-width": c.r * 0.2 }), cap);
     const title = g.querySelector("title") || svgEl("title", {}, g);
-    const get = () => s.gains[c.jack] ?? 1;
+    const get = () => s.gains[c.jack] ?? POT_DEFAULT;
     const show = () => {
       const v = get();
       arc.setAttribute("d", arcPath(c.x, c.y, R, Math.max(v, 0.0001)));
@@ -953,7 +956,7 @@ function attachPots(s) {
       g.setAttribute("aria-valuenow", v.toFixed(3));
       g.setAttribute("aria-valuetext", `${Math.round(v * 100)} %`);
       g.dataset.gain = v.toFixed(4);
-      title.textContent = `${what}: ${Math.round(v * 100)} % of its CV reaches its knob's parameter. Drag, scroll or arrow keys; double-click: fully open.`;
+      title.textContent = `${what}: ${Math.round(v * 100)} % of its CV reaches its knob's parameter. Drag, scroll or arrow keys; double-click: closed (0).`;
     };
     const set = (v) => { const x = clamp(v); if (x === get()) return; s.gains = { ...s.gains, [c.jack]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
@@ -969,7 +972,7 @@ function attachPots(s) {
       e.preventDefault();
       set(to);
     });
-    g.addEventListener("dblclick", (e) => { e.preventDefault(); set(1); });
+    g.addEventListener("dblclick", (e) => { e.preventDefault(); set(POT_DEFAULT); });
     show();
   });
 }
@@ -1666,7 +1669,7 @@ function rowState() {
     for (const c of DEVICES[s.device].controls) {
       if (c.kind !== "pot" || !c.jack) continue;
       const g = s.gains[c.jack];
-      if (g !== undefined && formatValue(g) !== "1") vals[c.jack] = g;
+      if (g !== undefined && formatValue(g) !== formatValue(POT_DEFAULT)) vals[c.jack] = g;
     }
     return s.route !== modelOf(s.model.model).route ? { device: s.device, patch: s.model.model, route: s.route, vals } : { device: s.device, patch: s.model.model, vals };
   });

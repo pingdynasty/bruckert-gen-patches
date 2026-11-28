@@ -2022,3 +2022,20 @@ Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
   test-examples renders the LFO; the rack webtest checks the LFO's cable moves within 0 to 10 V, its header's
   shape and speed reach the worklet and the link, and on the blank rack the player at -12 dB takes the speaker's
   peak to about a quarter.
+
+## D179. The CV attenuators start closed; the Add menu's modules; the examples' devices fixed (2026-11-28)
+
+Operator, 2026-11-28 (operator session operator-martin-jrty5awr).
+- The Lich's and Modular's CV attenuator pots (the Modular's second row, the Lich's row over its CV jacks) start
+  closed, 0 (`POT_DEFAULT` in web/devices.js; D115's fully open before): a cable into a CV in moves nothing until
+  its attenuator is turned up. A double-click closes it again. A link or file gives a pot's value only when it is
+  not 0, so an older link's attenuator left out now reads as closed. The node scaling tests open the pots
+  themselves (they are D104's table, fully open); the webtest checks the default, End (fully open) and the
+  double-click.
+- On the rack page every device's controls are drawn at their values when the row is drawn (a device other than
+  the focused one showed its knobs with no value arc and no tooltip, as if inactive, until touched).
+- "+ Add device" lists the modules the row lacks at its bottom, by their names: Player, Speaker, LFO.
+- *Sympathetic strings*: householder-fdn-16 is not built for the Modular (D45: over its 1 MB of RAM), so no control
+  of the Modular drove it; the Modular runs erbeverb-clone (size 70, decay 80, absorb 50, mix 35) instead. The
+  Lich's CV D attenuator is fully open and damping's knob at 0, so the LFO sweeps damping over 0 to 1; the other
+  attenuators, and the Modular's, are closed. *Pulsar cloud* has no player (pulsar-synth reads no input).

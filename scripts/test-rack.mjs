@@ -114,7 +114,11 @@ function roles(device) {
   const outs = W.resolveJacks({ ...s, outputs: s.jacks.filter((j) => j.dir === "io" && j.outs).map((j, i) => ({ pid: i, at: j.outs[0] })) });
   return { ins: Object.entries(ins).filter(([, r]) => r.dir === "in"), outs: Object.entries({ ...ins, ...outs }).filter(([, r]) => r.dir === "out") };
 }
-const attenuation = (r) => (!r.atten ? 1 : r.atten.pid !== undefined ? r.atten.init : r.atten.pot ?? 1);
+// the table is D104's with the hardware pots fully open; their default, closed (D179), is checked apart
+const attenuation = (r) => (!r.atten ? 1 : r.atten.pid !== undefined ? r.atten.init : 1);
+for (const d of ["Lich", "Modular"]) for (const [id, r] of Object.entries(W.resolveJacks(spec(d)))) {
+  if (r.atten && r.atten.pid === undefined) expect(r.atten.pot === 0, `${d} ${id}: its attenuator's default is ${r.atten.pot}, not closed (D179)`);
+}
 const table = [];
 let pairs = 0, audioPairs = 0;
 for (const src of Object.keys(DEVICES)) {
@@ -181,8 +185,16 @@ async function processor(m, device, values) {
     }
   };
   P.spec = spec(device, m);
-  P.send = (cables) => { P.message({ type: "cables", id: 2, builds: [P.spec], cables, gains: {} }); return P.posts[P.posts.length - 1]; };
+  P.send = (cables) => { P.message({ type: "cables", id: 2, builds: [P.spec], cables, gains: openPots([P.spec]) }); return P.posts[P.posts.length - 1]; };
   return P;
+}
+
+/** The gains that open every hardware pot of `specs` (by slot) fully: the tests below were written for the pots
+ * fully open, the page's default before D179 (closed now); a test's own gains override them. */
+function openPots(specs) {
+  const g = {};
+  for (const [slot, s] of Object.entries(specs)) { if (s) for (const j of s.jacks || []) if (j.atten && j.atten.pot !== undefined) g[`${slot}:${j.id}`] = 1; }
+  return g;
 }
 
 let gateCounts = "";
@@ -274,7 +286,7 @@ function rack(kind = "clock") {
     return ready;
   };
   P.send = (cables, gains = {}) => {
-    P.message({ type: "cables", id: 7, builds: P.specs, cables, gains });
+    P.message({ type: "cables", id: 7, builds: P.specs, cables, gains: { ...openPots(P.specs), ...gains } });
     return P.posts[P.posts.length - 1];
   };
   P.run = (n, record) => {

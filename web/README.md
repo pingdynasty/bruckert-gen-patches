@@ -137,8 +137,8 @@ jacks take a cable per channel).
   - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`, the page's default, resonance 0.6): offset-spline-random on the Lich sweeps
     zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
   - *Sympathetic strings* (`sympathetic-strings.json`, D177, D178): the bass plucks waveguide-string on the Lich,
-    tuned to its key (A, 110 Hz), a slow sine LFO (0.1 Hz) on its damping (CV D in), into householder-fdn-16's
-    hall on the OWL Modular.
+    tuned to its key (A, 110 Hz), a slow sine LFO (0.1 Hz) on its damping (CV D in), into erbeverb-clone's
+    hall on the OWL Modular (D179).
   - *Tape echo* (`tape-echo.json`, D177, D178): the bass through tape-hysteresis on a Witch into sature-delay's
     dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on a second Witch.
   - *Pulsar cloud* (`pulsar-cloud.json`, D177): pulsar-synth on the Lich at A2, its formant wandered by
