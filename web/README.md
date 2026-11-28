@@ -68,18 +68,25 @@ hand instead:
 
 `rack.html` (`rack.js`, `rack.css`; linked from the page's intro), docs/patching-multi.md section 1, task R3
 (D141-D147): several devices patched together, on the rack worklet (below, The rack worklet: slots). One row,
-left to right: the **player** (its header has the source menu: the test signals, the microphone, a file; audio
-outs L and R), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
-panel; audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. A new rack
-is the player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's
-stereo jacks take a cable per channel).
+left to right: the **player** (its header has the source menu: the test signals, the microphone, a file, and its
+Level, -40 to +6 dB, D178; its Play
+symbol plays and stops the player's own output, a square while it is heard, the rest of the rack playing on, and
+on a stopped rack starts the rack, D175; audio
+outs L and R), the **LFO** when the row has one (+ Add device, LFO; D178: a 0 to 10 V CV out, its header
+the shape, sine, triangle, saw, square or random, and the speed, 0.01 to 20 Hz; its panel draws the shape and
+its meters the value), up to four devices, and the **speaker** (the master volume in its header, the master meter on its
+panel; its symbol mutes and unmutes the master, crossed out and the volume reading "muted" while muted, D173;
+audio ins L and R), drawn at one scale (Fit: the row fits the page) bottom-aligned, 4 mm apart. With no link the
+page opens the *Spline LFO into a ladder filter* example (D173). A new rack (the link of no hash, D141) is the
+player, the Witch (on the first model) and the speaker, patched player -> Witch -> speaker (the Witch's stereo
+jacks take a cable per channel).
 
 - **Each panel's header strip**: its name ("Lich 2" when the row has two Lichs; a press focuses it), the patch menu
   and the route switch (a change loads the other build into the same slot and keeps the cables it can), move left
   and right (among the devices) and remove (x), all buttons or selects in the tab order with labels ("Move Lich 2
   left"), and the slot's peak meter.
-- **+ Add device** (the row's right end) opens the device menu (Witch, OWL Modular, Lich, Genius, Magus; the player
-  or the speaker when one was removed). The new device goes after the last one and takes the speaker's cables: the
+- **+ Add device** (in the bar, D180) drops down the device menu (Witch, OWL Modular, Lich, Genius, Magus; then
+  Player, Speaker and LFO: up to four players and four LFOs, one speaker; D181). The new device goes after the last one and takes the speaker's cables: the
   previous device's outs now feed its ins and its outs feed the speaker (D142). A fifth device is refused with a
   message. **Removing** a device removes its cables (the notice names them), unloads its build (the others keep
   playing) and joins its audio neighbours again, channel by channel (D143). **Reordering** keeps the build, the
@@ -93,9 +100,8 @@ stereo jacks take a cable per channel).
   The cable table lists every cable of the row ("Out L on the Lich to In L on the Genius"), its level (volts, or
   an audio source's peak in dBFS), colour and a remove button; the status line under the bar (aria-live) says
   every change.
-- **Zoom and scrolling** (D153): the bar's Zoom menu, Fit (the default), 100% (CSS millimetres) and 200%; the row
-  scrolls sideways with its header strips; a jack's hit radius stays 12 CSS px or more at every zoom; dragging a
-  cable near the row's left or right edge scrolls it.
+- **Scale** (D153, D180): the row always fits the page's width (no zoom menu: a pinch or the browser's zoom scales
+  the page); a jack's hit radius stays 12 CSS px or more; the cables are drawn at one opacity (no Hide, no slider).
 - **Narrow screens** (below 860 px, D154): the panels stack at the page's width, a cable between two panels runs
   down a lane on the right; two devices at most (the Add column says why, a third is refused with a message).
 - **The focused device** (the one added last, or the one whose name or control was pressed; its header
@@ -113,7 +119,7 @@ stereo jacks take a cable per channel).
 - **The link** (task R6, [rack-state.js](rack-state.js), D159-D163; below, How it works): the address's hash keeps
   the row, its cables and the controls' values, written on every change (at most every 350 ms) and read on load and
   when it changes; **Copy link** in the bar copies it. A row of one device patched player -> device -> speaker is
-  written as the device page's link, and every device-page link opens here as that rack.
+  written as the patch page's link, and every patch-page link opens here as that rack.
 - **Export, Import and Examples** (task R6, [rack-state.js](rack-state.js) `toFile`/`fromFile`, D166-D168; below,
   How it works): **Export** in the bar saves the row as a JSON file, `<first model>-rack.json` (a download made in
   the page; nothing is sent anywhere); **Import** opens one (a file picker, `.json`), and so does a file dropped on
@@ -121,18 +127,23 @@ stereo jacks take a cable per channel).
   left out and named in the notice ("Opened the file x.json: ..."); a file over 64 KiB, not JSON, of another format
   or a later version is refused with the row kept ("Could not open ...: ... The row is kept."). The **Examples**
   menu lists `examples/index.json`'s patches (each one's description as its tooltip and, once opened, as the
-  notice); it is hidden while there are none.
+  notice) and shows the one the row was opened from ("Choose..." after a link, an import or a new rack; D173); it
+  is hidden while there are none.
 - **Examples** (task R6, [examples/](examples/), D169-D171): rack files in the export format, listed in
   `examples/index.json` ({file, title, description}) for the Examples menu, each with its audio chain and values
   set so it is heard at once; `scripts/test-examples.mjs` (make check) checks and renders them in node:
-  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`): offset-spline-random on the Lich sweeps
+  - *Blank* (`blank.json`, D173): the player patched straight into the speaker, no devices; it clears the rack.
+  - *Spline LFO into a ladder filter* (`spline-lfo-ladder.json`, the page's default, resonance 0.6): offset-spline-random on the Lich sweeps
     zdf-diode-ladder's cutoff on the Genius (CV out 1 into CV B in), the bass through the filter.
-  - *Random gates* (`random-gates.json`): offset-spline-random's gate out on the Lich clocks bernoulli-gate on the
-    Genius (trigger in A, external mode); each step clicks left or right at the toss of a coin.
+  - *Sympathetic strings* (`sympathetic-strings.json`, D177, D178): the bass plucks waveguide-string on the Lich,
+    tuned to its key (A, 110 Hz), a slow sine LFO (0.1 Hz) on its damping (CV D in), into erbeverb-clone's
+    hall on the OWL Modular (D179).
+  - *Tape echo* (`tape-echo.json`, D177, D178): the bass through tape-hysteresis on a Witch into sature-delay's
+    dotted-eighth ping-pong echo (363 ms at the loop's 124 BPM) on a second Witch.
+  - *Pulsar cloud* (`pulsar-cloud.json`, D177): pulsar-synth on the Lich at A2, its formant wandered by
+    offset-spline-random on the Genius (CV A out into CV B in), into aether-drift on a Magus.
   - *Chaos on a Magus* (`chaos-magus.json`): lorenz-rossler-chaos's z (port 6) drives cswitch-tremolo's rate (port
     1) on a second Magus, chopping the bass at a chaotic speed.
-  - *UFO into the Frost Machine* (`ufo-frost.json`): ufo on the Genius at 55 Hz, an oscillator, into frost-machine's
-    reverb on the Lich (audio).
 - Review points (R4-R6): the tab order is every header then every panel (D152); a row of more than two devices
   stays whole when the window narrows (D154); browser CPU shares run about 3x the node table's (D150).
 
@@ -213,8 +224,8 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   drives comes from the data, never from per-model code. The Genius and Magus encoders drive one parameter at a
   time and a short click (a push: no drag, released within 300 ms, `SHORT_CLICK_MS`) chooses the next one
   they can reach, as on the devices; a drag only turns them and a long press without a drag does nothing. They
-  are drawn as the devices' endless knurled knobs (D132, issue 382ec991): a knurled skirt with no scale, a smooth
-  top and a dot that turns with them (how far, not the value). A press on a knob, encoder or button focuses it, so
+  are Davies 1900H knobs, drawn in the knobs' own look with a dot in place of the line and no scale, track or
+  value arc, since they are endless (D176, issue 382ec991); the dot turns with them (how far, not the value). A press on a knob, encoder or button focuses it, so
   the arrow keys then turn it (D130, issue 53c0e3b1; Tab reaches them too, and the accent stroke shows the focus).
   The Magus OLED's standard page shows, as the firmware's does (OpenWare `Source/MagusParameterController.hpp`,
   `drawParameter`), the patch and the last edited parameter: its name, its value and a bar across the screen
@@ -320,7 +331,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
 
   About 20 times a second the worklet posts `meter {peak, slot, buttons, values, effective, presses, cables,
   cpu, slots}`: the master's peaks, slot 0's (else the first slot's, named by `slot`) state at the top level as the
-  one-device page reads it, every cable's volts and edges, the rack's CPU share `cpu` (the sum of its builds'),
+  patch page reads it, every cable's volts and edges, the rack's CPU share `cpu` (the sum of its builds'),
   and `slots: {<slot>: {peak, buttons, values, effective, presses, cpu, age}}`, each with its `kind` (a module's
   entry has only `kind` and `peak`: the player's outs, the speaker's ins; D137). The CPU fields:
 
@@ -330,7 +341,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   | `slots[s].cpu` | the build's `WEB_processBlock` time over the quantum (128 / sampleRate, 2.67 ms at 48 kHz), averaged over the last whole window of about a second (375 quanta); before its first, the share so far (D148) |
   | `slots[s].age` | the build's seconds since it joined the rack (for the estimate's young builds, D150) |
 
-  A message without `slot` means slot 0, so the one-device page (`app.js`) runs unchanged on the same worklet
+  A message without `slot` means slot 0, so the patch page (`app.js`) runs unchanged on the same worklet
   (its output and its meters but for the new fields bit for bit the previous worklet's: 200 renders, D148).
 
   **A load stalls the rack**: `instantiate` evaluates the build's code on the one audio thread, so every slot
@@ -357,7 +368,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   silent; the **speaker**'s audio ins `inL` and `inR` are the master (summed over every speaker, not clamped, then
   the DC blocker, the volume, the fade and the soft clip), and once a rack has a speaker a build is heard only
   through it. Without modules the rack is R1's: every build hears the source and the master is the sum of every
-  build (D127), so the one-device page sounds as before, sample for sample. A rack page (task R3) loads
+  build (D127), so the patch page sounds as before, sample for sample. A rack page (task R3) loads
   `{slot: 0, module: "player"}`, the devices and a speaker, and patches player -> first device -> speaker:
 
       {type: "cables", builds: {1: spec}, cables: [
@@ -413,7 +424,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
     with a message ("ufo was unloaded: the rack took 85% of the audio thread for 2 s, over its limit of 70%"),
     then the unload's `cables` answer. The grace lets V8's transient after a load pass (D139: delays-delays Faust
     takes about 25% for its first 5 s), so a build that really overloads the rack goes 7 to 8 s after its load.
-    The only build of a rack is never unloaded (the one-device page). `budget {limit, grace, hold}` changes them.
+    The only build of a rack is never unloaded (the patch page). `budget {limit, grace, hold}` changes them.
   - **The estimate, on the page** ([rack-budget.js](rack-budget.js), D150; no DOM, node tests it): before a load
     or a model change, `checkLoad(table, {model, route, name}, running, {limit, replaces})` with `table` the
     parsed `data/rack-cost.json` and `running` the rack's builds from the meter (`[{slot, model, route, cpu,
@@ -459,7 +470,7 @@ size side by side, per device, from `results/device-*.json`. It is generated: af
   is listed, the audio chain too; `vals`: `n.key:value`, phase 1's keys; `modules=player`, `speaker` or `none` only
   when the row lacks one. A rack of one device with both modules and the default chain (player -> device ->
   speaker, coloured from 0) is written in phase 1's form, the chain left implied, and a hash without `rack` (phase
-  1's, a v1 link, none) is read as that rack, so device-page links open here and come back unchanged. The page
+  1's, a v1 link, none) is read as that rack, so patch-page links open here and come back unchanged. The page
   checks a link as it checks an Add: unknown devices, models and routes drop their device (its cables with it, the
   others renumbered), a device past four (two on a narrow screen) and one the CPU estimate refuses likewise, an
   unknown jack or control, a cable it cannot make or a value outside 0..1 drop that item; each is named in the
@@ -533,8 +544,8 @@ device open it; issue bde5fcd9); Stop (offset-spline-random on the Witch: the me
 outputs table lit while playing go to zero, off and dark on Stop and stay so, and Play brings the meter back; issue
 5e61da43); the keys (ufo on every device: a real click, held past a push, on the first knob or encoder focuses it
 without scrolling, five real arrow keys move its parameter by 0.05 and Shift and an arrow by 0.002, the page does
-not scroll and the control matches `:focus-visible`; on the Genius and Magus every encoder is drawn knurled, with
-no tick ring, and the turned one's dot has turned; issues 53c0e3b1, 382ec991). On every Magus view the OLED's
+not scroll and the control matches `:focus-visible`; on the Genius and Magus every encoder is drawn as a knob with a
+dot, no line, scale or arc, and the turned one's dot has turned (D176); issues 53c0e3b1, 382ec991). On every Magus view the OLED's
 standard page shows the last edited parameter (the table's), unnumbered, with its value and a bar as long as its
 position, the list stays while encoder R steps within `OLED_LIST_MS` and goes after it (back to L's parameter), and
 another control moving brings the standard page back at once (issue e783071a). The rack's scaling table, for every pair of jacks, and its slots (several builds with

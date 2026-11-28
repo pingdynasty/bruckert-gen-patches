@@ -766,6 +766,22 @@ const PAGE_VIEW = (dev, seconds) => `(async () => {
     if (!near(s.values[p.pid], dflt)) bad("double-click did not restore the default " + dflt + " (" + s.values[p.pid] + ")");
     out.table_set.push({ param: p.name, mapped, from: before, to: want, patch: got, drawing_followed: followed });
   }
+  // the columns stay put (D174): every parameter at its minimum and its maximum leaves the table's column widths
+  // as they were, and its value is not cut off; a double-click puts it back
+  if (trs.length) {
+    const cols = () => [...trs[0].closest("table").querySelectorAll("thead th")].map((th) => th.getBoundingClientRect().width.toFixed(1)).join("/");
+    const c0 = cols();
+    for (const tr of trs) {
+      const td = tr.lastChild, p = s.model.parameters.find((q) => q.pid === +tr.dataset.pid);
+      if (notCtl.includes(tr) || !p) continue;
+      for (const k of ["ArrowDown", "ArrowUp"]) {
+        for (let i = 0; i < 12; i++) td.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true, cancelable: true }));
+        if (cols() !== c0) out.problems.push("table Value " + p.name + " at " + td.textContent + ": the columns moved from " + c0 + " to " + cols());
+        if (td.scrollWidth > td.clientWidth + 1) out.problems.push("table Value " + p.name + " at " + td.textContent + " is cut off");
+      }
+      td.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    }
+  }
   window.__wt.peak = 0;
   // an adapted model's outputs table (D56): a row per routed output with its jack on this device, its value
   // read from the build while the audio runs (seen: an output parameter above 0, or a gate on, at any read)
@@ -1234,9 +1250,11 @@ const PAGE_CABLES = (dev, plan) => `(async () => {
         await next(2);
       }
       const control = s.values[dst.pid];
+      // a hardware attenuator is closed by default (D179): opened fully for the scaling check
+      if (dst.atten && dst.atten.pot !== undefined) s.gains = { ...s.gains, ["0:" + dst.jack]: 1 };
       const ans = await patch([{ from: { build: 0, jack: c.from }, to: { build: 0, jack: dst.jack } }]);
       if (ans.cables.length !== 1) out.problems.push("cable " + c.from + " -> " + dst.jack + " dropped: " + JSON.stringify(ans.dropped));
-      const att = !dst.atten ? 1 : dst.atten.pid !== undefined ? (s.values[dst.atten.pid] ?? dst.atten.init) : (dst.atten.pot ?? 1);
+      const att = !dst.atten ? 1 : dst.atten.pid !== undefined ? (s.values[dst.atten.pid] ?? dst.atten.init) : 1;
       await next(2);
       let moved = null, off = 0, reads = 0;
       const t0 = Date.now();
@@ -1413,7 +1431,7 @@ step("connect");
         await next(3);
         let off0 = 0;
         for (let i = 0; i < 5; i++) { const m = await next(); off0 = Math.max(off0, Math.abs(m.effective[a.pid] - control)); }
-        if (s.gains["0:" + a.jack] !== 0 || off0 > 1e-6) bad("the attenuator at 0: " + a.name + " off its control by " + off0.toFixed(5) + " (gain " + s.gains["0:" + a.jack] + ")");
+        if ((s.gains["0:" + a.jack] ?? 0) !== 0 || off0 > 1e-6) bad("the attenuator at 0: " + a.name + " off its control by " + off0.toFixed(5) + " (gain " + s.gains["0:" + a.jack] + ")");
         for (let i = 0; i < 5; i++) key("PageUp");
         step("for (let i = 0; i < 5; i++) ke");
         await next(3);
@@ -1430,8 +1448,11 @@ step("connect");
         if (off > q) bad("the attenuator at 0.5: " + a.name + " off its control + half the CV by " + off.toFixed(4));
         if (!moved) bad("the attenuator at 0.5: " + a.name + " never left its control");
         // its answer awaited, so that it cannot be taken for the next step's (Firefox, 2026-11-21: once it was)
+        // fully open (End), then a double-click puts it back to its default, closed (D179)
+        await answer(() => key("End"));
+        if (s.gains["0:" + a.jack] !== 1) bad("End did not open the attenuator fully (" + s.gains["0:" + a.jack] + ")");
         await answer(() => pot.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })));
-        if (s.gains["0:" + a.jack] !== 1) bad("a double-click on the attenuator did not open it fully");
+        if (s.gains["0:" + a.jack] !== 0) bad("a double-click on the attenuator did not close it (D179)");
       }
     }
     ans = await answer(() => document.querySelector("#cables button.remove").click());
@@ -1517,8 +1538,8 @@ const PAGE_MAGUS_DROP = (from, to, other) => `(async () => {
 // still loads, and every link is written back in the page's form (`back`).
 const LINK = {
   model: "offset-spline-random", route: "faust", device: "Lich",
-  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.5",
-  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.5 },
+  good: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,go-g2i.5&vals=A:0.25,B:0.137,C:0.861,cvAi:0.75",
+  cables: [["cv1o", "cvAi", 2], ["go", "g2i", 5]], vals: [["A", 0.25], ["B", 0.137], ["C", 0.861]], gains: { cvAi: 0.75 },
   // an unknown jack, unlike signals, a duplicate, a cable given input first (turned round), a key twice, an unknown
   // control, a value out of range
   bad: "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.2,cv9o-cvBi.1,g1i-cvBi.0,cv1o-cvAi.3,cvBi-cv2o.4&vals=B:0.7,B:0.3,ZZ:0.5,C:7,cvBi:0.25",
@@ -1787,15 +1808,15 @@ async function keysCheck(drv, webPort, devices) {
     if (f.sy !== a.sy) bad(`the page scrolled from ${a.sy} to ${f.sy}`);
     if (!f.focused) bad(`${a.name} lost the focus to the keys`);
     if (!f.visible) bad(`${a.name} does not show its focus (:focus-visible) after the keys`);
-    // the encoders' look (issue 382ec991): an endless knurled knob, the knurled skirt (no tick ring), the top and the
-    // dot, which the keys turned (an encoder shows how far it turned, not its value)
+    // the encoders' look (D176, issue 382ec991): a knob's skirt and cap with a dot, no line, scale, track or arc;
+    // the dot the keys turned (an encoder shows how far it turned, not its value)
     const enc = await drv.evaluate(`(() => [...document.querySelectorAll("#panel svg g.encoder")].map((g) => ({
-      name: (g.querySelector("title") || {}).textContent.split(":")[0], skirt: g.querySelectorAll("polygon.enc-body").length,
-      teeth: ((g.querySelector("polygon.enc-body") || { getAttribute: () => "" }).getAttribute("points") || "").trim().split(/\\s+/).length / 4,
-      lines: g.querySelectorAll("line").length, cap: g.querySelectorAll("circle.enc-cap").length, dot: g.querySelectorAll("circle.enc-dot").length,
+      name: (g.querySelector("title") || {}).textContent.split(":")[0], skirt: g.querySelectorAll("circle.knob-body").length,
+      scale: g.querySelectorAll("polygon, .knob-track, .knob-arc, .tick, .scale-ring, .scale-dot").length,
+      lines: g.querySelectorAll("line").length, cap: g.querySelectorAll("circle.knob-cap").length, dot: g.querySelectorAll("circle.enc-dot").length,
       turned: (g.querySelector("circle.enc-dot") || { getAttribute: () => null }).getAttribute("transform"), keys: g.hasAttribute("data-wt-keys") })))()`);
     for (const e of enc) {
-      if (e.skirt !== 1 || e.teeth < 24 || e.lines || e.cap !== 1 || e.dot !== 1) bad(`${e.name} is not drawn as a knurled encoder: ${JSON.stringify(e)}`);
+      if (e.skirt !== 1 || e.scale || e.lines || e.cap !== 1 || e.dot !== 1) bad(`${e.name} is not drawn as a knob with a dot: ${JSON.stringify(e)}`);
       if (e.keys && !/^rotate\((?!0 )/.test(e.turned || "")) bad(`${e.name}'s dot did not turn with the keys (${e.turned})`);
     }
     done.push({ device: dev, control: a.name, from: m.from, to: f.moved[0] && f.moved[0].to, focus_visible: f.visible, stroke: f.stroke, encoders: enc.length });
@@ -1853,7 +1874,6 @@ const PAGE_RACK_LIB = `
   const centre = (g) => { const r = g.querySelector(".jack-nut").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
   const pev = (g, type, p, ctrl = false) => g.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 9, pointerType: "mouse",
     isPrimary: true, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1, clientX: p.x, clientY: p.y, ctrlKey: ctrl }));
-  const zoom = (z) => { const sel = document.getElementById("zoom"); sel.value = z; sel.dispatchEvent(new Event("change")); };
   const view = () => document.querySelector(".rack-view");
   const wireOf = (k) => document.querySelector('#rackSvg > g.cable-layer .cable[data-index="' + R.cables.indexOf(k) + '"] .cable-wire');
   // a wire's two ends (its path's first and last points) at its cable's jacks (row mm)
@@ -1867,11 +1887,19 @@ const PAGE_RACK_START = `(async () => {
   while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack: the page did not start: " + document.getElementById("status").textContent] }; await new Promise((r) => setTimeout(r, 50)); }
   ${PAGE_RACK_LIB}
   const out = { problems: [] }, bad = (m) => out.problems.push("rack: " + m);
+  // no link: the default example (D173), shown in the Examples menu; then the new rack of no hash (D141)
+  const ex = document.getElementById("examples"), first = (R.examples || []).findIndex((e) => e.file === "spline-lfo-ladder.json");
+  if (first >= 0) {
+    if (kinds().join() !== "player,Lich,Genius,speaker") bad("no link: the page opens " + kinds() + ", not the spline LFO example");
+    if (ex.value !== String(first)) bad("no link: the Examples menu shows '" + ex.value + "', not the default example");
+  }
+  R.api.openLink("");
+  if (ex.value !== "") bad("a new rack: the Examples menu still shows '" + ex.value + "'");
   if (kinds().join() !== "player,Witch,speaker") bad("a new rack is " + kinds() + ", not the player, the Witch and the speaker");
   const def = "Witch.out/0>speaker.inL, Witch.out/1>speaker.inR, player.outL>Witch.in/0, player.outR>Witch.in/1";
   if (pairs(R.cables) !== def) bad("a new rack's cables are " + pairs(R.cables) + ", not " + def);
-  document.getElementById("source").value = "bass";
-  document.getElementById("source").dispatchEvent(new Event("change"));
+  act(mod("player"), "source").value = "bass";
+  act(mod("player"), "source").dispatchEvent(new Event("change"));
   fresh();
   document.getElementById("play").click();
   await until(() => R.ctx, 5000, () => "no AudioContext");
@@ -1911,20 +1939,22 @@ const rackEv = (drv, body) => drv.evaluate(`(async () => { ${PAGE_RACK_LIB} cons
   try { ${body} } catch (e) { bad(e.message); } return out; })()`);
 
 // Task R4, on the row left by rackCheck (the player, the Witch, the Genius, the speaker): a cable between two panels
-// dragged by the pointer at each zoom (Fit, 100%, 200%), dropped 9 CSS px off the target's centre, reaches the
-// worklet and is drawn as a wire; the hit radius is 12 CSS px or more at each zoom; a drag near the row's right edge
-// scrolls it (200%); the keyboard patches across panels with the arrow keys, the focused jack scrolled into view; a
+// dragged by the pointer at Fit (the page has no zoom of its own, D180), dropped 9 CSS px off the target's centre,
+// reaches the worklet and is drawn as a wire; the hit radius is 12 CSS px or more; the keyboard patches across panels with the arrow keys, the focused jack scrolled into view; a
 // cable between panels survives a reorder, redrawn at its jacks; the narrow layout (a 700 px viewport) stacks the
 // panels, routes the wire down the side lane, says why Add adds no more and refuses a third device.
 async function rackAcross(drv, problems, take, shots) {
   const notes = [];
-  const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom").value !== "fit") bad("zoom: the default is " + document.getElementById("zoom").value + ", not Fit");
+  const zoomed = take(await rackEv(drv, `if (document.getElementById("zoom") || document.getElementById("cableHide")) bad("the bar still has the zoom or Hide cables (D180)");
+    // the Add menu in the bar lists the modules at its bottom, those the row has disabled (D179, D180)
+    const am = (k) => document.querySelector('#addMenu [data-act="add-' + k + '"]');
+    if (!document.querySelector(".bar #addDevice") || !am("lfo") || am("lfo").disabled || !am("player") || am("player").disabled || !am("speaker") || !am("speaker").disabled)
+      bad("the Add menu's modules: " + ["player", "speaker", "lfo"].map((k) => k + " " + (am(k) ? (am(k).disabled ? "disabled" : "enabled") : "missing")).join(", "));
     if (kinds().join() !== "player,Witch,Genius,speaker") throw new Error("across: the row is " + kinds());
     const G = dev("Genius"), S = mod("speaker"), want = "Genius.outR>speaker.inL";
     if (R.cables.some((k) => pair(k) === want)) throw new Error("across: " + want + " is patched already");
     out.hits = [];
-    for (const z of ["fit", "1", "2"]) {
-      zoom(z);
+    for (const z of ["fit"]) {
       const a = J(G, "outR"), b = J(S, "inL");
       a.scrollIntoView({ block: "center", inline: "center" });
       const px = R.hit * R.mm;
@@ -1942,22 +1972,9 @@ async function rackAcross(drv, problems, take, shots) {
       fresh(); document.getElementById("cables").children[R.cables.indexOf(k)].querySelector("button.remove").click();
       await agree("remove at zoom " + z, out.problems);
     }
-    // autoscroll (200%): a drag held near the right edge scrolls the row
     const v = view();
-    if (v.scrollWidth <= v.clientWidth + 10) bad("zoom 200%: the row (" + v.scrollWidth + " px) does not scroll in " + v.clientWidth + " px");
-    else {
-      v.scrollLeft = 0;
-      await sleep(50);
-      const a = J(mod("player"), "outL"), p0 = centre(a), r = v.getBoundingClientRect(), edge = { x: r.right - 6, y: p0.y };
-      pev(a, "pointerdown", p0, true); pev(a, "pointermove", { x: p0.x + 30, y: p0.y }, true); pev(a, "pointermove", edge, true);
-      await sleep(400);
-      out.scrolled = v.scrollLeft;
-      pev(a, "pointercancel", edge, true);
-      if (!(out.scrolled > 0)) bad("autoscroll: a drag held at the row's right edge did not scroll it");
-      if (R.cables.length !== R.cablesAnswer.cables.length) bad("autoscroll: the cancelled drag changed the cables");
-    }
     v.scrollLeft = 0;`));
-  notes.push(`drags across panels at ${(zoomed.hits || []).join(", ")}; autoscroll ${zoomed.scrolled} px`);
+  notes.push(`drags across panels at ${(zoomed.hits || []).join(", ")}`);
   // the keyboard at 200%: Enter on the Genius's Out R, the arrow keys across to the speaker's In L (scrolled into view)
   await rackEv(drv, `fresh(); view().scrollLeft = 0; document.activeElement && document.activeElement.blur && document.activeElement.blur(); J(dev("Genius"), "outR").focus();`);
   await drv.key("Enter");
@@ -1975,8 +1992,7 @@ async function rackAcross(drv, problems, take, shots) {
   }
   notes.push(`arrows across panels (${presses} presses)`);
   // a reorder: the cable between panels survives, redrawn at its jacks' new places
-  take(await rackEv(drv, `zoom("fit");
-    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL"), before = pairs(R.cables);
+  take(await rackEv(drv, `    const k = R.cables.find((x) => pair(x) === "Genius.outR>speaker.inL"), before = pairs(R.cables);
     if (!k) throw new Error("reorder: no Genius Out R -> speaker In L cable");
     const x0 = R.api.jackPos(k.from).x;
     fresh(); act(dev("Genius"), "left").click();
@@ -2025,7 +2041,7 @@ async function rackShot(drv, dir, name) {
 async function rackCheck(drv, webPort, shots = null) {
   const problems = [], notes = [], base = `http://${HOST}:${webPort}/`;
   const take = (r, what) => { problems.push(...(r.problems || [])); if (what) notes.push(what); return r; };
-  // the one-device page links to the rack page
+  // the patch page links to the rack page
   await drv.navigate(base);
   const lk = await drv.evaluate(`(async () => { const t0 = Date.now(); while (!document.querySelector("a[href='rack.html']") && Date.now() - t0 < 5000) await new Promise((r) => setTimeout(r, 50)); return !!document.querySelector("a[href='rack.html']"); })()`);
   if (!lk) problems.push("rack: index.html has no link to rack.html");
@@ -2036,6 +2052,19 @@ async function rackCheck(drv, webPort, shots = null) {
   const m1 = take(await drv.evaluate(PAGE_RACK_METERS("player -> Witch -> speaker")));
   notes.push(`peaks ${JSON.stringify(m1.peaks)}`);
   await rackShot(drv, shots, "default");
+  // a real click on a panel's face (the player, the Witch, the speaker) focuses no panel: Chrome drew its focus ring
+  // round a panel whose SVG had a focus listener (issue 657db4c3, D174)
+  for (const kind of ["player", "device", "speaker"]) {
+    const b = await drv.evaluate(`(() => { const f = document.querySelector('svg.rack-panel[data-kind="${kind}"] .mod-face, svg.rack-panel[data-kind="${kind}"]');
+      if (!f) return null; document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      const r = f.getBoundingClientRect(); return { x: r.x + r.width * 0.8, y: r.y + r.height * 0.25 }; })()`);
+    if (!b) { problems.push(`rack: no ${kind} panel to click`); continue; }
+    await drv.mouse("move", b.x, b.y); await drv.mouse("down", b.x, b.y); await drv.mouse("up", b.x, b.y);
+    await sleep(100);
+    const f = await drv.evaluate(`(() => { const a = document.activeElement; return a && a.closest && a.closest("svg.rack-panel") ? a.getAttribute("class") : null; })()`);
+    if (f) problems.push(`rack: a click on the ${kind}'s panel focused ${f} (Chrome's focus ring round it)`);
+  }
+  await drv.mouse("move", 1, 1);
   // add by a button: the Lich after the Witch takes the speaker's cables
   take(await rackEv(drv, `fresh();
     document.getElementById("addDevice").click();
@@ -2230,8 +2259,8 @@ async function rackCpuCheck(drv, webPort) {
 // unknown device loads the others, renumbered, with a notice. A query string makes each navigation a new load.
 const RACK_LINK3 = "v=2&rack=Lich:offset-spline-random,Genius:zdf-diode-ladder,Witch:ufo:gen"
   + "&cables=p.outL-0.inL.0,p.outR-0.inR.1,0.outL-1.inL.2,0.outR-1.inR.3,1.outL-2.in/L.4,1.outR-2.in/R.5,2.out/L-s.inL.6,2.out/R-s.inR.0,"
-  + "0.cv1o-1.cvAi.1,0.go-1.g1i.2&vals=0.A:0.42,0.cvAi:0.5,1.A:0.3";
-const RACK_PHASE1 = "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.4,go-g1i.5&vals=A:0.25,cvBi:0.5";
+  + "0.cv1o-1.cvAi.1,0.go-1.g1i.2&vals=0.A:0.42,0.cvAi:0.75,1.A:0.3";
+const RACK_PHASE1 = "v=2&device=Lich&patch=offset-spline-random&cables=cv1o-cvAi.4,go-g1i.5&vals=A:0.25,cvBi:0.75";
 const RACK_UNKNOWN = "v=2&rack=Lich:offset-spline-random,Nonesuch:ufo,Genius:ufo&cables=0.cv1o-2.cvAi.1,1.cv1o-2.cvBi.2&vals=1.A:0.5,2.A:0.3";
 const RACK_UNKNOWN_BACK = "v=2&rack=Lich:offset-spline-random,Genius:ufo&cables=0.cv1o-1.cvAi.1&vals=1.A:0.3";
 
@@ -2249,7 +2278,7 @@ async function rackHashCheck(drv, webPort) {
     if (location.hash.slice(1) !== want) bad("hash: the three-device link is written back as " + location.hash.slice(1));
     if (note()) bad("hash: the three-device link's notice says '" + note() + "'");
     const L = dev("Lich"), G = dev("Genius"), W = dev("Witch");
-    if (Math.abs(${val('L', 'A')} - 0.42) > 1e-9 || Math.abs(${val('G', 'A')} - 0.3) > 1e-9 || L.gains.cvAi !== 0.5) bad("hash: the values are not the link's");
+    if (Math.abs(${val('L', 'A')} - 0.42) > 1e-9 || Math.abs(${val('G', 'A')} - 0.3) > 1e-9 || L.gains.cvAi !== 0.75) bad("hash: the values are not the link's");
     if (W.route !== "gen" || L.route !== R.data.models.find((m) => m.model === "offset-spline-random").route) bad("hash: the routes are " + L.route + ", " + W.route);
     if (!document.getElementById("copyLink")) bad("hash: no Copy link button");
     out.note = "three devices: " + R.cables.length + " cables and 3 values, written back the same; a knob in the link";
@@ -2279,8 +2308,36 @@ async function rackHashCheck(drv, webPort) {
     if (location.hash.slice(1) !== want) bad("hash: the phase-1 link is written back as " + location.hash.slice(1));
     if (note()) bad("hash: the phase-1 link's notice says '" + note() + "'");
     const L = dev("Lich");
-    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.5) bad("hash: the phase-1 link's values are not its own");`));
-  notes.push("phase 1 on load unchanged");
+    if (Math.abs(${val('L', 'A')} - 0.25) > 1e-9 || L.gains.cvBi !== 0.75) bad("hash: the phase-1 link's values are not its own");
+    // the player's symbol plays and stops the player's own output (D175): on a stopped rack it starts the rack;
+    // stopping it silences the player and the rack plays on
+    const sym = document.querySelector('svg[data-module="player"] .mod-play'), play = document.getElementById("play");
+    const shows = () => (sym && sym.getAttribute("aria-label")) + "/" + play.textContent, P = mod("player");
+    if (shows() !== "Play the player/Play") bad("player symbol: stopped, it shows " + shows());
+    if (sym) {
+      sym.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await until(() => R.playing && shows() === "Stop the player/Stop", 5000, () => "player symbol: after a click it shows " + shows());
+      await until(() => P.peak[0] > 0, 5000, () => "player symbol: the player is not heard (peak " + P.peak + ")");
+      sym.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      await until(() => shows() === "Play the player/Stop", 5000, () => "player symbol: after Enter it shows " + shows());
+      if (!R.playing) bad("player symbol: stopping the player stopped the rack");
+      await until(() => P.peak[0] === 0 && P.peak[1] === 0, 5000, () => "player symbol: the stopped player's peak is " + P.peak);
+      sym.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      await until(() => shows() === "Stop the player/Stop" && P.peak[0] > 0, 5000, () => "player symbol: playing again it shows " + shows() + ", peak " + P.peak);
+      play.click();
+      await until(() => !R.playing && shows() === "Play the player/Play", 5000, () => "player symbol: after Stop it shows " + shows());
+    }
+    // the speaker's symbol mutes and unmutes the master (D173), the volume kept
+    const mute = document.querySelector('svg[data-module="speaker"] .mod-mute'), mval = () => document.getElementById("masterVal").textContent;
+    if (!mute) bad("speaker symbol: none");
+    else {
+      const vol = R.gain;
+      mute.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      if (!R.muted || mute.getAttribute("aria-pressed") !== "true" || mval() !== "muted") bad("speaker symbol: a click did not mute (" + R.muted + ", " + mval() + ")");
+      mute.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+      if (R.muted || mute.getAttribute("aria-pressed") !== "false" || R.gain !== vol || mval() !== vol.toFixed(1) + " dB") bad("speaker symbol: Enter did not unmute (" + R.muted + ", " + mval() + ")");
+    }`));
+  notes.push("phase 1 on load unchanged; the player symbol plays and stops");
   // an unknown device
   take(await open("h=3", RACK_UNKNOWN));
   const ru = take(await rackEv(drv, `if (kinds().join() !== "player,Lich,Genius,speaker") bad("hash: the link with an unknown device has the row " + kinds());
@@ -2377,9 +2434,11 @@ async function rackFileCheck(drv, webPort) {
       if (!R.importing) { bad("file: example " + e.file + " was not opened"); continue; }
       const r = await R.importing;
       if (r.error || r.notes.length) bad("file: example " + e.file + ": " + (r.error || r.notes.join("; ")));
-      if (!R.row.some((s) => s.kind === "device")) bad("file: example " + e.file + " has no device");
+      if (e.file === "blank.json") {
+        if (kinds().join() !== "player,speaker" || pairs(R.cables) !== "player.outL>speaker.inL, player.outR>speaker.inR") bad("file: the blank example is " + kinds() + ", " + pairs(R.cables));
+      } else if (!R.row.some((s) => s.kind === "device")) bad("file: example " + e.file + " has no device");
       if (/Opened|Could not/.test(note())) bad("file: example " + e.file + "'s notice says '" + note() + "'");
-      if (sel.value !== "") bad("file: the Examples menu keeps " + sel.value);
+      if (sel.value !== String(i)) bad("file: the Examples menu shows '" + sel.value + "' after opening " + e.file);
       done.push(e.file);
     }
     out.note = list.length ? "examples " + done.join(", ") + " with no notice" : "no examples listed: the menu is hidden";
@@ -2411,7 +2470,7 @@ async function rackExamplesCheck(drv, webPort) {
   for (const [i, e] of index.entries()) {
     const st = validate(JSON.parse(fs.readFileSync(path.join(WEB, "examples", e.file), "utf8")), DEVICES, models).state;
     const link = formatRack(st, DEVICES);
-    const row = [...(st.player ? ["player"] : []), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
+    const row = [...st.players.map(() => "player"), ...st.lfos.map(() => "lfo"), ...st.devices.map((d) => d.device), ...(st.speaker ? ["speaker"] : [])];
     await drv.navigate(`${base}?ex=${i}#${link}`);
     const r = take(await drv.evaluate(`(async () => { const t0 = Date.now();
       while (!(window.owlRack && window.owlRack.api)) { if (Date.now() - t0 > 20000) return { problems: ["rack examples: the page did not start"] }; await new Promise((r) => setTimeout(r, 50)); }
@@ -2429,6 +2488,53 @@ async function rackExamplesCheck(drv, webPort) {
       while (Date.now() - t1 < 6000 && !(top > 1e-3)) { top = Math.max(top, peak()); await sleep(50); }
       if (!(top > 1e-3)) bad("the speaker's peak is " + top + ", not over -60 dBFS");
       out.note = ${JSON.stringify(e.file)} + " " + (top > 0 ? (20 * Math.log10(top)).toFixed(1) : "-inf") + " dBFS";
+      // the LFO (D178): its cable's volts move between 0 and 10 V; its header's speed and shape reach the link
+      const L = mod("lfo");
+      if (L) {
+        const k = R.meter && R.meter.cables.find((c) => c.from.startsWith(L.slot + ":"));
+        const vs = [];
+        const t2 = Date.now();
+        while (Date.now() - t2 < 3000) { const c = R.meter.cables.find((x) => x.from.startsWith(L.slot + ":")); if (c) vs.push(c.volts); await sleep(50); }
+        if (!k || !vs.length || !(Math.max(...vs) <= 10 && Math.min(...vs) >= 0 && Math.max(...vs) - Math.min(...vs) > 0.05)) bad("the LFO's cable carries " + JSON.stringify(vs.slice(0, 5)) + "...");
+        const shape = act(L, "shape"), speed = act(L, "speed");
+        shape.value = "square"; shape.dispatchEvent(new Event("change"));
+        speed.value = "800"; speed.dispatchEvent(new Event("input"));
+        await sleep(500);
+        if (L.shape !== "square" || !(L.hz > 4 && L.hz < 5)) bad("the LFO's header set " + L.shape + " at " + L.hz + " Hz");
+        if (!location.hash.includes("lfo=square:" + L.hz)) bad("the LFO is not in the link: " + location.hash);
+        const vs2 = [], t3 = Date.now();
+        while (Date.now() - t3 < 1500) { const c = R.meter.cables.find((x) => x.from.startsWith(L.slot + ":")); if (c) vs2.push(c.volts); await sleep(20); }
+        if (!(vs2.some((v) => v > 9.99) && vs2.some((v) => v < 0.01))) bad("the square LFO's cable carries " + Math.min(...vs2) + " to " + Math.max(...vs2) + " V");
+        out.note += ", the LFO " + Math.min(...vs).toFixed(2) + " to " + Math.max(...vs).toFixed(2) + " V, square " + L.hz + " Hz";
+      }
+      // the player's level (D178), on the blank rack (the player straight into the speaker): -12 dB in its header
+      // takes the speaker's peak to a quarter, and reaches the link
+      if (${JSON.stringify(e.file)} === "blank.json") {
+        const P = mod("player"), lv = act(P, "level");
+        const peakOver = async (ms) => { let x = 0; const t4 = Date.now(); while (Date.now() - t4 < ms) { x = Math.max(x, peak()); await sleep(40); } return x; };
+        const before = await peakOver(2500);
+        lv.value = "-12"; lv.dispatchEvent(new Event("input"));
+        await sleep(300);
+        const after = await peakOver(2500), ratio = after / before;
+        if (!(ratio > 0.2 && ratio < 0.3)) bad("the player's level at -12 dB: the speaker's peak " + before.toFixed(3) + " to " + after.toFixed(3));
+        if (!location.hash.includes("players=bass:-12")) bad("the player's level is not in the link: " + location.hash);
+        out.note += ", player -12 dB: peak x" + ratio.toFixed(2);
+        // a second player and two LFOs by the Add menu (D181): after the players, named "Player 2", "LFO 2", in the link
+        const addK = (k) => { document.getElementById("addDevice").click(); document.querySelector('#addMenu [data-act="add-' + k + '"]').click(); };
+        addK("player"); addK("lfo"); addK("lfo");
+        if (kinds().join() !== "player,player,lfo,lfo,speaker") bad("two players and two LFOs: the row is " + kinds());
+        const names = [...document.querySelectorAll("#rack .rack-col .head-name")].map((x) => x.textContent).join(",");
+        if (names !== "Player 1,Player 2,LFO 1,LFO 2,Speaker") bad("two players and two LFOs: the names are " + names);
+        const P2 = R.row[1], src2 = act(P2, "source");
+        src2.value = "sine"; src2.dispatchEvent(new Event("change"));
+        await sleep(500);
+        if (!location.hash.includes("players=bass:-12,sine:0") || !location.hash.includes("lfo=sine:0.5,sine:0.5")) bad("two players and two LFOs: the link is " + location.hash);
+        const p2 = () => (R.meter && R.meter.slots[P2.slot] ? Math.max(...R.meter.slots[P2.slot].peak) : 0);
+        let top2 = 0; const t5 = Date.now();
+        while (Date.now() - t5 < 2000) { top2 = Math.max(top2, p2()); await sleep(40); }
+        if (!(top2 > 0.4 && top2 < 0.6)) bad("the second player's sine peaks at " + top2 + ", not 0.5");
+        out.note += ", two players and two LFOs; Player 2's sine " + top2.toFixed(2);
+      }
       document.getElementById("play").click();
       return out; })()`));
     if (r.note) notes.push(r.note);

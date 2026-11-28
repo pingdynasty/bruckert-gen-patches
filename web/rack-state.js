@@ -6,25 +6,30 @@
 // The state, in the JSON file's shape (docs/patching-multi.md, JSON export and import):
 //
 //   {devices: [{device: "Lich", patch: "offset-spline-random", route: "gen", vals: {A: 0.42, cvAi: 0.5}}, ...],
-//    player: true, speaker: true,
+//    players: [{source: "bass", db: 0}], speaker: true, lfos: [{shape: "sine", hz: 0.5}],
 //    cables: [{from: {dev: 0, jack: "cv1o"}, to: {dev: 1, jack: "cvAi"}, color: 0},
 //             {from: {dev: "player", jack: "outL"}, to: {dev: 0, jack: "in", ch: 0}, color: 1}, ...]}
 //
 // - devices: left to right, numbered from 0; `route` only when it is not the model's chosen one; `vals` the
 //   controls that differ from their defaults, keyed as phase 1's link (a parameter by its OwlProgram id, an
 //   attenuator by its jack's id);
-// - player, speaker: whether the row has that module (at its end: the player first, the speaker last);
-// - cables: output to input; an end's `dev` is a device's number or "player" / "speaker"; `ch` (0 left, 1 right)
+// - players: the row's players, left to right at its start (D181: up to MAX_MODULES), each with its source and
+//   level in dB (D178); lfos: its LFOs after them, each {shape, hz} (D178, D181); speaker: whether the row has the
+//   speaker (one, at its end). The file's older keys read too: `player` (a boolean), `playerDb`, `lfo`;
+// - cables: output to input; an end's `dev` is a device's number or "player" / "lfo" / "speaker", `n` the module's
+//   index among its kind when it is not the first (D181); `ch` (0 left, 1 right)
 //   only on a stereo jack's end (the Witch's In and Out, D133, D145); `color` an index into the palette.
 //
 // The link (D160-D162):
 //
 //   #v=2&rack=Lich:offset-spline-random:gen,Genius:zdf-diode-ladder&cables=p.outL-0.inL.0,0.cv1o-1.cvAi.4,...
-//       &vals=0.A:0.42,1.A:0.3[&modules=speaker]
+//       &vals=0.A:0.42,1.A:0.3[&modules=speaker][&players=bass:0,drums:-6][&lfo=sine:0.5,saw:2]
 //
 // - rack: each device `device:patch[:route]`; cables: `n.jack[/L|R]` ends (n a device's number, `p` the player, `s`
 //   the speaker; /L or /R a stereo end's channel) and the colour; vals: `n.key:value`; modules: written only when
-//   one is missing (`player`, `speaker` or `none`).
+//   one is missing (`player`, `speaker` or `none`); players: each player's `source:db`, when the row has more than
+//   one or one off its default (bass, 0 dB); lfo: each LFO's `shape:hz`. A cable end of the second player is
+//   `p1`, of the third LFO `l2` (D181). An older link's `pdb` (the one player's level) reads too.
 // - A rack of one device, both modules and the default audio chain (player -> device -> speaker, D141) is written
 //   in phase 1's form (web/hash.js: device, patch, route, cables and vals unprefixed), the chain left implied; and a
 //   hash without `rack` (phase 1's, or a v1 link) is read as that rack. So every one-device link reads on both pages.
@@ -38,15 +43,30 @@ export const MAX_DEVICES = 4;
 export const MODULE_JACKS = {
   player: { outL: { dir: "out", ch: 0, name: "Out L" }, outR: { dir: "out", ch: 1, name: "Out R" } },
   speaker: { inL: { dir: "in", ch: 0, name: "In L" }, inR: { dir: "in", ch: 1, name: "In R" } },
+  lfo: { out: { dir: "out", name: "Out", signal: "cv" } },
 };
-const LETTER = { player: "p", speaker: "s" }, KIND = { p: "player", s: "speaker" };
+/** The LFO module's shapes, its speed range (Hz) and default (D178); the player's level range (dB). */
+export const LFO_SHAPES = ["sine", "triangle", "saw", "square", "random"];
+export const LFO_HZ = { min: 0.01, max: 20, init: 0.5 };
+export const PLAYER_DB = { min: -40, max: 6 };
+/** The player's sources (the page's menu; "mic" and "file" are the page's input, D181) and the most of each module. */
+export const PLAYER_SOURCES = ["bass", "drums", "ramp", "clock", "sine", "noise", "mic", "file"];
+export const MAX_MODULES = 4;
+const LETTER = { player: "p", speaker: "s", lfo: "l" }, KIND = { p: "player", s: "speaker", l: "lfo" };
 const PATCHABLE = ["cv", "gate", "audio"];
-const END = new RegExp(`^(\\d+|p|s)\\.(${ID})(?:/([LR]))?$`);
-const RACK_CABLE = new RegExp(`^(\\d+\\.${ID}(?:/[LR])?|[ps]\\.${ID}(?:/[LR])?)-(\\d+\\.${ID}(?:/[LR])?|[ps]\\.${ID}(?:/[LR])?)(?:\\.([0-9]+))?$`);
-const RACK_KEYS = ["v", "rack", "modules", "cables", "vals"];
+const END = new RegExp(`^(\\d+|[pl]\\d*|s)\\.(${ID})(?:/([LR]))?$`);
+const RACK_CABLE = new RegExp(`^(\\d+\\.${ID}(?:/[LR])?|(?:[pl]\\d*|s)\\.${ID}(?:/[LR])?)-(\\d+\\.${ID}(?:/[LR])?|(?:[pl]\\d*|s)\\.${ID}(?:/[LR])?)(?:\\.([0-9]+))?$`);
+const RACK_KEYS = ["v", "rack", "modules", "cables", "vals", "players", "lfo", "pdb"];
 
 const isDev = (d) => Number.isInteger(d) && d >= 0;
-const isModule = (d) => d === "player" || d === "speaker";
+const isModule = (d) => d === "player" || d === "speaker" || d === "lfo";
+/** A module end's index among its kind (0 the first; `n` given only from 1). */
+const nOf = (e) => (Number.isInteger(e.n) && e.n > 0 ? e.n : 0);
+/** Whether a clean state has module `dev` number `n`. */
+const hasModule = (state, dev, n = 0) => (dev === "player" ? state.players.length > n : dev === "lfo" ? state.lfos.length > n : n === 0 && !!state.speaker);
+const isDefaultPlayer = (p) => p.source === "bass" && p.db === 0;
+/** An LFO's speed as written: three significant figures. */
+const hzText = (hz) => String(Number(hz.toPrecision(3)));
 const stereoCh = (r) => r && r.signal === "audio" && r.ch === "LR";
 
 // ---------------------------------------------------------------- the jacks
@@ -55,7 +75,7 @@ const stereoCh = (r) => r && r.signal === "audio" && r.ch === "LR";
 function rolesOf(kind, model, devices) {
   if (isModule(kind)) {
     const out = {};
-    for (const [id, j] of Object.entries(MODULE_JACKS[kind])) out[id] = { id, signal: "audio", dir: j.dir, ch: j.ch, name: j.name };
+    for (const [id, j] of Object.entries(MODULE_JACKS[kind])) out[id] = { id, signal: j.signal || "audio", dir: j.dir, ch: j.ch, name: j.name };
     return out;
   }
   return jackRoles(kind, model || { outputs: [] }, devices);
@@ -85,7 +105,7 @@ export function defaultChain(device, devices) {
   return cables;
 }
 
-const sameEnd = (a, b) => a.dev === b.dev && a.jack === b.jack && (a.ch ?? null) === (b.ch ?? null);
+const sameEnd = (a, b) => a.dev === b.dev && nOf(a) === nOf(b) && a.jack === b.jack && (a.ch ?? null) === (b.ch ?? null);
 const sameCable = (a, b) => sameEnd(a.from, b.from) && sameEnd(a.to, b.to) && a.color === b.color;
 
 // ---------------------------------------------------------------- the checks
@@ -104,7 +124,32 @@ export function validate(state, devices, models, { max = MAX_DEVICES, colors = 7
   const notes = [], note = (s) => notes.push(s);
   const src = state && typeof state === "object" ? state : {};
   const list = Array.isArray(src.devices) ? src.devices : [];
-  const out = { devices: [], player: src.player !== false, speaker: src.speaker !== false, cables: [] };
+  const out = { devices: [], players: [], speaker: src.speaker !== false, lfos: [], cables: [] };
+  // the players (D181), or an older state's one `player` and its `playerDb`
+  const players = Array.isArray(src.players) ? src.players : src.player === false ? [] : [{ db: src.playerDb }];
+  for (const [i, p0] of players.entries()) {
+    if (out.players.length >= MAX_MODULES) { note(`the row holds at most ${MAX_MODULES} players: player ${i + 1} is left out with its cables`); break; }
+    const p = p0 && typeof p0 === "object" ? p0 : {};
+    const source = p.source === undefined ? "bass" : PLAYER_SOURCES.includes(p.source) ? p.source : null;
+    if (source === null) note(`player ${i + 1} has no source ${JSON.stringify(p.source)}: it plays the bass loop`);
+    let db = 0;
+    if (p.db !== undefined && p.db !== 0) {
+      if (typeof p.db === "number" && Number.isFinite(p.db) && p.db >= PLAYER_DB.min && p.db <= PLAYER_DB.max) db = Math.round(p.db * 2) / 2;
+      else note(`player ${i + 1}'s level ${JSON.stringify(p.db)} is not ${PLAYER_DB.min} to ${PLAYER_DB.max} dB: it is 0 dB`);
+    }
+    out.players.push({ source: source || "bass", db });
+  }
+  // the LFOs (D178, D181), or an older state's one `lfo`: a bad shape or speed replaced by the default with a note
+  const lfos = Array.isArray(src.lfos) ? src.lfos : src.lfo !== undefined && src.lfo !== null && src.lfo !== false ? [src.lfo] : [];
+  for (const [i, l0] of lfos.entries()) {
+    if (out.lfos.length >= MAX_MODULES) { note(`the row holds at most ${MAX_MODULES} LFOs: LFO ${i + 1} is left out with its cables`); break; }
+    const l = l0 && typeof l0 === "object" ? l0 : {};
+    const shape = LFO_SHAPES.includes(l.shape) ? l.shape : "sine";
+    if (l.shape !== undefined && shape !== l.shape) note(`LFO ${i + 1} has no shape ${JSON.stringify(l.shape)}: it is a sine`);
+    const ok = typeof l.hz === "number" && Number.isFinite(l.hz) && l.hz >= LFO_HZ.min && l.hz <= LFO_HZ.max;
+    if (l.hz !== undefined && !ok) note(`LFO ${i + 1}'s speed ${JSON.stringify(l.hz)} is not ${LFO_HZ.min} to ${LFO_HZ.max} Hz: it is ${LFO_HZ.init} Hz`);
+    out.lfos.push({ shape, hz: ok ? +hzText(l.hz) : LFO_HZ.init });
+  }
   const map = new Map(), models_ = new Map();
   const known = (d) => typeof d === "string" && Object.prototype.hasOwnProperty.call(devices, d) && (!offered || offered.includes(d));
   list.forEach((e0, i) => {
@@ -136,11 +181,10 @@ export function validate(state, devices, models, { max = MAX_DEVICES, colors = 7
     models_.set(out.devices.length, m);
     out.devices.push(route ? { device, patch, route, vals } : { device, patch, vals });
   });
-  const roles = (dev) => (isModule(dev) ? (out[dev] ? rolesOf(dev) : null)
-    : out.devices[dev] ? rolesOf(out.devices[dev].device, models_.get(dev), devices) : null);
-  const cables = [...(src.chain && out.devices.length === 1 && out.player && out.speaker ? defaultChain(out.devices[0].device, devices) : []),
+  const roles = (dev) => (out.devices[dev] ? rolesOf(out.devices[dev].device, models_.get(dev), devices) : null);
+  const cables = [...(src.chain && out.devices.length === 1 && out.players.length && out.speaker ? defaultChain(out.devices[0].device, devices) : []),
     ...(Array.isArray(src.cables) ? src.cables : [])];
-  const endText = (e) => (e && typeof e === "object" ? `${isModule(e.dev) ? e.dev : `device ${e.dev}`} ${e.jack}` : "?");
+  const endText = (e) => (e && typeof e === "object" ? `${isModule(e.dev) ? `${e.dev}${nOf(e) ? ` ${nOf(e) + 1}` : ""}` : `device ${e.dev}`} ${e.jack}` : "?");
   const kept = [];
   for (const k of cables) {
     const text = k && k.from && k.to ? `${endText(k.from)} to ${endText(k.to)}` : JSON.stringify(k);
@@ -150,13 +194,14 @@ export function validate(state, devices, models, { max = MAX_DEVICES, colors = 7
     let gone = null;
     for (const e of [k.from, k.to]) {
       let dev = e.dev;
+      const n = isModule(dev) ? nOf(e) : 0;
       if (isDev(dev)) { if (!map.has(dev)) { gone = ""; break; } dev = map.get(dev); }
-      else if (isModule(dev)) { if (!out[dev]) { gone = `the row has no ${dev}`; break; } }
+      else if (isModule(dev)) { if (!hasModule(out, dev, n)) { gone = `the row has no ${dev}${n ? ` ${n + 1}` : ""}`; break; } }
       else { gone = `no device ${JSON.stringify(dev)}`; break; }
-      const r = roles(dev)[e.jack];
+      const r = (isModule(dev) ? rolesOf(dev) : roles(dev))[e.jack];
       if (!r) { gone = `no jack "${e.jack}" on ${isModule(dev) ? `the ${dev}` : `the ${out.devices[dev].device}`}`; break; }
       if (!PATCHABLE.includes(r.signal) || !(r.dir === "in" || r.dir === "out")) { gone = `${r.name} is not patchable`; break; }
-      ends.push({ end: { dev, jack: e.jack, ...(stereoCh(r) && (e.ch === 0 || e.ch === 1) ? { ch: e.ch } : {}) }, r });
+      ends.push({ end: { dev, ...(n ? { n } : {}), jack: e.jack, ...(stereoCh(r) && (e.ch === 0 || e.ch === 1) ? { ch: e.ch } : {}) }, r });
     }
     if (gone !== null) { if (gone) note(`cable ${text}: ${gone}: left out`); continue; }
     let [a, b] = ends;
@@ -169,7 +214,7 @@ export function validate(state, devices, models, { max = MAX_DEVICES, colors = 7
     let why = null;
     for (const [side, x] of [["from", a], ["to", b]]) {
       if (!stereoCh(x.r)) continue;
-      const taken = kept.filter((q) => q[side].dev === c[side].dev && q[side].jack === c[side].jack).map((q) => q[side].ch);
+      const taken = kept.filter((q) => q[side].dev === c[side].dev && nOf(q[side]) === nOf(c[side]) && q[side].jack === c[side].jack).map((q) => q[side].ch);
       if (c[side].ch === undefined) {
         const free = [0, 1].find((n) => !taken.includes(n));
         if (free === undefined) { why = `${x.r.name} has a cable on each channel`; break; }
@@ -203,7 +248,7 @@ export function parseRack(text, { colors = 7 } = {}) {
     notes.push(...h.notes);
     if (fields.has("rack")) notes.push(`rack needs v=${VERSION}: only one device is read`);
     const state = { devices: [{ device: h.device, patch: h.patch, ...(h.route ? { route: h.route } : {}), vals: Object.fromEntries(h.vals) }],
-      player: true, speaker: true, chain: true,
+      players: [{}], speaker: true, chain: true,
       cables: h.cables.map((k) => ({ from: { dev: 0, jack: k.from }, to: { dev: 0, jack: k.to }, color: k.color })) };
     return { state, notes, form: h.version === 1 ? "v1" : "phase1" };
   }
@@ -215,7 +260,7 @@ export function parseRack(text, { colors = 7 } = {}) {
   }
   const lost = ["device", "patch", "route"].filter((k) => fields.has(k));
   if (lost.length) notes.push(`${lost.join(", ")} ${lost.length > 1 ? "are" : "is"} left out: the link's rack is read`);
-  const state = { devices: [], player: true, speaker: true, cables: [] };
+  const state = { devices: [], players: [{}], speaker: true, lfos: [], cables: [] };
   for (const item of listed(fields, "rack")) {
     const parts = item.split(":");
     if (parts.length < 1 || parts.length > 3 || !parts.every((p) => NAME.test(p))) { state.devices.push({ invalid: item }); continue; }
@@ -224,14 +269,27 @@ export function parseRack(text, { colors = 7 } = {}) {
   }
   if (fields.has("modules")) {
     const ms = fields.get("modules") === "none" ? [] : listed(fields, "modules");
-    for (const m of ms) if (!isModule(m)) notes.push(`modules: "${m}" is not the player or the speaker`);
-    state.player = ms.includes("player");
+    for (const m of ms) if (m !== "player" && m !== "speaker") notes.push(`modules: "${m}" is not the player or the speaker`);
+    if (!ms.includes("player")) state.players = [];
     state.speaker = ms.includes("speaker");
   }
+  if (fields.has("players")) {
+    state.players = listed(fields, "players").map((x) => {
+      const [source, db] = x.split(":");
+      return { source: source || undefined, db: db === undefined || db === "" ? undefined : Number(db) };
+    });
+  }
+  if (fields.has("lfo")) {
+    state.lfos = listed(fields, "lfo").map((x) => {
+      const [shape, hz] = x.split(":");
+      return { shape, hz: hz === undefined || hz === "" ? undefined : Number(hz) };
+    });
+  }
+  if (fields.has("pdb") && state.players[0]) state.players[0].db = Number(fields.get("pdb"));
   const end = (s) => {
     const m = END.exec(s);
-    const dev = KIND[m[1]] || +m[1];
-    return m[3] ? { dev, jack: m[2], ch: m[3] === "R" ? 1 : 0 } : { dev, jack: m[2] };
+    const dev = /^\d+$/.test(m[1]) ? +m[1] : KIND[m[1][0]], n = /^\d+$/.test(m[1]) ? 0 : +(m[1].slice(1) || 0);
+    return { dev, ...(n ? { n } : {}), jack: m[2], ...(m[3] ? { ch: m[3] === "R" ? 1 : 0 } : {}) };
   };
   for (const c of listed(fields, "cables")) {
     const m = RACK_CABLE.exec(c);
@@ -248,7 +306,7 @@ export function parseRack(text, { colors = 7 } = {}) {
 
 /** A cable end in the link: `n.jack`, `p.outL`, `0.in/R`. */
 function endText(e) {
-  return `${isModule(e.dev) ? LETTER[e.dev] : e.dev}.${e.jack}${e.ch === 0 ? "/L" : e.ch === 1 ? "/R" : ""}`;
+  return `${isModule(e.dev) ? `${LETTER[e.dev]}${nOf(e) || ""}` : e.dev}.${e.jack}${e.ch === 0 ? "/L" : e.ch === 1 ? "/R" : ""}`;
 }
 
 /**
@@ -257,7 +315,7 @@ function endText(e) {
  */
 export function formatRack(state, devices) {
   const ds = state.devices, cables = state.cables;
-  if (ds.length === 1 && state.player && state.speaker) {
+  if (ds.length === 1 && state.players.length === 1 && isDefaultPlayer(state.players[0]) && state.speaker && !state.lfos.length) {
     const chain = defaultChain(ds[0].device, devices);
     const rest = cables.filter((k) => !chain.some((c) => sameCable(c, k)));
     const roles = rolesOf(ds[0].device, null, devices);
@@ -269,7 +327,10 @@ export function formatRack(state, devices) {
     }
   }
   const parts = [`v=${VERSION}`, `rack=${ds.map((d) => [d.device, d.patch, ...(d.route ? [d.route] : [])].map(encodeURIComponent).join(":")).join(",")}`];
-  if (!state.player || !state.speaker) parts.push(`modules=${state.player ? "player" : state.speaker ? "speaker" : "none"}`);
+  const player = state.players.length > 0;
+  if (!player || !state.speaker) parts.push(`modules=${player ? "player" : state.speaker ? "speaker" : "none"}`);
+  if (state.players.length > 1 || (player && !isDefaultPlayer(state.players[0]))) parts.push(`players=${state.players.map((p) => `${p.source}:${p.db}`).join(",")}`);
+  if (state.lfos.length) parts.push(`lfo=${state.lfos.map((l) => `${l.shape}:${hzText(l.hz)}`).join(",")}`);
   if (cables.length) parts.push(`cables=${cables.map((k) => `${endText(k.from)}-${endText(k.to)}.${k.color}`).join(",")}`);
   const vals = ds.flatMap((d, n) => Object.entries(d.vals || {}).map(([k, v]) => `${n}.${k}:${formatValue(v)}`));
   if (vals.length) parts.push(`vals=${vals.join(",")}`);
@@ -280,9 +341,9 @@ export function formatRack(state, devices) {
 
 /** The JSON file's `format` and `version` (docs/patching-multi.md, JSON export and import; D166), and its size limit. */
 export const FILE_FORMAT = "owl-gen-patches-rack", FILE_VERSION = 1, FILE_MAX = 64 * 1024;
-const FILE_KEYS = ["format", "version", "devices", "player", "speaker", "cables"];
+const FILE_KEYS = ["format", "version", "devices", "players", "speaker", "lfos", "cables", "player", "playerDb", "lfo"];
 const DEVICE_KEYS = ["device", "patch", "route", "vals"];
-const CABLE_KEYS = ["from", "to", "color"], END_KEYS = ["dev", "jack", "ch"];
+const CABLE_KEYS = ["from", "to", "color"], END_KEYS = ["dev", "n", "jack", "ch"];
 
 /**
  * The file's object (JSON.stringify it) of a clean state (validate's): the format and version, the devices (each
@@ -290,11 +351,12 @@ const CABLE_KEYS = ["from", "to", "color"], END_KEYS = ["dev", "jack", "ch"];
  * both modules' flags and every cable, the audio chain included (as a `rack` link, D160). Nothing is implied.
  */
 export function toFile(state) {
-  const end = (e) => ({ dev: e.dev, jack: e.jack, ...(e.ch === 0 || e.ch === 1 ? { ch: e.ch } : {}) });
+  const end = (e) => ({ dev: e.dev, ...(nOf(e) ? { n: nOf(e) } : {}), jack: e.jack, ...(e.ch === 0 || e.ch === 1 ? { ch: e.ch } : {}) });
   return {
     format: FILE_FORMAT, version: FILE_VERSION,
     devices: state.devices.map((d) => ({ device: d.device, patch: d.patch, ...(d.route ? { route: d.route } : {}), vals: { ...(d.vals || {}) } })),
-    player: !!state.player, speaker: !!state.speaker,
+    players: state.players.map((p) => ({ source: p.source, db: p.db })), speaker: !!state.speaker,
+    lfos: state.lfos.map((l) => ({ shape: l.shape, hz: l.hz })),
     cables: state.cables.map((k) => ({ from: end(k.from), to: end(k.to), color: k.color })),
   };
 }
@@ -331,6 +393,7 @@ export function fromFile(text, devices, models, opts = {}) {
   if (obj.devices !== undefined && !Array.isArray(obj.devices)) notes.push("devices is not a list: no device is read");
   if (obj.cables !== undefined && !Array.isArray(obj.cables)) notes.push("cables is not a list: no cable is read");
   for (const k of ["player", "speaker"]) if (obj[k] !== undefined && typeof obj[k] !== "boolean") notes.push(`${k} is not true or false: the row has one`);
+  for (const k of ["players", "lfos"]) if (obj[k] !== undefined && !Array.isArray(obj[k])) notes.push(`${k} is not a list: it is left out`);
   // only the form's keys reach validate (a device entry's `invalid`, the state's `chain` are the link's own)
   const pick = (o, keys, what) => {
     if (!o || typeof o !== "object" || Array.isArray(o)) return o;
@@ -345,7 +408,9 @@ export function fromFile(text, devices, models, opts = {}) {
     const k = pick(c, CABLE_KEYS, `cable ${i}`);
     return k && typeof k === "object" ? { ...k, ...(k.from ? { from: pick(k.from, END_KEYS, `cable ${i}'s from`) } : {}), ...(k.to ? { to: pick(k.to, END_KEYS, `cable ${i}'s to`) } : {}) } : k;
   }) : [];
-  const state = { devices: devs, player: obj.player !== false, speaker: obj.speaker !== false, cables };
+  const state = { devices: devs, speaker: obj.speaker !== false, cables,
+    ...(Array.isArray(obj.players) ? { players: obj.players } : { player: obj.player !== false, playerDb: obj.playerDb }),
+    ...(Array.isArray(obj.lfos) ? { lfos: obj.lfos } : obj.lfo !== undefined ? { lfo: obj.lfo } : {}) };
   const v = validate(state, devices, models, { ...opts, fallback: {} });
   return { state: v.state, notes: [...notes, ...v.notes], error: null };
 }

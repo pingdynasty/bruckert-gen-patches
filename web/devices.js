@@ -98,7 +98,7 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  *   via     a CV input: the mapping field that finds the parameter it adds to ({knob: "A"}: the parameter on knob
  *           A; {cv: 1}: the Witch's, the Genius's "cv"; {port: 6}: the Magus's); none: the jack reaches no patch
  *   presses a gate input: the OwlProgram buttons it presses (ORed with the device's button)
- *   atten   a CV input's attenuation: {pot: 1} a hardware pot (the Lich's, Modular's; 1 = fully open), {pid, init}
+ *   atten   a CV input's attenuation: {pot: POT_DEFAULT} a hardware pot (the Lich's, Modular's; 1 = fully open), {pid, init}
  *           the patch parameter that sets it and its power-on value (the Witch's BA..BD)
  *   short   the jack's name in the cable table and its announcements, when its `name` up to " (" is not enough
  * `volts`: the device's ranges (docs/devices.md, Voltages): CV in and out (0 to the value, V; null: none), the
@@ -108,6 +108,9 @@ const PUSHBUTTON = 1, RED_BUTTON = 3, BUTTON_A = 4, BUTTON_B = 5, BUTTON_C = 6, 
  * "helvetica" (the labels in the panel's Helvetica); `brand`: "logo" (the Rebel Technology logo where its panel
  * file puts it, panel-art.js) or {text, x, y, w, size} (printed text); `print`: a printed name as text (the Lich).
  */
+/** The Lich's and Modular's CV attenuator pots' default: closed, 0 (D179; fully open before). */
+export const POT_DEFAULT = 0;
+
 export const DEVICES = {
   Modular: {
     title: "OWL Modular", platform: "OWL1", w: 101.3, h: 128.5, face: "#b9bdc2", face2: "#d5d8dc", ink: "#16171a",
@@ -126,7 +129,7 @@ export const DEVICES = {
       ...usbB(44.15, 88.6, 13, 11, "USB B (MIDI, patch upload)"),
       ...jackRow(94.7, [[10, "L", "In L", null, false, [], audio("inL", "in")],
         ...["A", "B", "C", "D"].map((s, i) => [[25.25, 37.95, 63.35, 76.05][i], s, `CV ${s}`, s, false, [],
-          { id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 }, short: `CV ${s} in` }]),
+          { id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: POT_DEFAULT }, short: `CV ${s} in` }]),
         [91.3, "L", "Out L", null, true, [], audio("outL", "out")]], -5.1),
       ...jackRow(107.4, [[10, "R", "In R", null, false, [], audio("inR", "in")],
         [37.95, "PUSH", "Push gate in", null, false, [], { id: "pushi", signal: "gate", dir: "in", presses: [PUSHBUTTON, BUTTON_A] }],
@@ -291,7 +294,7 @@ function lichPanel() {
         title: `CV ${s} attenuator: scales CV ${s} in before it is summed with knob ${s} (hardware; no patch reads it)` },
       { kind: "deco", shape: "path", d: `M${ax},81.3 C${ax},83.4 ${jx},83.2 ${jx},85.6`, cls: "art-wire" },
       { kind: "jack", label: `${s} CV`, lw: 4.5, name: `CV ${s} in (summed with knob ${s}, 0-10 V, through its attenuator)`, key: `CV ${s}`,
-        cv: s, x: jx, y: 90.4, ly: 97.3, id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: 1 } },
+        cv: s, x: jx, y: 90.4, ly: 97.3, id: `cv${s}i`, signal: "cv", dir: "in", via: { knob: s }, atten: { pot: POT_DEFAULT } },
     );
   });
   const jacks = [
@@ -856,22 +859,15 @@ function knob(ctx, c, p) {
 }
 
 /**
- * An encoder's body (issue 382ec991): an endless knurled knob in the panel's flat style, as on the Genius and
- * Magus photos: a knurled skirt (fine teeth all round, no scale and no end stops), a smooth top, and the dot that
- * turns with it; returns the dot.
+ * An encoder's body (D176, the operator's answer to ESC11, issue 382ec991): the encoders are Davies 1900H knobs,
+ * drawn in the knobs' own stylised look (knobShape: the skirt and the cap, in the device's knob colours) with a dot
+ * in place of the knob's line, and no scale, track or value arc: an encoder is endless. Returns the dot, which
+ * turns with the encoder (how far it has turned, not the value).
  */
 function encoderShape(g, c) {
-  // flat-topped teeth (a quarter of the pitch up, a fifth down), about 1.1 mm apart, shallow
-  const n = Math.max(24, Math.round(2 * Math.PI * c.r / 1.1)), depth = Math.min(0.4, c.r * 0.06), pts = [];
-  for (let i = 0; i < n; i++) {
-    for (const [f, up] of [[0, false], [0.2, true], [0.6, true], [0.8, false]]) {
-      const a = ((i + f) / n) * 2 * Math.PI, r = up ? c.r : c.r - depth;
-      pts.push(`${(c.x + r * Math.sin(a)).toFixed(3)},${(c.y - r * Math.cos(a)).toFixed(3)}`);
-    }
-  }
-  el("polygon", { points: pts.join(" "), class: "enc-body" }, g);
-  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.78, class: "enc-cap" }, g);
-  return el("circle", { cx: c.x, cy: c.y - c.r * 0.52, r: Math.max(0.6, c.r * 0.1), class: "enc-dot" }, g);
+  el("circle", { cx: c.x, cy: c.y, r: c.r, class: "knob-body enc-body" }, g);
+  el("circle", { cx: c.x, cy: c.y, r: c.r * 0.72, class: "knob-cap enc-cap" }, g);
+  return el("circle", { cx: c.x, cy: c.y - c.r * 0.5, r: Math.max(0.55, c.r * 0.11), class: "enc-dot" }, g);
 }
 
 function encoder(ctx, c, e) {

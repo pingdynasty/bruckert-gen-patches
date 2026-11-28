@@ -3,7 +3,7 @@
 //
 // Data: data/models.json (scripts/web-data.py). Audio: the OwlProgram web build of each patch (patches/*.js),
 // run in an AudioWorklet (owl-worklet.js) at 48 kHz in blocks of 128.
-import { DEVICES, renderDevice, format, focusOn, keyOf } from "./devices.js";
+import { DEVICES, renderDevice, format, focusOn, keyOf, POT_DEFAULT } from "./devices.js";
 import { byId, idName, paramName } from "./names.js";
 import { clamp, defaultOf, defaults, routeView, PALETTE, svgEl, jackRoles as rolesOf, buildSpec, cablePath, plug,
   arcPath, DOES, BITS, jackName, holdButton as holdCell, valueControl as valueCell } from "./patching.js";
@@ -87,7 +87,7 @@ function linkVals() {
   for (const c of DEVICES[state.device].controls) {
     if (c.kind !== "pot" || !c.jack) continue;
     const g = state.gains[`0:${c.jack}`];
-    if (g !== undefined && formatValue(g) !== "1") vals.push([c.jack, g]);
+    if (g !== undefined && formatValue(g) !== formatValue(POT_DEFAULT)) vals.push([c.jack, g]);
   }
   return vals;
 }
@@ -521,7 +521,7 @@ function attachPots(svg, d) {
     g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 1), class: "knob-track", "stroke-width": c.r * 0.2 }), cap);
     const arc = g.insertBefore(svgEl("path", { d: arcPath(c.x, c.y, R, 0), class: "knob-arc", "stroke-width": c.r * 0.2 }), cap);
     const title = g.querySelector("title") || svgEl("title", {}, g);
-    const get = () => state.gains[key] ?? 1;
+    const get = () => state.gains[key] ?? POT_DEFAULT;
     const show = () => {
       const v = get();
       arc.setAttribute("d", arcPath(c.x, c.y, R, Math.max(v, 0.0001)));
@@ -529,7 +529,7 @@ function attachPots(svg, d) {
       g.setAttribute("aria-valuenow", v.toFixed(3));
       g.setAttribute("aria-valuetext", `${Math.round(v * 100)} %`);
       g.dataset.gain = v.toFixed(4);
-      title.textContent = `${what}: ${Math.round(v * 100)} % of ${jack ? jackName(jack) : "its CV"} reaches its knob's parameter (on the device a hardware pot). Drag, scroll or arrow keys; double-click: fully open.`;
+      title.textContent = `${what}: ${Math.round(v * 100)} % of ${jack ? jackName(jack) : "its CV"} reaches its knob's parameter (on the device a hardware pot). Drag, scroll or arrow keys; double-click: closed (0).`;
     };
     const set = (v) => { const x = clamp(v); if (x === get()) return; state.gains = { ...state.gains, [key]: x }; show(); sendCables(); hash(false); };
     let y0 = 0, v0 = 0, on = false;
@@ -545,7 +545,7 @@ function attachPots(svg, d) {
       e.preventDefault();
       set(to);
     });
-    g.addEventListener("dblclick", (e) => { e.preventDefault(); set(1); });
+    g.addEventListener("dblclick", (e) => { e.preventDefault(); set(POT_DEFAULT); });
     show();
   });
 }
