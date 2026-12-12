@@ -14,8 +14,6 @@ For each model this repository has:
 - native and on-device measurements ([results/](results/));
 - a web page that plays it on a drawing of each device ([web/](web/)).
 
-Built by a [10km](https://tenkm.org/) agent loop; work in progress where the tables below say
-so.
 
 ## Models
 
@@ -213,6 +211,8 @@ The docs keep the history of how each choice was made, and cite the project's pl
   published; the docs say what each issue was about where they cite it.
 
 ## Credits and licenses
+
+Created by [Martin Klang](https://github.com/pingdynasty). Written by [ten thousand monkeys](https://tenkm.org).
 
 The models are Max Bruckert's GEN-patches; the Faust ports and `genops.lib` are by GRAME (Stéphane Letz),
 faust-gen-patches. The UFO models are after Dric and Maurizio Giri. The OWL platform, OwlProgram and OpenWare,
